@@ -1,5 +1,6 @@
 import type { ApiMarketBatchOperation } from "@/generated/models/ApiMarketBatchOperation";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import { marketAmount } from "./market.adapters";
@@ -31,11 +32,15 @@ export function marketBatchOperationView(
   operation: ApiMarketBatchOperation,
   locale: SupportedLocale
 ): CollectOrderView {
-  let amountLabel = marketAmount(operation.total_wei, operation.currency);
+  let amountLabel = marketAmount(
+    operation.total_wei,
+    operation.currency,
+    locale
+  );
   if (operation.state.toString() === "CONFIRMED") {
     const payment = operation.receipt?.payment;
     amountLabel = payment
-      ? marketAmount(payment.total_wei, payment.currency)
+      ? marketAmount(payment.total_wei, payment.currency, locale)
       : t(locale, "collect.receipt.notRecorded");
   }
   return {

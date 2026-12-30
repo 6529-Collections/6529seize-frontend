@@ -25,6 +25,8 @@ const PREVIEW_TITLE = "Sandbox Preview Title";
 const PREVIEW_DESCRIPTION = "Deterministic local preview served by Playwright.";
 
 test.describe.configure({ mode: "serial" });
+// Compile the Wave route before timing the first reaction on a fresh dev server.
+test.use({ devRoutes: [`/waves/${SANDBOX_WAVE_ID}`] });
 
 test.describe("Wave reaction local sandbox @auth @medium @local-only", () => {
   test.skip(({ hasTouch }) => hasTouch, "Uses desktop hover actions.");
@@ -64,6 +66,7 @@ test.describe("Wave reaction local sandbox @auth @medium @local-only", () => {
     await expect(reactionChip).toBeVisible({
       timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
     });
+    await expect(reactionChip).toHaveAttribute("aria-pressed", "true");
     await reactionChip.click();
 
     await expect(reactionChip).toHaveCount(0, {
@@ -563,9 +566,18 @@ test.describe("Live reaction details @auth @medium @local-only", () => {
     const tooltip = page.getByRole("tooltip");
     await expect(tooltip).toContainText("alice");
     await expect(tooltip).toContainText("bob");
-    await tooltip
-      .getByRole("button", { name: "and 1 other", exact: true })
-      .click();
+    await expect(tooltip).not.toContainText("↓ Reactions");
+    const [emojiBox, nameBox] = await Promise.all([
+      tooltip.getByText("👍", { exact: true }).boundingBox(),
+      tooltip.getByRole("link", { name: "alice", exact: true }).boundingBox(),
+    ]);
+    if (!emojiBox || !nameBox) {
+      throw new Error("The tooltip emoji and reactor name must be visible");
+    }
+    const emojiCenter = emojiBox.y + emojiBox.height / 2;
+    const nameCenter = nameBox.y + nameBox.height / 2;
+    expect(Math.abs(emojiCenter - nameCenter)).toBeLessThanOrEqual(2);
+    await tooltip.getByRole("button", { name: "+1 more", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Reactions", exact: true });
     await expect(
       dialog.getByRole("link", { name: "dave dave", exact: true })
@@ -635,7 +647,7 @@ test.describe("Live reaction details @auth @medium @local-only", () => {
     await expect(tooltip).toContainText("carol");
     await expect(tooltip).not.toContainText("bob");
     await expect(
-      tooltip.getByRole("button", { name: "and 1 other", exact: true })
+      tooltip.getByRole("button", { name: "+1 more", exact: true })
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await expectNoUnsafeSandboxMutations(baseURL);
@@ -714,7 +726,7 @@ test.describe("Live reaction details @auth @medium @local-only", () => {
     await chip.hover();
     const tooltip = page.getByRole("tooltip");
     await failedRead;
-    await expect(tooltip).toContainText("4 reactions");
+    await expect(tooltip).toContainText("Reactions · 4");
     expect(fixture.detailReads()).toBe(1);
     await page
       .getByRole("heading", {
@@ -758,6 +770,7 @@ test.describe("Touch reaction details @auth @medium @local-only", () => {
       .locator('[data-serial-no="1"]');
     const chip = drop.getByRole("button", { name: "👍 4", exact: true });
     await expect(chip).not.toHaveAttribute("data-tooltip-id");
+    await expect(chip).toHaveAttribute("aria-pressed", "false");
     await chip.scrollIntoViewIfNeeded();
     const bounds = await chip.boundingBox();
     expect(bounds).not.toBeNull();
@@ -772,6 +785,7 @@ test.describe("Touch reaction details @auth @medium @local-only", () => {
     await expect(
       dialog.getByRole("heading", { name: "Reactions", exact: true })
     ).toBeVisible();
+    const selected = dialog.getByRole("button", { pressed: true });
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -793,6 +807,7 @@ test.describe("Touch reaction details @auth @medium @local-only", () => {
         includeHidden: true,
       })
     ).toBeAttached();
+    await expect(selected).toHaveAccessibleName("👍 3");
     await page.screenshot({
       path: testInfo.outputPath("reaction-dialog-mobile.png"),
     });

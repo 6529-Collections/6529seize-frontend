@@ -241,6 +241,35 @@ test("settles an offscreen lazy image remounted with the same source @surface @r
   ).toBe("true");
 });
 
+async function expectZoomDialogFits(page: Page) {
+  const dialog = page.getByRole("dialog");
+  const caption = dialog.getByRole("region");
+  const stage = dialog.getByRole("group");
+  await expect(caption).toBeInViewport({ ratio: 1 });
+  await expect(stage).toBeInViewport({ ratio: 1 });
+  const viewport = page.viewportSize();
+  if (viewport === null) throw new Error("Expected a sized viewport");
+  // A squeezed column of single letters can push the entire image off screen.
+  expect((await caption.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(
+    Math.min(320, viewport.width * 0.8)
+  );
+  expect((await stage.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
+    viewport.height / 2
+  );
+  expect(
+    await caption.evaluate((node) => node.scrollWidth - node.clientWidth)
+  ).toBeLessThanOrEqual(1);
+  const buttons = dialog.getByRole("button");
+  await expect(buttons).toHaveCount(4);
+  for (const button of await buttons.all()) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const box = await button.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  await expect(dialog.getByRole("status")).toBeInViewport({ ratio: 1 });
+}
+
 test.describe("Museum catalogue IA @surface @readonly", () => {
   test.skip(
     ({ browserName }) => browserName !== "chromium",
@@ -276,6 +305,143 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       await expectNoDeadMuseumLinks(page);
       const name = route.navLabel?.toLowerCase() ?? "home";
       await retainScreenshot(page, testInfo, `museum-network-${name}`);
+    }
+  });
+
+  test("uses the saved language for Museum navigation and collection headings after reload", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    await expectMuseumNavigation(page, { label: null, exact: true });
+    await page.evaluate(() =>
+      localStorage.setItem("6529-language-preference", "de-DE")
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    const navigation = page.getByRole("navigation", {
+      name: "Museum",
+      exact: true,
+    });
+    const collection = navigation.getByRole("link", {
+      name: "Sammlung",
+      exact: true,
+    });
+    await expect(collection).toHaveAttribute(
+      "href",
+      "/museum/network/collection"
+    );
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    await collection.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/museum\/network\/collection$/u);
+    await expect(collection).toHaveAttribute("aria-current", "page");
+    const heading = page.getByRole("heading", {
+      name: "Sammlung",
+      exact: true,
+      level: 1,
+    });
+    await expect(heading).toBeVisible();
+    await expect
+      .poll(() =>
+        heading.evaluate((node) => node.closest("[lang]")?.getAttribute("lang"))
+      )
+      .toBe("de-DE");
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+
+    if (page.viewportSize()?.width === MOBILE_VIEWPORT.width) {
+      await openMuseumAcceptanceRoute(page, "/museum/network/search?q=Casey");
+      const query = page.getByRole("searchbox", {
+        name: "Museum durchsuchen",
+        exact: true,
+      });
+      await expect(query).toHaveValue("Casey");
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = "200%";
+        await document.fonts.ready;
+      });
+      await expect
+        .poll(() =>
+          query.evaluate((input) => input.scrollWidth - input.clientWidth)
+        )
+        .toBeLessThanOrEqual(1);
+      const terms = page.getByRole("link", {
+        name: "Nutzungsbedingungen",
+        exact: true,
+      });
+      await expect(terms).toBeVisible();
+      const footer = page
+        .getByRole("link", { name: "Nutzungsbedingungen", exact: true })
+        .locator("xpath=ancestor::footer");
+      const links = footer.getByRole("link");
+      await expect(links).toHaveCount(12);
+      await expect
+        .poll(() =>
+          links.evaluateAll((items) =>
+            items
+              .filter(
+                (link) =>
+                  link.scrollWidth > link.clientWidth + 1 ||
+                  link.scrollHeight > link.clientHeight + 1
+              )
+              .map((link) => link.textContent)
+          )
+        )
+        .toEqual([]);
+      await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    }
+  });
+
+  test("keeps artist names and reduced-motion artwork links usable at narrow widths", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openMuseumAcceptanceRoute(page, "/museum/network/artists");
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const names = page
+      .getByRole("main")
+      .locator('a[href^="/museum/network/artists/"]');
+    await expect(names.first()).toBeVisible();
+    for (const width of [320, 820]) {
+      await page.setViewportSize({ width, height: 844 });
+      const clipped = await names.evaluateAll((links) =>
+        links
+          .filter((link) => link.scrollWidth > link.clientWidth + 1)
+          .map((link) => link.textContent)
+      );
+      expect(clipped).toEqual([]);
+    }
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await openMuseumAcceptanceRoute(page, "/museum/network/acquisitions");
+    const artwork = page
+      .getByRole("main")
+      .locator(`a[href="${MUSEUM_SUBJECTS.century.path}"]`);
+    const play = page.getByRole("button", { name: /^Play .*CENTURY #31/u });
+    await expect(play).toBeVisible();
+    await expect(artwork).toBeVisible();
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const size of ["100%", "200%"]) {
+        await page.evaluate(async (fontSize) => {
+          document.documentElement.style.fontSize = fontSize;
+          await document.fonts.ready;
+        }, size);
+        await play.scrollIntoViewIfNeeded();
+        const linkBox = await artwork.boundingBox();
+        const controlBox = await play.boundingBox();
+        if (!linkBox || !controlBox)
+          throw new Error("Missing thumbnail bounds");
+        expect(controlBox.y - linkBox.y).toBeGreaterThanOrEqual(24);
+        expect(controlBox.width).toBeGreaterThanOrEqual(24);
+        expect(controlBox.height).toBeGreaterThanOrEqual(24);
+        await artwork.click({
+          trial: true,
+          position: { x: linkBox.width / 2, y: 12 },
+        });
+        await play.click({ trial: true });
+      }
     }
   });
 
@@ -383,6 +549,28 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     await expectMuseumColophon(page);
     await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
     await expectNoDeadMuseumLinks(page);
+    if (testInfo.project.name === MOBILE_PROJECT) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = "200%";
+        await document.fonts.ready;
+      });
+      const terms = page
+        .getByRole("region", { name: "In museum standards", exact: true })
+        .getByRole("definition");
+      await expect(terms.first()).toBeVisible();
+      const squeezed = await terms.evaluateAll((items) =>
+        items
+          .filter(
+            (item) =>
+              item.clientWidth <
+              5 * Number.parseFloat(getComputedStyle(item).fontSize)
+          )
+          .map((item) => item.textContent)
+      );
+      expect(squeezed).toEqual([]);
+      await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    }
   });
 
   test("names a single-artist work as Title, Artist", async ({ page }) => {
@@ -439,6 +627,141 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       expect(await pageTop(below)).toBe(before.below);
     }
     await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const fullScreen = show.getByRole("button", {
+      name: "Full screen",
+      exact: true,
+    });
+    await fullScreen.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const close = dialog.getByRole("button", { name: "Close", exact: true });
+    await expect(close).toBeFocused();
+    await expectZoomDialogFits(page);
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("group")).toBeFocused();
+    await page.keyboard.press("=");
+    await expect(dialog.getByRole("status")).toHaveText("150%");
+    await page.keyboard.press("Shift+Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      dialog.getByRole("button", { name: "Fit to screen", exact: true })
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("status")).toHaveText("100%");
+    await page.setViewportSize({ width: 820, height: 1000 });
+    await expectZoomDialogFits(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(fullScreen).toBeFocused();
+    const previous = show.getByRole("button", {
+      name: "Previous work",
+      exact: true,
+    });
+    await previous.focus();
+    for (const name of ["Previous work", "Play the slideshow", "Next work"]) {
+      const button = show.getByRole("button", { name, exact: true });
+      await expect(button).toBeFocused();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Tab");
+    }
+  });
+
+  test("keeps the tour and vote results readable with enlarged text", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const choices = page.getByRole("group", {
+      name: "Choose a way in",
+      exact: true,
+    });
+    await expect(choices).toBeVisible();
+    const play = page.getByRole("button", {
+      name: "Play the tour",
+      exact: true,
+    });
+    await play.focus();
+    await expect(play).toBeInViewport({ ratio: 1 });
+    const clipped = await choices.getByRole("button").evaluateAll((buttons) =>
+      buttons
+        .filter((button) => {
+          const { left, right } = button.getBoundingClientRect();
+          return left < 0 || right > window.innerWidth;
+        })
+        .map((button) => button.textContent)
+    );
+    expect(clipped).toEqual([]);
+
+    await page.setViewportSize({ width: 820, height: 1000 });
+    const rows = page
+      .getByRole("region", { name: "Latest decisions", exact: true })
+      .getByRole("listitem");
+    await expect(rows.first()).toBeVisible();
+    const collisions = await rows.evaluateAll((items) =>
+      items
+        .filter((item) => {
+          const cells = Array.from(item.children, (cell) =>
+            cell.getBoundingClientRect()
+          );
+          return cells.some(
+            (cell, i) =>
+              cell.left < 0 ||
+              cell.right > window.innerWidth ||
+              cells
+                .slice(i + 1)
+                .some(
+                  (other) =>
+                    other.width > 0 &&
+                    cell.width > 0 &&
+                    cell.right > other.left &&
+                    cell.left < other.right &&
+                    cell.bottom > other.top &&
+                    cell.top < other.bottom
+                )
+          );
+        })
+        .map((item) => item.textContent)
+    );
+    expect(collisions).toEqual([]);
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addStyleTag({
+      content:
+        "main, main * { letter-spacing: .12em !important; word-spacing: .16em !important; line-height: 1.5 !important; }",
+    });
+    const clippedResults = await rows.evaluateAll((items) =>
+      items
+        .filter((item) =>
+          Array.from(item.children).some(
+            (cell) => cell.scrollWidth > cell.clientWidth + 1
+          )
+        )
+        .map((item) => item.textContent)
+    );
+    expect(clippedResults).toEqual([]);
+
+    const figures = page.getByRole("region", { name: "Figures", exact: true });
+    await expect(
+      figures.getByText("Acquisitions", { exact: true })
+    ).toBeVisible();
+    const clippedFigures = await figures.evaluate((section) =>
+      Array.from(section.querySelectorAll("dt, dd"))
+        .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+        .map((cell) => cell.textContent)
+    );
+    expect(clippedFigures).toEqual([]);
   });
 
   test("does not play the home page's slideshow under reduced motion", async ({
@@ -543,7 +866,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       .click();
     await expect(
       tour.getByText(
-        "Without 6529.io, the record stays on Sepolia and the image on IPFS, for any other door to read.",
+        "Without 6529.io, the record is still in the registry on Ethereum and its image is still on IPFS, where any other site or program can read and check them.",
         { exact: true }
       )
     ).toBeVisible();
@@ -758,8 +1081,117 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     });
     expect(focusAndTarget.hasVisibleFocus).toBe(true);
     expect(focusAndTarget.height).toBeGreaterThanOrEqual(44);
+
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    await expectMuseumNavigation(page, { label: null, exact: true });
+    const search = page.getByRole("search");
+    if (page.viewportSize()?.width === DESKTOP_VIEWPORT.width) {
+      await expect(search.getByRole("button")).toBeVisible();
+    }
+    const targets = links
+      .or(search.getByRole("searchbox"))
+      .or(search.getByRole("button"));
+    const collisions = await targets.evaluateAll((controls) => {
+      const boxes = controls.map((control) => control.getBoundingClientRect());
+      return controls.flatMap((control, index) => {
+        const box = boxes[index]!;
+        const center = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2
+        );
+        const overlaps = boxes.some(
+          (other) =>
+            other !== box &&
+            other.left < box.right &&
+            other.right > box.left &&
+            other.top < box.bottom &&
+            other.bottom > box.top
+        );
+        if (!overlaps && control.contains(center)) return [];
+        return [control.textContent?.trim() || control.tagName];
+      });
+    });
+    expect(collisions).toEqual([]);
   });
 });
+
+// A clipped ancestor can mask overflow in page-level geometry checks.
+// Measure the visible text of the summaries and every rendered vote cell.
+async function expectVotesToFit(page: Page) {
+  const section = page.getByRole("region", {
+    name: "How the 6529 Network voted",
+    exact: true,
+  });
+  await expect(
+    page
+      .getByRole("region", { name: "How the 6529 Network voted", exact: true })
+      .locator("#vote-table")
+  ).toBeVisible();
+  await expect(section.getByRole("table").first()).toBeVisible();
+  await expect(section.getByRole("definition").first()).toBeVisible();
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = "200%";
+    await document.fonts.ready;
+  });
+  for (const viewport of [
+    MOBILE_VIEWPORT,
+    { width: 320, height: 640 },
+    { width: 820, height: 1000 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const first = section.getByRole("table").first();
+    const row = first.getByRole("row").nth(1);
+    await expect(row.getByRole("rowheader")).toBeVisible();
+    await expect(row.getByRole("cell")).toHaveCount(2);
+    await expect(first.getByRole("columnheader")).toHaveCount(3);
+    const clipped = await page
+      .getByRole("region", { name: "How the 6529 Network voted", exact: true })
+      .locator("dd, th, td")
+      .filter({ visible: true })
+      .evaluateAll((cells) =>
+        cells
+          .filter((cell) => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            return Array.from(range.getClientRects()).some(
+              (rect) =>
+                rect.width > 0 &&
+                (rect.left < -1 || rect.right > window.innerWidth + 1)
+            );
+          })
+          .map((cell) => cell.textContent)
+      );
+    expect(clipped).toEqual([]);
+    // Check the digits separately. A cast label can wrap to another
+    // line, but a TDH amount must remain readable as one number.
+    const splits = await page
+      .getByRole("region", { name: "How the 6529 Network voted", exact: true })
+      .locator("tbody td:nth-child(3):visible")
+      .evaluateAll((cells) => {
+        const broken: string[] = [];
+        for (const cell of cells) {
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            for (const match of (node.textContent ?? "").matchAll(
+              /\p{Nd}[\p{Nd},.\u202f\u00a0]*/gu
+            )) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + match[0].length);
+              if (range.getClientRects().length > 1) broken.push(match[0]);
+            }
+          }
+        }
+        return broken;
+      });
+    expect(splits).toEqual([]);
+  }
+}
 
 test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly", () => {
   test.setTimeout(180_000);
@@ -799,6 +1231,38 @@ test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly"
         await expectMuseumRecordAtFoot(page);
       }
       await expectNoDeadMuseumLinks(page);
+      if (
+        route.template === "search" &&
+        page.viewportSize()?.width === MOBILE_VIEWPORT.width
+      ) {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.evaluate(async () => {
+          document.documentElement.style.fontSize = "200%";
+          await document.fonts.ready;
+        });
+        const field = page
+          .getByRole("main")
+          .getByRole("searchbox", { name: "Search the Museum", exact: true });
+        await expect(field).toHaveValue("Casey");
+        await field.press("End");
+        const space = await field.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return (
+            (el.clientWidth -
+              Number.parseFloat(style.paddingLeft) -
+              Number.parseFloat(style.paddingRight)) /
+            Number.parseFloat(style.fontSize)
+          );
+        });
+        expect(space).toBeGreaterThanOrEqual(4);
+        await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+      }
+      if (
+        route.template === "decision" &&
+        page.viewportSize()?.width === MOBILE_VIEWPORT.width
+      ) {
+        await expectVotesToFit(page);
+      }
     });
   }
 

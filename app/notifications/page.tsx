@@ -3,6 +3,9 @@ import {
   dehydrate,
   HydrationBoundary,
 } from "@tanstack/react-query";
+import { getNotificationsTitle } from "@/components/brain/notifications/utils/notificationsTitle";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { getAppMetadata } from "@/components/providers/metadata";
 import NotificationsPageClient from "./page.client";
 import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
@@ -36,8 +39,8 @@ export default async function NotificationsPage() {
 export async function generateMetadata(): Promise<Metadata> {
   return getAppMetadata(
     {
-      title: "Notifications | My Stream | Brain",
-      description: "Brain",
+      title: getNotificationsTitle(DEFAULT_LOCALE),
+      description: t(DEFAULT_LOCALE, "interface.brainSettingsLabel"),
     },
     { robots: { index: false, follow: true } }
   );

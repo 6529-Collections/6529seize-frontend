@@ -1,5 +1,12 @@
 "use client";
 
+import { ContractMetadata } from "@/components/nft-image/ContractMetadata";
+import "@/i18n/namespaces/art-browse";
+import {
+  artworkRequest,
+  contractReference,
+} from "@/components/nft-image/utils/ethereum-source";
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import {
   AdditionalDetailsSection,
   ArweaveLinkRow,
@@ -8,6 +15,7 @@ import {
   type AdditionalDetailsMediaRow,
 } from "@/components/the-memes/MemePageAdditionalDetails";
 import MemePropertiesGrid from "@/components/the-memes/MemePropertiesGrid";
+import { getArtworkDownloadLabels } from "@/components/the-memes/artworkDownloadLabels";
 import { getResolvedAnimationSrc } from "@/components/nft-image/utils/animation-source";
 import type { IAttribute, NFT } from "@/entities/INFT";
 import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
@@ -85,33 +93,21 @@ export function MemePageArt(props: {
     unrankedValue,
     unranked: nftMeta.recorded_in_tdh === false,
   });
-  const downloadLabels = {
-    cancelDownload: t(locale, "theMemes.detail.art.download.cancelDownload"),
-    complete: t(locale, "theMemes.detail.art.download.complete"),
-    dismissComplete: t(locale, "theMemes.detail.art.download.dismissComplete"),
-    download: t(locale, "theMemes.detail.art.download.download"),
-    downloadComplete: t(
-      locale,
-      "theMemes.detail.art.download.downloadComplete"
-    ),
-    downloadFile: t(locale, "theMemes.detail.art.download.downloadFile"),
-    downloading: t(locale, "theMemes.detail.art.download.downloading"),
-    downloadingFile: t(locale, "theMemes.detail.art.download.downloadingFile"),
-    downloadingProgress: (percentage: number) =>
-      t(locale, "theMemes.detail.art.download.downloadingProgress", {
-        percentage: formatInteger(locale, percentage),
-      }),
-  };
+  const downloadLabels = getArtworkDownloadLabels(locale);
   const animationHref = getResolvedAnimationSrc(nft);
-  const hasAnimation = Boolean(animationHref);
+  const hasAnimation = Boolean(animationHref ?? artworkRequest(nft, true));
   const rawMetadata: unknown = nft.metadata;
   const mediaMetadata = getMediaMetadata(rawMetadata);
   const metadata = getMetadataObject(rawMetadata);
   const imageFormat = getImageFileTypeFromMetadata(mediaMetadata);
   const animationFormat = getAnimationFileTypeFromMetadata(mediaMetadata);
-  const imageDimensions = getImageDimensionsFromMetadata(mediaMetadata);
-  const animationDimensions = getAnimationDimensionsFromMetadata(mediaMetadata);
+  const imageDimensions = getImageDimensionsFromMetadata(mediaMetadata, locale);
+  const animationDimensions = getAnimationDimensionsFromMetadata(
+    mediaMetadata,
+    locale
+  );
   const metadataHref = nft.uri.trim();
+  const onChain = contractReference(metadataHref);
   const attributes = Array.isArray(metadata?.attributes)
     ? metadata.attributes.filter(isAttribute)
     : [];
@@ -128,7 +124,7 @@ export function MemePageArt(props: {
   ]);
   const dimensions = hasAnimation ? animationDimensions : imageDimensions;
   const mediaRows: MediaRow[] = [
-    ...(metadataHref
+    ...(metadataHref && !onChain
       ? [
           {
             label: t(locale, "theMemes.detail.art.links.jsonLabel"),
@@ -238,13 +234,24 @@ export function MemePageArt(props: {
 
   return (
     <div className="tw-space-y-8 tw-pb-8 tw-pt-6 sm:tw-space-y-14 sm:tw-pt-8 md:tw-space-y-8">
-      {mediaRows.length > 0 && (
+      {(onChain || mediaRows.length > 0) && (
         <AdditionalDetailsSection
           compactMobile
-          title={t(locale, "theMemes.detail.art.sections.arweaveLinks")}
+          title={
+            onChain
+              ? t(locale, "artBrowse.metadata")
+              : t(locale, "theMemes.detail.art.sections.arweaveLinks")
+          }
           icon={LinkIcon}
         >
           <div>
+            {onChain && (
+              <ContractMetadata
+                uri={metadataHref}
+                metadata={rawMetadata}
+                label={t(locale, "theMemes.detail.art.links.jsonTitle")}
+              />
+            )}
             {mediaRows.map((row) => (
               <ArweaveLinkRow
                 compactMobile
@@ -412,7 +419,7 @@ function getMetadataObject(metadata: unknown): MemeMetadata | undefined {
 
 function firstNonEmpty(values: readonly (string | null | undefined)[]) {
   for (const value of values) {
-    const trimmedValue = value?.trim();
+    const trimmedValue = browserMedia(value);
     if (trimmedValue) {
       return trimmedValue;
     }

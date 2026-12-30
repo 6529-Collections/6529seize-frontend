@@ -6,45 +6,16 @@ import {
   PASTE_COMMAND,
   $getSelection,
   $isRangeSelection,
-  type RangeSelection,
 } from "lexical";
 import { useEffect } from "react";
+import { insertRangeSelectionText } from "./insertRangeSelectionText";
 
 const TEXT_MIME_TYPE = "text/plain";
 const URI_LIST_MIME_TYPE = "text/uri-list";
-const NEWLINE_OR_TAB_REGEX = /(\r?\n|\t)/;
 
 const getClipboardText = (clipboardData: DataTransfer): string =>
   clipboardData.getData(TEXT_MIME_TYPE) ||
   clipboardData.getData(URI_LIST_MIME_TYPE);
-
-const insertRangeSelectionText = (
-  selection: RangeSelection,
-  text: string
-): void => {
-  const parts = text.split(NEWLINE_OR_TAB_REGEX);
-  if (parts[parts.length - 1] === "") {
-    parts.pop();
-  }
-
-  for (const part of parts) {
-    if (part === "\n" || part === "\r\n") {
-      selection.insertParagraph();
-      continue;
-    }
-
-    if (part === "\t") {
-      selection.insertText(part);
-      continue;
-    }
-
-    if (part.length === 0) {
-      continue;
-    }
-
-    selection.insertText(part);
-  }
-};
 
 export default function PlainTextPastePlugin({
   disabled = false,

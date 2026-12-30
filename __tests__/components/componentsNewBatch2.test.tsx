@@ -14,6 +14,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
       const onChange = jest.fn();
       render(
         <ComponentRandomHoldersWeightItem
+          radioGroupName="random-holders-weight"
           item={mockItem}
           activeType={ComponentRandomHoldersWeightType.OFF}
           onChange={onChange}
@@ -29,6 +30,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
       const onChange = jest.fn();
       render(
         <ComponentRandomHoldersWeightItem
+          radioGroupName="random-holders-weight"
           item={mockItem}
           activeType={ComponentRandomHoldersWeightType.TOTAL_CARDS}
           onChange={onChange}
@@ -44,6 +46,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
       const onChange = jest.fn();
       render(
         <ComponentRandomHoldersWeightItem
+          radioGroupName="random-holders-weight"
           item={mockItem}
           activeType={ComponentRandomHoldersWeightType.TOTAL_CARDS}
           onChange={onChange}
@@ -59,6 +62,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
       const onChange = jest.fn();
       render(
         <ComponentRandomHoldersWeightItem
+          radioGroupName="random-holders-weight"
           item={mockItem}
           activeType={ComponentRandomHoldersWeightType.TOTAL_CARDS}
           onChange={onChange}
@@ -81,6 +85,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
 
       const { rerender } = render(
         <ComponentRandomHoldersWeightItem
+          radioGroupName="random-holders-weight"
           item={mockItem}
           activeType={ComponentRandomHoldersWeightType.TOTAL_CARDS}
           onChange={onChange}
@@ -91,6 +96,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
 
       rerender(
         <ComponentRandomHoldersWeightItem
+          radioGroupName="random-holders-weight"
           item={mockItem}
           activeType={ComponentRandomHoldersWeightType.OFF}
           onChange={onChange}
@@ -124,6 +130,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
 
         render(
           <ComponentRandomHoldersWeightItem
+            radioGroupName="random-holders-weight"
             item={mockItem}
             activeType={itemType}
             onChange={onChange}
@@ -140,6 +147,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
 
         render(
           <ComponentRandomHoldersWeightItem
+            radioGroupName="random-holders-weight"
             item={mockItem}
             activeType={itemType}
             onChange={onChange}
@@ -163,6 +171,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
 
       render(
         <ComponentRandomHoldersWeightItem
+          radioGroupName="random-holders-weight"
           item={mockItem}
           activeType={ComponentRandomHoldersWeightType.OFF}
           onChange={onChange}
@@ -176,7 +185,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
       expect(radio).toBeTruthy();
       expect(label).toBeTruthy();
       expect(radio.getAttribute('id')).toBe(expectedId);
-      expect(radio.getAttribute('name')).toBe(expectedId);
+      expect(radio.getAttribute('name')).toBe('random-holders-weight');
     });
 
     it('associates label with radio input correctly', () => {
@@ -188,6 +197,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
 
       render(
         <ComponentRandomHoldersWeightItem
+          radioGroupName="random-holders-weight"
           item={mockItem}
           activeType={ComponentRandomHoldersWeightType.TOTAL_CARDS}
           onChange={onChange}
@@ -214,6 +224,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
       expect(() => {
         render(
           <ComponentRandomHoldersWeightItem
+            radioGroupName="random-holders-weight"
             item={mockItem}
             activeType={ComponentRandomHoldersWeightType.OFF}
             onChange={onChange}
@@ -232,6 +243,7 @@ describe('ComponentRandomHoldersWeightItem Tests', () => {
       expect(() => {
         render(
           <ComponentRandomHoldersWeightItem
+            radioGroupName="random-holders-weight"
             item={mockItem}
             activeType={ComponentRandomHoldersWeightType.OFF}
             onChange={onChange}

@@ -11,6 +11,9 @@ import { render, screen, within } from "@testing-library/react";
 import Link from "next/link";
 import React from "react";
 
+const actualText =
+  jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages").t;
+
 jest.mock("@/i18n/messages", () => {
   const actual =
     jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages");
@@ -132,7 +135,9 @@ describe("UserPageCollectedCards", () => {
       />
     );
 
-    const cardsList = screen.getByRole("list", { name: "Collected cards" });
+    const cardsList = screen.getByRole("list", {
+      name: actualText("fr-FR", "user.collected.cards.listLabel"),
+    });
     expect(within(cardsList).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getAllByTestId("card")).toHaveLength(2);
     expect(screen.getAllByTestId("card")[0]).toHaveAttribute(

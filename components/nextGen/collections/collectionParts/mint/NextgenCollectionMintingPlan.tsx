@@ -1,4 +1,13 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
+import {
+  LocalizedNextgenGalleryNextGenStartDate,
+  LocalizedNextgenGalleryNextGenEndDate,
+} from "@/components/localized-static/sitewide-ui/nextgen-gallery";
 
 import NativeSelect from "@/components/utils/select/NativeSelect";
 import DropdownToolbar from "@/components/utils/select/dropdown/DropdownToolbar";
@@ -33,6 +42,8 @@ interface Props {
 const PAGE_SIZE = 100;
 
 export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const [phasesSet, setPhasesSet] = useState(false);
   const [phases, setPhases] = useState<ApiNextgenAllowlistPhase[]>([]);
 
@@ -107,7 +118,11 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
 
   function printPhaseDateTime(date: Time) {
     if (date.toMillis() === 0) {
-      return <span className="tw-font-semibold tw-text-white">N/A</span>;
+      return (
+        <span className="tw-font-semibold tw-text-white">
+          {t(locale, "nextgenGallery.phaseDateUnavailable")}
+        </span>
+      );
     }
     return (
       <span className="tw-font-semibold tw-text-white">
@@ -130,7 +145,7 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
         <dl className="tw-m-0 tw-grid tw-gap-3">
           <div className="tw-grid tw-gap-1">
             <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-              Start
+              <LocalizedNextgenGalleryNextGenStartDate />
             </dt>
             <dd className="tw-m-0 tw-text-sm">
               {printPhaseDateTime(startTime)}
@@ -138,7 +153,7 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
           </div>
           <div className="tw-grid tw-gap-1">
             <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-              End
+              <LocalizedNextgenGalleryNextGenEndDate />
             </dt>
             <dd className="tw-m-0 tw-text-sm">{printPhaseDateTime(endTime)}</dd>
           </div>
@@ -163,18 +178,18 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
 
       <section>
         <h2 className="tw-mb-5 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-3xl">
-          Distribution Plan
+          {t(locale, "nextgenGallery.labelDistributionPlan")}
         </h2>
         <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 lg:tw-grid-cols-3">
           <h3 className="tw-col-span-full tw-mb-0 tw-text-lg tw-font-semibold tw-text-white">
-            Phases
+            {t(locale, "nextgenGallery.labelPhases")}
           </h3>
           {phases.map((phase) =>
             printPhase(phase.phase, phase.start_time, phase.end_time)
           )}
           {phasesSet &&
             printPhase(
-              "Public Phase",
+              t(locale, "nextgenActions.publicPhase"),
               props.collection.public_start,
               props.collection.public_end
             )}
@@ -185,7 +200,9 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
         <section className="tw-pt-8">
           <PdfViewer
             file={props.collection.distribution_plan}
-            name={`${props.collection.name} Distribution Plan`}
+            name={t(locale, "nextgenActions.planName", {
+              collection: props.collection.name,
+            })}
           />
         </section>
       )}
@@ -193,11 +210,13 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
       <section className="tw-pt-8" ref={allowlistScrollTarget}>
         <div className="tw-mb-4 tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
           <h3 className="tw-mb-0 tw-text-lg tw-font-semibold tw-text-white">
-            Allowlist
+            {t(locale, "nextgenGallery.labelAllowlist")}
           </h3>
           <DropdownToolbar className="tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row sm:tw-items-center">
             <label className="tw-grid tw-gap-1">
-              <span className="tw-sr-only">Filter by phase</span>
+              <span className="tw-sr-only">
+                {t(locale, "nextgenGallery.labelFilterByPhase")}
+              </span>
               <NativeSelect
                 variant="regular"
                 value={selectedPhase?.phase ?? ""}
@@ -211,7 +230,7 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
                 className="tw-[color-scheme:dark]"
               >
                 <option value="" className="tw-bg-black tw-text-white">
-                  All Phases
+                  {t(locale, "nextgenGallery.labelAllPhases")}
                 </option>
                 {phases.map((p) => (
                   <option
@@ -237,16 +256,18 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
             <thead>
               <tr className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10 tw-text-left tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
                 <th className="tw-px-4 tw-py-3 tw-font-semibold">
-                  Address ({totalResults.toLocaleString()})
+                  {t(locale, "nextgenActions.addressCount", {
+                    count: formatInteger(locale, totalResults),
+                  })}
                 </th>
                 <th className="tw-px-4 tw-py-3 tw-text-center tw-font-semibold">
-                  Phase
+                  {t(locale, "nextgenGallery.labelPhase")}
                 </th>
                 <th className="tw-px-4 tw-py-3 tw-text-center tw-font-semibold">
-                  Spots
+                  {t(locale, "nextgenGallery.labelSpots")}
                 </th>
                 <th className="tw-px-4 tw-py-3 tw-text-center tw-font-semibold">
-                  Data
+                  {t(locale, "nextgenGallery.labelData")}
                 </th>
               </tr>
             </thead>
@@ -257,7 +278,7 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
                     colSpan={4}
                     className="tw-px-4 tw-py-8 tw-text-center tw-text-iron-400"
                   >
-                    Loading allowlist…
+                    {t(locale, "nextgenGallery.statusLoadingAllowlist")}
                   </td>
                 </tr>
               )}
@@ -267,7 +288,7 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
                     colSpan={4}
                     className="tw-px-4 tw-py-8 tw-text-center tw-text-iron-400"
                   >
-                    No allowlist entries match these filters.
+                    {t(locale, "nextgenGallery.emptyAllowlistFilterResults")}
                   </td>
                 </tr>
               )}

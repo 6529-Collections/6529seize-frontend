@@ -77,13 +77,16 @@ const formatWaveLabel = (
   return fallbackId.slice(0, 8);
 };
 
-const getParentWaveItem = (wave: ApiWave): MobileWaveSubwaveItem => {
+const getParentWaveItem = (
+  wave: ApiWave,
+  label: string
+): MobileWaveSubwaveItem => {
   const parentWave = wave.parent_wave;
 
   if (parentWave) {
     return {
       id: parentWave.id,
-      label: "Main",
+      label,
       pictureName: parentWave.name,
       picture: parentWave.pfp ?? null,
       contributors:
@@ -99,7 +102,7 @@ const getParentWaveItem = (wave: ApiWave): MobileWaveSubwaveItem => {
 
   return {
     id: wave.id,
-    label: "Main",
+    label,
     pictureName: wave.name,
     picture: wave.picture,
     contributors: wave.contributors_overview.map((contributor) => ({
@@ -175,6 +178,7 @@ function MobileWaveSubwavesBar({ wave }: MobileWaveSubwavesBarProps) {
     fetchedSubwaves.length === 0 &&
     (subwavesQuery === undefined || subwavesQuery.isFetching);
 
+  const mainLabel = t(locale, "waves.sidebar.subwavesMain");
   const items = useMemo<MobileWaveSubwaveItem[]>(() => {
     const subwaveItems = fetchedSubwaves.map(getSidebarWaveItem);
 
@@ -185,8 +189,8 @@ function MobileWaveSubwavesBar({ wave }: MobileWaveSubwavesBarProps) {
       subwaveItems.push(getActiveSubwaveFallbackItem(wave));
     }
 
-    return [getParentWaveItem(wave), ...subwaveItems];
-  }, [fetchedSubwaves, isSubwave, wave]);
+    return [getParentWaveItem(wave, mainLabel), ...subwaveItems];
+  }, [fetchedSubwaves, isSubwave, mainLabel, wave]);
 
   const shouldRender =
     !isDirectMessage &&
@@ -258,7 +262,11 @@ function MobileWaveSubwavesBar({ wave }: MobileWaveSubwavesBarProps) {
                 key={item.id}
                 type="button"
                 aria-current={isActive ? "true" : undefined}
-                aria-label={`Open ${item.label}`}
+                aria-label={t(
+                  locale,
+                  "waves.sidebar.highlyRatedPreviewOpenAriaLabel.none",
+                  { waveName: item.label }
+                )}
                 onClick={() => onItemClick(item)}
                 className={`tw-relative tw-flex tw-h-7 tw-flex-shrink-0 tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-px-2 tw-text-left tw-transition ${
                   isActive

@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD } from "@/components/user/proxy/proxyStyles";
 import { useContext, useState, type JSX } from "react";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import ProxyActions from "../proxy/list/ProxyActions";
@@ -10,6 +11,7 @@ import CommonChangeAnimation from "@/components/utils/animation/CommonChangeAnim
 import { PROFILE_PROXY_AVAILABLE_ACTIONS } from "@/entities/IProxy";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { isRatingProxyAction } from "@/lib/identity-move/editGuard";
+import Image from "next/image";
 import Link from "next/link";
 import Button from "@/components/utils/button/Button";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -62,7 +64,7 @@ export default function ProxyListItem({
       />
     ),
     [VIEW_TYPE.CREATE_NEW]: (
-      <div className="tw-mt-4">
+      <div className="tw-pb-5">
         <ProxyCreateAction
           profileProxy={profileProxy}
           onActionCreated={() => setViewType(VIEW_TYPE.LIST)}
@@ -72,58 +74,21 @@ export default function ProxyListItem({
     ),
   };
   return (
-    <div>
-      <div className="tw-flex tw-flex-nowrap tw-items-center tw-gap-x-2.5 tw-pb-2.5">
-        <Link
-          href={`/${profileProxy.created_by.handle ?? profileProxy.created_by.primary_address}/proxy`}
-          className="tw-min-w-0 tw-flex-initial tw-no-underline max-md:tw-max-w-[48%]"
-        >
-          <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
-            {profileProxy.created_by.pfp ? (
-              <img
-                src={getScaledImageUri(
-                  profileProxy.created_by.pfp,
-                  ImageScale.W_AUTO_H_50
-                )}
-                alt=""
-                className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
-              />
-            ) : (
-              <div className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"></div>
-            )}
-            <p className="tw-m-0 tw-min-w-0 tw-flex-auto tw-truncate tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-50 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400">
-              {profileProxy.created_by.handle ??
-                profileProxy.created_by.primary_address}
-            </p>
-          </div>
-        </Link>
-        <div className="tw-flex tw-min-w-0 tw-flex-initial tw-items-center tw-gap-x-2.5">
-          <svg
-            className="tw-size-3.5 tw-flex-none tw-text-iron-600"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M4 12H20M20 12L14 6M20 12L14 18"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+    <div className={CARD}>
+      <div className="tw-px-5 tw-pt-5">
+        <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2.5 tw-pb-4 @[21rem]/proxy:tw-flex-nowrap">
           <Link
-            href={`/${profileProxy.granted_to.handle ?? profileProxy.granted_to.primary_address}/proxy`}
-            className="tw-group tw-min-w-0 tw-no-underline"
+            href={`/${profileProxy.created_by.handle ?? profileProxy.created_by.primary_address}/proxy`}
+            className="tw-min-w-0 tw-flex-1 tw-no-underline @[21rem]/proxy:tw-flex-initial"
           >
             <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
-              {profileProxy.granted_to.pfp ? (
-                <img
+              {profileProxy.created_by.pfp ? (
+                <Image
+                  width={24}
+                  height={24}
+                  unoptimized
                   src={getScaledImageUri(
-                    profileProxy.granted_to.pfp,
+                    profileProxy.created_by.pfp,
                     ImageScale.W_AUTO_H_50
                   )}
                   alt=""
@@ -132,43 +97,88 @@ export default function ProxyListItem({
               ) : (
                 <div className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"></div>
               )}
-              <p className="tw-m-0 tw-min-w-0 tw-flex-auto tw-truncate tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-50 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400">
-                {profileProxy.granted_to.handle ??
-                  profileProxy.granted_to.primary_address}
+              <p className="tw-m-0 tw-min-w-0 tw-flex-auto tw-truncate tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-100 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400">
+                {profileProxy.created_by.handle ??
+                  profileProxy.created_by.primary_address}
               </p>
             </div>
           </Link>
-        </div>
-        {canAddNewAction && (
-          <div className="tw-ml-auto tw-flex-none">
-            <Button
-              variant="primary"
-              size="md"
-              className="max-md:tw-h-8 max-md:tw-min-h-0 max-md:tw-gap-1 max-md:tw-px-2.5 max-md:tw-text-xs"
-              onClick={() => setViewType(VIEW_TYPE.CREATE_NEW)}
+          <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-x-2.5 @[21rem]/proxy:tw-flex-initial">
+            <svg
+              className="tw-size-3.5 tw-flex-none tw-text-iron-600"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
             >
-              <svg
-                className="-tw-ml-1 tw-size-5 max-md:tw-size-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M12 5V19M5 12H19"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span>{t(locale, "user.proxy.add")}</span>
-            </Button>
+              <path
+                d="M4 12H20M20 12L14 6M20 12L14 18"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <Link
+              href={`/${profileProxy.granted_to.handle ?? profileProxy.granted_to.primary_address}/proxy`}
+              className="tw-group tw-min-w-0 tw-no-underline"
+            >
+              <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
+                {profileProxy.granted_to.pfp ? (
+                  <Image
+                    width={24}
+                    height={24}
+                    unoptimized
+                    src={getScaledImageUri(
+                      profileProxy.granted_to.pfp,
+                      ImageScale.W_AUTO_H_50
+                    )}
+                    alt=""
+                    className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
+                  />
+                ) : (
+                  <div className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"></div>
+                )}
+                <p className="tw-m-0 tw-min-w-0 tw-flex-auto tw-truncate tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-100 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400">
+                  {profileProxy.granted_to.handle ??
+                    profileProxy.granted_to.primary_address}
+                </p>
+              </div>
+            </Link>
           </div>
-        )}
-      </div>
-      <div>
-        <CommonChangeAnimation>{components[viewType]}</CommonChangeAnimation>
+          {canAddNewAction && (
+            <div className="tw-ml-auto tw-flex tw-w-full tw-flex-none tw-justify-end @[21rem]/proxy:tw-w-auto">
+              <Button
+                variant="primary"
+                size="md"
+                className="max-md:tw-h-8 max-md:tw-min-h-0 max-md:tw-gap-1 max-md:tw-px-2.5 max-md:tw-text-xs"
+                onClick={() => setViewType(VIEW_TYPE.CREATE_NEW)}
+              >
+                <svg
+                  className="-tw-ml-1 tw-size-5 max-md:tw-size-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M12 5V19M5 12H19"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>{t(locale, "user.proxy.add")}</span>
+              </Button>
+            </div>
+          )}
+        </div>
+        <div>
+          <CommonChangeAnimation>{components[viewType]}</CommonChangeAnimation>
+        </div>
       </div>
     </div>
   );

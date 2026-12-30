@@ -46,14 +46,16 @@ export function getMemeLabCollectionPath(collectionName: string): string {
 
 export function getMemeLabRouteHrefWithLocale({
   href,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly href: string;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   const [pathname = "", currentQuery = ""] = href.split("?");
   const query = new URLSearchParams(currentQuery);
-  if (locale === DEFAULT_LOCALE) {
+  if (locale === DEFAULT_LOCALE && !keepDefaultLocale) {
     query.delete("locale");
   } else {
     query.set("locale", locale);
@@ -65,26 +67,32 @@ export function getMemeLabRouteHrefWithLocale({
 
 export function getMemeLabDetailHref({
   id,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly id: string | number;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   return getMemeLabRouteHrefWithLocale({
     href: `/meme-lab/${encodeURIComponent(String(id))}`,
+    keepDefaultLocale,
     locale,
   });
 }
 
 export function getMemeLabCollectionHref({
   collectionName,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly collectionName: string;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   return getMemeLabRouteHrefWithLocale({
     href: getMemeLabCollectionPath(collectionName),
+    keepDefaultLocale,
     locale,
   });
 }

@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/collect";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isCollectEdition } from "./collect-families";
 import { formatEther, parseEther } from "viem";
@@ -70,7 +71,7 @@ export function offerRowTotal(row: OfferPlanRow): bigint | null {
 export function offerRowIssue(row: OfferPlanRow) {
   if (offerQuantity(row) === null) return "quantity";
   if (offerRowTotal(row) === null) return "price";
-  if (resolveCollectOrderExpiry(row) === null) return "expiry";
+  if (resolveCollectOrderExpiry(row, "offer") === null) return "expiry";
   return null;
 }
 

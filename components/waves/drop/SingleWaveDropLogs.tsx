@@ -7,6 +7,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { useWaveActivityLogs } from "@/hooks/useWaveActivityLogs";
 import { useDropVoteLogs } from "@/hooks/useDropVoteLogs";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { ClockIcon } from "@heroicons/react/24/outline";
 import { ChevronDownIcon } from "@heroicons/react/24/solid";
@@ -108,7 +109,7 @@ export const SingleWaveDropLogs: React.FC<SingleWaveDropLogsProps> = ({
               className="tw-overflow-hidden"
             >
               <div className="tw-max-h-[19.75rem] tw-overflow-y-auto tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300">
-                {hasLoadError && (
+                {isDecisionEntry && decisionLogs.isError && (
                   <DropVoteLoadError
                     kind="logs"
                     onRetry={() => void decisionLogs.refetch()}

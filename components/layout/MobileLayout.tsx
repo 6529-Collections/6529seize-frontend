@@ -21,8 +21,7 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
     return <SmallScreenLayout>{children}</SmallScreenLayout>;
   }
 
-  // Edge case: render children directly
-  return <>{children}</>;
+  return <main>{children}</main>;
 };
 
 export default MobileLayout;

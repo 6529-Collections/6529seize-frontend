@@ -81,6 +81,22 @@ describe("custom collecting order expiry", () => {
     });
   });
 
+  it("checks a full hour for offers without adjusting the chosen time", () => {
+    const chosen = NOW + 3_600_000;
+    const input = formatCollectCustomExpiryInput(chosen);
+    expect(resolveCollectCustomExpiry(input, NOW, "offer")).toEqual({
+      issue: null,
+      expiresAt: chosen / 1000,
+    });
+    expect(resolveCollectCustomExpiry(input, NOW + 1000, "offer")).toEqual({
+      issue: "offerTooSoon",
+      expiresAt: null,
+    });
+    expect(
+      resolveCollectCustomExpiry(input, NOW + 1000, "list").expiresAt
+    ).toBe(chosen / 1000);
+  });
+
   it("accepts five minutes inclusively and returns seconds without changing the choice", () => {
     const timestamp = NOW + 300_000;
     expect(

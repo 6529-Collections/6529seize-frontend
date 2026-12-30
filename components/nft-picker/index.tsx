@@ -1,5 +1,10 @@
 "use client";
 
+import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { tokenInputError } from "./utils/tokenMessages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
 import { useRef, useId, useMemo, useEffect, useState } from "react";
 import clsx from "clsx";
 
@@ -67,6 +72,7 @@ function countUnsafeTokenIds(
 }
 
 export function NftPicker(props: Readonly<NftPickerProps>) {
+  const locale = useBrowserLocale();
   const {
     value,
     defaultValue,
@@ -196,10 +202,10 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
   const maxSelectionMessage =
     maxSelectedCountMessage ??
     (normalizedMaxSelectedCount !== null
-      ? `Select fewer than ${new Intl.NumberFormat("en-US").format(
-          normalizedMaxSelectedCount + 1
-        )} tokens.`
-      : "Selection limit reached.");
+      ? t(locale, "tokenPicker.limit.fewer", {
+          count: formatInteger(locale, normalizedMaxSelectedCount + 1),
+        })
+      : t(locale, "tokenPicker.limit.reached"));
 
   const validateMaxSelectedCount = (
     canonicalRanges: typeof ranges,
@@ -318,7 +324,7 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
     }
     const result = addTokenRanges(tokenPreview.ranges);
     if (result && "error" in result) {
-      setAddTokenInputError(result.error.message);
+      setAddTokenInputError(tokenInputError(locale, result.error.message));
       setParseErrors([]);
       return;
     }
@@ -465,8 +471,10 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
                   tokenInput={tokenInput}
                   tokenInputPlaceholder={
                     ranges.length > 0
-                      ? "Add more tokens or ranges..."
-                      : "e.g., 1, 5, 30-55, 89, 98-100"
+                      ? t(locale, "tokenPicker.addMoreTokens")
+                      : t(locale, "tokenPicker.input.example", {
+                          example: "1, 5, 30-55, 89, 98-100",
+                        })
                   }
                   tokenInputDisabled={maxSelectionReached}
                   helperMessageId={helperMessageId}
@@ -486,8 +494,13 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
                   selectedContract={!!selectedContract}
                   selectAllLabel={
                     contractTotalSupply
-                      ? `Select All(${new Intl.NumberFormat("en-US").format(contractTotalSupply)})`
-                      : "Select All"
+                      ? t(locale, "tokenPicker.allSelected.selectActionCount", {
+                          count: formatDecimalString(
+                            locale,
+                            contractTotalSupply.toString()
+                          ),
+                        })
+                      : t(locale, "tokenPicker.allSelected.selectAction")
                   }
                   onSelectAll={handleSelectAll}
                   onAdd={handleSubmitTokens}
@@ -544,12 +557,12 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
               ) : (
                 <div className="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-rounded-lg tw-border tw-border-dashed tw-border-iron-700 tw-bg-iron-950 tw-p-6 tw-text-center">
                   <span className="tw-text-sm tw-font-semibold tw-text-iron-100 group-data-[typography=profile]/profile-xtdh:tw-text-sm group-data-[typography=profile]/profile-xtdh:tw-font-medium group-data-[typography=profile]/profile-xtdh:tw-text-iron-400">
-                    No tokens selected
+                    {t(locale, "tokenPicker.emptySelection.noTokensSelected")}
                   </span>
                   <span className="tw-max-w-xs tw-text-xs tw-text-iron-300 group-data-[typography=profile]/profile-xtdh:tw-text-meta group-data-[typography=profile]/profile-xtdh:tw-font-normal group-data-[typography=profile]/profile-xtdh:tw-text-iron-500">
                     {allowAll
-                      ? "Add tokens using the input above or choose Select All to include the entire collection."
-                      : "Add tokens using the input above."}
+                      ? t(locale, "tokenPicker.emptySelection.addOrSelectAll")
+                      : t(locale, "tokenPicker.emptySelection.addUsingInput")}
                   </span>
                 </div>
               )}
@@ -558,8 +571,7 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
 
           {unsafeCount > 0 && outputMode === "number" && (
             <div className="tw-text-xs tw-text-amber-300">
-              Some token IDs exceed Number.MAX_SAFE_INTEGER. Switch to bigint
-              output or remove those IDs.
+              {t(locale, "tokenPicker.errorTokenIdsExceedSafeInteger")}
             </div>
           )}
         </div>

@@ -7,7 +7,8 @@ import { getUserProfile } from "@/helpers/server.helpers";
 import {
   DEFAULT_LOCALE,
   normalizeLocale,
-  type SupportedLocale,
+  isSupportedLocale,
+  type RouteLocale,
 } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { getProfileCmsPrimarySite } from "@/lib/profile-cms/runtime/fetcher";
@@ -38,7 +39,7 @@ export default async function ProfileCmsPage({
   readonly params?: Promise<ProfileCmsRouteParams>;
   readonly searchParams?: Promise<ProfileCmsSearchParams>;
 }) {
-  const locale = getProfileCmsRouteLocale(await searchParams);
+  const requested = getProfileCmsRouteLocale(await searchParams);
   const context = await getProfileCmsRouteContext(params);
   if (!context) {
     return notFound();
@@ -50,7 +51,7 @@ export default async function ProfileCmsPage({
 
   if (!context.site) {
     if (context.isReadableRequest) return notFound();
-    return <ProfileCmsEmptyState locale={locale} />;
+    return <ProfileCmsEmptyState requested={requested} kind="site" />;
   }
 
   const routeResolution = resolveCmsRoute(
@@ -69,23 +70,18 @@ export default async function ProfileCmsPage({
         getCmsPublicPath(context.site.cmsPackage, routeResolution.target)
       );
     }
-    return (
-      <ProfileCmsEmptyState
-        locale={locale}
-        title={t(locale, "profileCms.state.routeUnavailable.title")}
-      />
-    );
+    return <ProfileCmsEmptyState requested={requested} kind="route" />;
   }
 
   if (routeResolution.kind === "not_found") {
     if (context.isReadableRequest) return notFound();
-    return <ProfileCmsEmptyState locale={locale} />;
+    return <ProfileCmsEmptyState requested={requested} kind="page" />;
   }
 
   return (
     <CmsSiteRenderer
       cmsPackage={context.site.cmsPackage}
-      locale={locale}
+      locale={requested ?? DEFAULT_LOCALE}
       page={routeResolution.page}
     />
   );
@@ -105,7 +101,6 @@ export async function generateMetadata({
     return getAppMetadata(
       {
         title: t(DEFAULT_LOCALE, "profileCms.state.empty.title"),
-        description: t(DEFAULT_LOCALE, "profileCms.state.empty.description"),
       },
       { robots: { index: false, follow: true } }
     );
@@ -268,8 +263,9 @@ function encodeCmsPathSegment(segment: string): string {
 
 function getProfileCmsRouteLocale(
   searchParams: ProfileCmsSearchParams | undefined
-): SupportedLocale {
-  return normalizeLocale(getSearchParamValue(searchParams?.locale));
+): RouteLocale | undefined {
+  const first = getSearchParamValue(searchParams?.locale);
+  return isSupportedLocale(first) ? normalizeLocale(first) : undefined;
 }
 
 function getSearchParamValue(

@@ -5,7 +5,10 @@ import {
   CollectedCollectionType,
   type CollectedCard,
 } from "@/entities/IProfile";
-import { expectPersonalCollectedActionsAbsent } from "./profileReadonlyHelpers";
+import {
+  expectPersonalCollectedActionsAbsent,
+  expectProfileTouchTarget,
+} from "./profileReadonlyHelpers";
 import { routeAppKitHostedReads } from "../support/appKitHostedReads";
 import { expectUrlState } from "../support/urlState";
 import {
@@ -273,12 +276,20 @@ async function installStatements(page: Page, api: string) {
   );
 }
 
+async function aboutMenuButton(page: Page) {
+  // The desktop editor loads on demand. Wait for the dialog before testing
+  // for the narrow menu so we cannot activate the underlying About tab.
+  const modal = page.getByRole("dialog", { name: "Edit profile", exact: true });
+  // The portal wrapper has no box. The fixed panel contains the title.
+  await expect(
+    modal.getByRole("heading", { name: "Edit profile", exact: true })
+  ).toBeVisible();
+  return modal.getByRole("button", { name: "About", exact: true });
+}
+
 async function openAboutEditor(page: Page) {
   await page.getByRole("button", { name: "Edit profile", exact: true }).click();
-  const aboutMenuItem = page.getByRole("button", {
-    name: "About",
-    exact: true,
-  });
+  const aboutMenuItem = await aboutMenuButton(page);
   if (await aboutMenuItem.isVisible()) {
     await aboutMenuItem.click();
     // Wait for the sheet's scheduled heading focus before editing.
@@ -692,6 +703,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
 
   test("profile More sits after Follow with standard app navigation", async ({
     page,
+    isMobile,
   }, testInfo) => {
     await hideNextDevOverlay(page.context());
     await seedSession(page);
@@ -701,7 +713,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     );
     const header = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('section[aria-labelledby="profile-heading"]');
     const follow = header.getByRole("button", {
       name: /^Follow(?: back|ing)?$/,
@@ -721,6 +733,20 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     expect(dmBox!.x + dmBox!.width).toBeLessThanOrEqual(followBox!.x);
     expect(moreBox!.x).toBeGreaterThanOrEqual(followBox!.x + followBox!.width);
     expect(Math.abs(moreBox!.y - followBox!.y)).toBeLessThanOrEqual(1);
+    if (!isMobile) {
+      const [avatar, name, level] = await Promise.all([
+        page.getByRole("main").locator("[data-profile-avatar]").boundingBox(),
+        header.getByRole("heading", { level: 1 }).boundingBox(),
+        page.getByRole("main").locator("[data-profile-level]").boundingBox(),
+      ]);
+      expect(moreBox!.x + moreBox!.width).toBeCloseTo(
+        level!.x + level!.width,
+        0
+      );
+      expect(name!.x).toBeCloseTo(avatar!.x, 0);
+      expect(name!.y).toBeGreaterThanOrEqual(avatar!.y + avatar!.height);
+      expect(followBox!.y + followBox!.height).toBeLessThanOrEqual(name!.y);
+    }
     expect(
       await page.evaluate(
         () => document.querySelectorAll("[data-profile-top-bar]").length
@@ -833,8 +859,21 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           const preferences = await page
             .getByRole("link", { name: "Preferences", exact: true })
             .boundingBox();
-          expect(edit!.y).toBeGreaterThanOrEqual(bannerBox.y);
-          expect(edit!.y + edit!.height).toBeLessThan(avatarBox.y);
+          // The edit target includes 4px around the visible 36px icon.
+          const bannerBottom = bannerBox.y + bannerBox.height;
+          expect(avatarBox.y + avatarBox.height / 2).toBeCloseTo(
+            bannerBottom,
+            1
+          );
+          expect(edit!.height).toBe(44);
+          expect(edit!.y + 4).toBeGreaterThanOrEqual(bannerBottom + 8);
+          expect(edit!.y + edit!.height).toBeCloseTo(
+            preferences!.y + preferences!.height,
+            0
+          );
+          await expectProfileTouchTarget(
+            page.getByRole("link", { name: "Preferences", exact: true })
+          );
           expect(preferences!.x).toBeGreaterThan(edit!.x);
         } else {
           const follow = await page
@@ -947,8 +986,8 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         await page.setViewportSize({ width, height: 1000 });
         const shell = await page
           .getByRole("main")
+          .locator("[data-profile-shell]")
           .filter({ has: mobileStrip })
-          .last()
           .boundingBox();
         const createdBox = await created.boundingBox();
         const recentBox = await recent.boundingBox();
@@ -1792,8 +1831,17 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           throw new Error("Owner header controls must have visible bounds");
         }
         expect(editBox.y + editBox.height).toBeLessThan(headingBox.y);
-        expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
+        await expect(preferences).toHaveText("");
+        const editCenter = editBox.y + editBox.height / 2;
+        const preferencesCenter = preferencesBox.y + preferencesBox.height / 2;
+        expect(Math.abs(editCenter - preferencesCenter)).toBeLessThanOrEqual(4);
         expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        expect(preferencesBox.height).toBe(36);
+        expect(preferencesBox.width).toBe(36);
+        await expectProfileTouchTarget(preferences);
+        expect(preferencesBox.y + preferencesBox.height).toBeLessThanOrEqual(
+          headingBox.y
+        );
         expect(preferencesBox.x + preferencesBox.width).toBeGreaterThan(
           (page.viewportSize()?.width ?? 0) - 64
         );
@@ -1825,7 +1873,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     });
     if (isMobile) await edit.click();
     else await edit.press("Enter");
-    const about = page.getByRole("button", { name: "About", exact: true });
+    const about = await aboutMenuButton(page);
     if (await about.isVisible()) await about.click();
     await expect(
       page.getByRole("textbox", { name: "About statement", exact: true })
@@ -1878,12 +1926,41 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(input).toHaveCount(0);
     await expect(page.getByText(LONG_ABOUT, { exact: true })).toBeVisible();
     if (isMobile) {
+      const [bio, stats, level] = await Promise.all([
+        page.getByRole("main").locator("#profile-about").boundingBox(),
+        page.getByRole("main").locator("[data-profile-stats]").boundingBox(),
+        page.getByRole("main").locator("[data-profile-level]").boundingBox(),
+      ]);
+      expect(stats!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+      expect(level!.y).toBeGreaterThanOrEqual(stats!.y + stats!.height);
       await page.getByRole("button", { name: "See more", exact: true }).click();
       await expect(
         page.getByRole("button", { name: "See less", exact: true })
       ).toBeVisible();
       await page.getByRole("button", { name: "See less", exact: true }).click();
       await expect(input).toHaveCount(0);
+    } else {
+      const level = page.getByRole("main").locator("[data-profile-level]");
+      const [name, bio, links, stats, heading, chart] = await Promise.all([
+        page.getByRole("main").locator("#profile-heading").boundingBox(),
+        page.getByRole("main").locator("#profile-about").boundingBox(),
+        page.getByRole("main").locator("[data-network-links]").boundingBox(),
+        page.getByRole("main").locator("[data-profile-stats]").boundingBox(),
+        level.getByText(/^Level \d+$/).boundingBox(),
+        level.boundingBox(),
+      ]);
+      // The 27px level inset and 21px name inset align the two font sizes.
+      expect(heading!.y - name!.y).toBeCloseTo(6, 0);
+      expect(bio!.x).toBeCloseTo(name!.x, 0);
+      expect(bio!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+      expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+      expect(chart!.x).toBeGreaterThanOrEqual(bio!.x + bio!.width);
+      expect(stats!.x).toBeCloseTo(bio!.x, 0);
+      expect(stats!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
+      expect(stats!.y - links!.y - links!.height).toBeCloseTo(34, 0);
+      expect(stats!.width).toBeCloseTo(bio!.width, 0);
+      expect(chart!.width).toBe(500);
+      expect(chart!.x - stats!.x - stats!.width).toBeCloseTo(64, 0);
     }
     await openAboutEditor(page);
     await expect(input).toHaveValue(LONG_ABOUT);
@@ -1983,6 +2060,66 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     ).toBeFocused();
   });
 
+  for (const [locale, editLabel, aboutLabel, statementLabel] of [
+    ["ar", "تعديل الملف الشخصي", "نبذة", "النبذة"],
+    ["he-IL", "עריכת פרופיל", "אודות", "הצהרת אודות"],
+    ["fa-IR", "ویرایش پروفایل", "درباره", "بیانیه «درباره»"],
+    ["ur-PK", "پروفائل میں ترمیم کریں", "تعارف", "تعارفی بیان"],
+  ] as const) {
+    test.describe(`Profile editing in ${locale}`, () => {
+      test.use({ locale, reducedMotion: "reduce" });
+
+      test("keeps the owner menu aligned and usable with a keyboard in a narrow RTL window", async ({
+        page,
+        baseURL,
+        isMobile,
+      }) => {
+        test.skip(isMobile, "The narrow desktop window uses the field menu.");
+        await seedSession(page);
+        await installStatements(page, getSandboxApiOrigin(baseURL));
+        await installHostedWalletReads(page);
+        await finishHostedWalletInitialization(page, () =>
+          page.goto("/playwright")
+        );
+        const edit = page.getByRole("button", { name: editLabel, exact: true });
+        await expect(edit).toBeVisible({
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+        await page.setViewportSize({ width: 600, height: 850 });
+        await edit.press("Enter");
+        const about = page.getByRole("button", {
+          name: aboutLabel,
+          exact: true,
+        });
+        await expect(about).toBeVisible();
+        await expect(about).toHaveCSS("text-align", /^(start|right)$/);
+        const arrow = await about.evaluate((row) => {
+          const icon = row.lastElementChild;
+          if (!(icon instanceof SVGSVGElement))
+            throw new Error("Missing chevron");
+          const style = getComputedStyle(icon);
+          return {
+            mirrored:
+              style.transform !== "none" &&
+              new DOMMatrixReadOnly(style.transform).m11 < 0,
+            inset: Number.parseFloat(style.marginInlineEnd),
+          };
+        });
+        expect(arrow.mirrored).toBe(true);
+        expect(arrow.inset).toBeGreaterThan(0);
+        await about.press("Enter");
+        await expect(
+          page.getByRole("textbox", { name: statementLabel, exact: true })
+        ).toBeVisible();
+        await expectNoHorizontalOverflow(page);
+        await page.keyboard.press("Escape");
+        await expect(edit).toBeFocused();
+      });
+    });
+  }
+
   test("uses the existing field menu in narrow desktop windows", async ({
     page,
     isMobile,
@@ -2077,9 +2214,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     if (isMobile) {
       await page.setViewportSize({ width: 800, height: 900 });
       expect((await edit.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      expect((await preferences.boundingBox())?.height).toBeGreaterThanOrEqual(
-        44
-      );
+      await expectProfileTouchTarget(preferences);
       await activate(edit);
       await activate(page.getByRole("button", { name: "About", exact: true }));
       const back = page.getByRole("button", { name: "Back", exact: true });
@@ -2092,9 +2227,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await page.setViewportSize({ width: 1024, height: 900 });
     if (isMobile) {
       expect((await edit.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      expect((await preferences.boundingBox())?.height).toBeGreaterThanOrEqual(
-        44
-      );
+      await expectProfileTouchTarget(preferences);
     }
     await activate(edit);
     if (isMobile) {
@@ -2108,9 +2241,28 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(
       page.getByRole("heading", { name: "Edit profile", exact: true })
     ).toBeVisible();
-    await expect(
-      page.getByRole("textbox", { name: "Profile name", exact: true })
-    ).toBeVisible();
+    const profileName = page.getByRole("textbox", {
+      name: "Profile name",
+      exact: true,
+    });
+    await expect(profileName).toBeVisible();
+    // A sticky action bar used to cover the focused field on short screens.
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await page.getByLabel("Upload image", { exact: true }).focus();
+    await page.keyboard.press("Tab");
+    await expect(profileName).toBeFocused();
+    await expect(profileName).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(() =>
+        profileName.evaluate((field) => {
+          const { left, width, bottom } = field.getBoundingClientRect();
+          return (
+            document.elementFromPoint(left + width / 2, bottom - 1) === field
+          );
+        })
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 1024, height: 900 });
     await expect(
       page.getByRole("textbox", { name: "About statement", exact: true })
     ).toBeVisible();
@@ -2251,6 +2403,20 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     ).toHaveCount(0);
     await expectAxeClean(page, { include: ['[role="dialog"]'] });
     await page.screenshot({ path: testInfo.outputPath("profile-editor.png") });
+    await classification.focus();
+    await page.keyboard.press("Enter");
+    await expect(classification).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    await expect(
+      page
+        .getByRole("dialog", { name: "Edit profile", exact: true })
+        .getByRole("list")
+        .getByRole("button")
+        .first()
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(classification).toBeFocused();
+    await expect(classification).toHaveAttribute("aria-expanded", "false");
     await page
       .getByRole("textbox", { name: "About statement", exact: true })
       .fill("Unsaved touch QA draft");
@@ -2380,6 +2546,10 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           scale: "css",
         });
         await search.fill("Fixture");
+        const noMatches = page.getByRole("status").filter({
+          hasText: "No results",
+        });
+        await expect(noMatches).toHaveCount(0);
         release?.();
         const meme = page.getByRole("button", {
           name: "#1 Fixture Meme",
@@ -2387,6 +2557,12 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         });
         await expect(meme).toBeVisible();
         await expect(search).toHaveValue("Fixture");
+        await search.fill("Missing fixture");
+        await expect(noMatches).toBeVisible();
+        await expect(search).toBeFocused();
+        await search.fill("Fixture");
+        await expect(noMatches).toHaveCount(0);
+        await expect(meme).toBeVisible();
         await meme.click();
         await expect(meme).toHaveCount(0);
         await expect(
@@ -2842,8 +3018,8 @@ async function installCollectedArtwork(page: Page) {
     token_id: index + 1,
     token_name: `Season 1 artwork ${index + 1}`,
     img: "/artwork-documentation/examples/an-alteration.png",
-    tdh: 1,
-    rank: index + 1,
+    tdh: index === 0 ? 10_623 : 1,
+    rank: index === 0 ? 219 : index + 1,
     seized_count: 1,
     szn: "1",
   }));
@@ -2983,11 +3159,11 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
     if (!mobile) await installCollectedTransferWallet(page);
     const summary = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('[data-profile-section="Collection summary"]');
     const filters = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('[data-profile-section="Filters"]');
     try {
       await finishHostedWalletInitialization(page, () =>
@@ -2995,14 +3171,14 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       );
       const metricRow = page
         .getByRole("main")
-        .last()
+        .locator("[data-profile-shell]")
         .locator('[data-profile-section="Collection summary"]')
         .locator('[data-profile-section-anchor="Collection summary"]')
         .locator(":scope > div");
       await expect(
         page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator('[data-profile-section="Collection summary"]')
           .locator('[data-profile-section-anchor="Collection summary"]')
           .locator(":scope > div > *")
@@ -3057,7 +3233,7 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       await expect(
         page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator(`[id="${await hide.getAttribute("aria-controls")}"]`)
       ).toBeVisible();
       await activate(hide);
@@ -3085,32 +3261,49 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
         .locator("li")
         .first();
       await expect(firstCard).toBeVisible();
-      const cardOrder = await firstCard
-        .getByRole("heading", { level: 3 })
-        .evaluate((name) => {
-          const content = name.parentElement!.parentElement!;
-          return Array.from(content.children).map((child) => child.textContent);
-        });
-      expect(cardOrder[0]).toBe("The Memes");
-      expect(cardOrder[1]).toContain("Season 1 artwork 1");
-      expect(cardOrder[2]).toBe("#1");
-      expect(cardOrder[3]).toContain("TDH");
+      const heading = firstCard.getByRole("heading", {
+        level: 3,
+        name: "Season 1 artwork 1",
+      });
+      await expect(heading).toBeVisible();
+      const rowTop = (text: string) =>
+        firstCard
+          .getByText(text, { exact: true })
+          .evaluate((element) => element.getBoundingClientRect().top);
+      const collectionTop = await rowTop("The Memes");
+      const tdhTop = await rowTop("10,623 TDH");
+      expect((await heading.boundingBox())!.y).toBeLessThan(collectionTop);
+      expect(await rowTop("#1")).toBeCloseTo(collectionTop, 0);
+      expect(await rowTop("1x")).toBeCloseTo(collectionTop, 0);
+      expect(tdhTop).toBeGreaterThan(collectionTop);
+      expect(await rowTop("Rank 219")).toBeCloseTo(tdhTop, 0);
+      await expect(firstCard.getByText("The Memes", { exact: true })).toHaveCSS(
+        "text-transform",
+        "none"
+      );
+      await expect(firstCard.getByRole("img").locator("..")).toHaveCSS(
+        "background-color",
+        "rgb(0, 0, 0)"
+      );
       await expect(firstCard.getByText("#1", { exact: true })).toHaveCSS(
         "font-variant-numeric",
         "normal"
       );
-      await expect(firstCard.getByText("Rank 1", { exact: true })).toHaveCSS(
+      await expect(firstCard.getByText("Rank 219", { exact: true })).toHaveCSS(
         "background-color",
         "rgba(0, 0, 0, 0)"
       );
       if (mobile) {
         const scrollRow = page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator('[data-profile-section="Filters"]')
           .locator('[class*="tw-overflow-x-auto"]');
         const bounds = await scrollRow.boundingBox();
-        const shell = await page.getByRole("main").last().boundingBox();
+        const shell = await page
+          .getByRole("main")
+          .locator("[data-profile-shell]")
+          .boundingBox();
         expect(Math.abs(bounds!.x - shell!.x)).toBeLessThanOrEqual(1);
         expect(
           Math.abs(bounds!.x + bounds!.width - shell!.x - shell!.width)
@@ -3221,9 +3414,18 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       await chooseFilter("View", "Network");
       await expectUrlState(
         page,
-        (url) => url.searchParams.get("collection") === "network"
+        (url) =>
+          url.searchParams.get("collection") === "network" &&
+          !url.searchParams.has("sort-by")
       );
       await expect(summary.getByText("Memes", { exact: true })).toBeVisible();
+      // Network view offers no sort: xTDH sorting was removed.
+      await expect(
+        filters.getByRole("tablist", { name: "Sort By", exact: true })
+      ).toHaveCount(0);
+      await expect(
+        filters.getByRole("button", { name: /^Sort By:/ })
+      ).toHaveCount(0);
       await expect(
         filters.getByRole("button", { name: /^Address:/ })
       ).toHaveCount(0);

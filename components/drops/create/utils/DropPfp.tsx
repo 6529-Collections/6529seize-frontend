@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 import ProfileAvatar, {
   ProfileBadgeSize,
   type ProfileAvatarSize,
@@ -19,13 +22,15 @@ export default function DropPfp({
   readonly size?: DropPartSize | undefined;
   readonly profileSize?: ProfileAvatarSize | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const effectiveSize =
     profileSize ?? AVATAR_SIZE_MAP[size ?? DropPartSize.MEDIUM];
   return (
     <ProfileAvatar
       pfpUrl={pfpUrl}
       size={effectiveSize}
-      alt="Create Drop Profile"
+      alt={t(locale, "waveDropControls.createDropProfileAction")}
     />
   );
 }

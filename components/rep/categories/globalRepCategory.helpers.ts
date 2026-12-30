@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/rating-display";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { formatAddress } from "@/helpers/Helpers";
 
@@ -28,7 +31,10 @@ export function decodeRepCategoryParam(category: string): string {
   }
 }
 
-export function getProfileDisplay(profile: ApiProfileMin): string {
+export function getProfileDisplay(
+  profile: ApiProfileMin,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
   const handle = profile.handle?.trim();
 
   if (handle) {
@@ -36,7 +42,9 @@ export function getProfileDisplay(profile: ApiProfileMin): string {
   }
 
   const primaryAddress = profile.primary_address?.trim();
-  return primaryAddress ? formatAddress(primaryAddress) : "Unknown profile";
+  return primaryAddress
+    ? formatAddress(primaryAddress)
+    : t(locale, "ratingDisplay.category.unknownProfile");
 }
 
 export function getProfileHref(profile: ApiProfileMin): string {
@@ -67,19 +75,25 @@ export function getProfileTooltipUser(profile: ApiProfileMin): string {
   return primaryAddress || getProfileDisplay(profile);
 }
 
-export function getProfileAvatarFallback(profile: ApiProfileMin): string {
-  const display = getProfileDisplay(profile).trim();
+export function getProfileAvatarFallback(
+  profile: ApiProfileMin,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
+  const display = getProfileDisplay(profile, locale).trim();
   return display.charAt(0).toUpperCase() || "?";
 }
 
-export function formatRepCategoryDate(value: string): string {
+export function formatRepCategoryDate(
+  value: string,
+  locale?: SupportedLocale
+): string {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
     return value;
   }
 
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",

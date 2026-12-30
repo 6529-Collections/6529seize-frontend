@@ -938,8 +938,9 @@ it("keeps an active loaded all-wave visible in the capped preview strip", () => 
 });
 
 it("keeps the active highly rated wave visible in the preview strip", () => {
+  const setActiveWave = jest.fn();
   mockUseMyStream.mockReturnValue({
-    activeWave: { id: "h1", set: jest.fn() },
+    activeWave: { id: "h1", set: setActiveWave },
     waves: {
       loadSubwavesForParent,
       prefetchSubwavesForParent,
@@ -955,9 +956,10 @@ it("keeps the active highly rated wave visible in the preview strip", () => {
     />
   );
 
-  expect(
-    screen.getByRole("link", { name: "Open Highly Rated One" })
-  ).toBeInTheDocument();
+  const preview = screen.getByRole("link", { name: "Open Highly Rated One" });
+  expect(preview).toHaveAttribute("href", "/waves/h1");
+  fireEvent.click(preview);
+  expect(setActiveWave).not.toHaveBeenCalled();
   expect(screen.queryByLabelText("Worth checking out waves")).toBeNull();
   expect(screen.getByTestId("wave-h1")).toBeInTheDocument();
 });
@@ -1461,6 +1463,24 @@ jest.mock("@/hooks/useWaveDiscoveryViewer", () => ({
     ),
   }),
 }));
+
+it("announces pagination once and lets the empty collection spinner take over", () => {
+  render(
+    <UnifiedWavesListWaves
+      waves={[createMockMinimalWave({ id: "paging", isPinned: false })]}
+      isLoading
+      announceListLoading
+      onHover={jest.fn()}
+      scrollContainerRef={scrollRef}
+    />
+  );
+  const feedback = screen.getByText("Loading waves…");
+  expect(feedback).toHaveRole("status");
+  expect(feedback).toHaveClass("tw-sr-only");
+  fireEvent.click(screen.getByRole("button", { name: "Pinned" }));
+  expect(screen.queryByText("Loading waves…")).not.toBeInTheDocument();
+  expect(screen.getByRole("status", { name: "Loading waves…" })).toBeVisible();
+});
 
 it("refreshes populated collections silently and loads an empty selected collection", async () => {
   const waves = [

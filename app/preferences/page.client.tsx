@@ -23,7 +23,9 @@ import {
   getPreferencesHref,
   type PreferencesRouteTab,
 } from "@/helpers/preferences-navigation";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/devices-security";
 import { useE2eeBackupOff } from "@/hooks/e2ee/useE2eeBackup";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
@@ -121,7 +123,7 @@ export default function PreferencesPageClient({
   const encryptedHref = getEncryptedMessagesRoute();
 
   const content = (
-    <main className="tailwind-scope tw-min-h-dvh tw-w-full tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4 tw-py-8 sm:tw-px-6 sm:tw-py-12">
+    <div className="tailwind-scope tw-min-h-dvh tw-w-full tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4 tw-py-8 sm:tw-px-6 sm:tw-py-12">
       <div className="tw-mx-auto tw-w-full tw-max-w-5xl tw-@container/preferences">
         <div>
           {!isCapacitor && returnToProfile && profileHref && (
@@ -233,7 +235,7 @@ export default function PreferencesPageClient({
           ) : null}
         </div>
       </div>
-    </main>
+    </div>
   );
 
   if (!showEncryptedHeader) return content;
@@ -241,7 +243,7 @@ export default function PreferencesPageClient({
     <>
       <E2eePhoneHeader
         backHref={encryptedHref}
-        backLabel={t(locale, "e2ee.conversation.back")}
+        backLabel={t(locale, "e2ee.conversation.backToMessages")}
       >
         <E2eePhoneHeaderTitle title={t(locale, "preferences.tabs.security")} />
       </E2eePhoneHeader>

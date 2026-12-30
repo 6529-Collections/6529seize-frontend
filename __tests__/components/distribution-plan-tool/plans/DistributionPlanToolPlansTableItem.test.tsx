@@ -34,11 +34,20 @@ describe('DistributionPlanToolPlansTableItem', () => {
     expect(routerPush).toHaveBeenCalledWith('/emma/plans/p1');
   });
 
+  it('exposes the plan destination as a keyboard-focusable link', async () => {
+    renderItem();
+    const link = screen.getByRole('link', { name: 'Plan' });
+    expect(link).toHaveAttribute('href', '/emma/plans/p1');
+    await userEvent.setup().tab();
+    expect(link).toHaveFocus();
+  });
+
   it('calls delete api and onDeleted on success', async () => {
     mockedDelete.mockResolvedValue({ success: true });
     renderItem();
     const btn = screen.getByRole('button', { name: /delete/i });
     await userEvent.click(btn);
+    expect(routerPush).not.toHaveBeenCalled();
     expect(mockedDelete).toHaveBeenCalledWith({ endpoint: '/allowlists/p1' });
     await waitFor(() => expect(onDeleted).toHaveBeenCalledWith('p1'));
   });

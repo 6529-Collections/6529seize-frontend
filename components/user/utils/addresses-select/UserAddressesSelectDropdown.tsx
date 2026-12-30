@@ -1,4 +1,8 @@
 "use client";
+import "@/i18n/namespaces/controls-feedback";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
@@ -24,13 +28,20 @@ export default function UserAddressesSelectDropdown({
   readonly onActiveAddress: (address: SelectedType) => void;
   readonly onAddressChange?: (() => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
   const items: CommonSelectItem<SelectedType, ApiWallet | null>[] = useMemo(
     () => [
-      { label: "All Addresses", value: null, key: "all", childrenProps: null },
+      {
+        label: t(locale, "controlsFeedback.profile.addresses"),
+        value: null,
+        key: "all",
+        childrenProps: null,
+      },
       ...wallets.map((wallet) => ({
         label: formatAddress(wallet.display ?? wallet.wallet),
         value: wallet.wallet.toLowerCase(),
@@ -38,7 +49,7 @@ export default function UserAddressesSelectDropdown({
         childrenProps: wallet,
       })),
     ],
-    [wallets]
+    [wallets, locale]
   );
 
   const getAddressFromQuery = (): string | null => {
@@ -91,7 +102,7 @@ export default function UserAddressesSelectDropdown({
   return (
     <CommonDropdown
       items={items}
-      filterLabel="Address"
+      filterLabel={t(locale, "profileDisplay.accountAddress")}
       activeItem={activeItem}
       containerRef={containerRef}
       setSelected={onAddressChange}

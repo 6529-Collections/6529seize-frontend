@@ -69,7 +69,7 @@ export function NftPickerSearch({
   const collectionInputClassName =
     variant === "card"
       ? "tw-w-full tw-rounded-md tw-border tw-border-iron-700 tw-bg-iron-950 tw-pl-10 tw-pr-10 tw-py-[0.625rem] tw-text-sm tw-text-white focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-500"
-      : "tw-w-full tw-bg-black tw-border tw-border-solid tw-border-white/10 tw-text-iron-300 tw-text-sm tw-rounded-lg focus:tw-ring-primary-400 focus:tw-border-primary-400 tw-pl-10 tw-pr-14 tw-py-3 placeholder:tw-text-iron-600 tw-transition-all focus:tw-outline-none";
+      : "tw-w-full tw-bg-black tw-border tw-border-solid tw-border-white/10 tw-text-iron-300 tw-text-sm tw-rounded-lg focus:tw-ring-primary-400 focus:tw-border-primary-400 tw-pl-10 tw-pr-14 tw-py-3 placeholder:tw-text-iron-400 tw-transition-all focus:tw-outline-none";
 
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">

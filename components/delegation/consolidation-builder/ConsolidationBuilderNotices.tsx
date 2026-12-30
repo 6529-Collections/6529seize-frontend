@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/delegation-consolidation-builder";
 import { formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";

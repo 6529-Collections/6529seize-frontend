@@ -59,7 +59,24 @@ jest.mock("@/contexts/SeizeSettingsContext", () => ({
   }),
 }));
 
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
+
 describe("MyStreamWaveMyVote", () => {
+  afterEach(() => {
+    mockLocale = "en-US";
+  });
+
+  it("lets the Arabic voter label precede the styled count", () => {
+    mockLocale = "ar";
+    render(<MyStreamWaveMyVote drop={drop} onDropClick={jest.fn()} />);
+    const label = screen.getByText(/المصوّتون:/u);
+    expect(label).toHaveTextContent(/^المصوّتون: [3٣]$/u);
+    expect(label.querySelector("span")).toHaveTextContent(/^[3٣]$/u);
+  });
+
   const drop: any = {
     id: "d1",
     title: "Drop Title",
@@ -385,6 +402,8 @@ describe("MyStreamWaveMyVote", () => {
       '[data-tooltip-id="format-badge-d1"]'
     );
 
+    expect(mediaBadge).toHaveRole("img");
+    expect(mediaBadge).toHaveAccessibleName("Image - JPEG");
     expect(mediaBadge).toHaveAttribute("tabindex", "0");
     fireEvent.click(mediaBadge!);
     fireEvent.keyDown(mediaBadge!, { key: "Enter" });

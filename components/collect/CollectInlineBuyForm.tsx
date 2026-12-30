@@ -3,6 +3,7 @@
 import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t, tRich } from "@/i18n/messages";
 import {
   useContext,
@@ -61,7 +62,7 @@ export default function CollectInlineBuyForm(props: Props) {
     : props.error;
   let buyLabel: ReactNode = t(locale, "collect.action.buy");
   if (props.amountWei !== null) {
-    const price = marketAmount(props.amountWei, MARKET_ZERO);
+    const price = marketAmount(props.amountWei, MARKET_ZERO, locale);
     buyLabel = detailLayout ? (
       <span className="tw-block tw-shrink-0 tw-whitespace-nowrap">
         {tRich(locale, "collect.buy.atPrice", {

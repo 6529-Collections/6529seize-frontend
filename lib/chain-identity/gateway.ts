@@ -1,5 +1,11 @@
 import type { Hex } from "viem";
 import { getChainGatewayUrl } from "./config";
+import {
+  type ChainAnswerHeights,
+  type ChainReadStamp,
+  count,
+  heightsOf,
+} from "./gatewayReadStamp";
 
 /**
  * The public chain gateway: the node's read-and-submit API (drafts, submits,
@@ -9,6 +15,14 @@ import { getChainGatewayUrl } from "./config";
 
 /** How long one gateway request may take before it's dropped. */
 export const DEFAULT_TIMEOUT_MS = 15_000;
+/** The notice's readiness read: the page doesn't wait long to show it. */
+const READINESS_TIMEOUT_MS = 3_000;
+/**
+ * The readiness read before a write. A read that doesn't answer in time
+ * holds the write, so it waits longer than the notice's, for a slow
+ * connection.
+ */
+export const WRITE_READINESS_TIMEOUT_MS = 10_000;
 
 export class ChainGatewayError extends Error {
   constructor(
@@ -66,7 +80,7 @@ export interface ChainHandleClaim {
   readonly minTdh: string | null;
   readonly nextClaimAt: number | null;
   readonly shortNamesOpen: boolean;
-  readonly reason: "short" | "wait" | "tdh" | "tdh_unchecked" | null;
+  readonly reason: "short" | "wait" | "tdh" | "tdh_unchecked" | "level" | null;
 }
 
 interface ChainHandle {
@@ -128,6 +142,8 @@ export interface ChainDraft {
 
 export interface ChainDraftRequest {
   readonly opType: string;
+  /** A variant body's case (SERVING_GRANT's); the node takes 1 when absent. */
+  readonly variantCase?: number;
   readonly principal?: Hex | null;
   /** keyType 1: the signing wallet. */
   readonly signer?: Hex;
@@ -149,6 +165,18 @@ export interface ChainDraftRequest {
    * nonce in the namespace, which doesn't count what its pool holds.
    */
   readonly nonce?: string;
+  /**
+   * Entry 0's key when a member of the signer wallet's own rules signs
+   * for it; `signer` stays the wallet the header names.
+   */
+  readonly member?: Hex;
+  /** The co-signing wallets (role 2), when the request names them. */
+  readonly cosigners?: readonly Hex[];
+  /**
+   * IDENTITY_MERGE: the merged identity's signing wallets (role 5), when
+   * the request names them.
+   */
+  readonly mergeSources?: readonly Hex[];
 }
 
 export interface ChainSignatureEntry {
@@ -172,17 +200,6 @@ export interface ChainTxStatus {
 }
 
 /**
- * The node's heights when it answered, from the stamp on every answer: its
- * head, and its finalized block with that block's time. Null when the
- * answer carried none.
- */
-interface ChainAnswerHeights {
-  readonly headHeight: number | null;
-  readonly finalizedHeight: number | null;
-  readonly finalizedTime: number | null;
-}
-
-/**
  * A transaction as one node sees it: in a block on its chain or in its
  * pool (`tx`), or neither (`tx` null), with that node's heights.
  */
@@ -190,25 +207,6 @@ export interface ChainTxRead {
   readonly tx: ChainTxStatus | null;
   readonly heights: ChainAnswerHeights;
 }
-
-interface ChainReadStamp {
-  readonly at?: string;
-  readonly headHeight?: number;
-  readonly finalizedHeight?: number;
-  readonly time?: number;
-}
-
-const count = (value: unknown): number | null =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : null;
-
-const heightsOf = (read: ChainReadStamp | undefined): ChainAnswerHeights => ({
-  headHeight: count(read?.headHeight),
-  finalizedHeight: count(read?.finalizedHeight),
-  // A read at the finalized side stamps that block's time.
-  finalizedTime: read?.at === "finalized" ? count(read.time) : null,
-});
 
 interface ChainOps {
   readonly ruleVersion: number;
@@ -333,9 +331,9 @@ const requireBase = (): string => {
   return base;
 };
 
-const withTimeout = (signal?: AbortSignal) => {
+const withTimeout = (signal?: AbortSignal, timeoutMs = DEFAULT_TIMEOUT_MS) => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = () => controller.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
   return {
@@ -363,6 +361,14 @@ interface RequestOptions {
    * reads as no data, not as no answer.
    */
   readonly takenOnOk?: boolean | undefined;
+  /**
+   * A 503 with the node's envelope answers its `data`, not an error: a node
+   * that isn't ready answers its status that way. A body cut off by the
+   * deadline or an abort reads as no answer (status 0), as with bodyOn404.
+   */
+  readonly bodyOn503?: boolean | undefined;
+  /** In place of DEFAULT_TIMEOUT_MS. */
+  readonly timeoutMs?: number | undefined;
   /** The doc store and the drip answer without the node's envelope. */
   readonly bare?: boolean | undefined;
 }
@@ -429,7 +435,7 @@ async function request<T>(
     );
   // fetch resolves at the headers, so the deadline and the caller's abort
   // stay on until the body is read too.
-  const timeout = withTimeout(options.signal);
+  const timeout = withTimeout(options.signal, options.timeoutMs);
   try {
     let response: Response;
     try {
@@ -448,12 +454,14 @@ async function request<T>(
       return null as T;
     }
     // A body cut off by the deadline or the abort is no answer only when
-    // the answer is in the body. Otherwise the status answers: a refusal
-    // stays a refusal, and a 2xx with `takenOnOk` was taken. A body that
-    // isn't JSON reads as null.
+    // the answer is in the body (a 2xx without `takenOnOk`, a 404 with
+    // bodyOn404, a 503 with bodyOn503). Otherwise the status answers: a
+    // refusal stays a refusal, and a 2xx with `takenOnOk` was taken. A body
+    // that isn't JSON reads as null.
     const answerInBody = response.ok
       ? options.takenOnOk !== true
-      : response.status === 404 && options.bodyOn404 === true;
+      : (response.status === 404 && options.bodyOn404 === true) ||
+        (response.status === 503 && options.bodyOn503 === true);
     const parsed: unknown = await response.json().catch(() => {
       if (answerInBody && timeout.signal.aborted) {
         throw noAnswer();
@@ -462,6 +470,18 @@ async function request<T>(
     });
     if (response.status === 404 && options.bodyOn404 === true) {
       return parsed as T;
+    }
+    if (response.status === 503 && options.bodyOn503 === true) {
+      // Only the node's own not-ready status: the gateway's proxy answers
+      // 503 too when no node answers it, with an error and no status.
+      const data = (parsed as Envelope<T> | null)?.data;
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        (data as { readonly ready?: unknown }).ready === false
+      ) {
+        return data;
+      }
     }
     if (!response.ok) {
       throw refusalOf(response.status, parsed);
@@ -480,20 +500,98 @@ const lower = (value: string): string => value.toLowerCase();
 export const chainGateway = {
   /**
    * The node's status; each read stamp names the network, and ruleVersion
-   * is the rule version at the head's next slot.
+   * is the rule version at the head's next slot. A node that isn't ready
+   * answers 503, which this read throws on, so the rule version is unknown
+   * then; getReadiness reads that answer.
    */
   getStatus: (signal?: AbortSignal) =>
     request<
       | {
-          readonly finalized?: { readonly network?: Hex };
-          readonly head?: { readonly network?: Hex };
+          readonly ready?: boolean;
+          readonly finalized?: {
+            readonly network?: Hex;
+            readonly height?: number;
+            readonly root?: Hex;
+          };
+          readonly head?: {
+            readonly network?: Hex;
+            readonly height?: number;
+            readonly root?: Hex;
+          };
           readonly ruleVersion?: number | null;
         }
       | undefined
     >("GET", "/v1/status", { signal }),
 
+  /**
+   * Whether the node is ready for writes. `ready` is false while it has no
+   * chain state yet, hasn't heard from its driver for 30 s, or its head is
+   * more than 15 slots behind the chain's clock (catching up, or the chain
+   * makes no blocks); `notReady` says why. The node answers that with 503
+   * and its status in the body, which this read returns.
+   */
+  getReadiness: (
+    signal?: AbortSignal,
+    timeoutMs: number = READINESS_TIMEOUT_MS
+  ) =>
+    request<
+      { readonly ready?: boolean; readonly notReady?: string } | undefined
+    >("GET", "/v1/status", {
+      signal,
+      bodyOn503: true,
+      timeoutMs,
+    }),
+
   getOps: (signal?: AbortSignal) =>
     request<ChainOps>("GET", "/v1/ops", { signal }),
+
+  // Keep the read stamp and next cursor for the combined identity and wallet list.
+  getIdentityHistory: (
+    principalId: Hex,
+    after: Hex | undefined,
+    height: number | undefined,
+    signal?: AbortSignal
+  ) =>
+    request<unknown>("GET", `/v1/identities/${lower(principalId)}/txs`, {
+      signal,
+      bare: true,
+      query: {
+        at: height === undefined ? "head" : undefined,
+        limit: 10,
+        after,
+        height,
+      },
+    }),
+
+  getIdentityValidators: (
+    principalId: Hex,
+    signal?: AbortSignal,
+    at?: "head"
+  ) =>
+    request<unknown>("GET", `/v1/identities/${lower(principalId)}/validators`, {
+      signal,
+      bare: true,
+      query: { at },
+    }),
+
+  getValidatorDays: (principalId: Hex, signal?: AbortSignal) =>
+    request<unknown>(
+      "GET",
+      `/v1/identities/${lower(principalId)}/validators/days`,
+      { signal, bare: true }
+    ),
+
+  getDayRoster: (
+    day: number,
+    height: number,
+    after: Hex | undefined,
+    signal?: AbortSignal
+  ) =>
+    request<unknown>("GET", `/v1/validators/days/${day}`, {
+      signal,
+      bare: true,
+      query: { height, after, limit: 1 },
+    }),
 
   getIdentity: (principalId: Hex, signal?: AbortSignal) =>
     request<ChainIdentity | null>(
@@ -554,11 +652,11 @@ export const chainGateway = {
       bare: true,
     }),
 
-  getIdentityByHandle: (handle: string, signal?: AbortSignal) =>
+  getIdentityByHandle: (handle: string, signal?: AbortSignal, at?: "head") =>
     request<ChainIdentity | null>(
       "GET",
       `/v1/identities/by-handle/${encodeURIComponent(lower(handle))}`,
-      { signal, nullOn404: true }
+      { signal, nullOn404: true, query: { at } }
     ),
 
   getWalletMembership: (wallet: Hex, signal?: AbortSignal) =>
@@ -593,6 +691,17 @@ export const chainGateway = {
     >("GET", `/v1/delegations/of-wallet/${lower(wallet)}`, {
       signal,
       query: { at: "head", limit: 1000 },
+    }),
+
+  /** Keep the stamp when joining several state records at the current head. */
+  getStateAtHead: (key: Hex, signal?: AbortSignal) =>
+    request<{
+      readonly read: unknown;
+      readonly data: ChainStateRecord;
+    }>("GET", `/v1/state/${lower(key)}`, {
+      signal,
+      bare: true,
+      query: { at: "head" },
     }),
 
   getState: (key: Hex, signal?: AbortSignal) =>

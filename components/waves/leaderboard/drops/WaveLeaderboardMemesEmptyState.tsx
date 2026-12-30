@@ -1,6 +1,10 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import React from "react";
 
 export const WaveLeaderboardMemesEmptyState: React.FC = () => {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-items-center tw-justify-center tw-px-4 tw-py-12">
       <div className="tw-text-center">
@@ -33,10 +37,10 @@ export const WaveLeaderboardMemesEmptyState: React.FC = () => {
           />
         </svg>
         <div className="tw-mb-1 tw-text-base tw-font-medium tw-text-iron-300">
-          No artwork submissions yet
+          {t(locale, "waves.resultsPanel.empty.submissionsHeading")}
         </div>
         <div className="tw-text-sm tw-text-iron-500">
-          Be the first to submit your artwork to The Memes collection
+          {t(locale, "waves.resultsPanel.empty.submissionsPrompt")}
         </div>
       </div>
     </div>

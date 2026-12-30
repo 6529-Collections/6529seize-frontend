@@ -19,7 +19,7 @@ import {
  * roles and the en-US copy from i18n/messages/e2ee.ts.
  */
 
-export const ENCRYPTED_ROUTE = "/messages/encrypted";
+export const INBOX_ROUTE = "/messages";
 
 export async function openComposerActions(page: Page) {
   const show = page.getByRole("button", {
@@ -71,7 +71,7 @@ export async function expectEnrollmentCard(
   page: Page,
   { app = false }: EnrollmentCardOptions = {}
 ) {
-  await gotoPath(page, ENCRYPTED_ROUTE);
+  await gotoPath(page, INBOX_ROUTE);
   await expect(enrollmentHeading(page)).toBeVisible({
     timeout: FIRST_LOAD_TIMEOUT_MS,
   });
@@ -91,8 +91,12 @@ export async function enroll(
   session: E2eeUserSession,
   options: EnrollmentCardOptions = {}
 ) {
+  await expectEnrollmentCard(session.page, options);
+  await completeEnrollment(session);
+}
+
+export async function completeEnrollment(session: E2eeUserSession) {
   const { page } = session;
-  await expectEnrollmentCard(page, options);
   const before = session.signatureCount();
   await enrollButton(page).click();
   await expect(enrollmentHeading(page)).toHaveCount(0, {
@@ -163,7 +167,7 @@ export async function startChat(
   options: { readonly kind?: "dm" | "group"; readonly name?: string } = {}
 ): Promise<string> {
   const { page } = session;
-  await gotoPath(page, `${ENCRYPTED_ROUTE}/new`);
+  await gotoPath(page, `${INBOX_ROUTE}/encrypted/new`);
   await expect(page.getByRole("heading", { name: "New message" })).toBeVisible({
     timeout: FIRST_LOAD_TIMEOUT_MS,
   });
@@ -229,7 +233,7 @@ export async function openMessageActions(page: Page, row: Locator) {
 }
 
 export async function openConversation(page: Page, g: string) {
-  await gotoPath(page, `${ENCRYPTED_ROUTE}/${g}`);
+  await gotoPath(page, `${INBOX_ROUTE}/encrypted/${g}`);
   await expect(composer(page)).toBeVisible({ timeout: E2EE_SYNC_TIMEOUT_MS });
 }
 
@@ -238,7 +242,7 @@ export async function openConversationFromList(
   page: Page,
   title: string | RegExp
 ) {
-  await gotoPath(page, ENCRYPTED_ROUTE);
+  await gotoPath(page, INBOX_ROUTE);
   const row = conversationListRow(page, title);
   await expect(row).toBeVisible({ timeout: E2EE_SYNC_TIMEOUT_MS });
   await row.click();
@@ -249,14 +253,9 @@ export async function openConversationFromList(
   return conversationIdFromUrl(page);
 }
 
-/**
- * The chat's row in the page's encrypted list. On desktop the messages side
- * pane renders its own "Encrypted chats" list first; the page list is last.
- */
 export function conversationListRow(page: Page, title: string | RegExp) {
   return page
     .getByRole("list", { name: "Encrypted chats" })
-    .last()
     .getByRole("link")
     .filter({ hasText: title });
 }

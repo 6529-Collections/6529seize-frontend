@@ -10,9 +10,9 @@ import {
 import { Document, pdfjs } from "react-pdf";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import "react-pdf/dist/Page/TextLayer.css";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
-import { t, type MessageKey } from "@/i18n/messages";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import usePdfPinchZoom from "./usePdfPinchZoom";
 import PdfAttachmentPage from "./PdfAttachmentPage";
 import PdfOriginalLink from "./PdfOriginalLink";
@@ -59,6 +59,7 @@ function PdfReaderSession({
   readonly focusOnMount: boolean;
   readonly onRetry: () => void;
 }) {
+  const locale = useBrowserLocale();
   const documentRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const currentPageRef = useRef(1);
@@ -207,7 +208,7 @@ function PdfReaderSession({
   }, []);
   const loading = (
     <p role="status" className="tw-p-4">
-      {t(DEFAULT_LOCALE, "attachment.pdf.loading")}
+      {t(locale, "attachment.pdf.loading")}
     </p>
   );
 
@@ -215,14 +216,16 @@ function PdfReaderSession({
   if (error) {
     content = (
       <div className="tw-space-y-3 tw-p-4">
-        <p role="alert">{t(DEFAULT_LOCALE, error)}</p>
+        <p role="alert" lang={getMessageLocale(locale, error)}>
+          {t(locale, error)}
+        </p>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4">
           <button
             type="button"
             onClick={onRetry}
             className="tw-min-h-11 tw-rounded-md tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-900 tw-px-3 tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
           >
-            {t(DEFAULT_LOCALE, "attachment.pdf.retry")}
+            {t(locale, "attachment.pdf.retry")}
           </button>
           <PdfOriginalLink url={url} />
         </div>
@@ -260,9 +263,9 @@ function PdfReaderSession({
     <>
       {pages > 0 && !error && (
         <p className="tw-m-0 tw-shrink-0 tw-px-4 tw-py-2 tw-text-center tw-text-xs tw-text-iron-300">
-          {t(DEFAULT_LOCALE, "attachment.pdf.page", {
-            page: formatInteger(DEFAULT_LOCALE, page),
-            total: formatInteger(DEFAULT_LOCALE, pages),
+          {t(locale, "attachment.pdf.page", {
+            page: formatInteger(locale, page),
+            total: formatInteger(locale, pages),
           })}
         </p>
       )}
@@ -278,7 +281,7 @@ function PdfReaderSession({
             event.key === "Home" ? 0 : event.currentTarget.scrollHeight;
         }}
         role="region"
-        aria-label={t(DEFAULT_LOCALE, "attachment.pdf.pages")}
+        aria-label={t(locale, "attachment.pdf.pages")}
         tabIndex={0}
         className="tw-min-h-0 tw-flex-1 tw-touch-pan-x tw-touch-pan-y tw-overflow-auto tw-overscroll-contain focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
       >

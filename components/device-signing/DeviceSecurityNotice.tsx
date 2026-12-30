@@ -5,6 +5,7 @@ import { E2eeConfirmDialog } from "@/components/e2ee/ui/E2eeConfirmDialog";
 import Button from "@/components/utils/button/Button";
 import type { ApiDeviceSecurityNotice } from "@/generated/models/ApiDeviceSecurityNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import {
   acknowledgeDeviceGrant,

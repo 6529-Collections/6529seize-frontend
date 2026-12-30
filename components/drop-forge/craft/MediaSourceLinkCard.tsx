@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/drop-forge";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import DropForgeLinkCard from "@/components/drop-forge/DropForgeLinkCard";
 import {
   getOpenableMediaUrl,
@@ -13,6 +16,8 @@ export default function MediaSourceLinkCard({
   url: string | null | undefined;
   emptyText?: string;
 }>) {
+  const locale = useBrowserLocale();
+
   const trimmedUrl = url?.trim() ?? "";
   const openableUrl = getOpenableMediaUrl(trimmedUrl || undefined);
 
@@ -23,8 +28,8 @@ export default function MediaSourceLinkCard({
       emptyText={emptyText}
       copyValue={trimmedUrl}
       openUrl={openableUrl}
-      copyLabel={`Copy ${label}`}
-      openLabel={`Open ${label} in new tab`}
+      copyLabel={t(locale, "dropForge.copyLabel", { label: `${label}` })}
+      openLabel={t(locale, "dropForge.openLabelNewTab", { label: `${label}` })}
       cardClassName={MEDIA_SOURCE_CARD_CLASS}
     />
   );

@@ -1,8 +1,11 @@
 "use client";
+import { t, tRich } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatSignedNotificationNumber } from "../utils/notificationRatingUtils";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { INotificationAllDrops } from "@/types/feed.types";
@@ -27,6 +30,8 @@ export default function NotificationAllDrops({
   readonly onReply: (param: DropInteractionParams) => void;
   readonly onDropContentClick?: ((drop: ExtendedDrop) => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const { createReplyClickHandler, createQuoteClickHandler } =
     useWaveNavigation();
   const drop = notification.related_drops?.[0];
@@ -37,30 +42,30 @@ export default function NotificationAllDrops({
 
   const isDirectMessage = getIsDirectMessage(drop.wave);
 
-  const getContent = () => {
-    if (typeof notification.additional_context.vote === "number") {
-      const isReset = notification.additional_context.vote === 0;
-
-      if (isReset) {
-        return <span className="tw-text-iron-400">reset rating to 0</span>;
-      }
-
+  const getContent = (actor: React.ReactElement) => {
+    const vote = notification.additional_context.vote;
+    if (typeof vote !== "number") {
+      return tRich(locale, "waveStreamControls.notificationPosted", { actor });
+    }
+    if (vote === 0) {
       return (
         <>
-          <span className="tw-text-iron-400">rated</span>
-          <span
-            className={`${getNotificationVoteColor(
-              notification.additional_context.vote
-            )} tw-pl-1 tw-font-medium`}
-          >
-            {notification.additional_context.vote > 0 && "+"}
-            {numberWithCommas(notification.additional_context.vote)}
-          </span>
+          {actor} {t(locale, "waveStreamControls.resetRatingToZero")}
         </>
       );
     }
 
-    return <span className="tw-text-iron-400">posted</span>;
+    return tRich(locale, "waveStreamControls.notificationRated", {
+      actor,
+      rating: (
+        <span
+          key="rating"
+          className={`${getNotificationVoteColor(vote)} tw-font-medium`}
+        >
+          {formatSignedNotificationNumber(locale, vote)}
+        </span>
+      ),
+    });
   };
 
   return (
@@ -74,10 +79,12 @@ export default function NotificationAllDrops({
           />
         }
       >
-        <span className="tw-text-sm tw-font-normal tw-text-iron-50">
-          {getContent()}{" "}
-          <NotificationTimestamp createdAt={notification.created_at} />
-        </span>
+        {(actor) => (
+          <span className="tw-text-sm tw-font-normal tw-text-iron-400">
+            {getContent(actor)}{" "}
+            <NotificationTimestamp createdAt={notification.created_at} />
+          </span>
+        )}
       </NotificationHeader>
 
       <NotificationDrop

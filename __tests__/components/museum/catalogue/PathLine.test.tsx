@@ -1,5 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { PathLine, pathLineText } from "@/components/museum/catalogue/PathLine";
+import {
+  acquisitionLabel,
+  PathLine,
+  pathLineText,
+} from "@/components/museum/catalogue/PathLine";
 
 describe("pathLineText", () => {
   it("names a gift the 6529 Network voted for and how many voters took part", () => {
@@ -142,6 +146,18 @@ describe("pathLineText", () => {
         contributors: null,
       })
     ).toBe("Chosen in an open call");
+  });
+
+  it.each([
+    "museum.catalogue.shell.path.memeCardFunding",
+    "museum.catalogue.acquisitions.path.memeCardFunding",
+    "museum.catalogue.home.loop.way.memeCardFunding",
+  ] as const)("names the funding source for %s", (key) => {
+    expect(acquisitionLabel("de-DE", key)).toBe("Erlöse aus Meme Cards");
+    expect(acquisitionLabel("fr-FR", key)).toBe("Recettes des Meme Cards");
+    expect(acquisitionLabel("es-ES", key)).toBe("Ingresos de Meme Card");
+    expect(acquisitionLabel("en-US", key)).toBe("Meme Card purchase");
+    expect(acquisitionLabel("en-GB", key)).toBe("Meme Card purchase");
   });
 
   it("renders the line", () => {

@@ -140,11 +140,31 @@ describe("DefaultWaveSmallLeaderboardDrop", () => {
 
     renderComponent(drop);
 
-    const container = screen.getByTestId("default-drop").parentElement;
-    await user.click(container!);
+    await user.click(
+      screen.getByRole("button", { name: "Open Untitled drop" })
+    );
 
-    expect(mockOnDropClick).toHaveBeenCalled();
+    expect(mockOnDropClick).toHaveBeenCalledTimes(1);
   });
+
+  it.each([1, 4])(
+    "opens rank %i only once per keyboard activation",
+    async (rank) => {
+      const user = userEvent.setup();
+      renderComponent({
+        id: "entry",
+        rank,
+        title: "A new artwork",
+      } as ExtendedDrop);
+      const action = screen.getByRole("button", { name: "Open A new artwork" });
+      await user.tab();
+      expect(action).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(mockOnDropClick).toHaveBeenCalledTimes(1);
+      await user.keyboard(" ");
+      expect(mockOnDropClick).toHaveBeenCalledTimes(2);
+    }
+  );
 
   it("calls onDropClick when top three drop is clicked", async () => {
     const user = userEvent.setup();
@@ -154,16 +174,18 @@ describe("DefaultWaveSmallLeaderboardDrop", () => {
 
     await user.click(screen.getByTestId("top-three-drop"));
 
+    expect(mockOnDropClick).toHaveBeenCalledTimes(1);
     expect(mockOnDropClick).toHaveBeenCalledWith(drop);
   });
 
   it("applies cursor pointer class to container", () => {
     const drop = { id: "drop-cursor", rank: 1 } as ExtendedDrop;
 
-    const { container } = renderComponent(drop);
+    renderComponent(drop);
 
-    const wrapper = container.firstChild;
-    expect(wrapper).toHaveClass("tw-cursor-pointer");
+    expect(
+      screen.getByRole("button", { name: "Open Untitled drop" })
+    ).toHaveClass("tw-cursor-pointer");
   });
 
   it("passes correct props to top three component", () => {

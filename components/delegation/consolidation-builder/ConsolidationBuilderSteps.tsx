@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/delegation-consolidation-builder";
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import Button from "@/components/utils/button/Button";
 import { formatInteger, formatList } from "@/i18n/format";

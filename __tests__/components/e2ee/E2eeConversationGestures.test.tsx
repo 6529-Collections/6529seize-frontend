@@ -17,7 +17,7 @@ import {
   message,
 } from "./fakeE2eeEngine";
 
-const mockPush = jest.fn();
+const mockReplace = jest.fn();
 let mockIsCapacitor = false;
 let mockSearch = new URLSearchParams();
 
@@ -25,8 +25,8 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/messages/encrypted/0x",
   useSearchParams: () => mockSearch,
   useRouter: () => ({
-    push: mockPush,
-    replace: jest.fn(),
+    push: jest.fn(),
+    replace: mockReplace,
     prefetch: jest.fn(),
   }),
 }));
@@ -114,18 +114,18 @@ describe("encrypted conversation swipe back", () => {
   it("tracks a native content swipe and returns to the same list as Back", () => {
     const surface = renderConversation();
     fireEvent.touchStart(surface, { touches: [touch(80)] });
-    move(surface, 200);
-    expect(surface.style.transform).toBe("translate3d(120px, 0, 0)");
-    expect(mockPush).not.toHaveBeenCalled();
+    move(surface, 300);
+    expect(surface.style.transform).toBe("translate3d(220px, 0, 0)");
+    expect(mockReplace).not.toHaveBeenCalled();
 
-    release(surface, 200);
-    expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith(getEncryptedMessagesRoute(), {
+    release(surface, 300);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith(getEncryptedMessagesRoute(), {
       scroll: false,
     });
     expect(surface.style.transform).toBe("");
     expect(
-      screen.getByRole("link", { name: "Back to encrypted messages" })
+      screen.getByRole("link", { name: "Back to messages" })
     ).toHaveAttribute("href", getEncryptedMessagesRoute());
   });
 
@@ -143,20 +143,20 @@ describe("encrypted conversation swipe back", () => {
       screen.getByRole("link", { name: "Back to messages" })
     ).toHaveAttribute("href", "/messages");
     fireEvent.touchStart(surface, { touches: [touch(80)] });
-    move(surface, 200);
-    release(surface, 200);
-    expect(mockPush).toHaveBeenCalledWith("/messages", { scroll: false });
+    move(surface, 300);
+    release(surface, 300);
+    expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false });
   });
 
   it.each([
     ["a deep link or a chat-to-chat jump", ""],
     ["an unknown origin", "from=elsewhere"],
     ["an external origin", "from=https%3A%2F%2Fexample.com"],
-  ])("returns to the encrypted list after %s", (_case, query) => {
+  ])("returns to Messages after %s", (_case, query) => {
     openedWith(query);
     renderConversation();
     expect(
-      screen.getByRole("link", { name: "Back to encrypted messages" })
+      screen.getByRole("link", { name: "Back to messages" })
     ).toHaveAttribute("href", getEncryptedMessagesRoute());
   });
 
@@ -171,7 +171,7 @@ describe("encrypted conversation swipe back", () => {
     move(surface, 95, 180);
     move(surface, 220, 190);
     release(surface, 220, 190);
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it("preserves web touch and desktop mouse navigation", () => {
@@ -183,7 +183,7 @@ describe("encrypted conversation swipe back", () => {
     fireEvent.mouseDown(surface, { clientX: 80 });
     fireEvent.mouseMove(surface, { clientX: 220 });
     fireEvent.mouseUp(surface, { clientX: 220 });
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
     expect(surface.style.transform).toBe("");
   });
 });

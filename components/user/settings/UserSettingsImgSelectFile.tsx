@@ -1,6 +1,6 @@
 "use client";
 
-import { getUserProfileHeaderMessage as message } from "../user-page-header/user-page-header.messages";
+import { t } from "@/i18n/messages";
 
 import Image from "next/image";
 import { useImageUpload } from "./useImageUpload";
@@ -15,13 +15,8 @@ export default function UserSettingsImgSelectFile({
   readonly imageToShow: string | null;
   readonly setFile: (file: File) => void;
 }) {
-  const { error, shake, dragging, onFileChange, dragHandlers } = useImageUpload(
-    {
-      maxSizeBytes: 2097152,
-      maxSizeLabel: "2MB",
-      setFile,
-    }
-  );
+  const { error, locale, shake, dragging, onFileChange, dragHandlers } =
+    useImageUpload(setFile);
 
   const restingSurfaceClass = compact
     ? "tw-border-white/[0.06] tw-bg-transparent"
@@ -47,7 +42,7 @@ export default function UserSettingsImgSelectFile({
           >
             <Image
               src={imageToShow}
-              alt={message("user.profileHeader.edit.picturePreview")}
+              alt={t(locale, "user.profileHeader.edit.picturePreview")}
               fill
               sizes="10rem"
               className="tw-object-contain"
@@ -82,18 +77,19 @@ export default function UserSettingsImgSelectFile({
                 className={`${compact ? "tw-mb-1" : "tw-mb-2"} tw-mt-0 tw-text-sm tw-font-normal tw-text-iron-400`}
               >
                 <span className="tw-font-medium tw-text-white">
-                  {message(
+                  {t(
+                    locale,
                     compact
                       ? "user.profileHeader.edit.uploadPictureFile"
-                      : "user.profileHeader.edit.upload"
+                      : "user.profileHeader.edit.uploadPicture"
                   )}
                 </span>{" "}
-                {message("user.profileHeader.edit.dragDrop")}
+                {t(locale, "user.profileHeader.edit.dragDrop")}
               </p>
               <p
                 className={`${compact ? "tw-m-0" : ""} tw-text-xs tw-font-normal tw-text-iron-400`}
               >
-                {message("user.profileHeader.edit.pictureFormats")}
+                {t(locale, "user.profileHeader.edit.pictureFormats")}
               </p>
             </div>
           </>
@@ -102,6 +98,7 @@ export default function UserSettingsImgSelectFile({
           <p
             id="pfp-upload-error"
             role="alert"
+            lang={locale}
             className={`${compact ? "tw-m-0 tw-basis-full" : "tw-absolute tw-bottom-2 tw-left-0 tw-w-full tw-text-center"} tw-text-xs tw-font-medium tw-text-error`}
           >
             {error}
@@ -111,11 +108,13 @@ export default function UserSettingsImgSelectFile({
       <input
         id="pfp-upload-input"
         type="file"
-        aria-label={message(
+        aria-label={t(
+          locale,
           compact
             ? "user.profileHeader.edit.uploadPictureFile"
             : "user.profileHeader.edit.uploadPicture"
         )}
+        aria-invalid={error ? true : undefined}
         aria-describedby={error ? "pfp-upload-error" : undefined}
         className="tw-sr-only"
         accept={ACCEPTED_FORMATS_DISPLAY}

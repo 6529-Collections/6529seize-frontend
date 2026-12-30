@@ -1,6 +1,8 @@
 "use client";
 
-import { useContext, useState } from "react";
+import { createPortal } from "react-dom";
+import { FocusTrap } from "focus-trap-react";
+import { useContext, useRef, useState } from "react";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
@@ -71,6 +73,9 @@ export default function ProxyActionAcceptanceButton({
 
   const possibleActions = getPossibleActions();
 
+  const acceptButton = useRef<HTMLButtonElement>(null);
+  const rejectButton = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showAcceptanceModal, setShowAcceptanceModal] = useState(false);
 
@@ -108,7 +113,7 @@ export default function ProxyActionAcceptanceButton({
         profileProxyId: profileProxy.id,
       });
       setToast({
-        message: "Action status updated.",
+        message: t(locale, "profileProxy.statusUpdated"),
         type: "success",
       });
       if (variables.action === AcceptActionRequestActionEnum.Accept) {
@@ -118,8 +123,8 @@ export default function ProxyActionAcceptanceButton({
     onError: (error) => {
       setToast({
         type: "error",
-        title: "Couldn't update this action.",
-        description: "Please try again.",
+        title: t(locale, "profileProxy.updateActionFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },
@@ -141,12 +146,13 @@ export default function ProxyActionAcceptanceButton({
 
   return (
     <>
-      <div className="tw-flex tw-items-center tw-justify-end tw-gap-2">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 @2xl/proxy:tw-justify-end">
         {possibleActions.includes(AcceptActionRequestActionEnum.Reject) && (
           <Button
             variant="destructiveOutline"
             size="sm"
             className={SOFT_ROSE_ACTION_CLASSES}
+            ref={rejectButton}
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Reject)}
             loading={submitting}
           >
@@ -176,6 +182,7 @@ export default function ProxyActionAcceptanceButton({
         )}
         {possibleActions.includes(AcceptActionRequestActionEnum.Accept) && (
           <Button
+            ref={acceptButton}
             variant="success"
             size="sm"
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Accept)}
@@ -185,22 +192,48 @@ export default function ProxyActionAcceptanceButton({
           </Button>
         )}
       </div>
-      <CommonAnimationWrapper mode="sync" initial={true}>
-        {showAcceptanceModal && !!connectedProfile && (
-          <CommonAnimationOpacity
-            key="modal"
-            elementClasses="tw-absolute tw-z-10"
-            elementRole="dialog"
-            onClicked={(e) => e.stopPropagation()}
-          >
-            <HeaderProxyNewModal
-              onClose={onAcceptanceModalClose}
-              connectedProfile={connectedProfile}
-              proxyGrantor={profileProxy.created_by}
-            />
-          </CommonAnimationOpacity>
+      {typeof document !== "undefined" &&
+        createPortal(
+          <CommonAnimationWrapper mode="sync" initial={true}>
+            {showAcceptanceModal && !!connectedProfile && (
+              <CommonAnimationOpacity
+                key="modal"
+                elementClasses="tailwind-scope tw-fixed tw-inset-0 tw-z-[1050]"
+                onClicked={(e) => e.stopPropagation()}
+              >
+                <FocusTrap
+                  focusTrapOptions={{
+                    escapeDeactivates: false,
+                    isolateSubtrees: true,
+                    fallbackFocus: () => dialog.current!,
+                    // A refreshed action can replace Accept with Reject.
+                    setReturnFocus: () =>
+                      acceptButton.current ?? rejectButton.current ?? false,
+                  }}
+                >
+                  <div
+                    ref={dialog}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t(
+                      locale,
+                      "profileProxy.congratulationsMessage"
+                    )}
+                    className="tw-absolute tw-inset-0"
+                    tabIndex={-1}
+                  >
+                    <HeaderProxyNewModal
+                      onClose={onAcceptanceModalClose}
+                      connectedProfile={connectedProfile}
+                      proxyGrantor={profileProxy.created_by}
+                    />
+                  </div>
+                </FocusTrap>
+              </CommonAnimationOpacity>
+            )}
+          </CommonAnimationWrapper>,
+          document.body
         )}
-      </CommonAnimationWrapper>
     </>
   );
 }

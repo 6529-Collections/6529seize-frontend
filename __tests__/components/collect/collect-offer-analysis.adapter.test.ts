@@ -169,7 +169,7 @@ describe("offer analysis request", () => {
   });
   it("keeps the chosen custom expiry as an absolute timestamp during plan checks", () => {
     const draft = input();
-    const expiry = NOW + 3600000;
+    const expiry = NOW + 3660000;
     const custom = {
       ...draft,
       controls: {
@@ -184,6 +184,7 @@ describe("offer analysis request", () => {
     expect(buildOfferAnalysisRequest(custom, NOW + 60000).expires_at).toBe(
       expiry / 1000
     );
+    expect(() => buildOfferAnalysisRequest(custom, NOW + 61000)).toThrow();
     expect(() => buildOfferAnalysisRequest(custom, expiry - 60000)).toThrow();
   });
   it("rejects duplicate, excessive, malformed or unselected inputs", () => {

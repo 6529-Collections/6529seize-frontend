@@ -5,6 +5,7 @@ import CopyIcon from "@/components/utils/icons/CopyIcon";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useDropClipboardCopyFeedback } from "@/hooks/drops/useDropClipboardCopyFeedback";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";

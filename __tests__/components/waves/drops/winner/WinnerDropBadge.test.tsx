@@ -6,6 +6,11 @@ import {
   type DisplayTimeZone,
 } from "@/lib/display-time-zone/displayTimeZone";
 
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
+
 let mockDisplayTimeZone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE;
 jest.mock("@/hooks/useDisplayTimeZone", () => ({
   ...jest.requireActual("@/hooks/useDisplayTimeZone"),
@@ -13,6 +18,23 @@ jest.mock("@/hooks/useDisplayTimeZone", () => ({
 }));
 
 describe("WinnerDropBadge", () => {
+  afterEach(() => {
+    mockLocale = "en-US";
+  });
+
+  it("respects language changes independently of the zone", () => {
+    const time = Date.UTC(2025, 0, 2, 12);
+    const badge = <WinnerDropBadge rank={2} decisionTime={time} />;
+    const { container, rerender } = render(badge);
+    expect(container).toHaveTextContent("2nd");
+    mockLocale = "de-DE";
+    rerender(<WinnerDropBadge rank={2} decisionTime={time} />);
+    expect(container).toHaveTextContent("#2");
+    expect(container).toHaveTextContent(
+      new Date(time).toLocaleString("de-DE", { day: "numeric", month: "short" })
+    );
+  });
+
   it("returns null when no rank or position", () => {
     const { container } = render(
       <WinnerDropBadge rank={null} position={0} decisionTime={null} />
@@ -47,10 +69,9 @@ describe("WinnerDropBadge", () => {
       mockDisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE;
     });
 
-    // The badge formats with the browser's default locale, so build each
-    // expectation in the zone it should use rather than from literal text.
+    // Use the selected locale in each display zone.
     const dateIn = (timeZone: string) =>
-      new Date(decisionTime).toLocaleString(undefined, {
+      new Date(decisionTime).toLocaleString("en-US", {
         month: "short",
         day: "numeric",
         timeZone,
@@ -58,7 +79,7 @@ describe("WinnerDropBadge", () => {
     // Testing Library collapses ICU's narrow no-break spaces to plain ones.
     const timeIn = (timeZone: string, timeZoneName?: "short") =>
       new Date(decisionTime)
-        .toLocaleString(undefined, {
+        .toLocaleString("en-US", {
           hour: "2-digit",
           minute: "2-digit",
           timeZone,

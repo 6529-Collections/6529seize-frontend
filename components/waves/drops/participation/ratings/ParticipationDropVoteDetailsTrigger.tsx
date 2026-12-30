@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -9,6 +10,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t, tRich } from "@/i18n/messages";
 import {
   type MouseEvent as ReactMouseEvent,
@@ -394,10 +396,15 @@ export default function ParticipationDropVoteDetailsTrigger({
       ? "waves.leaderboard.grid.voters.one"
       : "waves.leaderboard.grid.voters.other";
   const votersUnavailable = drop.voters_count_available === false;
-  const availableTriggerLabelMessageKey =
-    voterPluralCategory === "one"
-      ? "waves.voteDetails.trigger.one"
-      : "waves.voteDetails.trigger.other";
+  const availableTriggerLabelMessageKey = selectCountKey(
+    locale,
+    drop.raters_count,
+    {
+      one: "waves.voteDetails.trigger.one",
+      other: "waves.voteDetails.trigger.other",
+      few: "waves.voteDetails.trigger.few",
+    }
+  );
   const triggerLabelMessageKey = votersUnavailable
     ? "waves.voteDetails.trigger.unavailable"
     : availableTriggerLabelMessageKey;

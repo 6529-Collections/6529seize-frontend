@@ -16,11 +16,13 @@ import { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import CreateDrop from "@/components/waves/CreateDrop";
 import { DropMode } from "@/components/waves/dropComposer.types";
+import { createMockAuthContext } from "@/__tests__/utils/testContexts";
 import { AuthContext } from "@/components/auth/Auth";
 import {
   QueryKey,
   ReactQueryWrapperContext,
 } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { useWave } from "@/hooks/useWave";
 import { commonApiPost } from "@/services/api/common-api";
 import {
@@ -129,6 +131,7 @@ jest.mock("@/lib/chain-identity/active", () => ({
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWavesWritesPaused: jest.fn(() => false),
   useWaveMovedToChain: jest.fn(() => false),
+  useChainPollsActive: jest.fn(() => false),
 }));
 jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(),
@@ -438,6 +441,43 @@ describe("CreateDrop", () => {
     expect(onCancelReplyQuote).not.toHaveBeenCalled();
     act(() => onEscape?.(new KeyboardEvent("keydown", { key: "Escape" })));
     expect(onCancelReplyQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it("localizes an ineligible drop attempt without switching out of chat", async () => {
+    const setToast = jest.fn();
+    const queue = jest.fn();
+    render(
+      <AuthContext.Provider value={createMockAuthContext({ setToast })}>
+        <CreateDrop
+          activeDrop={null}
+          onCancelReplyQuote={jest.fn()}
+          onDropAddedToQueue={queue}
+          wave={{
+            ...wave,
+            participation: { authenticated_user_eligible: false },
+          }}
+          dropId={null}
+          fixedDropMode={DropMode.BOTH}
+          privileges={{ chatRestriction: null, submissionRestriction: null }}
+        />
+      </AuthContext.Provider>
+    );
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      fireEvent.click(screen.getByRole("button", { name: "switch to drop" }));
+      await waitFor(() =>
+        expect(setToast).toHaveBeenCalledWith({
+          type: "error",
+          message:
+            "Du bist nicht berechtigt, in dieser Wave einen Drop einzureichen",
+        })
+      );
+      expect(screen.getByTestId("is-drop-mode")).toHaveTextContent("false");
+      expect(queue).not.toHaveBeenCalled();
+      expect(commonApiPostMock).not.toHaveBeenCalled();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("processes queued drop and calls mutation", async () => {
@@ -766,47 +806,70 @@ describe("CreateDrop", () => {
     expect(mockReportDropSubmissionFailure).not.toHaveBeenCalled();
   });
 
-  it("counts a saved drop as sent and still reports all drops added", async () => {
-    const posts = mockPendingPosts();
-    const onAllDropsAdded = jest.fn();
-    render(
-      <AuthContext.Provider value={{ setToast: jest.fn() } as any}>
-        <ReactQueryWrapperContext.Provider
-          value={{ waitAndInvalidateDrops: jest.fn() } as any}
-        >
-          <CreateDrop
-            activeDrop={null}
-            onCancelReplyQuote={() => {}}
-            onDropAddedToQueue={jest.fn()}
-            onAllDropsAdded={onAllDropsAdded}
-            wave={wave}
-            dropId={null}
-            fixedDropMode={DropMode.CHAT}
-            privileges={{ chatRestriction: null, submissionRestriction: null }}
-          />
-        </ReactQueryWrapperContext.Provider>
-      </AuthContext.Provider>
-    );
+  it.each([
+    { code: "DROP_SAVED_REFRESH" },
+    {
+      code: "DROP_SAVED_REFRESH",
+      drop_id: "50f55522-8702-4bda-b64a-0d4c05644129",
+      wave_id: "1",
+    },
+  ])(
+    "counts a saved drop as sent and still reports all drops added (%#)",
+    async (body) => {
+      const posts = mockPendingPosts();
+      const onAllDropsAdded = jest.fn();
+      const onSavedDropWithoutReadback = jest.fn();
+      const onServerDropCreated = jest.fn();
+      render(
+        <AuthContext.Provider value={{ setToast: jest.fn() } as any}>
+          <ReactQueryWrapperContext.Provider
+            value={{ waitAndInvalidateDrops: jest.fn() } as any}
+          >
+            <CreateDrop
+              activeDrop={null}
+              onCancelReplyQuote={() => {}}
+              onDropAddedToQueue={jest.fn()}
+              onAllDropsAdded={onAllDropsAdded}
+              onSavedDropWithoutReadback={onSavedDropWithoutReadback}
+              onServerDropCreated={onServerDropCreated}
+              wave={wave}
+              dropId={null}
+              fixedDropMode={DropMode.CHAT}
+              privileges={{
+                chatRestriction: null,
+                submissionRestriction: null,
+              }}
+            />
+          </ReactQueryWrapperContext.Provider>
+        </AuthContext.Provider>
+      );
 
-    // Two drops queue up; the first is saved but not read back.
-    await userEvent.click(screen.getByText("submit optimistic drop"));
-    await userEvent.click(screen.getByText("submit current mode"));
-    await waitFor(() => expect(posts).toHaveLength(1));
-    posts[0]?.reject({
-      status: 409,
-      response: { body: { code: "DROP_SAVED_REFRESH" } },
-    });
-    await waitFor(() => expect(posts).toHaveLength(2));
-    expect(onAllDropsAdded).not.toHaveBeenCalled();
-    posts[1]?.resolve({ id: "server-drop", wave_id: "1" });
+      // Two drops queue up; the first is saved but not read back.
+      await userEvent.click(screen.getByText("submit optimistic drop"));
+      await userEvent.click(screen.getByText("submit current mode"));
+      await waitFor(() => expect(posts).toHaveLength(1));
+      const saved = { status: 409, response: { body } };
+      posts[0]?.reject(saved);
+      await waitFor(() => expect(posts).toHaveLength(2));
+      expect(onAllDropsAdded).not.toHaveBeenCalled();
+      posts[1]?.resolve({ id: "server-drop", wave_id: "1" });
 
-    await waitFor(() => expect(onAllDropsAdded).toHaveBeenCalledTimes(1));
-    expect(mockRefreshWaveMessages).toHaveBeenCalledWith("1");
-    expect(mockReportDropSubmissionFailure).not.toHaveBeenCalled();
-  });
+      await waitFor(() => expect(onAllDropsAdded).toHaveBeenCalledTimes(1));
+      expect(onSavedDropWithoutReadback).toHaveBeenCalledTimes(1);
+      expect(onSavedDropWithoutReadback).toHaveBeenCalledWith(saved);
+      expect(onServerDropCreated).toHaveBeenCalledTimes(1);
+      expect(onServerDropCreated).toHaveBeenCalledWith({
+        id: "server-drop",
+        wave_id: "1",
+      });
+      expect(mockRefreshWaveMessages).toHaveBeenCalledWith("1");
+      expect(mockReportDropSubmissionFailure).not.toHaveBeenCalled();
+    }
+  );
 
   it("does not retry a client_drop_id the API reports as reused", async () => {
     const setToast = jest.fn();
+    const onDropQueueFailed = jest.fn();
     const reused = {
       status: 409,
       response: { body: { code: "CLIENT_DROP_ID_REUSED" } },
@@ -821,6 +884,7 @@ describe("CreateDrop", () => {
           activeDrop={null}
           onCancelReplyQuote={() => {}}
           onDropAddedToQueue={jest.fn()}
+          onDropQueueFailed={onDropQueueFailed}
           wave={wave}
           dropId={null}
           fixedDropMode={DropMode.CHAT}
@@ -834,6 +898,7 @@ describe("CreateDrop", () => {
     await waitFor(() =>
       expect(mockReportDropSubmissionFailure).toHaveBeenCalledWith(reused)
     );
+    await waitFor(() => expect(onDropQueueFailed).toHaveBeenCalledTimes(1));
     expect(commonApiPostMock).toHaveBeenCalledTimes(1);
     expect(mockRefreshWaveMessages).not.toHaveBeenCalled();
     expect(setToast).toHaveBeenCalledWith(
@@ -1637,8 +1702,7 @@ describe("CreateDrop", () => {
         expect(setToast).toHaveBeenCalledWith({
           type: "success",
           title: "Done",
-          description:
-            "Final in a few minutes. It shows up here once it's final.",
+          description: "In a block. The network can still replace it.",
         })
       );
       expect(mockChainEntrySubmit).toHaveBeenCalledWith({
@@ -1709,7 +1773,7 @@ describe("CreateDrop", () => {
       expect(mockChainEntrySubmit).not.toHaveBeenCalled();
     });
 
-    it("holds an entry a block took, with its row, until 6529.io has likely listed it", async () => {
+    it("replaces the draft on inclusion and holds only the next signature until listing", async () => {
       const setToast = jest.fn();
       const TX = `0x${"7e".repeat(32)}`;
       let listed!: (phase: string | null) => void;
@@ -1734,8 +1798,16 @@ describe("CreateDrop", () => {
         TX,
         expect.any(Function)
       );
-      // Its row stays.
-      expect(removed()).toBe(start);
+      // Only the verified projection can supply an in-block submission.
+      await waitFor(() => expect(removed()).toBe(start + 1));
+      await waitFor(() =>
+        expect(mockInvalidateQueries).toHaveBeenCalledWith({
+          queryKey: [
+            expect.anything(),
+            { waveId: "1", context: "network-pending-entries" },
+          ],
+        })
+      );
       // The line follows the entry back to waiting for a block, and on.
       const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
         phase: string
@@ -1759,7 +1831,7 @@ describe("CreateDrop", () => {
       );
       expect(mockChainEntrySubmit).toHaveBeenCalledTimes(1);
       // Only the refused one's own row goes.
-      await waitFor(() => expect(removed()).toBe(start + 1));
+      await waitFor(() => expect(removed()).toBe(start + 2));
 
       await act(async () => listed("final"));
       await waitFor(() => expect(removed()).toBe(start + 2));
@@ -2145,7 +2217,8 @@ describe("CreateDrop", () => {
     it("keeps new polls paused until they open there", async () => {
       const wavesMove = jest.requireMock("@/hooks/useWavesMovePhase");
       wavesMove.useWavesWritesPaused.mockImplementation(
-        (kind?: string) => kind === undefined
+        // Every write but entries: new polls too.
+        (kind?: string) => kind === undefined || kind === "newPolls"
       );
       const setToast = jest.fn();
       try {
@@ -2169,7 +2242,8 @@ describe("CreateDrop", () => {
     it("sends an entry after the switch-on while new polls stay paused", async () => {
       const wavesMove = jest.requireMock("@/hooks/useWavesMovePhase");
       wavesMove.useWavesWritesPaused.mockImplementation(
-        (kind?: string) => kind === undefined
+        // Every write but entries: new polls too.
+        (kind?: string) => kind === undefined || kind === "newPolls"
       );
       const setToast = jest.fn();
       try {
@@ -2752,7 +2826,7 @@ describe("CreateDrop", () => {
 
     await waitFor(() => {
       expect(setToast).toHaveBeenCalledWith({
-        message: "Drop submitted.",
+        title: "Drop submitted.",
         type: "success",
       });
     });
@@ -2790,7 +2864,7 @@ describe("CreateDrop", () => {
 
     await waitFor(() => expect(commonApiPostMock).toHaveBeenCalled());
     expect(setToast).not.toHaveBeenCalledWith({
-      message: "Drop submitted.",
+      title: "Drop submitted.",
       type: "success",
     });
   });

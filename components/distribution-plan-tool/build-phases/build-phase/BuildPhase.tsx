@@ -1,10 +1,11 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useEffect, useState } from "react";
 import type { BuildPhasesPhase } from "../BuildPhases";
-import {
-  DistributionPlanToolStep,
-} from "@/components/distribution-plan-tool/DistributionPlanToolContext";
+import { DistributionPlanToolStep } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import StepHeader from "@/components/distribution-plan-tool/common/StepHeader";
 import BuildPhaseForm from "./form/BuildPhaseForm";
 import DistributionPlanStepWrapper from "@/components/distribution-plan-tool/common/DistributionPlanStepWrapper";
@@ -21,6 +22,7 @@ export default function BuildPhase({
   phases: BuildPhasesPhase[];
   onNextStep: () => void;
 }) {
+  const locale = useBrowserLocale();
   const [haveRan, setHaveRan] = useState(false);
   useEffect(() => {
     setHaveRan(
@@ -59,8 +61,8 @@ export default function BuildPhase({
             <BuildPhaseTable phase={selectedPhase} />
           ) : (
             <DistributionPlanEmptyTablePlaceholder
-              title="No Collection Groups Added"
-              description="To proceed, please add your collection groups. This space will showcase your collection groups once they're added."
+              title={t(locale, "emma.plan.noCollectionGroupsAdded")}
+              description={t(locale, "emma.plan.addCollectionGroupsToProceed")}
             />
           )}
         </div>

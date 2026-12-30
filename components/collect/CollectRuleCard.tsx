@@ -11,6 +11,7 @@ import type { ApiCollectRulePrepare } from "@/generated/models/ApiCollectRulePre
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import {
@@ -157,8 +158,16 @@ export default function CollectRuleCard({
       </dl>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
         {t(locale, "collect.rules.limits", {
-          total: marketAmount(rule.definition.max_total_cost_wei, MARKET_ZERO),
-          gas: marketAmount(rule.definition.max_gas_reserve_wei, MARKET_ZERO),
+          total: marketAmount(
+            rule.definition.max_total_cost_wei,
+            MARKET_ZERO,
+            locale
+          ),
+          gas: marketAmount(
+            rule.definition.max_gas_reserve_wei,
+            MARKET_ZERO,
+            locale
+          ),
           actions: rule.definition.max_actions,
         })}
       </p>
@@ -168,7 +177,8 @@ export default function CollectRuleCard({
             (
               BigInt(rule.spent_item_cost_wei) + BigInt(rule.spent_gas_cost_wei)
             ).toString(),
-            MARKET_ZERO
+            MARKET_ZERO,
+            locale
           ),
           actions: rule.action_count,
         })}
@@ -216,7 +226,8 @@ export default function CollectRuleCard({
               {t(locale, "collect.rules.targetRemaining", {
                 count: collectRuleRemaining(rule, target).toString(),
               })}{" "}
-              · {marketAmount(target.maximum_unit_price_wei, MARKET_ZERO)}{" "}
+              ·{" "}
+              {marketAmount(target.maximum_unit_price_wei, MARKET_ZERO, locale)}{" "}
               {t(locale, "collect.rules.perItem")}
             </p>
             {!hideNftPurchasing && (

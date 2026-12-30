@@ -1,6 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import AboutMemes from "@/components/about/AboutMemes";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+
 jest.mock("@/hooks/useNftPurchasingVisibility", () => ({
   useNftPurchasingVisibility: jest.fn(() => ({
     hideNftPurchasing: false,
@@ -61,6 +68,22 @@ describe("AboutMemes", () => {
       name: "The Memes",
     });
     expect(artwork).toHaveAttribute("src", "/memes-preview.png");
+  });
+
+  it("uses the browser language for the article and the rendered language for fallback copy", () => {
+    const locale = "es-ES";
+    jest.mocked(useBrowserLocale).mockReturnValueOnce(locale);
+    render(<AboutMemes />);
+
+    expect(screen.getByRole("article")).toHaveAttribute("lang", locale);
+    const title = t(locale, "about.memes.title");
+    expect(title).not.toBe(t("en-US", "about.memes.title"));
+    expect(screen.getByRole("heading", { name: title })).toBeVisible();
+    const key = "about.memes.openMetaverse.body";
+    expect(screen.getByText(t(locale, key))).toHaveAttribute(
+      "lang",
+      getMessageLocale(locale, key)
+    );
   });
 
   it("preserves resource destinations and new-tab behavior", () => {

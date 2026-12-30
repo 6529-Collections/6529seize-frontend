@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";
 import dynamic from "next/dynamic";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
@@ -233,16 +234,19 @@ const mergeArtistActivity = (
   };
 };
 
-const ArtistActivityLoadingState = () => (
-  <div
-    data-artist-preview-loading="true"
-    className="tw-flex tw-h-[var(--artist-preview-panel-height,24rem)] tw-min-h-24 tw-items-center tw-justify-center"
-  >
-    <div className="tw-flex tw-flex-col tw-items-center tw-gap-4">
-      <div className="tw-h-8 tw-w-8 tw-animate-spin tw-rounded-full tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-400"></div>
-      <span className="tw-animate-fade-in-out tw-text-sm tw-text-iron-400">
-        Loading artist activity...
-      </span>
+const ArtistActivityLoadingState = () => {
+  const locale = useBrowserLocale();
+  return (
+    <div
+      data-artist-preview-loading="true"
+      className="tw-flex tw-h-[var(--artist-preview-panel-height,24rem)] tw-min-h-24 tw-items-center tw-justify-center"
+    >
+      <div className="tw-flex tw-flex-col tw-items-center tw-gap-4">
+        <div className="tw-h-8 tw-w-8 tw-animate-spin tw-rounded-full tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-400"></div>
+        <span className="tw-animate-fade-in-out tw-text-sm tw-text-iron-400">
+          {t(locale, "waves.dropControls.artistProfile.loadingActivityStatus")}
+        </span>
+      </div>
     </div>
-  </div>
-);
+  );
+};

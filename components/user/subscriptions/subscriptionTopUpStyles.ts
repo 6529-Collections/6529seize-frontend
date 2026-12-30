@@ -6,5 +6,5 @@ export function getTopUpOptionClass(selected: boolean): string {
     ? "tw-bg-primary-500/15 tw-ring-primary-400/60 desktop-hover:hover:tw-bg-primary-500/20"
     : "tw-bg-iron-950 tw-ring-white/[0.06] desktop-hover:hover:tw-bg-iron-900 desktop-hover:hover:tw-ring-primary-400/30";
 
-  return `tw-relative tw-grid tw-min-h-16 tw-grid-cols-[auto_minmax(0,1fr)_auto] tw-items-center tw-gap-x-2 tw-rounded-xl tw-px-3 tw-py-2 tw-text-left tw-ring-1 tw-ring-inset tw-transition-[background-color,box-shadow] tw-duration-300 tw-ease-out sm:tw-gap-x-3 sm:tw-px-4 motion-reduce:tw-transition-none ${stateClass}`;
+  return `tw-relative tw-grid tw-min-h-16 tw-grid-cols-[auto_minmax(0,1fr)_auto] tw-items-center tw-gap-x-2 tw-rounded-xl tw-px-3 tw-py-2 tw-text-start tw-ring-1 tw-ring-inset tw-transition-[background-color,box-shadow] tw-duration-300 tw-ease-out sm:tw-gap-x-3 sm:tw-px-4 motion-reduce:tw-transition-none ${stateClass}`;
 }

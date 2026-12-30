@@ -55,7 +55,7 @@
   "museum.squiggle.explorer.none": "No Squiggle matches all of these filters.",
   "museum.squiggle.explorer.inCollection": "In the Collection",
   "museum.squiggle.explorer.cardLabel": "Chromie Squiggle #{number}, {type}",
-  "museum.squiggle.live.instructions": "Click or tap the Squiggle to set its colours moving, and again to stop them.",
+  "museum.squiggle.live.instructions": "Click the Squiggle to start or stop the animation. On some touchscreens, the colors stay still.",
   "museum.squiggle.live.keys": "The up and down arrow keys change the speed; the space bar changes the background grey.",
   "museum.squiggle.live.fullScreen": "Full screen",
   "museum.squiggle.live.fullScreenUnavailable": "This browser cannot show it full screen.",

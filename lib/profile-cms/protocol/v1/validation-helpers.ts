@@ -627,7 +627,7 @@ export function mapZodIssue(issue: ZodIssue): CmsValidationIssueV1 {
   }
 
   if (
-    issue.code === "invalid_enum_value" &&
+    issue.code === "invalid_value" &&
     issue.path[issue.path.length - 1] === "block_type"
   ) {
     return issueFromInput({
@@ -639,14 +639,14 @@ export function mapZodIssue(issue: ZodIssue): CmsValidationIssueV1 {
 
   const lastPathSegment = issue.path[issue.path.length - 1];
   if (
-    issue.code === "invalid_string" &&
-    issue.validation === "regex" &&
+    issue.code === "invalid_format" &&
+    issue.format === "regex" &&
     typeof lastPathSegment === "string" &&
     HASH_FIELD_NAMES.has(lastPathSegment)
   ) {
     return issueFromInput({
       code: "hash.invalid",
-      message: issue.message,
+      message: "Invalid",
       path,
     });
   }

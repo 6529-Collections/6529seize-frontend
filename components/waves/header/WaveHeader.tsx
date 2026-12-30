@@ -22,11 +22,11 @@ import WaveRepButton from "./rep/WaveRepButton";
 import WaveHeaderTrustStats from "./WaveHeaderTrustStats";
 import WaveHeaderShareButton from "./WaveHeaderShareButton";
 import LocalDateTime from "@/components/utils/time/LocalDateTime";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { selectCountKey } from "@/i18n/count-key";
 import { formatInteger } from "@/i18n/format";
-import { t, type MessageKey } from "@/i18n/messages";
-
-const WAVE_HEADER_LOCALE = DEFAULT_LOCALE;
+import "@/i18n/namespaces/wave-thread";
+import { t } from "@/i18n/messages";
 
 /** A plain banner colour of the author, if there is an author. */
 const getAuthorBannerColor = (
@@ -34,13 +34,6 @@ const getAuthorBannerColor = (
   field: "banner1_color" | "banner2_color",
   fallback: string
 ): string => getSafeCssColor(author?.[field]) ?? fallback;
-
-const getPostLabelMessageKey = (count: number): MessageKey => {
-  const pluralCategory = new Intl.PluralRules(WAVE_HEADER_LOCALE).select(count);
-  return pluralCategory === "one"
-    ? "waves.header.postLabel.one"
-    : "waves.header.postLabel.other";
-};
 
 interface WaveHeaderProps {
   readonly wave: ApiWave;
@@ -55,6 +48,7 @@ export default function WaveHeader({
   useRing = true,
   useRounded = true,
 }: WaveHeaderProps) {
+  const locale = useBrowserLocale();
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const seizeSettings = useSeizeSettingsOptional();
   const isAnnouncement = seizeSettings?.isAnnouncementsWave(wave.id) ?? false;
@@ -103,13 +97,14 @@ export default function WaveHeader({
   const showPinAction = !isSubwave;
   const showTrustStats = !isDirectMessage;
   const titleActionAlignmentClass = isSubwave ? "tw-mt-3.5" : "";
-  const postsCount = formatInteger(
-    WAVE_HEADER_LOCALE,
-    wave.metrics.drops_count
-  );
+  const postsCount = formatInteger(locale, wave.metrics.drops_count);
   const postsCountLabel = t(
-    WAVE_HEADER_LOCALE,
-    getPostLabelMessageKey(wave.metrics.drops_count)
+    locale,
+    selectCountKey(locale, wave.metrics.drops_count, {
+      one: "waves.header.postLabel.one",
+      few: "waves.header.postLabel.few",
+      other: "waves.header.postLabel.other",
+    })
   );
 
   return (
@@ -219,7 +214,7 @@ export default function WaveHeader({
           <LocalDateTime
             data-testid="wave-creation-date"
             value={wave.created_at}
-            locale={WAVE_HEADER_LOCALE}
+            locale={locale}
             className="tw-shrink-0 tw-text-iron-500"
           />
         </div>

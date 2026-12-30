@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { fetchChainRuleVersion } from "@/components/chain-identity/chainRuleVersion";
 import { chainEntryEditRoute } from "@/components/chain-waves/chainEntryEditRoute";
+import * as localeDictionaries from "@/i18n/localeDictionaries";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
@@ -141,6 +142,35 @@ describe("chainEntryEditRoute", () => {
     });
   });
 
+  it("localizes a failed rule read while retaining the abort signal and refusal type", async () => {
+    onChain({ [E]: entry(E) });
+    ruleVersion.mockResolvedValue(null);
+    const message =
+      "Impossible de lire le réseau 6529. Rien n’a été signé. Réessayez.";
+    const dictionary = jest
+      .spyOn(localeDictionaries, "getLocaleDictionary")
+      .mockReturnValue({
+        "chainIdentity.waves.entryEdit.networkUnread": message,
+      });
+    const { signal } = new AbortController();
+    try {
+      await expect(
+        chainEntryEditRoute(new QueryClient(), E, WALLET, signal, "fr-FR")
+      ).rejects.toMatchObject({
+        reason: "rejected",
+        resultName: null,
+        message,
+      });
+      expect(gateway.getDecision).toHaveBeenCalledWith(DECISION, signal);
+      expect(chainGateway.getIdentityByWallet).toHaveBeenCalledWith(
+        WALLET,
+        signal
+      );
+    } finally {
+      dictionary.mockRestore();
+    }
+  });
+
   it("says the 6529 Network doesn't take edits yet at a rule version before 17", async () => {
     onChain({ [E]: entry(E) });
     ruleVersion.mockResolvedValue(16);
@@ -208,7 +238,7 @@ describe("chainEntryEditRoute", () => {
     await expect(route(E)).rejects.toMatchObject({
       resultName: "RESULT_PENDING",
       message:
-        "This decision is counting its result. Try again in a few minutes.",
+        "This decision's result hasn't been counted yet, so this can't change until it is.",
     });
   });
 });

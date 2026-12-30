@@ -4,45 +4,45 @@ import {
   getAboutErrorType,
   type OmitUnknown,
 } from "./about-statement-errors";
-import { getUserProfileHeaderMessage } from "../user-page-header.messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 
-const getErrorText = (): {
+const getErrorText = (
+  locale: MessageLocale
+): {
   [k in OmitUnknown]: {
     title: string;
     value: string;
   };
 } => ({
   [AboutEditError.HATE_SPEECH]: {
-    title: getUserProfileHeaderMessage(
-      "user.profileHeader.aboutEdit.errors.hateSpeech.title"
-    ),
-    value: getUserProfileHeaderMessage(
-      "user.profileHeader.aboutEdit.errors.hateSpeech.value"
-    ),
+    title: t(locale, "user.profileHeader.aboutEdit.errors.hateSpeech.title"),
+    value: t(locale, "user.profileHeader.aboutEdit.errors.hateSpeech.value"),
   },
   [AboutEditError.PERSONAL_INSULTS]: {
-    title: getUserProfileHeaderMessage(
+    title: t(
+      locale,
       "user.profileHeader.aboutEdit.errors.personalInsults.title"
     ),
-    value: getUserProfileHeaderMessage(
+    value: t(
+      locale,
       "user.profileHeader.aboutEdit.errors.personalInsults.value"
     ),
   },
   [AboutEditError.INAPPROPRIATE_LANGUAGE]: {
-    title: getUserProfileHeaderMessage(
+    title: t(
+      locale,
       "user.profileHeader.aboutEdit.errors.inappropriateLanguage.title"
     ),
-    value: getUserProfileHeaderMessage(
+    value: t(
+      locale,
       "user.profileHeader.aboutEdit.errors.inappropriateLanguage.value"
     ),
   },
   [AboutEditError.DOXXING]: {
-    title: getUserProfileHeaderMessage(
-      "user.profileHeader.aboutEdit.errors.doxxing.title"
-    ),
-    value: getUserProfileHeaderMessage(
-      "user.profileHeader.aboutEdit.errors.doxxing.value"
-    ),
+    title: t(locale, "user.profileHeader.aboutEdit.errors.doxxing.title"),
+    value: t(locale, "user.profileHeader.aboutEdit.errors.doxxing.value"),
   },
 });
 
@@ -57,23 +57,20 @@ export default function UserPageHeaderAboutEditError({
   readonly errorType?: AboutEditError;
   readonly closeError: () => void;
 }) {
+  const locale = useBrowserLocale();
   const errorText =
     errorType === AboutEditError.UNKNOWN
       ? {
-          title: getUserProfileHeaderMessage(
-            "user.profileHeader.aboutEdit.errors.unknown.title"
-          ),
+          title: t(locale, "user.profileHeader.aboutEdit.errors.unknown.title"),
           value: msg,
         }
-      : getErrorText()[errorType];
+      : getErrorText(locale)[errorType];
 
   return (
     <div id={id} className="tw-mt-3">
       <UserPageErrorWrapper
         closeError={closeError}
-        closeLabel={getUserProfileHeaderMessage(
-          "user.profileHeader.aboutEdit.errors.close"
-        )}
+        closeLabel={t(locale, "user.profileHeader.aboutEdit.errors.close")}
         fullWidth
       >
         <div className="lg:tw-max-w-xl">

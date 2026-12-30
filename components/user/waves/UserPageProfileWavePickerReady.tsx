@@ -1,12 +1,17 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import WavesIcon from "@/components/common/icons/WavesIcon";
 import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { Spinner } from "@/components/dotLoader/DotLoader";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import type { MessageLocale } from "@/i18n/locales";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import {
   ArrowTopRightOnSquareIcon,
@@ -23,6 +28,19 @@ type WavePickerVariant = "panel" | "dropdown" | "mobile-sheet";
 type WavePickerState = ReturnType<typeof resolveWavePickerViewState>;
 type ReadyWavePickerState = Extract<WavePickerState, { kind: "ready" }>;
 
+function formatWaveSummary(locale: MessageLocale, metrics: ApiWave["metrics"]) {
+  return t(locale, "profileDisplay.waveCounts", {
+    posts: formatWaveCount(
+      locale,
+      "profileDisplay.wavePosts",
+      metrics.drops_count
+    ),
+    joined: t(locale, "profileDisplay.waveParticipants", {
+      count: formatInteger(locale, metrics.subscribers_count),
+    }),
+  });
+}
+
 function CompactCandidateWaveRow({
   wave,
   isSelected,
@@ -36,6 +54,8 @@ function CompactCandidateWaveRow({
   readonly onSelect: (waveId: string) => void;
   readonly isMobileSheet: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   let trailingIndicator: ReactNode = null;
 
   if (isSubmitting) {
@@ -53,13 +73,16 @@ function CompactCandidateWaveRow({
   return (
     <button
       type="button"
-      onClick={() => onSelect(wave.id)}
-      disabled={isSubmitting || isSelected}
-      className={`tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-x-3 tw-rounded-xl tw-border-0 tw-text-left tw-font-medium tw-text-iron-100 tw-transition tw-duration-200 tw-ease-out focus:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 disabled:tw-cursor-default ${
+      onClick={isSelected ? undefined : () => onSelect(wave.id)}
+      aria-current={isSelected ? "true" : undefined}
+      aria-disabled={isSelected || undefined}
+      aria-busy={isSubmitting}
+      disabled={isSubmitting}
+      className={`tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-x-3 tw-rounded-xl tw-border-0 tw-text-start tw-font-medium tw-text-iron-100 tw-transition tw-duration-200 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-300 disabled:tw-cursor-default ${
         isMobileSheet ? "tw-px-3 tw-py-3" : "tw-px-3 tw-py-2.5"
       } ${
         isSelected
-          ? "tw-bg-transparent"
+          ? "tw-cursor-default tw-bg-transparent"
           : "tw-bg-transparent desktop-hover:hover:tw-bg-white/5"
       }`}
     >
@@ -67,9 +90,8 @@ function CompactCandidateWaveRow({
         <h3 className="tw-m-0 tw-truncate tw-text-sm tw-font-medium">
           {wave.name}
         </h3>
-        <p className="tw-mb-0 tw-truncate tw-text-meta tw-font-normal tw-tabular-nums tw-text-iron-500">
-          {wave.metrics.drops_count} posts • {wave.metrics.subscribers_count}{" "}
-          joined
+        <p className="tw-mb-0 tw-break-words tw-text-meta tw-font-normal tw-tabular-nums tw-text-iron-400">
+          {formatWaveSummary(uiLocale, wave.metrics)}
         </p>
       </div>
 
@@ -89,12 +111,17 @@ function PanelCandidateWaveRow({
   readonly isSubmitting: boolean;
   readonly onSelect: (waveId: string) => void;
 }) {
+  const locale = useBrowserLocale();
+  const nameId = useId();
   const imageSrc = wave.picture
     ? getScaledImageUri(wave.picture, ImageScale.W_AUTO_H_50)
     : null;
 
   return (
     <div
+      role="group"
+      aria-labelledby={nameId}
+      aria-current={isSelected ? "true" : undefined}
       className={`tw-relative tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-p-3 tw-transition tw-duration-300 tw-ease-out sm:tw-flex-row sm:tw-items-center sm:tw-justify-between ${
         isSelected
           ? "tw-border-emerald-500/20 tw-bg-emerald-500/5"
@@ -102,7 +129,10 @@ function PanelCandidateWaveRow({
       }`}
     >
       {isSelected && (
-        <span className="tw-absolute tw-left-0 tw-top-1/2 tw-h-8 tw-w-1 -tw-translate-y-1/2 tw-rounded-full tw-bg-emerald-400 tw-shadow-sm" />
+        <span
+          aria-hidden="true"
+          className="tw-absolute tw-start-0 tw-top-1/2 tw-h-8 tw-w-1 -tw-translate-y-1/2 tw-rounded-full tw-bg-emerald-400 tw-shadow-sm"
+        />
       )}
 
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-start tw-gap-3">
@@ -110,7 +140,11 @@ function PanelCandidateWaveRow({
           {imageSrc ? (
             <Image
               src={imageSrc}
-              alt={wave.name ? `Wave ${wave.name}` : "Wave picture"}
+              alt={
+                wave.name
+                  ? t(locale, "waves.namedImage", { name: wave.name })
+                  : t(locale, "waves.imageFallback")
+              }
               width={40}
               height={40}
               className="tw-h-full tw-w-full tw-rounded-full tw-object-cover"
@@ -121,30 +155,32 @@ function PanelCandidateWaveRow({
         </div>
 
         <div className="tw-min-w-0">
-          <h3 className="tw-m-0 tw-truncate tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100">
+          <h3
+            id={nameId}
+            className="tw-m-0 tw-truncate tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100"
+          >
             {wave.name}
           </h3>
-          <p className="tw-mb-0 tw-mt-1 tw-truncate tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-500">
-            {wave.metrics.drops_count} posts • {wave.metrics.subscribers_count}{" "}
-            joined
+          <p className="tw-mb-0 tw-mt-1 tw-break-words tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-400">
+            {formatWaveSummary(locale, wave.metrics)}
           </p>
         </div>
       </div>
 
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-pl-[52px] sm:tw-justify-end sm:tw-pl-0">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-ps-[52px] sm:tw-justify-end sm:tw-ps-0">
         <Link
           href={getWaveHref(wave)}
           prefetch={false}
           className="tw-inline-flex tw-min-h-9 tw-items-center tw-gap-1.5 tw-rounded-lg tw-bg-transparent tw-text-sm tw-font-medium tw-text-iron-400 tw-no-underline tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-iron-400 desktop-hover:hover:tw-text-iron-200 desktop-hover:hover:tw-no-underline"
         >
-          <span>View</span>
+          <span>{t(locale, "common.view")}</span>
           <ArrowTopRightOnSquareIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
         </Link>
 
         {isSelected ? (
           <span className="tw-inline-flex tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-emerald-500/25 tw-bg-emerald-500/10 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-emerald-300">
-            <CheckCircleIcon className="-tw-ml-1.5 tw-h-4 tw-w-4 tw-flex-shrink-0" />
-            Active
+            <CheckCircleIcon className="-tw-ms-1.5 tw-h-4 tw-w-4 tw-flex-shrink-0" />
+            {t(locale, "profileDisplay.controls.statusActive")}
           </span>
         ) : (
           <Button
@@ -153,7 +189,11 @@ function PanelCandidateWaveRow({
             onClick={() => onSelect(wave.id)}
             loading={isSubmitting}
           >
-            <span>{isSubmitting ? "Setting active" : "Set active"}</span>
+            <span>
+              {isSubmitting
+                ? t(locale, "profileDisplay.settingActiveStatus")
+                : t(locale, "profileDisplay.setActiveAction")}
+            </span>
           </Button>
         )}
       </div>
@@ -232,7 +272,7 @@ export default function UserPageProfileWavePickerReady({
       <section className="tw-w-full tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-py-2 tw-shadow-2xl">
         <div className="tw-no-scrollbar tw-flex tw-max-h-96 tw-flex-col tw-gap-1 tw-overflow-y-auto tw-overflow-x-hidden tw-px-1.5">
           <p className="tw-mb-0 tw-px-3 tw-pb-1 tw-pt-2 tw-text-label tw-font-medium tw-uppercase tw-text-iron-500">
-            Profile wave
+            {t(locale, "profileDisplay.controls.profileWaveLabel")}
           </p>
           <div className="tw-flex tw-flex-col tw-gap-1">
             {state.waves.map(renderCandidateWaveRow)}
@@ -246,6 +286,9 @@ export default function UserPageProfileWavePickerReady({
     return (
       <div className="tw-px-4 sm:tw-px-6">
         <div className="tw-flex tw-flex-col tw-gap-2">
+          <Button variant="primary" size="md" onClick={onCreateProfileCuration}>
+            {t(locale, "profileCuration.entry.create")}
+          </Button>
           {state.waves.map(renderCandidateWaveRow)}
         </div>
       </div>
@@ -285,7 +328,7 @@ export default function UserPageProfileWavePickerReady({
           <button
             type="button"
             aria-expanded={showExistingWaves}
-            aria-controls={existingWavesId}
+            aria-controls={showExistingWaves ? existingWavesId : undefined}
             onClick={() => setShowExistingWaves((isVisible) => !isVisible)}
             className="tw-group tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-0 tw-py-2 tw-text-meta tw-font-medium tw-text-iron-500 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-iron-200"
           >

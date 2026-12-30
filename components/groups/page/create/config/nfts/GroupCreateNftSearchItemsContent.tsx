@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/art-browse";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiGroupOwnsNft } from "@/generated/models/ApiGroupOwnsNft";
 import type { NFTSearchResult } from "@/components/header/header-search/HeaderSearchModalItem";
 import GroupCreateNftSearchItem from "./GroupCreateNftSearchItem";
@@ -13,10 +16,11 @@ export default function GroupCreateNftSearchItemsContent({
   readonly selected: ApiGroupOwnsNft[];
   readonly onSelect: (item: NFTSearchResult) => void;
 }) {
+  const locale = useBrowserLocale();
   if (loading) {
     return (
-      <li className="tw-py-2 tw-w-full tw-h-full tw-flex tw-items-center tw-justify-between tw-text-sm tw-font-medium tw-text-white tw-rounded-lg tw-relative tw-select-none tw-px-2">
-        Loading...
+      <li className="tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-items-center tw-justify-between tw-rounded-lg tw-px-2 tw-py-2 tw-text-sm tw-font-medium tw-text-white">
+        {t(locale, "artBrowse.loadingStatus")}
       </li>
     );
   }
@@ -37,8 +41,8 @@ export default function GroupCreateNftSearchItemsContent({
   }
 
   return (
-    <li className="tw-py-2 tw-w-full tw-h-full tw-flex tw-items-center tw-justify-between tw-text-sm tw-font-medium tw-text-white tw-rounded-lg tw-relative tw-select-none tw-px-2">
-      No results
+    <li className="tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-items-center tw-justify-between tw-rounded-lg tw-px-2 tw-py-2 tw-text-sm tw-font-medium tw-text-white">
+      {t(locale, "common.noResults")}
     </li>
   );
 }

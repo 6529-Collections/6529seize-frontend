@@ -21,6 +21,8 @@ import { useApprovalWaveStatus } from "@/hooks/waves/useApprovalWaveStatus";
 import { memo, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLayout } from "../layout/LayoutContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface MyStreamWaveCurationContentProps {
@@ -127,7 +129,8 @@ export default function MyStreamWaveCurationContent({
     isError: order.isError,
   });
 
-  const curationTitle = curationName?.trim() ?? "Curation";
+  const curationTitle =
+    curationName?.trim() ?? t(locale, "wave.navigation.fallbackCuration");
   const standaloneQuickRemoveCuration = useMemo<QuickCurationAction | null>(
     () =>
       canManageActiveCuration && !isPlaceholderData

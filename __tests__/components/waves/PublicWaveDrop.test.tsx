@@ -1,3 +1,5 @@
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
+import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import PublicWaveDrop from "@/components/waves/PublicWaveDrop";
@@ -75,13 +77,29 @@ it.each([
   ["es-ES", "15 jun 2025"],
   ["de-DE", "15. Juni 2025"],
 ] as const)(
-  "formats the publication day for %s with English copy fallback",
+  "formats the publication day for %s with translated copy or English fallback",
   (locale, date) => {
     render(<PublicWaveDrop drop={{ ...drop, title: "" }} locale={locale} />);
-    expect(screen.getByText(`Published ${date} (UTC)`)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Drop #42" })).toBeInTheDocument();
+    expect(
+      screen.getByText(t(locale, "waves.publicDrop.published", { date }))
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: t(locale, "waves.publicDrop.title", { number: 42 }),
+      })
+    ).toBeInTheDocument();
   }
 );
+
+it("keeps the local publication date when the dictionary is unavailable", async () => {
+  await withoutLocaleDictionary(() => {
+    render(<PublicWaveDrop drop={{ ...drop, title: "" }} locale="fr-FR" />);
+    expect(
+      screen.getByText("Published 15 juin 2025 (UTC)")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Drop #42" })).toBeInTheDocument();
+  });
+});
 
 it("escapes authored content instead of injecting markup", () => {
   const html = renderToStaticMarkup(

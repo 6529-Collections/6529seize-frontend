@@ -2,19 +2,20 @@ import React from "react";
 import DropLargestVote from "@/components/waves/drop/DropLargestVote";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
+import { t } from "@/i18n/messages";
 
 interface WaveLeaderboardDropRatersProps {
   readonly drop: ExtendedDrop;
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
   readonly isVotingClosed?: boolean | undefined;
+  readonly showUserVote?: boolean;
   readonly emphasizeCurrent?: boolean | undefined;
 }
 
@@ -26,7 +27,9 @@ export const WaveLeaderboardDropRaters: React.FC<
   winningThresholdMinDurationMs,
   isVotingClosed = false,
   emphasizeCurrent = false,
+  showUserVote = true,
 }) => {
+  const locale = useBrowserLocale();
   const displayWinningThreshold =
     typeof winningThreshold === "number" &&
     Number.isFinite(winningThreshold) &&
@@ -43,6 +46,7 @@ export const WaveLeaderboardDropRaters: React.FC<
         winningThresholdMinDurationMs={winningThresholdMinDurationMs}
         isVotingClosed={isVotingClosed}
         variant="leaderboard"
+        showUserVote={showUserVote}
         emphasizeCurrent={emphasizeCurrent}
       />
     );
@@ -60,7 +64,7 @@ export const WaveLeaderboardDropRaters: React.FC<
       <div className="tw-flex tw-items-center tw-gap-x-2 tw-text-sm tw-leading-5">
         <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
           <span className={`tw-font-medium ${totalVoteClass}`}>
-            {formatNumberWithCommas(totalVote)}
+            {formatVoteNumber(locale, totalVote)}
           </span>
           <DropVoteProgressing
             current={drop.rating}
@@ -69,7 +73,7 @@ export const WaveLeaderboardDropRaters: React.FC<
           />
         </div>
         <span className="tw-whitespace-nowrap tw-font-normal tw-text-iron-400">
-          {votingLabel} {WAVE_VOTE_STATS_LABELS.TOTAL}
+          {votingLabel} {t(locale, "waves.myVotes.total")}
         </span>
       </div>
 
@@ -77,14 +81,14 @@ export const WaveLeaderboardDropRaters: React.FC<
         <ParticipationDropVoteDetailsTrigger drop={drop} emphasizeLabel />
       </div>
 
-      {hasUserVoted && (
+      {showUserVote && hasUserVoted && (
         <div className="tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-leading-5">
           <span className="tw-whitespace-nowrap">
             <span className="tw-font-normal tw-text-iron-400">
-              {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
+              {t(locale, "waves.myVotes.yourVotes")}:{" "}
             </span>
             <span className={`tw-font-medium ${userVoteClass}`}>
-              {formatNumberWithCommas(userVote)} {votingLabel}
+              {formatVoteNumber(locale, userVote)} {votingLabel}
             </span>
           </span>
         </div>

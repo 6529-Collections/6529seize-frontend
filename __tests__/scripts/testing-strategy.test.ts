@@ -760,7 +760,9 @@ describe("testing strategy CI plan", () => {
         expect.objectContaining({
           name: "Run own-profile Following browser regression pack",
           if: "matrix.lane == 'playwright-critical-shell-profile'",
-          run: './bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"',
+          run: expect.stringContaining(
+            './bin/6529 run test:e2e:profile-following-sandbox --shard="$shard/12"'
+          ),
         }),
       ])
     );

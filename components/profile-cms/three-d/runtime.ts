@@ -4,6 +4,7 @@ import type {
   CmsThreeDClickable,
   CmsThreeDRuntime,
 } from "@/components/profile-cms/three-d/types";
+import { moveObjectCamera } from "./objectNavigation";
 import { createRoomNavigation } from "@/components/profile-cms/three-d/roomNavigation";
 import { buildObjectScene } from "@/components/profile-cms/three-d/objectScene";
 import { buildRoomScene } from "@/components/profile-cms/three-d/roomScene";
@@ -52,6 +53,7 @@ export async function createCmsThreeDRuntime({
     await buildObjectScene({ THREE, camera, config, onProgress, scene });
   }
 
+  let moveCamera: CmsThreeDRuntime["moveCamera"];
   let updateControls = (_delta: number) => {};
   let disposeControls = () => {};
   if (config.kind === "room") {
@@ -62,6 +64,7 @@ export async function createCmsThreeDRuntime({
       preset: getCmsRoomPreset(config.preset),
       prefersReducedMotion,
     });
+    moveCamera = navigation.moveCamera;
     updateControls = navigation.update;
     disposeControls = navigation.dispose;
   } else {
@@ -75,6 +78,7 @@ export async function createCmsThreeDRuntime({
     controls.minDistance = 1.2;
     camera.position.set(0, 1.2, 4);
     controls.target.set(0, 0.8, 0);
+    moveCamera = (action) => moveObjectCamera(THREE, camera, controls, action);
     updateControls = () => controls.update();
     disposeControls = () => controls.dispose();
   }
@@ -106,6 +110,7 @@ export async function createCmsThreeDRuntime({
       renderer.dispose();
     },
     clickable,
+    moveCamera,
     pointer,
     raycaster,
     renderer,

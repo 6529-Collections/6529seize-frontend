@@ -1,3 +1,5 @@
+import sitewideMessages from "@/i18n/catalogs/sitewide/de-DE.json";
+import searchMessages from "@/i18n/catalogs/header-search/de-DE.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.de-DE.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.de-DE.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.de-DE.json";
@@ -8,7 +10,8 @@ import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork
 import { DE_DE_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { DE_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { DE_DE_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.de-DE.json";
+import artworkShareMessages from "@/i18n/catalogs/artwork-share/de-DE.json";
+import pageShareMessages from "@/i18n/catalogs/page-share/de-DE.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.de-DE.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.de-DE.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.de-DE.json";
@@ -32,6 +35,9 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.de-DE.jso
 const RETRY_LABEL = "Erneut versuchen";
 
 export const DE_DE_MESSAGES = {
+  ...sitewideMessages,
+  "desktop.home.playArtwork": "Kunstwerk abspielen",
+  "desktop.home.stopArtwork": "Kunstwerk stoppen",
   "rep.categories.validation.unavailable":
     "Dieser Kategoriename ist nicht verfügbar. Versuche es mit einem anderen Namen.",
   "waves.drops.searchModal.result.emoji": "Emoji {shortcode}",
@@ -77,6 +83,7 @@ export const DE_DE_MESSAGES = {
   "singleDrop.chatLabel": "Drop-Chat",
   "singleDrop.closeChat": "Chat schließen",
   ...artworkShareMessages,
+  ...pageShareMessages,
   ...profileCmsStudioMessages,
   ...profileCmsAgentMessages,
   ...studioTemplateDescriptions,
@@ -188,7 +195,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.recovery.leave":
     "Editor mit ungespeicherten Änderungen oder während eines laufenden Vorgangs verlassen? Eine Wiederherstellungskopie bleibt erhalten, wenn der Browserspeicher verfügbar ist.",
   "profileCms.builder.recovery.replace":
-    "Den aktuellen Editorinhalt ersetzen? Speichere oder lade deine Änderungen zuerst herunter.",
+    "Den aktuellen Editorinhalt ersetzen? Speichere deine Änderungen zuerst oder lade sie herunter.",
   "profileCms.builder.editor.advanced":
     "Dieses Paket enthält eine individuelle Website. Bearbeite sie mit JSON oder Agent, um alle Seiten und Medien zu erhalten.",
   "profileCms.builder.history.changed":
@@ -201,9 +208,7 @@ export const DE_DE_MESSAGES = {
   "navigation.primary.loading.collections": "Sammlungen werden geladen",
   "navigation.primary.loading.notifications":
     "Benachrichtigungen werden geladen",
-  "headerSearch.wave.byAuthor": "von {author}",
-  "headerSearch.wave.serial": "Wave Nr. {serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title":
     "Die Einschränkungen der übergeordneten Wave gelten",
   "waves.subwaves.accessWarning.message":
@@ -246,7 +251,7 @@ export const DE_DE_MESSAGES = {
   "user.brain.sidebar.loadMoreError":
     "Weitere Waves konnten nicht geladen werden.",
   "user.brain.sidebar.retry": "Erneut versuchen",
-  "user.brain.sidebar.retryLoadMore": "Mehr erneut laden",
+  "user.brain.sidebar.retryLoadMore": "Erneut versuchen, mehr zu laden",
   "user.brain.sidebar.loadMore": "Mehr laden",
   "user.brain.sidebar.loadingMore": "Wird geladen…",
   "user.brain.sidebar.allWavesLoaded": "Alle Waves sind geladen.",
@@ -312,12 +317,6 @@ export const DE_DE_MESSAGES = {
   "saveToDevice.shareNamed": "Teilen: {name}",
   "saveToDevice.shareMedia": "Medien teilen",
   "saveToDevice.downloadNamed": "Herunterladen: {name}",
-  "saveToDevice.savedToGallery": "In deiner Galerie gespeichert.",
-  "saveToDevice.savedToDownloads": "In Downloads gespeichert.",
-  "saveToDevice.failed":
-    "Speichern auf deinem Telefon fehlgeschlagen. Versuche es erneut oder nutze Teilen.",
-  "saveToDevice.denied":
-    "Ohne Speicherzugriff kann nichts gespeichert werden. Erlaube ihn in den Einstellungen deines Telefons und versuche es erneut.",
   "saveToDevice.sharePage": "Seite teilen",
   "saveToDevice.shareAllPages": "Alle Seiten teilen",
   "saveToDevice.shareResolution": "Teilen: {resolution}-Bild",
@@ -345,9 +344,9 @@ export const DE_DE_MESSAGES = {
   "media.video.player": "Videoplayer",
   "media.video.playPreview": "Videovorschau abspielen",
   "media.video.position": "{current} von {duration}",
-  "media.video.seek": "Videoposition andern",
+  "media.video.seek": "Videoposition ändern",
   "media.video.unmute": "Videoton einschalten",
-  "media.video.unsupported": "Ihr Browser unterstuetzt das Video-Tag nicht.",
+  "media.video.unsupported": "Dein Browser unterstützt das Video-Tag nicht.",
   "attachment.safety.ariaLabel": "Geprüfter und validierter Anhang",
   "attachment.safety.badge": "Geprüft und validiert",
   "attachment.safety.heading": "Anhangssicherheit",
@@ -356,7 +355,7 @@ export const DE_DE_MESSAGES = {
   "attachment.safety.size": "Größe {size}",
   "attachment.safety.viewDetails": "Sicherheitsdetails anzeigen",
   "linkPreview.collection.maximumEdition": "Maximale Edition",
-  "linkPreview.collection.minted": "Geprägt",
+  "linkPreview.collection.minted": "Gemintet",
   "linkPreview.collection.mintingLive": "Mint läuft",
   "linkPreview.file.externalSource": "Externe Quelle",
   "linkPreview.file.fact.mime": "MIME",
@@ -415,7 +414,7 @@ export const DE_DE_MESSAGES = {
   "linkPreview.etherscan.description.unknown":
     "Eine Etherscan-Seite. Öffne sie, um die vollständige Route zu prüfen.",
   "profileCms.block.audioUnavailable": "Audio nicht verfügbar",
-  "profileCms.block.collectionFallback": "Kollektion",
+  "profileCms.block.collectionFallback": "Sammlung",
   "profileCms.block.galleryUnavailable": "Galerie nicht verfügbar",
   "profileCms.block.imageUnavailable": "Bild nicht verfügbar",
   "profileCms.block.linkUnavailable": "Link nicht verfügbar",
@@ -444,7 +443,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.agent.error.navigationMissing":
     "Builder-Entwurf enthält kein bearbeitbares Navigationselement.",
   "profileCms.builder.agent.error.operationUnsupported":
-    "Builder-Überprüfung unterstützt nicht {op}.",
+    "Die Builder-Überprüfung unterstützt {op} nicht.",
   "profileCms.builder.agent.error.pageMissing":
     "Builder-Entwurf enthält keine bearbeitbare Homepage.",
   "profileCms.builder.agent.error.pathUnsupported":
@@ -457,7 +456,7 @@ export const DE_DE_MESSAGES = {
     "Lokale Paketvalidierung hat diese Änderung abgelehnt ({code}).",
   "profileCms.builder.agent.error.valueInvalid":
     "Patch-Wert ist für diese Operation ungültig.",
-  "profileCms.builder.agent.packet.authorCopy": "Autorenkopie",
+  "profileCms.builder.agent.packet.authorCopy": "Autorentext",
   "profileCms.builder.agent.packet.derivedMetadata": "Abgeleitete Metadaten",
   "profileCms.builder.agent.packet.facts": "Fakten",
   "profileCms.builder.agent.packet.label.assets": "Assets",
@@ -486,29 +485,29 @@ export const DE_DE_MESSAGES = {
     "Patch auf diesen Entwurf angewendet.",
   "profileCms.builder.agent.patch.apply": "Auf Entwurf anwenden",
   "profileCms.builder.agent.patch.description":
-    "Fügen Sie einen Agent-Patch ein oder laden Sie ihn hoch, überprüfen Sie den Diff und wenden Sie ihn auf diesen Entwurf an.",
+    "Füge einen Agent-Patch ein oder lade ihn hoch, überprüfe den Diff und wende ihn auf diesen Entwurf an.",
   "profileCms.builder.agent.patch.diff": "Vorgeschlagener Diff",
   "profileCms.builder.agent.patch.fileTooLarge":
-    "Patch-Datei ist zu groß. Fügen Sie einen kleineren JSON-Patch ein.",
+    "Patch-Datei ist zu groß. Füge einen kleineren JSON-Patch ein.",
   "profileCms.builder.agent.patch.label": "Agent-Patch-JSON",
   "profileCms.builder.agent.patch.rejected":
-    "Patch wurde abgelehnt, bevor es den Entwurf ändern konnte.",
+    "Der Patch wurde abgelehnt, bevor er den Entwurf ändern konnte.",
   "profileCms.builder.agent.patch.review": "Patch überprüfen",
   "profileCms.builder.agent.patch.title": "Patch-Überprüfung",
   "profileCms.builder.agent.patch.upload": "Patch hochladen",
   "profileCms.builder.agent.source.description":
-    "Exportieren Sie den Entwurfskontext für lokale Tools und überprüfen Sie die Paketgrenzen.",
+    "Exportiere den Entwurfskontext für lokale Tools und überprüfe die Paketgrenzen.",
   "profileCms.builder.agent.source.title": "Quellpaket",
   "profileCms.builder.api.disabled":
     "Builder-API-Schreibvorgänge sind in dieser Frontend-Umgebung nicht aktiviert.",
   "profileCms.builder.api.draftSaved": "Entwurf gespeichert.",
   "profileCms.builder.api.failed": "Builder-API-Aktion fehlgeschlagen.",
   "profileCms.builder.api.missingDraftId":
-    "Speichern Sie einen Entwurf, bevor Sie eine Veröffentlichung anfordern.",
+    "Speichere einen Entwurf, bevor du eine Veröffentlichung anforderst.",
   "profileCms.builder.api.missingProfileId":
     "Diese Route konnte keine Profil-ID für die Builder-API auflösen.",
   "profileCms.builder.api.profileNotAuthorized":
-    "Verbinden Sie sich mit diesem Profil, bevor Sie Backend-Builder-Aktionen verwenden.",
+    "Verbinde dich mit diesem Profil, bevor du Backend-Builder-Aktionen verwendest.",
   "profileCms.builder.api.publishRequiresSignedStorage":
     "Veröffentlichung erfordert den signierten dezentralisierten Speicherfluss und ist in diesem MVP nicht aktiviert.",
   "profileCms.builder.api.serverValidationCompleted":
@@ -559,23 +558,23 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.gallery.assets.moveUp": "Nach oben verschieben",
   "profileCms.builder.gallery.assets.owner": "Besitzer: {owner}",
   "profileCms.builder.gallery.assets.title": "Werke",
-  "profileCms.builder.gallery.assets.unfeature": "Hervorhebung entfernen",
+  "profileCms.builder.gallery.assets.unfeature": "Hervorhebung des Werks entfernen",
   "profileCms.builder.gallery.assets.unhide": "Anzeigen",
   "profileCms.builder.gallery.collections.count": "{count} sichtbare Werke",
   "profileCms.builder.gallery.collections.feature": "Sammlung hervorheben",
   "profileCms.builder.gallery.collections.title": "Hervorgehobene Sammlungen",
-  "profileCms.builder.gallery.collections.unfeature": "Hervorhebung entfernen",
+  "profileCms.builder.gallery.collections.unfeature": "Hervorhebung der Sammlung entfernen",
   "profileCms.builder.gallery.review.description":
-    "Überprüfen Sie den eingefrorenen Wallet-Snapshot, bevor Sie das generierte Galerie-Paket speichern.",
+    "Überprüfe den eingefrorenen Wallet-Snapshot, bevor du das generierte Galerie-Paket speicherst.",
   "profileCms.builder.gallery.review.empty":
-    "Fordern Sie einen Wallet-Snapshot an, um Assets, Sammlungen, Medienstatus und generierte Vorschau zu überprüfen.",
+    "Fordere einen Wallet-Snapshot an, um Assets, Sammlungen, Medienstatus und generierte Vorschau zu überprüfen.",
   "profileCms.builder.gallery.review.title": "Snapshot-Überprüfung",
   "profileCms.builder.gallery.settings": "Galerieeinstellungen",
   "profileCms.builder.gallery.snapshot.api": "Server-Snapshot",
   "profileCms.builder.gallery.snapshot.signInRequired":
-    "Melden Sie sich an, um einen Wallet-Snapshot anzufordern.",
+    "Melde dich an, um einen Wallet-Snapshot anzufordern.",
   "profileCms.builder.gallery.snapshot.sessionExpired":
-    "Ihre Sitzung konnte nicht bestätigt werden. Melden Sie sich erneut an, um einen Wallet-Snapshot anzufordern.",
+    "Deine Sitzung konnte nicht bestätigt werden. Melde dich erneut an, um einen Wallet-Snapshot anzufordern.",
   "profileCms.builder.gallery.snapshot.failed":
     "Galerie-Snapshot konnte nicht erstellt werden.",
   "profileCms.builder.gallery.snapshot.fixture": "Fixture-Snapshot",
@@ -592,9 +591,9 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.gallery.summary.visible": "Sichtbare Werke",
   "profileCms.builder.gallery.summary.wallets": "Wallets",
   "profileCms.builder.gallery.wallets.emptyError":
-    "Geben Sie mindestens eine ETH-Adresse oder einen ENS-Namen ein.",
+    "Gib mindestens eine ETH-Adresse oder einen ENS-Namen ein.",
   "profileCms.builder.gallery.wallets.help":
-    "Fügen Sie eine oder mehrere ETH-Adressen oder ENS-Namen ein, getrennt durch Kommas, Leerzeichen oder Zeilenumbrüche.",
+    "Füge eine oder mehrere ETH-Adressen oder ENS-Namen ein, getrennt durch Kommas, Leerzeichen oder Zeilenumbrüche.",
   "profileCms.builder.gallery.wallets.invalidError":
     "Diese Wallet-Einträge benötigen Aufmerksamkeit: {entries}",
   "profileCms.builder.gallery.wallets.label": "Wallets oder ENS-Namen",
@@ -630,10 +629,10 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.templates.status.comingSoon": "Kommt bald",
   "profileCms.builder.templates.title": "Website-Vorlage",
   "profileCms.builder.templates.walletGallery": "Wallet-Galerie",
-  "profileCms.builder.validation.focusField": "Fokusfeld",
+  "profileCms.builder.validation.focusField": "Feld fokussieren",
   "profileCms.builder.validation.invalid": "Paketkandidat benötigt Änderungen.",
   "profileCms.builder.validation.issueDetail":
-    "Überprüfen Sie dieses Feld vor dem Speichern oder Veröffentlichen.",
+    "Überprüfe dieses Feld vor dem Speichern oder Veröffentlichen.",
   "profileCms.builder.validation.noIssues": "Keine Validierungsprobleme.",
   "profileCms.builder.validation.severity.error": "Fehler",
   "profileCms.builder.validation.severity.warning": "Warnung",
@@ -661,25 +660,25 @@ export const DE_DE_MESSAGES = {
   "profileCms.interactive.exitFullscreen": "Vollbild beenden",
   "profileCms.interactive.fullscreen": "Vollbild",
   "profileCms.interactive.loadError":
-    "Die 3D-Vorschau konnte nicht geladen werden. Verwenden Sie die unten stehenden 2D-Links.",
+    "Die 3D-Vorschau konnte nicht geladen werden. Verwende die unten stehenden 2D-Links.",
   "profileCms.interactive.loadObject": "3D-Objekt laden",
   "profileCms.interactive.loading": "Wird geladen {progress}%",
   "profileCms.interactive.mobileFallback":
     "Diese Mobilansicht verwendet das statische Poster und 2D-Links für ein leichteres, zuverlässigeres Erlebnis.",
   "profileCms.interactive.object.description":
-    "Laden Sie den GLB- oder glTF-Viewer, wenn Sie bereit sind, das Modell zu überprüfen.",
+    "Lade den GLB- oder glTF-Viewer, wenn du bereit bist, das Modell zu überprüfen.",
   "profileCms.interactive.object.title": "3D-Objekt-Vorschau",
   "profileCms.interactive.openFallback": "2D-Alternative öffnen",
   "profileCms.interactive.openSourceMedia": "Quellenmedien öffnen",
   "profileCms.interactive.room.description":
-    "Betreten Sie einen einfachen Ausstellungsraum. Jedes Kunstwerk verlinkt immer noch auf seine kanonische 2D-Detailseite.",
+    "Betritt einen einfachen Ausstellungsraum. Jedes Kunstwerk verlinkt immer noch auf seine kanonische 2D-Detailseite.",
   "profileCms.interactive.room.title": "Raum-Vorschau",
   "profileCms.interactive.roomWorksLabel": "Raumkunstwerke",
   "profileCms.media.captionTrackLabel": "Beschreibung",
   "profileCms.media.noCaptions":
     "Für dieses Medienelement wurden keine Untertitel bereitgestellt.",
   "profileCms.nav.label": "{siteTitle} Navigation",
-  "profileCms.reference.chain": "Kette {chainId}",
+  "profileCms.reference.chain": "Chain {chainId}",
   "profileCms.reference.tokenTitle": "Token #{tokenId}",
   "profileCms.state.empty.description":
     "Diese Profil-Website ist veröffentlicht, aber diese Seite ist nicht verfügbar.",
@@ -695,22 +694,22 @@ export const DE_DE_MESSAGES = {
   "drop.media.alt": "Drop-Medium",
   "drop.media.processing": "Bild wird verarbeitet",
   "drop.media.loading": "Bild wird geladen",
-  "drop.media.unavailable": "Bild nicht verfuegbar",
+  "drop.media.unavailable": "Bild nicht verfügbar",
   "drop.media.loadFailed": "Bild konnte nicht geladen werden.",
   "drop.media.videoLoadFailed": "Video konnte nicht geladen werden.",
   "drop.media.retry": RETRY_LABEL,
-  "drop.media.openPreview": "Bildvorschau oeffnen",
-  "drop.media.openMedia": "Drop-Medium oeffnen",
+  "drop.media.openPreview": "Bildvorschau öffnen",
+  "drop.media.openMedia": "Drop-Medium öffnen",
   "drop.media.saveDialogTitle": "Bild speichern",
   "drop.media.processingFailed": "Bildverarbeitung fehlgeschlagen.",
-  "drop.media.processingTimedOut": "Zeitlimit fuer Bildverarbeitung erreicht.",
+  "drop.media.processingTimedOut": "Zeitlimit für Bildverarbeitung erreicht.",
   "media.interactive.frameTitle": "Interaktives HTML-Medium",
   "media.interactive.loading": "Interaktives Medium wird geladen",
   "media.interactive.fullscreen": "Vollbild",
   "quickDm.regionAriaLabel": "Schnelle Direktnachrichten",
   "quickDm.openButtonAriaLabel": "Schnelle Direktnachrichten öffnen",
   "quickDm.openButtonUnreadAriaLabel":
-    "Schnelle Direktnachrichten öffnen, {count} ungelesene Nachrichten",
+    "Schnelle Direktnachrichten öffnen, ungelesene Nachrichten: {count}",
   "quickDm.openButtonTitle": "Direktnachrichten",
   "quickDm.listTitle": "Nachrichten",
   "quickDm.chatTitleFallback": "Nachrichten",
@@ -721,7 +720,7 @@ export const DE_DE_MESSAGES = {
   "quickDm.showAll": "Alle anzeigen",
   "quickDm.openConversation": "Konversation öffnen",
   "quickDm.openConversationAriaLabel": "Konversation mit {name} öffnen",
-  "quickDm.unreadCountAriaLabel": "{count} ungelesene Nachrichten",
+  "quickDm.unreadCountAriaLabel": "Ungelesene Nachrichten: {count}",
   "quickDm.unreadPreview": "Neue Nachrichten",
   "quickDm.noMessagesYet": "Noch keine Nachrichten",
   "quickDm.emptyTitle": "Noch keine Direktnachrichten",
@@ -755,10 +754,10 @@ export const DE_DE_MESSAGES = {
   "waves.gifPicker.noResults": "Keine GIFs gefunden.",
   "waves.gifPicker.poweredBy": "Bereitgestellt von {brandName}",
   "waves.gifPicker.poweredByPrefix": "Bereitgestellt von",
-  "waves.gifPicker.status.checking": "GIF-Suche wird geprueft...",
+  "waves.gifPicker.status.checking": "GIF-Suche wird geprüft...",
   "waves.gifPicker.status.ready": "GIF-Suche ist bereit.",
   "waves.gifPicker.unavailable.title":
-    "GIF-Suche ist voruebergehend nicht verfuegbar.",
+    "GIF-Suche ist vorübergehend nicht verfügbar.",
   "waves.gifPicker.unavailable.hint":
     "Du kannst stattdessen eine GIF-Datei hochladen.",
   "common.close": "Schließen",
@@ -772,9 +771,9 @@ export const DE_DE_MESSAGES = {
     "Bitte wähle einen Subwave-Typ aus, um fortzufahren.",
   "waves.create.overview.typeRequired":
     "Bitte wähle einen Wave-Typ aus, um fortzufahren.",
-  "waves.create.outcomes.showOutcomes": "Menübereich Ergebnisse anzeigen",
+  "waves.create.outcomes.showOutcomes": "Menübereich „Belohnungen“ anzeigen",
   "waves.create.outcomes.showOutcomesDescription":
-    "Zeigt den Tab Ergebnisse und die Belohnungsdetails auf Ranglisten- und Gewinnerkarten. Belohnungen gelten auch dann, wenn sie ausgeblendet sind.",
+    "Zeigt den Tab „Belohnungen“ und die Belohnungsdetails auf Ranglisten- und Gewinnerkarten. Belohnungen gelten auch dann, wenn sie ausgeblendet sind.",
   "waves.create.rules.title": "Richtlinien",
   "waves.create.rules.guidelinesFieldLabel": "Chat-Richtlinien",
   "waves.create.rules.guidelinesDescription":
@@ -790,7 +789,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.rules.acceptanceCharacterCount": "Zeichen: {count}",
   "waves.create.review.title": "Übersicht",
   "waves.create.review.description":
-    "Prüfe deine Wave vor dem Erstellen. Über Zurück oder die abgeschlossenen Schritte kannst du Änderungen vornehmen.",
+    "Prüfe deine Wave vor dem Erstellen. Über „Zurück“ oder die abgeschlossenen Schritte kannst du Änderungen vornehmen.",
   "waves.create.review.submit": "Bestätigen und erstellen",
   "waves.create.review.uploadsPending":
     "Warte, bis die Bilder vollständig hochgeladen sind.",
@@ -799,13 +798,13 @@ export const DE_DE_MESSAGES = {
   "waves.create.review.parent": "Übergeordnete Wave",
   "waves.create.review.picture": "Wave-Profilbild",
   "waves.create.review.manual": "Manuell",
-  "waves.create.review.outcomeType": "Ergebnistyp",
+  "waves.create.review.outcomeType": "Art der Belohnung",
   "waves.create.review.reward": "Belohnung",
   "waves.create.review.category": "Kategorie",
   "waves.create.review.total": "Gesamt",
   "waves.create.review.winner": "Gewinner {position}",
   "waves.create.review.perApprovedDrop": "Pro genehmigtem Drop",
-  "waves.create.review.outcome": "Ergebnis {number}",
+  "waves.create.review.outcome": "Belohnung {number}",
   "waves.create.dialog.subwaveTitle": "Subwave erstellen",
   "waves.create.dialog.waveTitle": "Wave erstellen",
   "waves.create.dialog.discardTitle": "Änderungen verwerfen?",
@@ -821,7 +820,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.actions.save": "Speichern",
   "waves.create.advanced.title": "Erweiterte Einstellungen",
   "waves.create.advanced.customized": "Angepasst",
-  "waves.create.advanced.needsAttention": "Prüfen",
+  "waves.create.advanced.needsAttention": "Prüfung nötig",
   "waves.create.advanced.errorSummary":
     "Prüfe die markierten Einstellungen, bevor du fortfährst.",
   "waves.create.overview.title": "Wave erstellen",
@@ -830,7 +829,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.overview.displaySettings": "Anzeigeeinstellungen",
   "waves.create.groups.title": "Zugriff",
   "waves.create.groups.description":
-    "Lege fest, wer auf diese Wave zugreifen, teilnehmen und sie verwalten kann.",
+    "Lege fest, wer auf diese Wave zugreifen, an ihr teilnehmen und sie verwalten kann.",
   "waves.create.groups.viewGroupName": "Wer auf diese Wave zugreifen kann",
   "waves.create.groups.accessHelper":
     "Standardmäßig können alle Personen mit Zugriff teilnehmen. Nur du kannst die Wave verwalten.",
@@ -968,9 +967,9 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.members.currentCount.one": "{count} Benutzer",
   "waves.create.groups.members.currentCount.other": "{count} Benutzer",
   "waves.create.groups.members.countLoading":
-    "Aktuelle Zielgruppe wird geprüft…",
+    "Mitgliederzahl wird ermittelt…",
   "waves.create.groups.members.countUnavailable":
-    "Aktuelle Zielgruppe nicht verfügbar",
+    "Mitgliederzahl nicht verfügbar",
   "waves.create.groups.members.view": "Mitglieder anzeigen",
   "waves.create.groups.members.previewDraft": "Treffer ansehen",
   "waves.create.groups.members.dynamicDescription":
@@ -1002,7 +1001,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.members.criteria.metric.tdhAndXtdh": "TDH + xTDH",
   "waves.create.groups.members.criteria.metric.rep": "REP",
   "waves.create.groups.members.criteria.metric.nic": "NIC",
-  "waves.create.groups.members.criteria.metric.level": "Stufe",
+  "waves.create.groups.members.criteria.metric.level": "Level",
   "waves.create.groups.members.criteria.range.atMost":
     "{metric} höchstens {max}",
   "waves.create.groups.members.criteria.range.atLeast":
@@ -1060,7 +1059,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.validation.invalidTitle":
     "Einige Zugriffsgruppen müssen angepasst werden.",
   "waves.create.groups.validation.invalidDescription":
-    "Alle Mitglieder der Einreichungs-, Abstimmungs-, Chat- und Admin-Gruppen müssen auch der Ansichtsgruppe angehören.",
+    "Alle Mitglieder der Drop-, Abstimmungs-, Chat- und Admin-Gruppen müssen auch der Sichtbarkeitsgruppe angehören.",
   "waves.create.dates.title": "Zeitplan",
   "waves.create.dates.description":
     "Prüfe, wann diese Wave startet, die Abstimmung beginnt und Gewinner bekannt gegeben werden.",
@@ -1088,10 +1087,10 @@ export const DE_DE_MESSAGES = {
     "Diese Richtlinien konnten nicht gespeichert werden.",
   "waves.create.rules.guidelinesSaveErrorDescription":
     "Versuche es noch einmal.",
-  "waves.create.voting.rankAdvancedSummary": "Abstimmungslimits und -verhalten",
+  "waves.create.voting.rankAdvancedSummary": "Limits und Funktionsweise der Abstimmung",
   "waves.create.voting.approveAdvancedSummary":
-    "Abstimmungslimits, -verhalten und -zeitplan",
-  "waves.create.outcomes.rankAdvancedSummary": "Sichtbarkeit der Ergebnisse",
+    "Limits, Funktionsweise und Zeitplan der Abstimmung",
+  "waves.create.outcomes.rankAdvancedSummary": "Sichtbarkeit der Belohnungen",
   "waves.create.outcomes.approveAdvancedSummary": "Gewinnerlimits",
   "waves.create.drops.maxSimultaneousSubmissions.label":
     "Maximale gleichzeitige Einreichungen",
@@ -1173,7 +1172,7 @@ export const DE_DE_MESSAGES = {
   "waves.profileFeed.emptyTitle": "Noch keine Profilbeiträge",
   "waves.profileFeed.emptyDescription":
     "Neue Beiträge aus den Profile Waves der Mitglieder erscheinen hier.",
-  "waves.leaderboard.listLabel": "Leaderboard-Drops",
+  "waves.leaderboard.listLabel": "Drops der Rangliste",
   "waves.leaderboard.loadingEarlier": "Frühere Drops werden geladen",
   "waves.leaderboard.previousLoadError":
     "Frühere Drops konnten nicht geladen werden. Wähle „Erneut versuchen“, um den Ladevorgang zu wiederholen.",
@@ -1200,22 +1199,22 @@ export const DE_DE_MESSAGES = {
   "waves.leaderboard.podium.avatar": "Avatar von {name}",
   "waves.leaderboard.podium.selfNominated": "selbst nominiert",
   "waves.leaderboard.podium.nominatedBy": "nominiert von {nominator}",
-  "waves.leaderboard.podium.outcome": "Ergebnis",
+  "waves.leaderboard.podium.outcome": "Belohnung",
   "waves.leaderboard.podium.empty.title": "Keine Gewinner zum Anzeigen",
   "waves.leaderboard.podium.empty.description":
     "Diese Wave endete ohne Einreichungen",
   "waves.voteDetails.title": "Stimmen",
   "waves.voteDetails.trigger.one":
-    "Abstimmende und Protokoll für {count} Person anzeigen",
+    "Wähler und Protokoll für {count} Person anzeigen",
   "waves.voteDetails.trigger.other":
-    "Abstimmende und Protokoll für {count} Personen anzeigen",
+    "Wähler und Protokoll für {count} Personen anzeigen",
   "waves.leaderboard.grid.you": "Du",
   "waves.leaderboard.grid.votesNow": "Stimmen jetzt",
   "waves.leaderboard.grid.status.approved": "Genehmigt",
   "waves.leaderboard.grid.status.approvingIn": "Genehmigung in {time}",
   "waves.leaderboard.grid.status.reachedThreshold": "Schwellenwert erreicht",
   "waves.leaderboard.grid.status.closed": "Geschlossen",
-  "waves.leaderboard.grid.status.needs": "Benötigt {amount}",
+  "waves.leaderboard.grid.status.needs": "Noch {amount} nötig",
   "waves.leaderboard.grid.voteSummary.approval":
     "{reached} von {required} {unit} erreicht. Status: {status}.",
   "waves.leaderboard.grid.voteSummary.approvalWithRealtime":
@@ -1224,7 +1223,7 @@ export const DE_DE_MESSAGES = {
     "Aktueller Stand: {current} {unit}. Prognose: {projected} {unit}.",
   "waves.leaderboard.timeline.toggle": "Ergebniszeitplan ein- oder ausblenden",
   "waves.leaderboard.timeline.decisionTimeline": "Ergebniszeitplan",
-  "waves.leaderboard.timeline.announcementHistory": "Ankündigungsverlauf",
+  "waves.leaderboard.timeline.announcementHistory": "Verlauf der Bekanntgaben",
   "waves.leaderboard.timeline.paused": "Pausiert",
   "waves.leaderboard.timeline.nextDecisionAfter":
     "Nächstes Ergebnis nach dem {date}",
@@ -1239,7 +1238,7 @@ export const DE_DE_MESSAGES = {
   "waves.leaderboard.timeline.nextWinner": "Nächster Gewinner",
   "waves.leaderboard.timeline.nextWinnerIn": "Nächster Gewinner in {countdown}",
   "waves.leaderboard.timeline.unit.day.one": "{count} Tag",
-  "waves.leaderboard.timeline.unit.day.other": "{count} Tage",
+  "waves.leaderboard.timeline.unit.day.other": "{count} Tagen",
   "waves.leaderboard.timeline.unit.hour.one": "{count} Stunde",
   "waves.leaderboard.timeline.unit.hour.other": "{count} Stunden",
   "waves.leaderboard.timeline.unit.minute.one": "{count} Minute",
@@ -1285,7 +1284,7 @@ export const DE_DE_MESSAGES = {
   "waves.poll.composer.validation.optionLength":
     "Optionen dürfen höchstens {max} Zeichen lang sein.",
   "waves.poll.composer.validation.uniqueOptions":
-    "Umfrageoptionen müssen eindeutig sein.",
+    "Jede Umfrageoption darf nur einmal vorkommen.",
   "waves.poll.composer.validation.futureClosingTime":
     "Wähle eine Endzeit in der Zukunft.",
   "theMemes.documentTitle": "The Memes | Sammlungen",
@@ -1317,20 +1316,20 @@ export const DE_DE_MESSAGES = {
   "theMemes.card.linkAriaLabel": "{name}, Karte #{tokenId} ansehen",
   "theMemes.card.metric.editionSize": "Editionsgröße: {value}",
   "theMemes.card.metric.collectors": "Sammler: {value}",
-  "theMemes.card.metric.unique": "Einzigartig: {value}",
-  "theMemes.card.metric.uniqueExMuseum": "Einzigartig ohne Museum: {value}",
+  "theMemes.card.metric.unique": "Verschiedene Sammler: {value}",
+  "theMemes.card.metric.uniqueExMuseum": "Verschiedene Sammler (ohne Museum): {value}",
   "theMemes.card.metric.floorPrice": "Mindestpreis: {value}",
-  "theMemes.card.metric.floorPriceUnavailable": "Mindestpreis: n. v.",
+  "theMemes.card.metric.floorPriceUnavailable": "Mindestpreis: nicht verfügbar",
   "theMemes.card.metric.highestOffer": "Höchstes Angebot: {value}",
-  "theMemes.card.metric.highestOfferUnavailable": "Höchstes Angebot: n. v.",
+  "theMemes.card.metric.highestOfferUnavailable": "Höchstes Angebot: nicht verfügbar",
   "theMemes.card.metric.marketCap": "Marktkapitalisierung: {value}",
-  "theMemes.card.metric.marketCapUnavailable": "Marktkapitalisierung: n. v.",
+  "theMemes.card.metric.marketCapUnavailable": "Marktkapitalisierung: nicht verfügbar",
   "theMemes.card.metric.volume": "Volumen ({volumeType}): {value}",
   "theMemes.sort.age": "Alter",
   "theMemes.sort.editionSize": "Editionsgröße",
   "theMemes.sort.collectors": "Sammler",
-  "theMemes.sort.uniquePercent": "% einzigartig",
-  "theMemes.sort.uniquePercentExMuseum": "% einzigartig ohne Museum",
+  "theMemes.sort.uniquePercent": "% verschiedene Sammler",
+  "theMemes.sort.uniquePercentExMuseum": "% verschiedene Sammler (ohne Museum)",
   "theMemes.sort.floorPrice": "Mindestpreis",
   "theMemes.sort.marketCap": "Marktkapitalisierung",
   "theMemes.sort.highestOffer": "Höchstes Angebot",

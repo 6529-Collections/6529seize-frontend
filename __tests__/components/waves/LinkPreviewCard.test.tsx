@@ -204,6 +204,23 @@ describe("LinkPreviewCard", () => {
     assertStableFrame();
   });
 
+  it("reserves a full line target for the fallback link", async () => {
+    fetchLinkPreview.mockRejectedValue(new Error("network"));
+    const href = "https://example.com/article";
+    render(
+      <LinkPreviewCard
+        href={href}
+        renderFallback={() => <a href={href}>Article</a>}
+      />
+    );
+    const link = await screen.findByRole("link", { name: "Article" });
+    expect(link).toHaveAttribute("href", href);
+    expect(link.parentElement).toHaveClass(
+      "[&>a:not([class*=tw-min-h-])]:tw-min-h-6",
+      "[&>a:not([class*=tw-min-h-])]:tw-leading-6"
+    );
+  });
+
   it("hides link actions in fallback state when requested", async () => {
     fetchLinkPreview.mockRejectedValue(new Error("network"));
 

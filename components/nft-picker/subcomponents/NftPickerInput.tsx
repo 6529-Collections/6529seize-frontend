@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
 import type { ChangeEvent, KeyboardEvent } from "react";
 
 interface NftPickerInputProps {
@@ -21,6 +24,7 @@ export function NftPickerInput({
   onTokenInputChange,
   onTokenInputKeyDown,
 }: NftPickerInputProps) {
+  const locale = useBrowserLocale();
   const tokenInputClassName =
     variant === "card"
       ? "tw-flex-1 tw-rounded-md tw-border tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-py-2.5 tw-text-sm tw-text-iron-100 tw-transition disabled:tw-cursor-not-allowed disabled:tw-bg-iron-900 disabled:tw-text-iron-600 focus:tw-border-primary-500 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-500"
@@ -34,7 +38,7 @@ export function NftPickerInput({
       placeholder={tokenInputPlaceholder}
       disabled={tokenInputDisabled}
       className={tokenInputClassName}
-      aria-label="Add token IDs or ranges"
+      aria-label={t(locale, "tokenPicker.idRange.inputAccessible")}
       aria-describedby={helperMessageId}
     />
   );

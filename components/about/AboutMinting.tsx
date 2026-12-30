@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/about-collections";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faArrowUpRightFromSquare,
@@ -12,8 +13,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 
 import ButtonLink from "@/components/utils/button/ButtonLink";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 
 import AboutMintingReference from "./AboutMintingReference";
 import {
@@ -50,10 +52,8 @@ type MintMethodHeaderProps = {
   readonly title: string;
 };
 
-const locale = DEFAULT_LOCALE;
-
-const m = (key: MintingMessageKey, params: Parameters<typeof t>[2] = {}) =>
-  t(locale, key, params);
+const MINT_LINK_CLASS =
+  "tw-max-w-full !tw-h-auto tw-min-h-10 !tw-whitespace-normal tw-py-2 tw-text-center";
 
 const TOC_ITEMS = [
   {
@@ -109,35 +109,37 @@ const PHASES = [
 ] as const satisfies readonly PhaseCard[];
 
 export default function AboutMinting() {
+  const locale = useBrowserLocale();
   return (
     <article
-      className={`tw-w-full tw-pb-12 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
+      lang={getMessageLocale(locale, "about.minting.hero.title")}
+      className={`tw-w-full tw-pb-12 [overflow-wrap:anywhere] ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
-      <MintingHeader />
-      <MintingStart />
-      <MintingPhases />
-      <MintingEligibility />
+      <MintingHeader locale={locale} />
+      <MintingStart locale={locale} />
+      <MintingPhases locale={locale} />
+      <MintingEligibility locale={locale} />
       <AboutMintingReference locale={locale} />
     </article>
   );
 }
 
-function MintingHeader() {
+function MintingHeader({ locale }: { readonly locale: SupportedLocale }) {
   return (
     <header
       className={`${ABOUT_FEATURE_CONTENT_GUTTER_CLASS_NAME} tw-pb-8 tw-pt-4 sm:tw-pb-10 sm:tw-pt-8`}
     >
       <div className="tw-max-w-3xl">
         <h1 className={ABOUT_DOCUMENTATION_PAGE_TITLE_CLASS_NAME}>
-          {m("about.minting.hero.title")}
+          {t(locale, "about.minting.hero.title")}
         </h1>
         <p className="tw-mb-0 tw-mt-3 tw-text-base tw-font-normal tw-leading-7 tw-text-iron-300">
-          {m("about.minting.hero.intro")}
+          {t(locale, "about.minting.hero.intro")}
         </p>
       </div>
 
       <nav
-        aria-label={m("about.minting.nav.ariaLabel")}
+        aria-label={t(locale, "about.minting.nav.ariaLabel")}
         className={`tw-mt-7 tw-border-0 tw-border-y tw-border-solid tw-py-3 sm:tw-mt-8 ${ABOUT_SECTION_DIVIDER_CLASS_NAME}`}
       >
         <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-1 tw-p-0">
@@ -147,7 +149,7 @@ function MintingHeader() {
                 className="tw-flex tw-min-h-10 tw-items-center tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-400 tw-no-underline tw-transition-colors hover:tw-bg-white/[0.05] hover:tw-text-iron-50 hover:tw-no-underline focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-[#00f0ff]/60"
                 href={item.href}
               >
-                {m(item.labelKey)}
+                {t(locale, item.labelKey)}
               </a>
             </li>
           ))}
@@ -157,7 +159,7 @@ function MintingHeader() {
   );
 }
 
-function MintingStart() {
+function MintingStart({ locale }: { readonly locale: SupportedLocale }) {
   return (
     <section
       aria-labelledby="minting-start-heading"
@@ -169,10 +171,10 @@ function MintingStart() {
           className={SUBSCRIPTIONS_SECTION_HEADING_CLASS}
           id="minting-start-heading"
         >
-          {m("about.minting.start.title")}
+          {t(locale, "about.minting.start.title")}
         </h2>
         <p className="tw-mb-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-300">
-          {m("about.minting.start.intro")}
+          {t(locale, "about.minting.start.intro")}
         </p>
       </div>
 
@@ -185,14 +187,18 @@ function MintingStart() {
             headingId="regular-mint-heading"
             icon={faGlobe}
             iconWrapperClassName="tw-border-[#00f0ff]/20 tw-bg-[#00f0ff]/10 tw-text-[#00f0ff]"
-            title={m("about.minting.start.regular.title")}
+            title={t(locale, "about.minting.start.regular.title")}
           />
           <p className="tw-mb-0 tw-mt-4 tw-flex-1 tw-text-sm tw-leading-6 tw-text-iron-400">
-            {m("about.minting.start.regular.description")}
+            {t(locale, "about.minting.start.regular.description")}
           </p>
           <div className="tw-mt-5 tw-flex tw-flex-wrap tw-items-center tw-gap-3">
-            <ButtonLink href="/the-memes/mint" variant="action">
-              {m("about.minting.start.regular.action")}
+            <ButtonLink
+              className={MINT_LINK_CLASS}
+              href="/the-memes/mint"
+              variant="action"
+            >
+              {t(locale, "about.minting.start.regular.action")}
             </ButtonLink>
             <a
               className="tw-inline-flex tw-min-h-10 tw-items-center tw-gap-1.5 tw-rounded-lg tw-px-2 tw-text-sm tw-font-medium tw-text-iron-300 tw-underline tw-decoration-iron-600 tw-underline-offset-4 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[#00f0ff]/60"
@@ -200,7 +206,7 @@ function MintingStart() {
               rel="noopener noreferrer"
               target="_blank"
             >
-              {m("about.minting.start.regular.standalone")}
+              {t(locale, "about.minting.start.regular.standalone")}
               <FontAwesomeIcon
                 aria-hidden="true"
                 className="tw-text-[10px]"
@@ -218,13 +224,13 @@ function MintingStart() {
             headingId="subscription-mint-heading"
             icon={faRepeat}
             iconWrapperClassName="tw-border-[#8f5cff]/20 tw-bg-[#8f5cff]/10 tw-text-[#a783ff]"
-            title={m("about.minting.start.subscription.title")}
+            title={t(locale, "about.minting.start.subscription.title")}
           />
           <p className="tw-mb-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-400">
-            {m("about.minting.start.subscription.description")}
+            {t(locale, "about.minting.start.subscription.description")}
           </p>
           <p className="tw-mb-0 tw-mt-3 tw-flex-1 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-200">
-            {m("about.minting.start.subscription.eligibility")}
+            {t(locale, "about.minting.start.subscription.eligibility")}
           </p>
           <div className="tw-mt-5 tw-flex tw-flex-wrap tw-items-center tw-gap-3">
             <AboutSubscriptionsProfileButton variant="white" />
@@ -232,7 +238,7 @@ function MintingStart() {
               className="tw-inline-flex tw-min-h-10 tw-items-center tw-rounded-lg tw-px-2 tw-text-sm tw-font-medium tw-text-iron-300 tw-underline tw-decoration-iron-600 tw-underline-offset-4 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[#00f0ff]/60"
               href="/about/subscriptions"
             >
-              {m("about.minting.start.subscription.learnMore")}
+              {t(locale, "about.minting.start.subscription.learnMore")}
             </Link>
           </div>
         </section>
@@ -253,24 +259,29 @@ function MintingStart() {
           </span>
           <div>
             <h3 className="tw-m-0 tw-text-base tw-font-medium tw-leading-6 tw-text-iron-100">
-              {m("about.minting.start.schedule.title")}
+              {t(locale, "about.minting.start.schedule.title")}
             </h3>
             <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
-              {m("about.minting.start.schedule.description")}
+              {t(locale, "about.minting.start.schedule.description")}
             </p>
           </div>
         </div>
-        <div className="tw-flex tw-flex-wrap tw-gap-2 sm:tw-shrink-0 sm:tw-justify-end">
-          <ButtonLink href="/meme-calendar" variant="secondary">
-            {m("about.minting.start.schedule.calendarAction")}
+        <div className="tw-flex tw-flex-wrap tw-gap-2 sm:tw-max-w-[55%] sm:tw-justify-end">
+          <ButtonLink
+            className={MINT_LINK_CLASS}
+            href="/meme-calendar"
+            variant="secondary"
+          >
+            {t(locale, "about.minting.start.schedule.calendarAction")}
           </ButtonLink>
           <ButtonLink
+            className={MINT_LINK_CLASS}
             href="https://x.com/6529collections"
             rel="noopener noreferrer"
             target="_blank"
             variant="secondary"
           >
-            {m("about.minting.start.schedule.announcementsAction")}
+            {t(locale, "about.minting.start.schedule.announcementsAction")}
           </ButtonLink>
         </div>
       </div>
@@ -302,7 +313,7 @@ function MintMethodHeader({
   );
 }
 
-function MintingPhases() {
+function MintingPhases({ locale }: { readonly locale: SupportedLocale }) {
   return (
     <section
       aria-labelledby="minting-phases-heading"
@@ -314,10 +325,10 @@ function MintingPhases() {
           className={SUBSCRIPTIONS_SECTION_HEADING_CLASS}
           id="minting-phases-heading"
         >
-          {m("about.minting.phases.title")}
+          {t(locale, "about.minting.phases.title")}
         </h2>
         <p className="tw-mb-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-300">
-          {m("about.minting.phases.intro")}
+          {t(locale, "about.minting.phases.intro")}
         </p>
       </div>
 
@@ -330,13 +341,13 @@ function MintingPhases() {
             <div
               className={`tw-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-bg-black tw-text-xs tw-font-semibold ${phase.accentClassName}`}
             >
-              {m(phase.badgeKey)}
+              {t(locale, phase.badgeKey)}
             </div>
             <h3 className="tw-mb-0 tw-mt-4 tw-text-base tw-font-medium tw-leading-6 tw-text-iron-100">
-              {m(phase.titleKey)}
+              {t(locale, phase.titleKey)}
             </h3>
             <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
-              {m(phase.descriptionKey)}
+              {t(locale, phase.descriptionKey)}
             </p>
           </li>
         ))}
@@ -350,10 +361,10 @@ function MintingPhases() {
         />
         <div>
           <h3 className="tw-m-0 tw-text-base tw-font-medium tw-leading-6 tw-text-iron-100">
-            {m("about.minting.phases.live.title")}
+            {t(locale, "about.minting.phases.live.title")}
           </h3>
           <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-300">
-            {m("about.minting.phases.live.description")}
+            {t(locale, "about.minting.phases.live.description")}
           </p>
         </div>
       </aside>
@@ -361,7 +372,7 @@ function MintingPhases() {
   );
 }
 
-function MintingEligibility() {
+function MintingEligibility({ locale }: { readonly locale: SupportedLocale }) {
   return (
     <section
       aria-labelledby="minting-eligibility-heading"
@@ -373,40 +384,40 @@ function MintingEligibility() {
           className={SUBSCRIPTIONS_SECTION_HEADING_CLASS}
           id="minting-eligibility-heading"
         >
-          {m("about.minting.eligibility.title")}
+          {t(locale, "about.minting.eligibility.title")}
         </h2>
         <p className="tw-mb-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-300">
-          {m("about.minting.eligibility.intro")}
+          {t(locale, "about.minting.eligibility.intro")}
         </p>
       </div>
 
       <div className="tw-mt-5 tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
         <div className={`${SUBSCRIPTIONS_PANEL_CLASS} tw-p-4 sm:tw-p-6`}>
           <h3 className="tw-m-0 tw-text-base tw-font-medium tw-leading-6 tw-text-iron-100">
-            {m("about.minting.eligibility.wallet.title")}
+            {t(locale, "about.minting.eligibility.wallet.title")}
           </h3>
           <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
-            {m("about.minting.eligibility.wallet.description")}
+            {t(locale, "about.minting.eligibility.wallet.description")}
           </p>
         </div>
         <div className={`${SUBSCRIPTIONS_PANEL_CLASS} tw-p-4 sm:tw-p-6`}>
           <h3 className="tw-m-0 tw-text-base tw-font-medium tw-leading-6 tw-text-iron-100">
-            {m("about.minting.eligibility.distribution.title")}
+            {t(locale, "about.minting.eligibility.distribution.title")}
           </h3>
           <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
-            {m("about.minting.eligibility.distribution.description")}
+            {t(locale, "about.minting.eligibility.distribution.description")}
           </p>
           <Link
             className="tw-mt-3 tw-inline-flex tw-min-h-10 tw-items-center tw-rounded-lg tw-text-sm tw-font-medium tw-text-iron-200 tw-underline tw-decoration-iron-600 tw-underline-offset-4 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[#00f0ff]/60"
             href="/the-memes/mint"
           >
-            {m("about.minting.eligibility.distribution.action")}
+            {t(locale, "about.minting.eligibility.distribution.action")}
           </Link>
         </div>
       </div>
 
       <p className="tw-mb-0 tw-mt-5 tw-max-w-4xl tw-text-sm tw-font-medium tw-leading-6 tw-text-orange-300/90">
-        {m("about.minting.eligibility.subscriptionNote")}
+        {t(locale, "about.minting.eligibility.subscriptionNote")}
       </p>
     </section>
   );

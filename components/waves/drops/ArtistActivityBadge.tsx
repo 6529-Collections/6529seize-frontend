@@ -1,6 +1,11 @@
 "use client";
 
 import React, { useId } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import AuthorBadgeButton, {
   type AuthorBadgeSize,
 } from "@/components/common/profile/AuthorBadgeButton";
@@ -57,26 +62,32 @@ const BADGE_CONFIG: Record<
 };
 
 function getTooltipContent(
-  state: BadgeState,
+  locale: MessageLocale,
+  state: Exclude<BadgeState, "none">,
   submissionCount: number,
   trophyCount: number
 ): string {
-  const submissionsLabel = `${submissionCount} art submission${
-    submissionCount === 1 ? "" : "s"
-  }`;
-  const trophyLabel = `${trophyCount} minted meme${
-    trophyCount === 1 ? "" : "s"
-  }`;
-
+  const submissions = () =>
+    formatWaveCount(
+      locale,
+      "waves.dropControls.artistProfile.submissions",
+      submissionCount
+    );
+  const memes = () =>
+    formatWaveCount(
+      locale,
+      "waves.dropControls.artistProfile.mintedMemes",
+      trophyCount
+    );
   if (state === "both") {
-    return `View ${submissionsLabel} and ${trophyLabel}`;
+    return t(locale, "waves.dropControls.artistProfile.viewBoth", {
+      submissions: submissions(),
+      memes: memes(),
+    });
   }
-
-  if (state === "active") {
-    return `View ${submissionsLabel}`;
-  }
-
-  return `View ${trophyLabel}`;
+  return t(locale, "waves.dropControls.artistProfile.view", {
+    items: state === "active" ? submissions() : memes(),
+  });
 }
 
 interface ArtistActivityBadgeProps {
@@ -94,6 +105,7 @@ export const ArtistActivityBadge: React.FC<ArtistActivityBadgeProps> = ({
   tooltipId = "artist-activity-badge",
   size = "default",
 }) => {
+  const locale = useBrowserLocale();
   const isMobile = useIsMobileDevice();
   const { hasTouchScreen } = useDeviceInfo();
   const id = useId();
@@ -108,7 +120,12 @@ export const ArtistActivityBadge: React.FC<ArtistActivityBadgeProps> = ({
 
   const config = BADGE_CONFIG[state];
   const initialTab = config.initialTab;
-  const tooltipContent = getTooltipContent(state, submissionCount, trophyCount);
+  const tooltipContent = getTooltipContent(
+    locale,
+    state,
+    submissionCount,
+    trophyCount
+  );
   const ariaLabel = tooltipContent;
   const isPaletteIcon = config.icon === faPalette;
   const iconClassName = isPaletteIcon ? PALETTE_ICON_CLASS : TROPHY_ICON_CLASS;

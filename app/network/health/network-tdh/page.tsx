@@ -10,7 +10,7 @@ import { t } from "@/i18n/messages";
 
 export default function CommunityStatsPage() {
   return (
-    <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
       <div className="tw-w-full">
         <AboutContentsDropdown
           className={NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES}
@@ -23,7 +23,7 @@ export default function CommunityStatsPage() {
           <CommunityStatsComponent />
         </article>
       </div>
-    </main>
+    </div>
   );
 }
 

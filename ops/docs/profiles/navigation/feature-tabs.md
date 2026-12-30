@@ -24,11 +24,11 @@ Profile tab routes live under `/{user}`.
 - `/{user}/curations`: Curation
 - `/{user}/brain`: Brain
 - `/{user}/collected`: Collected
-- `/{user}/xtdh`: xTDH (Beta label in the tab UI)
 - `/{user}/proxy`: Proxy (proxy TDH, then your older proxies)
 - `/{user}/subscriptions`: Subscriptions
 
-`/{user}/proxy-tdh` redirects to `/{user}/proxy`.
+`/{user}/proxy-tdh` redirects to `/{user}/proxy`. The identity page has no
+xTDH tab: `/{user}/xtdh` redirects to `/{user}`.
 
 ## Route Resolution (Supported Routes)
 
@@ -78,7 +78,7 @@ Profile tab routes live under `/{user}`.
 ## Query-String Behavior
 
 - Clicking a profile tab keeps `address` and `locale` and drops other tab-specific
-  query keys. The xTDH tab opens with `tab=granted`.
+  query keys.
 - Canonical-handle redirects keep query params, remove `user`, and normalize repeated query keys into comma-separated values (for example `?x=a&x=b` becomes `?x=a,b`).
 
 ## Common Scenarios
@@ -136,7 +136,6 @@ Profile tab routes live under `/{user}`.
 - [Profile Curation Tab](../tabs/feature-curation-tab.md)
 - [Profile Brain Tab](../tabs/feature-brain-tab.md)
 - [Collected Tab, Stats Summary, and Transfer Mode](../tabs/feature-collected-tab.md)
-- [Profile xTDH Tab](../tabs/feature-xtdh-tab.md)
 - [Profile Subscriptions Tab](../tabs/feature-subscriptions-tab.md)
 - [Profile Proxy Tab](../tabs/feature-proxy-tab.md)
 - [Proxy TDH in the Proxy Tab](../tabs/feature-proxy-tdh-tab.md)

@@ -29,6 +29,8 @@ import { sentStepOneOf } from "@/lib/chain-waves/decisionNote";
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    // The node is ready: each writer reads that first.
+    getReadiness: jest.fn(async () => ({ ready: true })),
     getIdentityByWallet: jest.fn(),
     getIdentity: jest.fn(),
     uploadDoc: jest.fn(),

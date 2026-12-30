@@ -35,13 +35,36 @@ describe("security status backup line", () => {
     );
   });
 
-  it("leaves it out while unknown or without encrypted DMs", () => {
-    const { rerender } = render(
-      <DeviceSecurityDetails {...details} backup={null} />
+  it.each(["off", "expired", "elsewhere", "attention"] as const)(
+    "shows N/A when encrypted DMs are %s on this device",
+    (encrypted) => {
+      render(
+        <DeviceSecurityDetails
+          {...details}
+          encrypted={encrypted}
+          backup={null}
+        />
+      );
+      expect(screen.getByText("Encrypted backup: N/A")).toBeInTheDocument();
+    }
+  );
+
+  it("updates the same row as encrypted DMs and backup resolve", () => {
+    const view = render(
+      <DeviceSecurityDetails {...details} encrypted="checking" backup={null} />
     );
-    expect(screen.queryByText(/Encrypted backup/)).toBeNull();
-    rerender(<DeviceSecurityDetails {...details} backup="unknown" />);
-    expect(screen.queryByText(/Encrypted backup/)).toBeNull();
+    const row = screen.getByText("Encrypted backup: checking");
+    for (const backup of ["checking", "unknown", "on"] as const) {
+      view.rerender(<DeviceSecurityDetails {...details} backup={backup} />);
+      expect(screen.getByText(/^Encrypted backup:/)).toBe(row);
+      expect(row).toHaveTextContent(
+        backup === "unknown" ? "could not verify" : backup
+      );
+    }
+    view.rerender(
+      <DeviceSecurityDetails {...details} encrypted="off" backup={null} />
+    );
+    expect(row).toHaveTextContent("Encrypted backup: N/A");
   });
 });
 
@@ -50,7 +73,7 @@ describe("getBackupLineState", () => {
     phase: E2eeBackupPhase,
     uploading = false,
     backupCreatedAt: number | null = 1
-  ) => ({ phase, uploading, backupCreatedAt });
+  ) => ({ phase, uploading, backupCreatedAt, statusCheckedAt: 1 });
 
   it("reads off while a first backup's upload is pending, on for a replacement", () => {
     // No backup is active on the server until the first upload finishes.
@@ -62,7 +85,8 @@ describe("getBackupLineState", () => {
     ["on", "on", "on"],
     ["on", "off", "off"],
     ["on", "available", "elsewhere"],
-    ["on", "loading", "unknown"],
+    ["checking", "on", "checking"],
+    ["on", "loading", "checking"],
     ["on", "error", "unknown"],
     ["off", "off", null],
     ["expired", "on", null],
@@ -73,8 +97,8 @@ describe("getBackupLineState", () => {
     }
   );
 
-  it("is unknown until backup has loaded", () => {
-    expect(getBackupLineState("on", null)).toBe("unknown");
+  it("checks until backup has loaded", () => {
+    expect(getBackupLineState("on", null)).toBe("checking");
     expect(getBackupLineState("off", null)).toBeNull();
   });
 });
@@ -86,8 +110,8 @@ describe("getShieldTone", () => {
     ["elsewhere", "attention"],
     // Loading or unreadable: neither green nor amber.
     ["unknown", "neutral"],
-    // Another profile's backup isn't known here and doesn't hold green back.
-    [null, "healthy"],
+    ["checking", "neutral"],
+    [null, "neutral"],
   ] as const)("both permissions on, backup %s → %s", (backup, expected) => {
     expect(getShieldTone({ ...details, backup })).toBe(expected);
   });

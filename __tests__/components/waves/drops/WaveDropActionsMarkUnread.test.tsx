@@ -4,6 +4,15 @@ import WaveDropActionsMarkUnread from "@/components/waves/drops/WaveDropActionsM
 import { AuthContext } from "@/components/auth/Auth";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { AppToastContent } from "@/components/utils/toast/AppToast";
+import { commonApiPost as post } from "@/services/api/common-api";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+
 const mockApplyDmServerState = jest.fn();
 
 jest.mock("@/services/api/common-api", () => ({
@@ -69,6 +78,7 @@ const mockDrop: ApiDrop = {
 describe("WaveDropActionsMarkUnread", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     mockAuthContext.isAuthenticated = true;
     mockAuthContext.isDirectProfileSession = true;
   });
@@ -152,10 +162,33 @@ describe("WaveDropActionsMarkUnread", () => {
 
     await waitFor(() => {
       expect(mockAuthContext.setToast).toHaveBeenCalledWith({
-        message: "Marked as unread.",
+        title: "Marked as unread.",
         type: "success",
       });
     });
+  });
+
+  it("preserves localized success punctuation", async () => {
+    const locale = "ja-JP";
+    jest.mocked(useBrowserLocale).mockReturnValue(locale);
+    jest.mocked(post).mockResolvedValueOnce({
+      your_unread_drops_count: 5,
+      first_unread_drop_serial_no: 42,
+    });
+
+    renderComponent();
+    await userEvent.click(
+      screen.getByRole("button", { name: t(locale, "common.markAsUnread") })
+    );
+    await waitFor(() =>
+      expect(mockAuthContext.setToast).toHaveBeenCalledTimes(1)
+    );
+
+    const title = t(locale, "waves.dropControls.dropActions.markedUnread");
+    const { container } = render(
+      <AppToastContent toast={mockAuthContext.setToast.mock.calls[0][0]} />
+    );
+    expect(container.textContent).toBe(title);
   });
 
   it("shows error toast on failure", async () => {
@@ -174,6 +207,34 @@ describe("WaveDropActionsMarkUnread", () => {
         details: "API Error.",
       });
     });
+  });
+
+  it("renders the entire failure toast in the browser language", async () => {
+    const locale = "es-ES";
+    jest.mocked(useBrowserLocale).mockReturnValue(locale);
+    jest.mocked(post).mockRejectedValueOnce(new Error("Something went wrong"));
+
+    renderComponent();
+    await userEvent.click(
+      screen.getByRole("button", { name: t(locale, "common.markAsUnread") })
+    );
+    await waitFor(() =>
+      expect(mockAuthContext.setToast).toHaveBeenCalledTimes(1)
+    );
+    const title = t(locale, "waves.drop.actions.markUnreadFailedTitle");
+    const description = t(locale, "common.pleaseTryAgain");
+    expect(title).not.toBe(
+      t("en-US", "waves.drop.actions.markUnreadFailedTitle")
+    );
+    expect(description).not.toBe(t("en-US", "common.pleaseTryAgain"));
+    const { container } = render(
+      <AppToastContent toast={mockAuthContext.setToast.mock.calls[0][0]} />
+    );
+    expect(container).toHaveTextContent(title);
+    expect(container).toHaveTextContent(description);
+    expect(container).toHaveTextContent(
+      t(locale, "waves.drop.actions.markUnreadFailedDetails")
+    );
   });
 
   it("shows loading spinner while marking unread", async () => {

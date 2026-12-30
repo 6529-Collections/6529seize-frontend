@@ -11,11 +11,11 @@
  * Do not edit the class manually.
  */
 
-import { ApiAggregatedActivity } from '../models/ApiAggregatedActivity';
+import { ApiAggregatedActivityRow } from '../models/ApiAggregatedActivityRow';
 import { HttpFile } from '../http/http';
 
 export class ApiAggregatedActivityPage {
-    'data': Array<ApiAggregatedActivity>;
+    'data': Array<ApiAggregatedActivityRow>;
     'count': number;
     'page': number;
     'next': string | null;
@@ -28,7 +28,7 @@ export class ApiAggregatedActivityPage {
         {
             "name": "data",
             "baseName": "data",
-            "type": "Array<ApiAggregatedActivity>",
+            "type": "Array<ApiAggregatedActivityRow>",
             "format": ""
         },
         {

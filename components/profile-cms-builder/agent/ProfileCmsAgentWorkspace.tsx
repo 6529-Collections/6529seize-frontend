@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { useRef, useState, type ChangeEvent } from "react";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";

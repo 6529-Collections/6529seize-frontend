@@ -10,6 +10,7 @@ import {
 } from "@/helpers/waves/slow-mode.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -86,7 +87,7 @@ function ActiveSlowModeChatNotice({
           countdown: formatSlowModeCountdown(remainingMs),
         })
       : t(locale, "waves.slowMode.notice.interval", {
-          interval: formatSlowModeInterval(cooldownMs),
+          interval: formatSlowModeInterval(cooldownMs, locale),
         });
 
   return (

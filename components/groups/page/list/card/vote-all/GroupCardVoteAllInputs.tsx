@@ -20,7 +20,7 @@ const COMPACT_INPUT_PRESENTATION_CLASSES = [
   "[&_input.tw-form-input:not([aria-invalid=true]):not(:focus)]:tw-ring-iron-700",
   "desktop-hover:[&_input.tw-form-input:not([aria-invalid=true]):not(:focus):enabled:hover]:tw-ring-iron-650",
   "[&_input.tw-form-input:not([aria-invalid=true]):focus]:tw-ring-1 [&_input.tw-form-input:not([aria-invalid=true]):focus]:tw-ring-primary-400",
-  "[&_input.tw-form-input::placeholder]:tw-text-iron-500 [&_input:not(:focus)~label]:tw-text-iron-500",
+  "[&_input.tw-form-input::placeholder]:tw-text-iron-400 [&_input:not(:focus)~label]:tw-text-iron-400",
   "[&_input:not([aria-invalid=true]):focus~label]:tw-text-primary-400",
   "[&_input:placeholder-shown:not(:focus)~label]:tw-bg-transparent",
   "[&_input+svg]:tw-size-4 [&_input+svg]:tw-top-1/2 [&_input+svg]:-tw-translate-y-1/2 [&_input+svg]:tw-text-iron-400",

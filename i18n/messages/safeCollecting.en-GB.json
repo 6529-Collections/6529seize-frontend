@@ -29,7 +29,7 @@
   "safeCollecting.roles.transaction.temperature": "Warm",
   "safeCollecting.roles.transaction.kind": "A hardware wallet",
   "safeCollecting.roles.transaction.holds": "NFTs you are buying, selling or trading",
-  "safeCollecting.roles.transaction.connects": "Recognized marketplaces",
+  "safeCollecting.roles.transaction.connects": "Recognised marketplaces",
   "safeCollecting.roles.transaction.on6529": "Your vault's manager: it signs the vault's paperwork, so the vault never has to.",
   "safeCollecting.roles.social.name": "Social wallet",
   "safeCollecting.roles.social.temperature": "Hot",

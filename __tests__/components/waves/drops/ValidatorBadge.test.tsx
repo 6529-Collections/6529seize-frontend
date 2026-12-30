@@ -21,7 +21,7 @@ const mockedUseBrowserLocale = useBrowserLocale as jest.MockedFunction<
 
 // 2026-11-13T00:00:00.000Z, the start of a validator's first UTC day.
 const NOVEMBER_13_2026 = Date.UTC(2026, 10, 13);
-const LABEL = "Validator since: November 13, 2026";
+const LABEL = "Validator on record since November 13, 2026";
 
 const getBadge = () => screen.getByRole("img", { name: LABEL });
 
@@ -50,7 +50,9 @@ describe("ValidatorBadge", () => {
     render(<ValidatorBadge validatorSince={NOVEMBER_13_2026} />);
 
     expect(
-      screen.getByRole("img", { name: "Validator since: 13 November 2026" })
+      screen.getByRole("img", {
+        name: "Validator on record since 13 November 2026",
+      })
     ).toBeInTheDocument();
   });
 

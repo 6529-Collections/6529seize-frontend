@@ -21,7 +21,7 @@ const content = {
   },
   publishedAt: "2023-02-23T18:30:32+00:00",
   modifiedAt: "2023-03-16T19:43:46+00:00",
-  readingTime: "4 minutes",
+  readingTimeMinutes: 4,
   heroImage: {
     src: "https://example.com/hero.jpg",
     alt: "Hero artwork",
@@ -248,7 +248,10 @@ describe("MigratedWordPressArticlePage", () => {
       <MigratedWordPressArticlePage content={content} />
     );
 
-    expect(screen.getByRole("main")).toHaveAttribute(
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
+    expect(container.firstElementChild).toHaveAttribute("dir", "ltr");
+    expect(container.firstElementChild).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
     );
@@ -298,7 +301,10 @@ describe("MigratedWordPressArticlePage", () => {
       <MigratedWordPressStaticPage content={staticContent} />
     );
 
-    expect(screen.getByRole("main")).toHaveAttribute(
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
+    expect(container.firstElementChild).toHaveAttribute("dir", "ltr");
+    expect(container.firstElementChild).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
     );
@@ -327,7 +333,9 @@ describe("MigratedWordPressArticlePage", () => {
     expect(
       screen.queryByText(museumDirectoryContent.description)
     ).not.toBeInTheDocument();
-    expect(container.querySelector("[data-museum-directory-grid]")).toBeInTheDocument();
+    expect(
+      container.querySelector("[data-museum-directory-grid]")
+    ).toBeInTheDocument();
     expect(screen.getByAltText("1 of 1 gallery icon")).toHaveClass(
       "tw-object-contain"
     );
@@ -363,10 +371,12 @@ describe("MigratedWordPressArticlePage", () => {
     expect(
       screen.queryByText(museumDetailContent.description)
     ).not.toBeInTheDocument();
-    expect(container.querySelector("[data-museum-detail-grid]")).toBeInTheDocument();
-    expect(container.querySelectorAll("[data-museum-detail-card]")).toHaveLength(
-      2
-    );
+    expect(
+      container.querySelector("[data-museum-detail-grid]")
+    ).toBeInTheDocument();
+    expect(
+      container.querySelectorAll("[data-museum-detail-card]")
+    ).toHaveLength(2);
     expect(screen.getByAltText("Fidenza 119")).toHaveClass("tw-mx-auto");
     expect(screen.getByText("Token: 119")).toBeInTheDocument();
   });

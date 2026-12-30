@@ -1,4 +1,9 @@
 "use client";
+import { t as translateUi } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
@@ -51,6 +56,8 @@ interface Props {
 }
 
 export default function NextGenMintBurnWidget(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const account = useSeizeConnectContext();
   const chainId = useChainId();
   const { seizeConnect } = useSeizeConnectContext();
@@ -197,7 +204,7 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
   function validate() {
     let e: string[] = [];
     if (!burnProofResponse?.proof) {
-      e.push("Not in Allowlist");
+      e.push(translateUi(locale, "nextgenActions.notAllowlisted"));
     }
     return e;
   }
@@ -272,31 +279,27 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
 
   function getButtonText() {
     if (!account.isConnected) {
-      return "Connect Wallet";
+      return translateUi(locale, "appSidebar.connectWallet");
     }
     if (chainId !== NEXTGEN_CHAIN_ID) {
-      return `Switch to ${getNetworkName(NEXTGEN_CHAIN_ID)}`;
+      return translateUi(locale, "appSidebar.switchChain", {
+        chain: getNetworkName(NEXTGEN_CHAIN_ID),
+      });
     }
     if (isMinting) {
-      return "Processing...";
+      return translateUi(locale, "nextgenActions.processing");
     }
     if (!props.collection_merkle.status) {
-      return "Burn Not Active";
+      return translateUi(locale, "nextgenActions.burn.inactive");
     }
 
-    let text = "Burn to Mint";
     if (fetchingProofs) {
-      text += " - fetching proofs";
+      return translateUi(locale, "nextgenActions.burn.fetching");
     }
-    if (
-      !fetchingProofs &&
-      tokenId &&
-      burnProofResponse &&
-      burnProofResponse.proof.length === 0
-    ) {
-      text += " - no proofs found";
+    if (tokenId && burnProofResponse?.proof.length === 0) {
+      return translateUi(locale, "nextgenActions.burn.missing");
     }
-    return text;
+    return translateUi(locale, "nextgenActions.burn.action");
   }
 
   if (isWalletConnectionResolving(account))
@@ -313,18 +316,22 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
       >
         <section className="tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-black/20 tw-p-3">
           <h3 className="tw-mb-3 tw-mt-0 tw-text-base tw-font-semibold tw-text-white">
-            Burn Details
+            {translateUi(locale, "nextgenGallery.labelBurnDetails")}
           </h3>
           <dl className="tw-m-0 tw-grid tw-gap-3">
             <div className="tw-grid tw-gap-1 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
-              <dt className="tw-text-sm tw-text-iron-400">Contract</dt>
+              <dt className="tw-text-sm tw-text-iron-400">
+                {translateUi(locale, "nextgenGallery.contractLabel")}
+              </dt>
               <dd className="tw-m-0 tw-break-all tw-text-sm tw-text-white">
                 {props.collection_merkle.burn_collection}
               </dd>
             </div>
             {!!props.collection_merkle.burn_collection_id && (
               <div className="tw-grid tw-gap-1 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
-                <dt className="tw-text-sm tw-text-iron-400">Collection</dt>
+                <dt className="tw-text-sm tw-text-iron-400">
+                  {translateUi(locale, "nextgenGallery.labelCollection")}
+                </dt>
                 <dd className="tw-m-0 tw-text-sm tw-text-white">
                   {props.collection_merkle.burn_collection_id}
                 </dd>
@@ -332,7 +339,9 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
             )}
             {maxTokenIndex !== null && maxTokenIndex > 0 && (
               <div className="tw-grid tw-gap-1 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
-                <dt className="tw-text-sm tw-text-iron-400">Tokens</dt>
+                <dt className="tw-text-sm tw-text-iron-400">
+                  {translateUi(locale, "nextgenGallery.labelTokens")}
+                </dt>
                 <dd className="tw-m-0 tw-text-sm tw-text-white">
                   #{minTokenIndex} – #{maxTokenIndex}
                 </dd>
@@ -341,18 +350,21 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
           </dl>
         </section>
         <NextGenMintingFor
-          title="Burn and Mint For"
+          title={translateUi(locale, "nextgenActions.burn.for")}
           delegators={props.delegators}
           mintForAddress={mintForAddress}
           setMintForAddress={setMintForAddress}
         />
         <div className="tw-grid tw-gap-1">
           <div className="tw-flex tw-items-center tw-text-sm tw-font-medium tw-text-iron-300">
-            <span>Mint To</span>
+            <span>{translateUi(locale, "nextgenActions.mintTo")}</span>
             <MintInfoTooltip
               id={`mint-to-info-${props.collection.id}`}
-              label="Burn-to-mint recipient help"
-              content="In burns to mint, the token is minted to the address that burns the token."
+              label={translateUi(
+                locale,
+                "nextgenGallery.helpBurnToMintRecipient"
+              )}
+              content={translateUi(locale, "nextgenActions.burn.recipientHint")}
             />
           </div>
           <div className="tw-break-all tw-text-base tw-text-white">
@@ -364,7 +376,10 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
             htmlFor={`burn-token-${props.collection.id}`}
             className="tw-text-sm tw-font-medium tw-text-iron-300"
           >
-            Select token from Burn collection
+            {translateUi(
+              locale,
+              "nextgenGallery.labelSelectTokenFromBurnCollection"
+            )}
           </label>
           <select
             id={`burn-token-${props.collection.id}`}
@@ -374,10 +389,14 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
             onChange={(e) => setTokenId(e.currentTarget.value)}
           >
             <option value="" disabled>
-              Select Token to burn -{" "}
               {tokensOwnedForBurnAddressLoaded
-                ? `${tokensOwnedForBurnAddress.length} available`
-                : "fetching..."}
+                ? translateUi(locale, "nextgenActions.burn.available", {
+                    count: formatInteger(
+                      locale,
+                      tokensOwnedForBurnAddress.length
+                    ),
+                  })
+                : translateUi(locale, "nextgenActions.burn.loading")}
             </option>
             {tokensOwnedForBurnAddress.map((token) => (
               <option value={token.tokenId} key={`token-${token.tokenId}`}>

@@ -17,6 +17,8 @@ interface CompactRefSyncState {
   readonly dropId: string;
   readonly waveId: string;
   readonly updateType: WsDropUpdateRefData["update_type"];
+  // Only unread consumers opt into excluding updates to older drops.
+  createdSince: number | undefined;
   isRunning: boolean;
   needsRerun: boolean;
 }
@@ -64,6 +66,13 @@ const fetchAndApplyCanonicalDrop = async ({
       throw new Error(
         `Compact drop ref returned an invalid wave for ${state.dropId}`
       );
+    }
+
+    if (
+      state.createdSince !== undefined &&
+      canonicalDrop.created_at < state.createdSince
+    ) {
+      return { status: "succeeded" };
     }
 
     await processIncomingDrop(canonicalDrop, getProcessType(state.updateType), {
@@ -166,9 +175,11 @@ const useRetryWaiters = (): {
 
 export const useDropUpdateRefMessages = ({
   processIncomingDrop,
+  onRetriesExhausted,
 }: {
   readonly processIncomingDrop: ProcessIncomingDropFn;
-}): ((messageData: unknown) => void) => {
+  readonly onRetriesExhausted?: () => void;
+}): ((messageData: unknown, createdSince?: number) => void) => {
   const statesRef = useRef<Record<string, CompactRefSyncState>>({});
   const { isActive, waitBeforeRetry } = useRetryWaiters();
 
@@ -178,12 +189,14 @@ export const useDropUpdateRefMessages = ({
         const result = await resolveWithRetries({
           isActive,
           processIncomingDrop,
-          state,
+          // Later frames for this drop have their own cutoff on the next run.
+          state: { ...state },
           stateKey,
           waitBeforeRetry,
         });
         if (result.status === "cancelled") return;
         if (result.status === "failed" && !state.needsRerun) {
+          onRetriesExhausted?.();
           reportBackgroundTaskError(
             `Failed to resolve compact drop ${state.dropId} after retries:`,
             result.error
@@ -194,7 +207,7 @@ export const useDropUpdateRefMessages = ({
         state.needsRerun = false;
       }
     },
-    [isActive, processIncomingDrop, waitBeforeRetry]
+    [isActive, onRetriesExhausted, processIncomingDrop, waitBeforeRetry]
   );
 
   const startSync = useCallback(
@@ -229,7 +242,7 @@ export const useDropUpdateRefMessages = ({
   );
 
   return useCallback(
-    (messageData: unknown) => {
+    (messageData: unknown, createdSince?: number) => {
       if (!isWsDropUpdateRefData(messageData)) return;
       const stateKey = getStateKey(messageData);
       const state =
@@ -238,10 +251,12 @@ export const useDropUpdateRefMessages = ({
           dropId: messageData.drop_id,
           updateType: messageData.update_type,
           waveId: messageData.wave_id,
+          createdSince,
           isRunning: false,
           needsRerun: false,
         });
       if (state.isRunning) {
+        state.createdSince = createdSince;
         state.needsRerun = true;
       } else {
         startSync(stateKey, state);

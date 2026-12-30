@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { TokenThumbnail } from "@/components/token-list/components/TokenThumbnail";
 import type { TokenMetadata } from "@/types/nft";
@@ -80,8 +81,10 @@ describe("TokenThumbnail", () => {
     (locale) => {
       render(<TokenThumbnail {...props} locale={locale} hasError />);
       expect(
-        screen.getByRole("img", { name: "Failed to load thumbnail" })
-      ).toHaveTextContent("Load Error");
+        screen.getByRole("img", {
+          name: t(locale, "tokenList.thumbnail.failed"),
+        })
+      ).toHaveTextContent(t(locale, "tokenList.thumbnail.error"));
     }
   );
 });

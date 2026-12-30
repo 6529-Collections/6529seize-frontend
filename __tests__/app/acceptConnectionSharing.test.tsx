@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import { Capacitor } from "@capacitor/core";
 import React, { act, useMemo } from "react";
 import { hydrateRoot } from "react-dom/client";
@@ -163,6 +165,26 @@ describe("AcceptConnectionSharing page", () => {
       seizeDisconnectAndLogout: jest.fn(),
       seizeAcceptConnection: jest.fn(),
     });
+  });
+
+  it("updates the missing-parameters notice when the language changes", async () => {
+    const view = render(
+      <TestProvider>
+        <AcceptConnectionSharingPage />
+      </TestProvider>
+    );
+    await screen.findByText(t("en-US", "acceptConnection.missingParameters"));
+    try {
+      act(() => {
+        saveLanguagePreference("fr-FR");
+      });
+      expect(
+        screen.getByText(t("fr-FR", "acceptConnection.missingParameters"))
+      ).toBeInTheDocument();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
   });
 
   it("shows missing parameters message when connection share code is missing", async () => {

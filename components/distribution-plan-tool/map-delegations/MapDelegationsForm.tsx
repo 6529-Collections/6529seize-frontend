@@ -1,16 +1,18 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 
-import type {
-  AllowlistOperation} from "@/components/allowlist-tool/allowlist-tool.types";
-import {
-  AllowlistOperationCode,
-} from "@/components/allowlist-tool/allowlist-tool.types";
+import type { AllowlistOperation } from "@/components/allowlist-tool/allowlist-tool.types";
+import { AllowlistOperationCode } from "@/components/allowlist-tool/allowlist-tool.types";
 import { distributionPlanApiPost } from "@/services/distribution-plan-api";
 import { useContext, useState } from "react";
 import DistributionPlanAddOperationBtn from "../common/DistributionPlanAddOperationBtn";
 import { DistributionPlanToolContext } from "../DistributionPlanToolContext";
 
 export default function MapDelegationsForm() {
+  const locale = useBrowserLocale();
+
   const { distributionPlan, fetchOperations } = useContext(
     DistributionPlanToolContext
   );
@@ -62,10 +64,10 @@ export default function MapDelegationsForm() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="tw-flex tw-gap-x-4 tw-items-end">
+      <div className="tw-flex tw-items-end tw-gap-x-4">
         <div className="tw-w-80">
           <label className="tw-block tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-100">
-            Contract to return registered Delegations
+            {t(locale, "emma.contractReturnDelegationsLabel")}
           </label>
           <div className="tw-mt-2">
             <input
@@ -75,15 +77,15 @@ export default function MapDelegationsForm() {
               onChange={handleChange}
               required
               autoComplete="off"
-              placeholder="Contract to return registered Delegations"
-              className="tw-form-input tw-block tw-w-full tw-rounded-lg tw-border-0 tw-py-3 tw-px-3 tw-bg-iron-700/40 tw-text-white tw-font-light tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700/40 placeholder:tw-text-iron-500 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 hover:tw-ring-iron-700 tw-text-base sm:tw-leading-6 tw-transition tw-duration-300 tw-ease-out"
+              placeholder={t(locale, "emma.contractReturnDelegationsLabel")}
+              className="tw-form-input tw-block tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-700/40 tw-px-3 tw-py-3 tw-text-base tw-font-light tw-text-white tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700/40 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 hover:tw-ring-iron-700 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 sm:tw-leading-6"
             />
           </div>
         </div>
 
         <div>
           <DistributionPlanAddOperationBtn loading={isLoading}>
-            Add contract
+            {t(locale, "emma.addContractAction")}
           </DistributionPlanAddOperationBtn>
         </div>
       </div>

@@ -506,6 +506,50 @@ function racingWriter(
 }
 
 describe("backup writers keep one chain", () => {
+  it("clears a failed status check and retries without uploading the same message twice", async () => {
+    const server = createFakeBackupServer(() => 1);
+    const { api, writer, backupId } = await backupWithHistory(server);
+    expect(writer.manager.getSnapshot().statusCheckedAt).toEqual(
+      expect.any(Number)
+    );
+    writer.engine.put(message("m4", "four"));
+    jest.spyOn(api, "getStatus").mockRejectedValueOnce(new Error("offline"));
+
+    await expect(errorCode(writer.manager.backupNow())).resolves.toBe(
+      "E2EE_BACKUP_FAILED"
+    );
+    expect(writer.manager.getSnapshot()).toMatchObject({
+      phase: "on",
+      statusCheckedAt: null,
+      lastError: "E2EE_BACKUP_FAILED",
+    });
+    expect(await allSeqs(api, backupId)).toEqual([1, 2, 3, 4, 5]);
+
+    await expect(writer.manager.backupNow()).resolves.toBe(true);
+    expect(writer.manager.getSnapshot()).toMatchObject({
+      statusCheckedAt: expect.any(Number),
+      lastError: null,
+    });
+    expect(await allSeqs(api, backupId)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it.each(["restore", "turnOff"] as const)(
+    "clears the last check when %s cannot read backup status",
+    async (action) => {
+      const server = createFakeBackupServer(() => 1);
+      const { api, writer, prepared } = await backupWithHistory(server);
+      const { manager } = writer;
+      expect(manager.getSnapshot().statusCheckedAt).toEqual(expect.any(Number));
+      jest.spyOn(api, "getStatus").mockRejectedValueOnce(new Error("offline"));
+      const attempt =
+        action === "restore"
+          ? manager.restore(prepared.code)
+          : manager.turnOff();
+      await expect(attempt).rejects.toThrow("offline");
+      expect(manager.getSnapshot().statusCheckedAt).toBeNull();
+    }
+  );
+
   it("persists the chain position and continues it after a restart", async () => {
     const server = createFakeBackupServer(() => 1);
     const { api, writer, prepared, backupId } = await backupWithHistory(server);

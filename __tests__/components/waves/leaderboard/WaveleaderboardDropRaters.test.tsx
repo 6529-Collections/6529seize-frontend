@@ -3,6 +3,11 @@ import { render, screen } from "@testing-library/react";
 import { WaveLeaderboardDropRaters } from "@/components/waves/leaderboard/drops/header/WaveleaderboardDropRaters";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(),
+}));
 
 jest.mock("next/link", () => ({
   __esModule: true,
@@ -49,6 +54,18 @@ describe("WaveLeaderboardDropRaters", () => {
     context_profile_context: { rating: 3 },
   } as any;
 
+  beforeEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+  });
+
+  it("uses the browser locale for both vote labels", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
+    render(<WaveLeaderboardDropRaters drop={drop} />);
+
+    expect(screen.getByText("TDH Gesamt")).toBeInTheDocument();
+    expect(screen.getByText("Deine Stimmen:")).toBeInTheDocument();
+  });
+
   it("renders rating info and user vote", () => {
     render(<WaveLeaderboardDropRaters drop={drop} />);
     expect(screen.getByText("10")).toBeInTheDocument();
@@ -80,10 +97,7 @@ describe("WaveLeaderboardDropRaters", () => {
     const progress = screen.getByTestId("progress");
     expect(progress).toHaveAttribute("data-current", "10");
     expect(progress).toHaveAttribute("data-projected", "13");
-    expect(progress).toHaveAttribute(
-      "data-tooltip-label",
-      "Votes now"
-    );
+    expect(progress).toHaveAttribute("data-tooltip-label", "Votes now");
     expect(
       screen.getByRole("button", {
         name: "View voters and vote log for 2 voters",
@@ -147,10 +161,7 @@ describe("WaveLeaderboardDropRaters", () => {
     expect(progress).toHaveAttribute("data-current", "38936088");
     expect(progress).toHaveAttribute("data-projected", "80273465");
     expect(progress).toHaveAttribute("data-projected-label", "80.3M");
-    expect(progress).toHaveAttribute(
-      "data-tooltip-label",
-      "Votes now"
-    );
+    expect(progress).toHaveAttribute("data-tooltip-label", "Votes now");
   });
 
   it("passes lower approve realtime votes to the progress badge", () => {

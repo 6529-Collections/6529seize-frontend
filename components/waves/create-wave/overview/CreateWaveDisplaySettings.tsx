@@ -21,6 +21,8 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { WaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-create";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type {
   CreateWaveApproveDisplayConfig,

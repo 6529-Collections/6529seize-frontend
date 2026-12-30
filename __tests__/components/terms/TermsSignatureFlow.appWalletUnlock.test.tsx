@@ -148,7 +148,7 @@ async function acceptTermsWithLockedWallet() {
   });
   await user.click(
     await screen.findByRole("checkbox", {
-      name: "Agree to terms of service checkbox",
+      name: "I have read and agree to the terms of service",
     })
   );
   await user.click(screen.getByRole("button", { name: "Agree & Continue" }));

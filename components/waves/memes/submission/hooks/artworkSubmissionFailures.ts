@@ -120,6 +120,6 @@ export function getSubmitFailure(
     chainEntryFailure(locale, error) ??
     (error instanceof Error
       ? error.message
-      : "Submission failed. Please try again.");
+      : t(locale, "memes.submission.failed"));
   return { phase: "error", message, code: null };
 }

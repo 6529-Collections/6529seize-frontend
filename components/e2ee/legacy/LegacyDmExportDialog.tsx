@@ -7,6 +7,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatDate } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
 import { formatE2eeDateTime, tCount } from "../e2eeFormat";

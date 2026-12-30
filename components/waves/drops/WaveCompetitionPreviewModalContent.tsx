@@ -16,6 +16,7 @@ import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import type { ApiWaveMin } from "@/generated/models/ApiWaveMin";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { DialogTitle } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";

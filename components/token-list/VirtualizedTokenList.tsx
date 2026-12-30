@@ -1,14 +1,15 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
 import { useMemo } from "react";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 
 import type { VirtualizedTokenListProps } from "./types";
 
 import { getTotalCount } from "./utils";
 import { VirtualizedTokenListContent } from "./VirtualizedTokenListContent";
-
-const useBreakpoint = createBreakpoint({ LG: 1024, MD: 768, S: 0 });
 
 export function VirtualizedTokenList({
   contractAddress,
@@ -23,9 +24,7 @@ export function VirtualizedTokenList({
   rowClassName,
   footerContent,
   footerClassName,
-  emptyState = (
-    <div className="tw-text-sm tw-text-iron-300">No tokens available.</div>
-  ),
+  emptyState,
   onEndReached,
   endReachedOffset,
   layout = "list",
@@ -33,9 +32,19 @@ export function VirtualizedTokenList({
 
   tokens,
 }: Readonly<VirtualizedTokenListProps>) {
-  const breakpoint = useBreakpoint();
-  const responsiveColumns =
-    breakpoint === "LG" ? 3 : breakpoint === "MD" ? 2 : 1;
+  const locale = useBrowserLocale();
+  const resolvedEmptyState =
+    emptyState === undefined ? (
+      <div className="tw-text-sm tw-text-iron-300">
+        {t(locale, "tokenPicker.list.noTokensAvailable")}
+      </div>
+    ) : (
+      emptyState
+    );
+  const isLargeWidth = useMinWidth(1024);
+  const isMediumWidth = useMinWidth(768);
+  const smallColumns = isMediumWidth ? 2 : 1;
+  const responsiveColumns = isLargeWidth ? 3 : smallColumns;
   const columns = columnsProp ?? responsiveColumns;
 
   const totalCount = useMemo(
@@ -61,7 +70,7 @@ export function VirtualizedTokenList({
       footerClassName={footerClassName}
       onEndReached={onEndReached}
       endReachedOffset={endReachedOffset}
-      emptyState={emptyState}
+      emptyState={resolvedEmptyState}
       layout={layout}
       columns={columns}
       tokens={tokens}

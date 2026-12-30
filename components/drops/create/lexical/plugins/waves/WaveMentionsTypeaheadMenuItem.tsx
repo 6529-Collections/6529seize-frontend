@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { DROPDOWN_CHECKMARK_CLASSES } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import Image from "next/image";
@@ -18,6 +20,7 @@ export default function WaveMentionsTypeaheadMenuItem({
   readonly picture: string | null;
   readonly setRefElement: (element: HTMLElement | null) => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <li
       className="tw-h-full"
@@ -40,7 +43,7 @@ export default function WaveMentionsTypeaheadMenuItem({
                   <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-text-center">
                     <Image
                       src={getScaledImageUri(picture, ImageScale.W_AUTO_H_50)}
-                      alt={`Wave ${name}`}
+                      alt={t(locale, "waves.namedImage", { name })}
                       width={24}
                       height={24}
                       className="tw-mx-auto tw-h-auto tw-max-h-full tw-w-auto tw-max-w-full tw-bg-transparent tw-object-contain"

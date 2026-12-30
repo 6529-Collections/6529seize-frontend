@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import IconButton from "@/components/utils/button/IconButton";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 
@@ -122,12 +125,13 @@ function CompactWaveActionSheet({
   readonly children: ReactNode;
   readonly returnFocusRef?: RefObject<HTMLButtonElement | null> | undefined;
 }) {
+  const locale = useBrowserLocale();
   if (typeof document === "undefined") return null;
   return createPortal(
     <CommonDropdownItemsMobileWrapper
       isOpen={state.isOpen}
       setOpen={state.setIsOpen}
-      label="More wave actions"
+      label={t(locale, "waves.streamControls.waveActions.moreLabel")}
       hideOnDesktopHover={false}
       onAfterLeave={() => {
         state.setPendingAction(null);
@@ -288,6 +292,7 @@ function CompactWaveActionControl({
   readonly state: ActionSheetState;
   readonly registerMenu?: RegisterMenu | undefined;
 }) {
+  const locale = useBrowserLocale();
   // Retain the previous menu during a header replacement. The wave-keyed owner
   // unmounts the sheet on navigation; the new header supplies current actions.
   useLayoutEffect(() => {
@@ -299,7 +304,7 @@ function CompactWaveActionControl({
       <IconButton
         type="button"
         ref={triggerRef}
-        aria-label="More wave actions"
+        aria-label={t(locale, "waves.streamControls.waveActions.moreLabel")}
         aria-haspopup="dialog"
         aria-expanded={state.isOpen}
         data-compact-wave-actions-trigger="true"

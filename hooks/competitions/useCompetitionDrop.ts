@@ -1,10 +1,14 @@
 "use client";
 
+import { useVoteReadScope, useVisibleVoteRead } from "@/hooks/useVoteReadScope";
 import { useQuery } from "@tanstack/react-query";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import type { ApiDropCompetitionContext } from "@/generated/models/ApiDropCompetitionContext";
 import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import type { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
+import { ApiCompetitionComputedPhase } from "@/generated/models/ApiCompetitionComputedPhase";
+import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
+import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -85,6 +89,43 @@ export function applyCompetitionDropSummary(
   return result;
 }
 
+function mayShowVote(
+  permissions: { readonly view: boolean } | null | undefined,
+  submitter: { readonly is_anonymous?: boolean } | null | undefined
+) {
+  return (
+    permissions?.view === true && !!submitter && submitter.is_anonymous !== true
+  );
+}
+
+function personalVote(context: ApiDropCompetitionContext) {
+  const { competition, entry, vote_summary: summary } = context;
+  const value = summary?.completed_user_vote;
+  if (
+    !competition ||
+    !entry ||
+    !mayShowVote(competition.permissions, entry.submitter) ||
+    competition.type !== ApiCompetitionType.Rank ||
+    competition.lifecycle !== ApiCompetitionLifecycle.Published ||
+    competition.legacy_origin === true ||
+    competition.computed_phase !== ApiCompetitionComputedPhase.VotingOpen ||
+    competition.stays_on_site !== false ||
+    !competition.chain_id ||
+    entry.status !== ApiCompetitionEntryStatus.Active ||
+    entry.won_at !== null ||
+    !entry.chain_id ||
+    !Number.isSafeInteger(entry.config_version) ||
+    entry.config_version !== competition.config_version ||
+    !summary ||
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    !Number.isSafeInteger(summary.user_vote) ||
+    value === summary.user_vote
+  )
+    return undefined;
+  return { completed: value, finalized: summary.user_vote };
+}
+
 export function useCompetitionDrop(
   drop: ExtendedDrop,
   {
@@ -108,6 +149,10 @@ export function useCompetitionDrop(
     (reference !== undefined ||
       !skipInWavesWithoutCompetition ||
       waveMayHaveEntries);
+  const detail = useVoteReadScope(
+    drop.id,
+    loadDetail && mayBeEntry && !drop.id.startsWith("temp-")
+  );
   const context = useQuery({
     queryKey: [
       QueryKey.COMPETITION_DROP_CONTEXT,
@@ -115,6 +160,7 @@ export function useCompetitionDrop(
         wave_id: drop.wave.id,
         drop_id: drop.id,
         viewer,
+        ...(!reference && detail.viewer ? { session: detail.viewer } : {}),
         ...(reference && {
           competition_id: reference.competition_id,
           entry_id: reference.entry_id,
@@ -123,7 +169,11 @@ export function useCompetitionDrop(
     ],
     queryFn: async ({ signal }): Promise<ApiDropCompetitionContext | null> => {
       if (!reference) {
-        return fetchDropCompetitionContext(drop.wave.id, drop.id, signal);
+        return loadDetail
+          ? detail.read(signal, (id) =>
+              fetchDropCompetitionContext(drop.wave.id, id, signal)
+            )
+          : fetchDropCompetitionContext(drop.wave.id, drop.id, signal);
       }
       const entry = await fetchCompetitionEntryDrop(
         { waveId: drop.wave.id, competitionId: reference.competition_id },
@@ -141,23 +191,43 @@ export function useCompetitionDrop(
           }
         : null;
     },
-    enabled: mayBeEntry && !drop.id.startsWith("temp-"),
+    enabled: loadDetail
+      ? !!detail.entry
+      : mayBeEntry && !drop.id.startsWith("temp-"),
     retry: false,
-    staleTime: 15_000,
+    staleTime: loadDetail ? 0 : 15_000,
     refetchInterval: (query) =>
       query.state.data?.competition ? 15_000 : false,
   });
-  const data = reference === null ? undefined : (context.data ?? undefined);
+  const current = useVisibleVoteRead(detail.entry, detail.viewer, context);
+  const snapshot = loadDetail ? current : context.data;
+  const data = reference === null ? undefined : (snapshot ?? undefined);
   const resolvedDrop = applyCompetitionDropSummary(drop, data);
-  return data
-    ? {
-        ...resolvedDrop,
-        competition_context: {
-          viewer,
-          waveId: drop.wave.id,
-          dropId: drop.id,
-          data,
-        },
-      }
-    : resolvedDrop;
+  const comparison =
+    data &&
+    loadDetail &&
+    detail.entry &&
+    detail.viewer &&
+    viewer &&
+    data.entry?.drop_id === drop.id &&
+    data.entry.wave_id === drop.wave.id &&
+    data.competition?.wave_id === drop.wave.id &&
+    data.entry.competition_id === data.competition.id
+      ? personalVote(data)
+      : undefined;
+  if (!data) {
+    return loadDetail && drop.competition_context
+      ? { ...resolvedDrop, competition_context: undefined }
+      : resolvedDrop;
+  }
+  return {
+    ...resolvedDrop,
+    competition_context: {
+      viewer,
+      waveId: drop.wave.id,
+      dropId: drop.id,
+      data,
+      ...(comparison ? { personalVote: comparison } : {}),
+    },
+  };
 }

@@ -9,49 +9,49 @@
       "id": "root",
       "label": "Root layout",
       "route": null,
-      "chunks": 44,
-      "gzip_bytes": 1088611,
-      "brotli_bytes": 930293
+      "chunks": 51,
+      "gzip_bytes": 1013961,
+      "brotli_bytes": 870178
     },
     {
       "id": "home",
       "label": "Home",
       "route": "(home)",
-      "chunks": 64,
-      "gzip_bytes": 1331098,
-      "brotli_bytes": 1139200
+      "chunks": 68,
+      "gzip_bytes": 1221982,
+      "brotli_bytes": 1048975
     },
     {
       "id": "wave",
       "label": "Wave",
       "route": "waves/[wave]",
-      "chunks": 111,
-      "gzip_bytes": 2658406,
-      "brotli_bytes": 2243482
+      "chunks": 123,
+      "gzip_bytes": 2528110,
+      "brotli_bytes": 2142931
     },
     {
       "id": "meme",
       "label": "Meme card",
       "route": "the-memes/[id]",
-      "chunks": 74,
-      "gzip_bytes": 1493402,
-      "brotli_bytes": 1278874
+      "chunks": 82,
+      "gzip_bytes": 1352470,
+      "brotli_bytes": 1160963
     },
     {
       "id": "profile",
       "label": "Profile",
       "route": "[user]/(profile)",
-      "chunks": 66,
-      "gzip_bytes": 1485619,
-      "brotli_bytes": 1262899
+      "chunks": 79,
+      "gzip_bytes": 1414497,
+      "brotli_bytes": 1208295
     },
     {
       "id": "museum",
       "label": "Museum",
       "route": "museum",
-      "chunks": 48,
-      "gzip_bytes": 1092910,
-      "brotli_bytes": 933904
+      "chunks": 55,
+      "gzip_bytes": 1019360,
+      "brotli_bytes": 874706
     }
   ]
 }

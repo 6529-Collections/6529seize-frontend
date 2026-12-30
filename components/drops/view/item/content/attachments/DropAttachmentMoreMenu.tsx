@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CommonDropdownItemsDefaultWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsDefaultWrapper";
 import { t } from "@/i18n/messages";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import type { RefObject } from "react";
-import { ATTACHMENT_LOCALE } from "./DropAttachmentDisplay.view";
 
 export function AttachmentMoreMenu({
   isOpen,
@@ -47,6 +47,7 @@ export function AttachmentMoreMenu({
   /** Opens the share panel in phone apps whose download saves the file. */
   readonly onShare?: (() => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
   const getMenuItemClassName = (active = false) =>
     clsx(
       "tw-flex tw-w-full tw-cursor-pointer tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-left tw-transition-colors tw-duration-200 desktop-hover:hover:tw-bg-iron-800",
@@ -61,8 +62,8 @@ export function AttachmentMoreMenu({
         ref={buttonRef}
         type="button"
         onClick={onToggle}
-        aria-label="Attachment options"
-        title="More"
+        aria-label={t(locale, "drop.attachments.options")}
+        title={t(locale, "common.more")}
         className="tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-100 tw-transition desktop-hover:hover:tw-bg-iron-700"
       >
         <EllipsisHorizontalIcon className="tw-size-4" aria-hidden="true" />
@@ -103,7 +104,9 @@ export function AttachmentMoreMenu({
                 aria-hidden="true"
               />
               <span className="tw-text-sm tw-font-medium">
-                {copiedLink ? "Copied" : "Copy link"}
+                {copiedLink
+                  ? t(locale, "common.copied")
+                  : t(locale, "common.copyLink")}
               </span>
             </button>
             <button
@@ -117,9 +120,7 @@ export function AttachmentMoreMenu({
                 aria-hidden="true"
               />
               <span className="tw-text-sm tw-font-medium">
-                {isDownloading
-                  ? t(ATTACHMENT_LOCALE, "media.downloading")
-                  : downloadLabel}
+                {isDownloading ? t(locale, "media.downloading") : downloadLabel}
               </span>
             </button>
             {onShare && (

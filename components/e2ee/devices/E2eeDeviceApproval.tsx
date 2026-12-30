@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-pq";
 import type { E2eeDeviceInfo, E2eeEngine } from "@/lib/e2ee/types";

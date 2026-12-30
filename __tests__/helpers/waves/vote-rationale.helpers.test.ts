@@ -20,6 +20,8 @@ describe("getVoteRationaleReplyMarkdown", () => {
         voteChange: 1234,
         locale: "de-DE",
       })
-    ).toBe("Vote rationale (+1.234 at time of posting):\n\n");
+    ).toBe(
+      "Begründung der Abstimmung (+1.234 zum Zeitpunkt des Beitrags):\n\n"
+    );
   });
 });

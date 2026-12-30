@@ -9,8 +9,10 @@ import {
 import Button from "@/components/utils/button/Button";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-pq";
+import "@/i18n/namespaces/devices-security";
 import type { RevokeBlocker } from "./useSecurityDevices";
 
 const REASONS: Record<RevokeBlocker, MessageKey> = {

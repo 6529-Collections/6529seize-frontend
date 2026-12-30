@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { createProfileCuration } from "@/components/user/waves/profileCurationNetwork";
 import { useAuth } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import UserPageProfileCurationSetupDialog from "@/components/user/waves/UserPageProfileCurationSetupDialog";
@@ -9,6 +10,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import type MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 
+jest.mock("@/components/user/waves/profileCurationNetwork", () => ({
+  createProfileCuration: jest.fn(),
+  loadCurationProgress: () => null,
+  CurationSetupIssue: class CurationSetupIssue extends Error {},
+}));
+jest.mock("@/components/user/waves/useProfileCurationSession", () => ({
+  useProfileCurationSession: () => () => ({ assertCurrent: jest.fn() }),
+}));
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/waves/create-wave/services/waveGroupService", () => ({
   getAdminGroupId: jest.fn(),
@@ -52,12 +61,18 @@ const profile = {
 const wave = { id: "wave-1", name: "alice Curation" } as any;
 const curation = { id: "curation-1", name: "Posts" } as any;
 
-function renderSetup({ onReady = jest.fn() }: { onReady?: jest.Mock } = {}) {
+function renderSetup({
+  onReady = jest.fn(),
+  ...options
+}: { onReady?: jest.Mock } & Partial<
+  ComponentProps<typeof UserPageProfileCurationSetupDialog>
+> = {}) {
   render(
     <ReactQueryWrapperContext.Provider
       value={{ onWaveCreated: jest.fn() } as any}
     >
       <UserPageProfileCurationSetupDialog
+        {...options}
         profile={profile}
         isOpen={true}
         onClose={jest.fn()}
@@ -81,10 +96,74 @@ describe("UserPageProfileCurationSetupDialog", () => {
     getAdminGroupIdMock.mockResolvedValue("group-1");
     useProfileWaveMutationMock.mockReturnValue({ updateProfileWaveOrThrow });
     updateProfileWaveOrThrow.mockResolvedValue(profile);
-    useQueryClientMock.mockReturnValue({ setQueryData: jest.fn() });
+    useQueryClientMock.mockReturnValue({
+      setQueryData: jest.fn(),
+      setQueriesData: jest.fn(),
+    });
     commonApiPostMock
       .mockResolvedValueOnce(wave)
       .mockResolvedValueOnce(curation);
+  });
+
+  it("requires explicit replacement before signing and submits the confirmed pair only once", async () => {
+    const selection = {
+      profile_wave_id: "legacy",
+      profile_curation_id: "prior",
+    };
+    (createProfileCuration as jest.Mock).mockImplementationOnce(
+      async ({ finish }) => {
+        await finish(wave, curation);
+        return { wave, curation, curations: [curation] };
+      }
+    );
+    const { onReady } = renderSetup({
+      onChain: true,
+      selection,
+      waveName: "Old source",
+      curationName: "Old picks",
+    });
+    const submit = screen.getByRole("button", { name: "Create Curation" });
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect(createProfileCuration).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /Old source.*Old picks/i })
+    );
+    await act(async () => {
+      fireEvent.click(submit);
+      fireEvent.click(submit);
+    });
+    expect(createProfileCuration).toHaveBeenCalledTimes(1);
+    expect(updateProfileWaveOrThrow).toHaveBeenCalledWith(
+      wave.id,
+      curation.id,
+      expect.objectContaining({ expected: selection })
+    );
+    expect(commonApiPostMock).not.toHaveBeenCalled();
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes the profile selection when setup recovers an already saved assignment", async () => {
+    const setQueryData = jest.fn();
+    useQueryClientMock.mockReturnValue({
+      setQueryData,
+      setQueriesData: jest.fn(),
+    });
+    (createProfileCuration as jest.Mock).mockResolvedValueOnce({
+      wave,
+      curation,
+      curations: [curation],
+    });
+    const { onReady } = renderSetup({ onChain: true });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Create Curation" }));
+    });
+    expect(setQueryData).toHaveBeenCalledWith(["profile-wave", "alice"], {
+      profile_wave_id: wave.id,
+      profile_curation_id: curation.id,
+    });
+    expect(updateProfileWaveOrThrow).not.toHaveBeenCalled();
+    expect(onReady).toHaveBeenCalledTimes(1);
   });
 
   it("creates the hidden dependencies and returns a ready Curation", async () => {

@@ -1,6 +1,7 @@
 import type { ApiCollectCapabilities } from "@/generated/models/ApiCollectCapabilities";
 import type { ApiCollectCatalog } from "@/generated/models/ApiCollectCatalog";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import CollectAssetMedia from "./CollectAssetMedia";
 import { collectAssetHref } from "./collect.adapters";
@@ -70,7 +71,7 @@ export function collectCatalogArtwork(
     ownedLabel: null,
     priceLabel:
       displayedPrice?.compact ??
-      (order && price ? marketAmount(price, order.currency) : null),
+      (order && price ? marketAmount(price, order.currency, locale) : null),
     priceExactLabel: displayedPrice?.exact,
     priceDescription,
     ...(tdhValue === null

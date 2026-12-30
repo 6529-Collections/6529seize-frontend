@@ -4,7 +4,6 @@
 
 // Decimal MB: keep the upload ceiling and its visible label in sync.
 export const FILE_SIZE_LIMIT = 250_000_000;
-export const FILE_SIZE_LIMIT_LABEL = `${FILE_SIZE_LIMIT / 1_000_000} MB`;
 
 /**
  * Maximum number of processing attempts before giving up

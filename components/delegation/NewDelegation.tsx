@@ -4,6 +4,7 @@ import { DELEGATION_ABI } from "@/abis/abis";
 import { DELEGATION_CONTRACT, NEVER_DATE } from "@/constants/constants";
 import { isValidEthAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { delegationUseCaseLabel } from "./delegation-labels";
 import { t } from "@/i18n/messages";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -266,7 +267,7 @@ export default function NewDelegationComponent(props: Readonly<Props>) {
                   >
                     {t(locale, "delegation.register.useCase.option", {
                       number: uc.use_case,
-                      name: uc.display,
+                      name: delegationUseCaseLabel(locale, uc),
                     })}
                   </option>
                 );

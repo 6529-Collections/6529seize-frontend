@@ -35,12 +35,15 @@ import {
   useChainWavesActive,
   useWavesWritesPaused,
 } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { CompetitionState } from "./CompetitionState";
 import CompetitionAdmin from "./CompetitionAdmin";
 import CompetitionResources from "./CompetitionResources";
 import CompetitionEntryForm from "./CompetitionEntryForm";
 import CompetitionDraftEditor from "./CompetitionDraftEditor";
+import { CompetitionCollection } from "./CompetitionHub";
+import CompetitionOverview from "./CompetitionOverview";
 import { ChainPausedNotice } from "./ChainDecisionAdmin";
 import { ChainDecisionDraftPanel } from "./ChainDecisionPublish";
 import { chainDecisionIdOf } from "./useChainDecisionAdmin";
@@ -55,7 +58,7 @@ export function NativeCompetitionContent({
   readonly embedded?: boolean;
   readonly scrollContainerRef?: RefObject<HTMLDivElement | null> | undefined;
 }) {
-  const { competition, wave } = useCompetition();
+  const { competition, wave, hub } = useCompetition();
   const isMainStage = competition.capabilities.includes(
     ApiCompetitionCapability.MainStage
   );
@@ -221,13 +224,19 @@ export function NativeCompetitionContent({
         }}
       />
     );
-    return (
-      <div className="tw-flex tw-min-h-full tw-flex-1 tw-flex-col tw-gap-5">
-        {competition.lifecycle === ApiCompetitionLifecycle.Draft ? (
+    if (competition.lifecycle === ApiCompetitionLifecycle.Draft) {
+      return (
+        <div className="tw-flex tw-h-full tw-min-h-0 tw-flex-1 tw-flex-col">
+          <CompetitionCollection hub={hub} behindEditor />
           <CompetitionAdmin archiveOnly renderActions={renderEditor} />
-        ) : (
-          renderEditor()
-        )}
+        </div>
+      );
+    }
+    // Keep the published decision in view without fetching groups or pause history.
+    return (
+      <div className={embedded ? "tw-p-4" : undefined}>
+        <CompetitionOverview />
+        {renderEditor()}
       </div>
     );
   }
@@ -358,7 +367,7 @@ export default function CompetitionDetail({
       className={`tw-h-full tw-min-h-0 tw-overflow-y-auto tw-px-4 tw-pt-4 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/10 hover:tw-scrollbar-thumb-white/15 sm:tw-px-6 sm:tw-pt-6 ${isDraft ? "tw-scroll-pb-24" : "tw-pb-4 sm:tw-pb-6"}`}
     >
       <div
-        className={`tw-mx-auto tw-max-w-5xl [&:has(#competition-draft-title)>header]:tw-hidden ${isDraft ? "tw-flex tw-min-h-full tw-flex-col tw-gap-5" : "tw-space-y-5"}`}
+        className={`tw-mx-auto tw-max-w-5xl ${isDraft ? "tw-flex tw-min-h-full tw-flex-col tw-gap-5" : "tw-space-y-5"}`}
       >
         <header className="tw-space-y-3">
           <nav>

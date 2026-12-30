@@ -23,6 +23,16 @@ while the keyboard closes. Reaction search still stays above the keyboard.
   artwork Grid card to open the drop, or press and hold to open the compact
   slide-up sheet. Tapping the List username opens the author's profile instead.
 
+## Open the menu with a keyboard
+
+On a touch layout, press Tab to reach `Open drop actions`. On eligible chat
+messages, submission cards and winner cards without a visible menu button,
+`Drop actions` appears when you tab to it. Press Enter or Space to open the
+same sheet as a long press.
+
+The chat action sheet shows the message timestamp in your display time zone.
+On grouped messages, focusing `Drop actions` also reveals the timestamp.
+
 ## Menu Entry Rules
 
 - Touch drops in compact mobile/tablet layouts: press and hold for about

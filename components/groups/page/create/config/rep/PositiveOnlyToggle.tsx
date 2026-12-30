@@ -1,3 +1,7 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/group-criteria";
+
 interface PositiveOnlyToggleProps {
   readonly positiveOnly: boolean;
   readonly setPositiveOnly: (newValue: boolean) => void;
@@ -7,6 +11,7 @@ export default function PositiveOnlyToggle({
   positiveOnly,
   setPositiveOnly,
 }: PositiveOnlyToggleProps) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-hidden">
       <label
@@ -28,9 +33,7 @@ export default function PositiveOnlyToggle({
             />
             <span
               className={`tw-p-0 tw-relative tw-flex tw-items-center tw-h-6 tw-w-11 tw-flex-shrink-0 tw-cursor-pointer tw-rounded-full tw-border-2 tw-border-transparent tw-transition-colors tw-duration-200 tw-ease-in-out peer-focus-visible:tw-ring-2 peer-focus-visible:tw-ring-primary-400 peer-focus-visible:tw-ring-offset-2 peer-focus-visible:tw-ring-offset-iron-950 ${
-                positiveOnly
-                  ? "tw-bg-primary-500"
-                  : "tw-bg-iron-700"
+                positiveOnly ? "tw-bg-primary-500" : "tw-bg-iron-700"
               }`}
               role="switch"
               aria-checked={positiveOnly}
@@ -44,7 +47,7 @@ export default function PositiveOnlyToggle({
             </span>
           </div>
           <span className="tw-mb-0 tw-text-sm sm:tw-text-base tw-font-semibold tw-text-iron-50">
-            Positive Only
+            {t(locale, "groupCriteria.positiveRating.only")}
           </span>
         </div>
       </label>

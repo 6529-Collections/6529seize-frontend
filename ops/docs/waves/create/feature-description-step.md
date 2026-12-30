@@ -21,7 +21,8 @@ step before their final read-only Overview.
 ## What You Can Add
 
 - Body (`Drop a post`) up to `25,000` characters
-- Optional title (`Add title`) up to `250` characters
+- An optional title of up to `250` characters. Select `Add title` to move
+  focus to `Drop title`.
 - Media upload: `image/*`, `video/*`, `audio/*`, up to `8` files per picker
   selection
 - Same editor features as wave drop composer:

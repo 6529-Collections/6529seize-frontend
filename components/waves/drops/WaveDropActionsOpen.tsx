@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React from "react";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -23,6 +25,7 @@ const WaveDropActionsOpen: React.FC<WaveDropActionsOpenProps> = ({
   onNavigate,
   variant = "icon",
 }) => {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -80,13 +83,17 @@ const WaveDropActionsOpen: React.FC<WaveDropActionsOpenProps> = ({
             strokeLinejoin="round"
           />
         </svg>
-        <span className="tw-text-sm tw-font-medium">Open</span>
+        <span className="tw-text-sm tw-font-medium">
+          {t(locale, "common.open")}
+        </span>
       </button>
     );
   }
 
   return (
-    <DropActionTooltip content={<span className="tw-text-xs">Open</span>}>
+    <DropActionTooltip
+      content={<span className="tw-text-xs">{t(locale, "common.open")}</span>}
+    >
       <button
         type="button"
         className="tw-cursor-pointer tw-border-0 tw-bg-transparent tw-px-2 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-text-white"
@@ -95,7 +102,7 @@ const WaveDropActionsOpen: React.FC<WaveDropActionsOpenProps> = ({
           onDropClick(drop);
           onOpen?.();
         }}
-        aria-label="Open drop"
+        aria-label={t(locale, "waves.openDrop")}
       >
         <svg
           viewBox="0 0 24 24"

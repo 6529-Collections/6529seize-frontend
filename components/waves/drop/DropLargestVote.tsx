@@ -6,6 +6,7 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { isLocalVotePreviewEnabled } from "@/services/api/drop-vote-preview-api";
 import Link from "next/link";

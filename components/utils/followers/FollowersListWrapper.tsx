@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ApiIdentityAndSubscriptionActions } from "@/generated/models/ApiIdentityAndSubscriptionActions";
 import CircleLoader, {
   CircleLoaderSize,
@@ -19,7 +20,8 @@ export default function FollowersListWrapper({
   readonly onBottomIntersection: (state: boolean) => void;
   readonly showFollowButtons?: boolean | undefined;
 }) {
-  const loadingLabel = getFollowersMessage("followers.list.loading");
+  const locale = useBrowserLocale();
+  const loadingLabel = getFollowersMessage(locale, "followers.list.loading");
 
   return (
     <div className="tw-h-full tw-overflow-hidden" aria-busy={loading}>

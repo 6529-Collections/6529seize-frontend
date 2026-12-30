@@ -23,6 +23,9 @@ export class ApiCmsPublishPackageRequest {
     'description'?: string | null;
     'static_path': string;
     'canonical_url'?: string | null;
+    /**
+    * Full portable CMS package. Its package_hash, payload_hash, schema, storage and signature must match the sibling fields of this request; a mismatch is refused with 400.
+    */
     'package_json': { [key: string]: any; };
     'storage': Array<ApiCmsStorageLocation>;
     'signature': ApiCmsSignatureEnvelope;

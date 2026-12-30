@@ -20,6 +20,8 @@ import { useWaveConfig } from "@/components/waves/create-wave/hooks/useWaveConfi
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
 import { useCompetitionDraftSave } from "@/hooks/competitions/useCompetitionDraftSave";
 import { readCompetitionEditorDraft } from "@/helpers/competition-editor-draft.helpers";
+import { DEFAULT_PROPOSAL_CARD_RECIPE } from "@/helpers/waves/proposal-card.helpers";
+import { getWaveProposalCardMetadataRequest } from "@/helpers/waves/wave-metadata.helpers";
 import CreateWaveStepContent from "@/components/waves/create-wave/CreateWaveStepContent";
 import CreateWaveToggle from "@/components/waves/create-wave/utils/CreateWaveToggle";
 import { CreateWaveStep } from "@/types/waves.types";
@@ -53,6 +55,7 @@ import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import CompetitionDraftEditorFooter from "./CompetitionDraftEditorFooter";
@@ -83,6 +86,26 @@ const STEPS = [
   CreateWaveStep.RULES,
   CreateWaveStep.REVIEW,
 ];
+
+const defaultCard = getWaveProposalCardMetadataRequest({
+  ...DEFAULT_PROPOSAL_CARD_RECIPE,
+  mode: "custom",
+});
+
+// The app can restore an untouched local copy. Its generated dates vary, so
+// check the settings available before a name is required to leave Setup.
+function hasSetupEdits(draft: ApiCompetitionDraftInput | undefined) {
+  if (!draft) return false;
+  const [card] = draft.presentation;
+  return (
+    Boolean(draft.title || draft.description) ||
+    draft.participation.anonymous_submissions === true ||
+    draft.rules.decisions_strategy === null ||
+    draft.presentation.length !== 1 ||
+    card?.data_key !== defaultCard.data_key ||
+    card.data_value !== defaultCard.data_value
+  );
+}
 
 /** Describe whether a competition draft is saving, server-saved, or retained locally. */
 function getSaveStatus(
@@ -255,14 +278,14 @@ function DraftForm({
     onChain,
   ]);
   const fingerprint = JSON.stringify(input);
-  const [initialFingerprint] = useState(initial ? fingerprint : "");
+  const [openingFingerprint] = useState(fingerprint);
   const persistence = useCompetitionDraftSave({
     waveId: wave.id,
     storageKey,
     input,
     competition,
     restored,
-    initialFingerprint,
+    initialFingerprint: initial ? openingFingerprint : "",
     // 6529.io's API doesn't take decisions in a wave that moved: the draft
     // stays in this browser until it's published on the 6529 Network.
     canSave: !onChain && !votingInvalid && Boolean(input.title.trim()),
@@ -499,7 +522,11 @@ function DraftForm({
         onInlineGroupCreate={onInlineGroupCreate}
       />
     );
-  const saveStatus = getSaveStatus(locale, persistence);
+  const showSaveStatus =
+    Boolean(competition ?? restored?.competition) ||
+    hasSetupEdits(seed) ||
+    fingerprint !== openingFingerprint;
+  const saveStatus = showSaveStatus ? getSaveStatus(locale, persistence) : "";
   const validationFeedback = getDecisionValidationFeedback(
     locale,
     visibleErrors,
@@ -536,6 +563,7 @@ function DraftForm({
       contentRef={formRef}
       title={t(locale, published ? "competitions.edit" : "competitions.new")}
       saveStatus={saveStatus}
+      waveType={config.overview.type}
       steps={steps}
       index={index}
       busy={busy}
@@ -555,10 +583,8 @@ function DraftForm({
       )}
       <RulesLockedNote locale={locale} show={lockedRules} />
       <fieldset
-        disabled={
-          busy || displayedError === "conflict" || chain?.done === true
-        }
-        className="tw-min-w-0 tw-border-0 tw-p-0"
+        disabled={busy || displayedError === "conflict" || chain?.done === true}
+        className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
       >
         {content}
         {step === CreateWaveStep.VOTING && (

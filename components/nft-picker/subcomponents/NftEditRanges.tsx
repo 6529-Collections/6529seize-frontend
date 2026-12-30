@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/token-picker";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { KeyboardEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -7,7 +10,9 @@ import { faCheck, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import type { ParseError, TokenRange } from "../types";
-import { formatBigIntWithSeparators, formatCanonical } from "../utils";
+import { formatCanonical } from "../utils";
+import { formatDecimalString } from "@/i18n/format";
+import { tokenCountForm, tokenInputError } from "../utils/tokenMessages";
 import Button from "@/components/utils/button/Button";
 
 const BIGINT_ZERO = BigInt(0);
@@ -20,22 +25,10 @@ interface CopyFeedbackState {
   readonly status: CopyStatus;
 }
 
-const COPY_FEEDBACK: Record<
-  CopyStatus,
-  { message: string; className: string }
-> = {
-  idle: {
-    message: "Copy feedback",
-    className: "tw-text-transparent",
-  },
-  copied: {
-    message: "Copied selection to clipboard.",
-    className: "tw-text-emerald-300",
-  },
-  error: {
-    message: "Unable to copy selection.",
-    className: "tw-text-red-300",
-  },
+const COPY_CLASSES: Record<CopyStatus, string> = {
+  idle: "tw-text-transparent",
+  copied: "tw-text-emerald-300",
+  error: "tw-text-red-300",
 };
 
 interface NftEditRangesProps {
@@ -65,6 +58,7 @@ export function NftEditRanges({
   onCancel,
   onClear,
 }: NftEditRangesProps) {
+  const locale = useBrowserLocale();
   const isFlat = variant === "flat";
   const canonical = useMemo(() => formatCanonical(ranges), [ranges]);
   const total = useMemo(
@@ -76,14 +70,18 @@ export function NftEditRanges({
     [ranges]
   );
   const hasTokens = total > BIGINT_ZERO;
-  const countLabel = formatBigIntWithSeparators(total);
-  const tokenLabel = total === BIGINT_ONE ? "token" : "tokens";
   const selectionLabel = hasTokens
-    ? `${countLabel} ${tokenLabel} selected`
-    : "No tokens selected";
+    ? t(
+        locale,
+        `tokenPicker.ranges.selected.${tokenCountForm(locale, total)}`,
+        {
+          count: formatDecimalString(locale, total.toString()),
+        }
+      )
+    : t(locale, "tokenPicker.emptySelection.noTokensSelected");
   const emptySummaryText = allowAll
-    ? "Add tokens using the input above or choose Select All to include every token."
-    : "Add tokens using the input above.";
+    ? t(locale, "tokenPicker.emptySelection.addOrSelectAll")
+    : t(locale, "tokenPicker.emptySelection.addUsingInput");
   const summaryText = hasTokens ? canonical : emptySummaryText;
   const [copyFeedback, setCopyFeedback] = useState<CopyFeedbackState>({
     canonical: "",
@@ -127,8 +125,7 @@ export function NftEditRanges({
     }
   };
 
-  const { message: copyMessage, className: copyClassName } =
-    COPY_FEEDBACK[copyStatus];
+  const copyClassName = COPY_CLASSES[copyStatus];
 
   const showCopyButton = hasTokens && Boolean(canonical);
   const showToggleButton = hasTokens || isEditing;
@@ -169,17 +166,19 @@ export function NftEditRanges({
                   size="sm"
                   className="tw-border-primary-500/50 tw-bg-transparent tw-text-primary-300 desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"
                   onClick={handleCopy}
-                  aria-label="Copy token selection"
+                  aria-label={t(locale, "common.copyTokenSelection")}
                 >
                   {copyStatus === "copied" ? (
                     <span className="tw-inline-flex tw-items-center tw-gap-2 tw-font-semibold tw-text-emerald-300">
                       <FontAwesomeIcon icon={faCheck} />
-                      <span>Copied!</span>
+                      <span>
+                        {t(locale, "tokenPicker.ranges.copyConfirmation")}
+                      </span>
                     </span>
                   ) : (
                     <>
                       <FontAwesomeIcon icon={faCopy} />
-                      <span>Copy</span>
+                      <span>{t(locale, "common.copy")}</span>
                     </>
                   )}
                 </Button>
@@ -191,7 +190,9 @@ export function NftEditRanges({
               aria-live="polite"
               className={`tw-min-h-[1.25rem] tw-text-xs tw-font-medium ${copyClassName}`}
             >
-              {copyMessage}
+              {copyStatus === "copied"
+                ? t(locale, "tokenPicker.ranges.copied")
+                : t(locale, "tokenPicker.ranges.copyFailed")}
             </output>
           )}
         </div>
@@ -204,7 +205,9 @@ export function NftEditRanges({
                 className="tw-bg-transparent desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent"
                 onClick={onToggle}
               >
-                {isEditing ? "Hide text editor" : "Edit as text"}
+                {isEditing
+                  ? t(locale, "tokenPicker.actionHideTextEditor")
+                  : t(locale, "tokenPicker.editAsText")}
               </Button>
             )}
             {showClearButton && (
@@ -214,7 +217,7 @@ export function NftEditRanges({
                 className="tw-bg-transparent desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent"
                 onClick={onClear}
               >
-                Clear All
+                {t(locale, "tokenPicker.ranges.actionClearAll")}
               </Button>
             )}
           </div>
@@ -227,23 +230,23 @@ export function NftEditRanges({
             onChange={(event) => onTextChange(event.target.value)}
             onKeyDown={handleTextareaKeyDown}
             className="tw-h-32 tw-w-full tw-rounded-md tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-2 tw-text-sm tw-text-iron-100 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-500"
-            aria-label="Edit token ranges"
+            aria-label={t(locale, "tokenPicker.editTokenRanges")}
           />
           {parseErrors.length > 0 && (
             <ul className="tw-text-red-300 tw-list-disc tw-pl-5 tw-text-xs">
               {parseErrors.map((error) => (
                 <li key={`${error.input}-${error.index}`}>
-                  {error.message} ({error.input})
+                  {tokenInputError(locale, error.message)} ({error.input})
                 </li>
               ))}
             </ul>
           )}
           <div className="tw-flex tw-justify-end tw-gap-2">
             <Button variant="secondary" size="sm" onClick={onCancel}>
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
             <Button variant="action" size="sm" onClick={onApply}>
-              Apply
+              {t(locale, "common.apply")}
             </Button>
           </div>
         </div>

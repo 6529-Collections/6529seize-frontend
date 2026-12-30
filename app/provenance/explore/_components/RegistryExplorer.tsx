@@ -1,9 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
-import type { Address, PublicClient } from "viem";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { Address, Hex, PublicClient } from "viem";
 import "@/i18n/namespaces/provenance-explorer";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import {
   classifyReadError,
   explorerClient,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/provenance-site/explorer";
 import {
   explorerQuery,
+  sameUrl,
   type ExplorerInitial,
 } from "@/lib/provenance-site/explorerParams";
 import type { KnownRegistry } from "@/lib/provenance-site/knownRegistries";
@@ -25,10 +27,8 @@ import {
 } from "@/lib/provenance-site/networks";
 import {
   BUTTON,
-  CARD,
   CAUTION,
   ERROR_TEXT,
-  H2,
   HINT,
   INPUT,
   LABEL,
@@ -38,12 +38,16 @@ import {
   SMALL,
   STOP,
 } from "../../_components/ui";
-import KnownRegistries from "./KnownRegistries";
+import KnownRegistries, {
+  DISCLOSURE,
+  listedRegistry,
+  TestRegistries,
+} from "./KnownRegistries";
 import RecordBrowser from "./RecordBrowser";
 import RegistrationLists from "./RegistrationLists";
 import RegistrySummary from "./RegistrySummary";
 import ReleaseTable from "./ReleaseTable";
-import { hostOf, integer, tr } from "./explorerText";
+import { hostOf, integer } from "./explorerText";
 
 const OTHER = "other";
 
@@ -111,7 +115,12 @@ function parseFields(fields: Fields): {
   if (chainId === null || rpcUrl === null || registry === null) {
     return { target: null, errors };
   }
-  return { target: { chainId, rpcUrl, registry }, errors };
+  // URL parsing adds a trailing slash to bare origins. Keep preset attribution
+  // when the form submits the same endpoint in its normalized spelling.
+  const preset = presetFor(chainId);
+  const endpoint =
+    preset && sameUrl(rpcUrl, preset.rpcUrl) ? preset.rpcUrl : rpcUrl;
+  return { target: { chainId, rpcUrl: endpoint, registry }, errors };
 }
 
 /** The read a link starts on arrival, or null when it gives no endpoint for its network. */
@@ -128,7 +137,10 @@ function initialRequest(initial: ExplorerInitial): Request | null {
 }
 
 /** The state of the read `request` names. A result that arrives for an older request is dropped. */
-function useRegistryRead(request: Request | null): ReadState {
+function useRegistryRead(
+  request: Request | null,
+  onReadError: () => void
+): ReadState {
   const [settled, setSettled] = useState<{
     readonly request: Request;
     readonly state: ReadState;
@@ -148,16 +160,17 @@ function useRegistryRead(request: Request | null): ReadState {
           });
       })
       .catch((e: unknown) => {
-        if (live.current)
-          setSettled({
-            request,
-            state: { status: "error", target, error: classifyReadError(e) },
-          });
+        if (!live.current) return;
+        onReadError();
+        setSettled({
+          request,
+          state: { status: "error", target, error: classifyReadError(e) },
+        });
       });
     return () => {
       live.current = false;
     };
-  }, [request]);
+  }, [request, onReadError]);
 
   if (request === null) return { status: "idle" };
   if (settled?.request === request) return settled.state;
@@ -169,27 +182,28 @@ function ReadError({
   target,
   onRetry,
 }: Readonly<{ error: ReadErrorKind; target: Target; onRetry: () => void }>) {
+  const locale = useBrowserLocale();
   return (
     <div role="alert" className={`${STOP} tw-flex tw-flex-col tw-gap-2`}>
       <p className="tw-m-0">
         {error.kind === "wrong-chain"
-          ? tr("provenance.explorer.status.wrongChain", {
+          ? t(locale, "provenance.explorer.status.wrongChain", {
               actual: error.actual,
               expected: target.chainId,
             })
-          : tr("provenance.explorer.status.failed")}
+          : t(locale, "provenance.explorer.status.failed")}
       </p>
       {error.kind === "failed" && error.message !== "" ? (
         <details>
           <summary className="tw-cursor-pointer">
-            {tr("provenance.explorer.status.details")}
+            {t(locale, "provenance.explorer.status.details")}
           </summary>
           <p className={`${MONO} tw-mt-2`}>{error.message}</p>
         </details>
       ) : null}
       <div>
         <button type="button" className={BUTTON} onClick={onRetry}>
-          {tr("provenance.explorer.status.retry")}
+          {t(locale, "provenance.explorer.status.retry")}
         </button>
       </div>
     </div>
@@ -200,8 +214,11 @@ function ReadStatus({
   state,
   onRetry,
 }: Readonly<{ state: ReadState; onRetry: () => void }>) {
+  const locale = useBrowserLocale();
   if (state.status === "loading") {
-    return <p className={SMALL}>{tr("provenance.explorer.status.loading")}</p>;
+    return (
+      <p className={SMALL}>{t(locale, "provenance.explorer.status.loading")}</p>
+    );
   }
   if (state.status === "error") {
     return (
@@ -211,12 +228,12 @@ function ReadStatus({
   if (state.status !== "done" || state.read.status === "ok") return null;
   const message =
     state.read.status === "no-code"
-      ? tr("provenance.explorer.status.noCode", {
+      ? t(locale, "provenance.explorer.status.noCode", {
           address: state.target.registry,
           chainId: state.target.chainId,
-          block: integer(state.read.block.number),
+          block: integer(locale, state.read.block.number),
         })
-      : tr("provenance.explorer.status.notRegistry", {
+      : t(locale, "provenance.explorer.status.notRegistry", {
           address: state.target.registry,
         });
   return (
@@ -286,6 +303,7 @@ function RegistryForm({
   busy: boolean;
   onRead: (target: Target) => void;
 }>) {
+  const locale = useBrowserLocale();
   const id = useId();
   const [fields, setFields] = useState<Fields>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -309,6 +327,7 @@ function RegistryForm({
 
   return (
     <form
+      aria-label={t(locale, "provenance.explorer.form.heading")}
       className="tw-flex tw-flex-col tw-gap-4"
       noValidate
       onSubmit={(event) => {
@@ -320,7 +339,7 @@ function RegistryForm({
     >
       <div className="tw-flex tw-flex-col tw-gap-1">
         <label htmlFor={`${id}-network`} className={LABEL}>
-          {tr("provenance.explorer.form.network")}
+          {t(locale, "provenance.explorer.form.network")}
         </label>
         <select
           id={`${id}-network`}
@@ -331,52 +350,52 @@ function RegistryForm({
           {NETWORK_PRESETS.map((preset) => (
             <option key={preset.chainId} value={String(preset.chainId)}>
               {preset.testnet
-                ? tr("provenance.explorer.form.testNetwork", {
+                ? t(locale, "provenance.explorer.form.testNetwork", {
                     name: preset.name,
                   })
                 : preset.name}
             </option>
           ))}
           <option value={OTHER}>
-            {tr("provenance.explorer.form.otherNetwork")}
+            {t(locale, "provenance.explorer.form.otherNetwork")}
           </option>
         </select>
       </div>
       {fields.network === OTHER ? (
         <TextField
           id={`${id}-chain`}
-          label={tr("provenance.explorer.form.chainId")}
+          label={t(locale, "provenance.explorer.form.chainId")}
           value={fields.chainId}
           invalid={errors.chainId === true}
-          hint={tr("provenance.explorer.form.chainIdHint")}
-          error={tr("provenance.explorer.form.invalidChainId")}
+          hint={t(locale, "provenance.explorer.form.chainIdHint")}
+          error={t(locale, "provenance.explorer.form.invalidChainId")}
           numeric
           onChange={set("chainId")}
         />
       ) : null}
       <TextField
         id={`${id}-rpc`}
-        label={tr("provenance.explorer.form.rpc")}
+        label={t(locale, "provenance.explorer.form.rpc")}
         value={fields.rpc}
         invalid={errors.rpc === true}
-        hint={tr("provenance.explorer.form.rpcHint")}
-        error={tr("provenance.explorer.form.invalidRpc")}
+        hint={t(locale, "provenance.explorer.form.rpcHint")}
+        error={t(locale, "provenance.explorer.form.invalidRpc")}
         mono
         onChange={set("rpc")}
       />
       <TextField
         id={`${id}-registry`}
-        label={tr("provenance.explorer.form.registry")}
+        label={t(locale, "provenance.explorer.form.registry")}
         value={fields.registry}
         invalid={errors.registry === true}
         hint={null}
-        error={tr("provenance.explorer.form.invalidRegistry")}
+        error={t(locale, "provenance.explorer.form.invalidRegistry")}
         mono
         onChange={set("registry")}
       />
       <div>
         <button type="submit" className={PRIMARY} disabled={busy}>
-          {tr("provenance.explorer.form.submit")}
+          {t(locale, "provenance.explorer.form.submit")}
         </button>
       </div>
     </form>
@@ -385,11 +404,16 @@ function RegistryForm({
 
 function RegistryDetails({
   state,
+  subject,
   onOpenSuccessor,
+  onSubjectChange,
 }: Readonly<{
   state: ReadState;
+  subject: Hex | null;
   onOpenSuccessor: (successor: Address) => void;
+  onSubjectChange: (subject: Hex | null) => void;
 }>) {
+  const locale = useBrowserLocale();
   if (state.status !== "done" || state.read.status !== "ok") return null;
   const { view } = state.read;
   return (
@@ -398,19 +422,29 @@ function RegistryDetails({
         view={view}
         rpcUrl={state.target.rpcUrl}
         onOpenSuccessor={onOpenSuccessor}
-      />
-      <ReleaseTable
-        releases={view.releases}
-        total={view.overview.releaseCount}
-      />
-      <RegistrationLists
-        registrations={view.registrations}
-        overview={view.overview}
-      />
+      >
+        <details className="tw-min-w-0 open:tw-basis-full">
+          <summary className={DISCLOSURE}>
+            {t(locale, "provenance.explorer.summary.catalog")}
+          </summary>
+          <div className="tw-grid tw-min-w-0 tw-gap-6 tw-py-4">
+            <ReleaseTable
+              releases={view.releases}
+              total={view.overview.releaseCount}
+            />
+            <RegistrationLists
+              registrations={view.registrations}
+              overview={view.overview}
+            />
+          </div>
+        </details>
+      </RegistrySummary>
       <RecordBrowser
         key={`${view.chainId}:${view.registry}:${view.block.number}`}
         client={state.client}
         view={view}
+        subject={subject}
+        onSubjectChange={onSubjectChange}
       />
     </>
   );
@@ -421,11 +455,14 @@ function RegistryDetails({
  * the host of the one the link filled in, for the visitor to check before pressing the button.
  */
 function EndpointNeeded({ initial }: Readonly<{ initial: ExplorerInitial }>) {
+  const locale = useBrowserLocale();
   return (
     <p className={CAUTION}>
       {initial.linkRpcUrl === null
-        ? tr("provenance.explorer.form.needRpc", { chainId: initial.chainId })
-        : tr("provenance.explorer.form.linkRpcCheck", {
+        ? t(locale, "provenance.explorer.form.needRpc", {
+            chainId: initial.chainId,
+          })
+        : t(locale, "provenance.explorer.form.linkRpcCheck", {
             host: hostOf(initial.linkRpcUrl),
           })}
     </p>
@@ -445,11 +482,12 @@ function LinkEndpointOffer({
   linkRpcUrl: string;
   onUse: (rpcUrl: string) => void;
 }>) {
+  const locale = useBrowserLocale();
   const host = hostOf(linkRpcUrl);
   return (
     <div className={`${NOTICE} tw-flex tw-flex-col tw-items-start tw-gap-2`}>
       <p className="tw-m-0">
-        {tr("provenance.explorer.form.linkRpcIgnored", {
+        {t(locale, "provenance.explorer.form.linkRpcIgnored", {
           host,
           network: presetFor(chainId)?.name ?? String(chainId),
         })}
@@ -459,24 +497,41 @@ function LinkEndpointOffer({
         className={BUTTON}
         onClick={() => onUse(linkRpcUrl)}
       >
-        {tr("provenance.explorer.form.linkRpcUse", { host })}
+        {t(locale, "provenance.explorer.form.linkRpcUse", { host })}
       </button>
     </div>
   );
 }
 
 /**
- * The explorer: a form for a network and a registry, the registries the toolkit lists, and what
+ * The explorer: a form for a network and a registry, the listed registries, and what
  * the chosen registry holds. Every read runs in the browser through the endpoint in the form.
  */
 export default function RegistryExplorer({
   initial,
 }: Readonly<{ initial: ExplorerInitial }>) {
-  const router = useRouter();
-  const headingId = useId();
+  return <RegistrySession key={JSON.stringify(initial)} initial={initial} />;
+}
+
+// Keep navigation within this read local. A fresh link starts a new session,
+// including when only the subject in the incoming URL changes.
+function shareTarget(target: Target, subject: Hex | null) {
+  const query = explorerQuery({ ...target, subject });
+  window.history.replaceState(null, "", `/provenance/explore${query}`);
+}
+
+function RegistrySession({ initial }: Readonly<{ initial: ExplorerInitial }>) {
+  const locale = useBrowserLocale();
+  const endpointDetails = useRef<HTMLDetailsElement>(null);
+  const custom =
+    !listedRegistry(initial.chainId, initial.registry) ||
+    initial.rpcUrl === null ||
+    initial.invalid.some((param) => param !== "subject");
   const [request, setRequest] = useState<Request | null>(() =>
     initialRequest(initial)
   );
+  const [subject, setSubject] = useState<Hex | null>(initial.subject);
+  const [showWarning, setShowWarning] = useState(initial.invalid.length > 0);
   const [form, setForm] = useState(() => ({
     fields: fieldsFor(
       initial.chainId,
@@ -485,21 +540,47 @@ export default function RegistryExplorer({
     ),
     version: 0,
   }));
-  const [offerLinkRpc, setOfferLinkRpc] = useState(
-    initial.rpcUrl !== null && initial.linkRpcUrl !== null
+  const [offeredLinkRpc, setOfferedLinkRpc] = useState<string | null>(() =>
+    initial.rpcUrl !== null ? initial.linkRpcUrl : null
   );
-  const state = useRegistryRead(request);
+  // Reveal errors without closing the visitor's form when the next read starts.
+  const revealEndpoint = useCallback(() => {
+    if (endpointDetails.current) endpointDetails.current.open = true;
+  }, []);
+  const state = useRegistryRead(request, revealEndpoint);
+
+  const selected =
+    state.status !== "idle" &&
+    state.target.rpcUrl === presetFor(state.target.chainId)?.rpcUrl
+      ? state.target
+      : null;
 
   // The address bar follows each registry the visitor opens, so the page can be shared. The read
   // made on arrival keeps the link the visitor came with.
   const open = (target: Target) => {
+    const previous = request?.target ?? {
+      chainId: initial.chainId,
+      registry: initial.registry,
+    };
+    const sameRegistry =
+      target.chainId === previous.chainId &&
+      target.registry.toLowerCase() === previous.registry.toLowerCase();
+    const nextSubject = sameRegistry ? subject : null;
+    setSubject(nextSubject);
+    setOfferedLinkRpc(null);
+    setShowWarning(false);
     setRequest((current) => ({
       target,
       attempt: (current?.attempt ?? 0) + 1,
     }));
-    router.replace(`/provenance/explore${explorerQuery(target)}`, {
-      scroll: false,
-    });
+    shareTarget(target, nextSubject);
+  };
+
+  const handleSubjectChange = (nextSubject: Hex | null) => {
+    if (!request) return;
+    setSubject(nextSubject);
+    setShowWarning(false);
+    shareTarget(request.target, nextSubject);
   };
 
   // Opening a registry from outside the form puts its values in the form.
@@ -528,57 +609,58 @@ export default function RegistryExplorer({
     );
 
   return (
-    <div className="tw-flex tw-flex-col tw-gap-6">
-      <section
-        aria-labelledby={headingId}
-        className={`${CARD} tw-flex tw-flex-col tw-gap-4`}
-      >
-        <h2 id={headingId} className={H2}>
-          {tr("provenance.explorer.form.heading")}
-        </h2>
-        {initial.invalid.length > 0 ? (
-          <p className={CAUTION}>
-            {tr("provenance.explorer.form.linkInvalid")}
-          </p>
-        ) : null}
-        {request === null ? <EndpointNeeded initial={initial} /> : null}
-        {offerLinkRpc && initial.linkRpcUrl !== null ? (
-          <LinkEndpointOffer
-            chainId={initial.chainId}
-            linkRpcUrl={initial.linkRpcUrl}
-            onUse={(rpcUrl) => {
-              setOfferLinkRpc(false);
-              openFromOutside({
-                chainId: initial.chainId,
-                rpcUrl,
-                registry: initial.registry,
-              });
-            }}
-          />
-        ) : null}
-        <RegistryForm
-          key={form.version}
-          initial={form.fields}
-          busy={state.status === "loading"}
-          onRead={open}
+    <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-4">
+      <KnownRegistries current={selected} onOpen={openKnown} />
+      {showWarning ? (
+        <p className={CAUTION}>
+          {t(locale, "provenance.explorer.form.linkInvalid")}
+        </p>
+      ) : null}
+      {request === null ? <EndpointNeeded initial={initial} /> : null}
+      {offeredLinkRpc !== null ? (
+        <LinkEndpointOffer
+          chainId={initial.chainId}
+          linkRpcUrl={offeredLinkRpc}
+          onUse={(rpcUrl) => {
+            openFromOutside({
+              chainId: initial.chainId,
+              rpcUrl,
+              registry: initial.registry,
+            });
+          }}
         />
-      </section>
-
-      <KnownRegistries
-        current={state.status === "idle" ? null : state.target}
-        onOpen={openKnown}
-      />
-
-      <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-3">
+      ) : null}
+      <div className="tw-grid tw-min-w-0 tw-gap-x-3 tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-pb-1 sm:tw-grid-cols-2">
+        <TestRegistries current={selected} onOpen={openKnown} />
+        <details ref={endpointDetails} open={custom} className="tw-min-w-0">
+          <summary className={DISCLOSURE}>
+            {t(locale, "provenance.explorer.form.heading")}
+          </summary>
+          <div className="tw-pb-4">
+            <RegistryForm
+              key={form.version}
+              initial={form.fields}
+              busy={state.status === "loading"}
+              onRead={open}
+            />
+          </div>
+        </details>
+      </div>
+      <div
+        aria-live="polite"
+        className="tw-flex tw-flex-col tw-gap-3 empty:tw-sr-only"
+      >
         <ReadStatus state={state} onRetry={retry} />
       </div>
 
       <RegistryDetails
         state={state}
+        subject={subject}
         onOpenSuccessor={(successor) => {
           if (state.status === "idle") return;
           openFromOutside({ ...state.target, registry: successor });
         }}
+        onSubjectChange={handleSubjectChange}
       />
     </div>
   );

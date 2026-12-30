@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 
 type FollowersMessageKey = Extract<MessageKey, `followers.${string}`>;
@@ -6,8 +6,9 @@ type FollowersMessageKey = Extract<MessageKey, `followers.${string}`>;
 type MessageParams = Record<string, string | number>;
 
 export function getFollowersMessage(
+  locale: SupportedLocale,
   key: FollowersMessageKey,
   params: MessageParams = {}
 ): string {
-  return t(DEFAULT_LOCALE, key, params);
+  return t(locale, key, params);
 }

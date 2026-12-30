@@ -22,6 +22,31 @@ describe("TheMemes helpers", () => {
     expect(setSort).toHaveBeenCalled();
   });
 
+  it("lets both parts of the responsive Volume control wrap within the strip", () => {
+    render(
+      <VolumeTypeDropdown
+        isVolumeSort={true}
+        selectedVolumeSort={VolumeType.ALL_TIME}
+        setVolumeType={jest.fn()}
+        setVolumeSort={jest.fn()}
+        locale="ar"
+      />
+    );
+    const button = screen.getByRole("button", { name: /^حجم التداول:/ });
+    expect(screen.getByTestId("dropdown")).toHaveClass(
+      "tw-min-w-0",
+      "tw-max-w-full"
+    );
+    expect(button).toHaveClass("tw-max-w-full");
+    for (const part of ["حجم التداول:", "كل الأوقات"]) {
+      expect(screen.getByText(part)).toHaveClass(
+        "tw-min-w-0",
+        "tw-whitespace-normal",
+        "[overflow-wrap:anywhere]"
+      );
+    }
+  });
+
   it("VolumeTypeDropdown uses collection filter trigger styling", () => {
     render(
       <VolumeTypeDropdown

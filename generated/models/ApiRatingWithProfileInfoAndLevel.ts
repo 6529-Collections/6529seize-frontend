@@ -22,6 +22,11 @@ export class ApiRatingWithProfileInfoAndLevel {
     'rating': number;
     'cic': number;
     'last_modified': string;
+    'level': number;
+    /**
+    * The rater\'s consolidation key: the same wallets as `wallets`, joined by `-`.
+    */
+    'consolidation_key': string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -73,6 +78,18 @@ export class ApiRatingWithProfileInfoAndLevel {
         {
             "name": "last_modified",
             "baseName": "last_modified",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "level",
+            "baseName": "level",
+            "type": "number",
+            "format": "int64"
+        },
+        {
+            "name": "consolidation_key",
+            "baseName": "consolidation_key",
             "type": "string",
             "format": ""
         }    ];

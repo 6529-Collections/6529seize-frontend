@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { useWaveInformationPanel } from "@/components/brain/mobile/WaveInformationPanelContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -19,7 +21,6 @@ import MyStreamWaveCurationTabMenu from "@/components/brain/my-stream/tabs/MyStr
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 import WaveGroupMembersScope from "@/components/waves/specs/groups/group/WaveGroupMembersScope";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { canEditWave } from "@/helpers/waves/waves.helpers";
 import {
   PENDING_PROFILE_QUERY_VIEWER,
@@ -32,6 +33,7 @@ import { getCurrentProfileQueryViewer } from "@/services/auth/profile-query-view
 import WavePanelSection from "./WavePanelSection";
 
 interface WaveConfigurationCurationRowProps {
+  readonly locale: ReturnType<typeof useBrowserLocale>;
   readonly curation: ApiWaveCuration;
   readonly curations: readonly ApiWaveCuration[];
   readonly index: number;
@@ -43,6 +45,7 @@ interface WaveConfigurationCurationRowProps {
 }
 
 function WaveConfigurationCurationRow({
+  locale,
   curation,
   curations,
   index,
@@ -70,7 +73,8 @@ function WaveConfigurationCurationRow({
   const leadingItems: CompactMenuItem[] = [
     {
       id: "move-up",
-      label: waveRightPanelText(
+      label: t(
+        locale,
         "waves.sidebar.rightPanel.configuration.curations.moveUp"
       ),
       icon: <ArrowUpIcon aria-hidden="true" className="tw-size-4" />,
@@ -79,7 +83,8 @@ function WaveConfigurationCurationRow({
     },
     {
       id: "move-down",
-      label: waveRightPanelText(
+      label: t(
+        locale,
         "waves.sidebar.rightPanel.configuration.curations.moveDown"
       ),
       icon: <ArrowDownIcon aria-hidden="true" className="tw-size-4" />,
@@ -91,7 +96,7 @@ function WaveConfigurationCurationRow({
 
   return (
     <div className="tw-relative tw-grid tw-min-h-9 tw-w-full tw-grid-cols-[minmax(5.5rem,0.7fr)_minmax(0,1.3fr)_2.75rem] tw-items-center tw-gap-x-2 tw-gap-y-1 tw-px-2 tw-py-1.5 tw-text-sm sm:tw-grid-cols-[minmax(5.5rem,0.7fr)_minmax(0,1.3fr)_1.75rem] [&_a]:tw-relative [&_a]:tw-z-10">
-      <span className="tw-min-w-0 tw-break-words tw-py-0.5 tw-font-normal tw-leading-5 tw-text-iron-500">
+      <span className="tw-min-w-0 tw-break-words tw-py-0.5 tw-font-normal tw-leading-5 tw-text-iron-400">
         {curation.name}
       </span>
       <div className="tw-flex tw-min-w-0 tw-justify-end tw-text-right">
@@ -106,7 +111,8 @@ function WaveConfigurationCurationRow({
           />
         ) : (
           <span className="tw-min-w-0 tw-break-words tw-py-0.5 tw-font-medium tw-leading-5 tw-text-iron-50">
-            {waveRightPanelText(
+            {t(
+              locale,
               groupQuery.isPending
                 ? "waves.sidebar.rightPanel.configuration.curations.loadingGroup"
                 : "waves.sidebar.rightPanel.configuration.curations.unavailableGroup"
@@ -120,7 +126,8 @@ function WaveConfigurationCurationRow({
         curation={curation}
         onDeleted={onDeleted}
         leadingItems={leadingItems}
-        triggerAriaLabel={waveRightPanelText(
+        triggerAriaLabel={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.curations.configure",
           { curation: curation.name }
         )}
@@ -168,10 +175,8 @@ function WaveConfigurationCurationsAuthorizedContent({
   let content: ReactNode;
   if (curationsQuery.isPending) {
     content = (
-      <p className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-text-iron-500">
-        {waveRightPanelText(
-          "waves.sidebar.rightPanel.configuration.curations.loading"
-        )}
+      <p className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-text-iron-400">
+        {t(locale, "waves.sidebar.rightPanel.configuration.curations.loading")}
       </p>
     );
   } else if (curationsQuery.isError) {
@@ -180,17 +185,13 @@ function WaveConfigurationCurationsAuthorizedContent({
         role="alert"
         className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-text-error"
       >
-        {waveRightPanelText(
-          "waves.sidebar.rightPanel.configuration.curations.error"
-        )}
+        {t(locale, "waves.sidebar.rightPanel.configuration.curations.error")}
       </p>
     );
   } else if (curations.length === 0) {
     content = (
-      <p className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-font-normal tw-italic tw-text-iron-500">
-        {waveRightPanelText(
-          "waves.sidebar.rightPanel.configuration.curations.empty"
-        )}
+      <p className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-font-normal tw-italic tw-text-iron-400">
+        {t(locale, "waves.sidebar.rightPanel.configuration.curations.empty")}
       </p>
     );
   } else {
@@ -198,6 +199,7 @@ function WaveConfigurationCurationsAuthorizedContent({
       <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/5">
         {curations.map((curation, index) => (
           <WaveConfigurationCurationRow
+            locale={locale}
             key={curation.id}
             curation={curation}
             curations={curations}
@@ -218,16 +220,19 @@ function WaveConfigurationCurationsAuthorizedContent({
   return (
     <>
       <WavePanelSection
-        title={waveRightPanelText(
+        title={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.curations.title"
         )}
         titleAccessory={
           <button
             type="button"
-            aria-label={waveRightPanelText(
+            aria-label={t(
+              locale,
               "waves.sidebar.rightPanel.configuration.curations.create"
             )}
-            title={waveRightPanelText(
+            title={t(
+              locale,
               "waves.sidebar.rightPanel.configuration.curations.create"
             )}
             onClick={(event) => createPanel.open(event.currentTarget)}

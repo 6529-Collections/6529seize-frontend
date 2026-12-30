@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-gallery";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -39,6 +42,7 @@ const MISSING_TOKEN_RETRY_INTERVAL_MS = 10_000;
 const MISSING_TOKEN_RETRY_LIMIT = 12;
 
 export default function NextGenTokenOnChain(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const account = useSeizeConnectContext();
 
@@ -183,10 +187,11 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
         >
           <div className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-300">
             {tokenNotFound ? (
-              "Token not found"
+              t(locale, "nextgenGallery.tokenNotFoundMessage")
             ) : (
               <>
-                Fetching token <DotLoader />
+                {t(locale, "nextgenGallery.collection.fetchingToken")}{" "}
+                <DotLoader />
               </>
             )}
           </div>
@@ -205,7 +210,9 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
       </section>
 
       <section
-        aria-label={`${tokenName} artwork`}
+        aria-label={t(locale, "nextgenGallery.nextGenNameArtwork", {
+          name: `${tokenName}`,
+        })}
         className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80"
       >
         <div className="tw-flex tw-min-h-72 tw-items-center tw-justify-center tw-bg-black tw-p-4 sm:tw-p-6">
@@ -223,13 +230,13 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
 
       <section className="tw-pt-6">
         <h2 className="tw-mb-5 tw-mt-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-          About
+          {t(locale, "nextgenGallery.token.aboutHeading")}
         </h2>
         <div className="tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80 tw-p-4 sm:tw-p-5">
           <dl className="tw-m-0 tw-grid tw-gap-5 sm:tw-grid-cols-2 lg:tw-grid-cols-3">
             <div className="tw-min-w-0">
               <dt className="tw-text-sm tw-font-semibold tw-text-iron-400">
-                Token ID
+                {t(locale, "nextgenGallery.token.tokenIdLabel")}
               </dt>
               <dd className="tw-m-0 tw-mt-1 tw-text-base tw-text-white">
                 #{props.token_id}
@@ -237,7 +244,7 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
             </div>
             <div className="tw-min-w-0">
               <dt className="tw-text-sm tw-font-semibold tw-text-iron-400">
-                Collection
+                {t(locale, "nextgenGallery.token.collectionLabel")}
               </dt>
               <dd className="tw-m-0 tw-mt-1 tw-text-base">
                 <Link
@@ -252,7 +259,7 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
             </div>
             <div className="tw-min-w-0">
               <dt className="tw-text-sm tw-font-semibold tw-text-iron-400">
-                Artist
+                {t(locale, "nextgenGallery.token.artistLabel")}
               </dt>
               <dd className="tw-m-0 tw-mt-1 tw-text-base">
                 <Link
@@ -265,7 +272,7 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
             </div>
             <div className="tw-min-w-0">
               <dt className="tw-text-sm tw-font-semibold tw-text-iron-400">
-                Owner
+                {t(locale, "nextgenGallery.token.ownerLabel")}
               </dt>
               <dd className="tw-m-0 tw-mt-1 tw-flex tw-min-w-0 tw-items-center tw-gap-1 tw-text-base tw-text-white">
                 {owner ? (
@@ -274,26 +281,34 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
                     display={profile?.handle ?? ownerENS}
                   />
                 ) : (
-                  <span>Fetching owner…</span>
+                  <span>
+                    {t(locale, "nextgenGallery.token.fetchingOwnerStatus")}
+                  </span>
                 )}
                 {owner && areEqualAddresses(owner, account.address) && (
-                  <span>(you)</span>
+                  <span>{t(locale, "nextgenGallery.token.youIndicator")}</span>
                 )}
               </dd>
             </div>
             <div className="tw-min-w-0">
               <dt className="tw-text-sm tw-font-semibold tw-text-iron-400">
-                Metadata
+                {t(locale, "nextgenGallery.token.metadataHeading")}
               </dt>
               <dd className="tw-m-0 tw-mt-1 tw-flex tw-items-center tw-gap-2 tw-text-base tw-text-white">
                 <span>
-                  {props.collection.on_chain ? "On-chain" : "Off-chain"}
+                  {props.collection.on_chain
+                    ? t(locale, "nextgenGallery.onChainLabel")
+                    : t(locale, "nextgenGallery.offChainLabel")}
                 </span>
                 <Link
                   href={tokenMetadataUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Open ${tokenName} metadata in a new tab`}
+                  aria-label={t(
+                    locale,
+                    "nextgenGallery.openNameMetadataNewTab",
+                    { name: `${tokenName}` }
+                  )}
                   className="tw-inline-flex tw-rounded-md tw-text-iron-300 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                 >
                   <FontAwesomeIcon
@@ -307,14 +322,18 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
             {!hideNftPurchasing && (
               <div className="tw-min-w-0">
                 <dt className="tw-text-sm tw-font-semibold tw-text-iron-400">
-                  Marketplaces
+                  {t(locale, "nextgenGallery.token.marketplacesHeading")}
                 </dt>
                 <dd className="tw-m-0 tw-mt-1">
                   <Link
                     href={getOpenseaLink(NEXTGEN_CHAIN_ID, props.token_id)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`View ${tokenName} on OpenSea`}
+                    aria-label={t(
+                      locale,
+                      "nextgenGallery.collection.viewOpenSea",
+                      { token: tokenName }
+                    )}
                     data-tooltip-id={`opensea-${props.token_id}`}
                     className="tw-inline-flex tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-1.5 tw-transition hover:tw-bg-iron-800 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                   >
@@ -339,8 +358,8 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
           </dl>
           <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-5">
             <div className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-300">
-              Token indexing is still in progress. Check back later for the
-              complete token details. <DotLoader />
+              {t(locale, "nextgenGallery.tokenIndexingInProgress")}{" "}
+              <DotLoader />
             </div>
           </div>
         </div>

@@ -1,9 +1,11 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import Link from "next/link";
 import type { Address } from "viem";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { formatInteger } from "@/i18n/format";
 import type { DeploymentCheck } from "@/lib/provenance-deploy/checks";
 import {
@@ -18,7 +20,6 @@ import { registryQuery, type ChosenNetwork } from "./model";
 import {
   Message,
   StepCard,
-  tr,
   ValueRow,
   type Async,
   type StepState,
@@ -30,42 +31,44 @@ export interface ResultValue {
   readonly wallet: DeploymentCheck | null;
 }
 
-function verdict(ok: boolean) {
+function verdict(locale: SupportedLocale, ok: boolean) {
   return {
     ok,
-    text: tr(
+    text: t(
+      locale,
       ok ? "provenance.wizard.result.pass" : "provenance.wizard.result.fail"
     ),
   };
 }
 
 function Readings({ check }: Readonly<{ check: DeploymentCheck }>) {
-  const none = tr("provenance.wizard.result.none");
+  const locale = useBrowserLocale();
+  const none = t(locale, "provenance.wizard.result.none");
   return (
     <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2">
       <ValueRow
-        label={tr("provenance.wizard.result.code")}
+        label={t(locale, "provenance.wizard.result.code")}
         value={check.codeHash ?? none}
-        verdict={verdict(check.codeMatches)}
+        verdict={verdict(locale, check.codeMatches)}
       />
       <ValueRow
-        label={tr("provenance.wizard.result.owner")}
+        label={t(locale, "provenance.wizard.result.owner")}
         value={check.owner ?? none}
-        verdict={verdict(check.ownerMatches)}
+        verdict={verdict(locale, check.ownerMatches)}
       />
       <ValueRow
-        label={tr("provenance.wizard.result.pending")}
+        label={t(locale, "provenance.wizard.result.pending")}
         value={
           check.noPendingOwner || check.pendingOwner === null
             ? none
             : check.pendingOwner
         }
-        verdict={verdict(check.noPendingOwner)}
+        verdict={verdict(locale, check.noPendingOwner)}
       />
       <ValueRow
-        label={tr("provenance.wizard.result.interface")}
+        label={t(locale, "provenance.wizard.result.interface")}
         value="ERC-165"
-        verdict={verdict(check.interfacesMatch)}
+        verdict={verdict(locale, check.interfacesMatch)}
       />
     </dl>
   );
@@ -76,23 +79,28 @@ function Outcome({
   predicted,
   agree,
 }: Readonly<{ result: ResultValue; predicted: Address; agree: boolean }>) {
+  const locale = useBrowserLocale();
   if (!result.rpc.ok)
     return (
       <Message tone="stop">
-        {tr("provenance.wizard.result.mismatch", { address: predicted })}
+        {t(locale, "provenance.wizard.result.mismatch", { address: predicted })}
       </Message>
     );
   if (result.wallet === null)
     return (
       <Message tone="caution">
-        {tr("provenance.wizard.result.walletUnread")}
+        {t(locale, "provenance.wizard.result.walletUnread")}
       </Message>
     );
   if (!agree)
     return (
-      <Message tone="stop">{tr("provenance.wizard.result.disagree")}</Message>
+      <Message tone="stop">
+        {t(locale, "provenance.wizard.result.disagree")}
+      </Message>
     );
-  return <Message tone="success">{tr("provenance.wizard.result.ok")}</Message>;
+  return (
+    <Message tone="success">{t(locale, "provenance.wizard.result.ok")}</Message>
+  );
 }
 
 export default function ResultStep({
@@ -110,14 +118,15 @@ export default function ResultStep({
   onCheck: () => void;
   onDownload: () => void;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <StepCard
       id="result"
       number={7}
-      heading={tr("provenance.wizard.result.heading")}
+      heading={t(locale, "provenance.wizard.result.heading")}
       state={state}
     >
-      <p className={SMALL}>{tr("provenance.wizard.result.body")}</p>
+      <p className={SMALL}>{t(locale, "provenance.wizard.result.body")}</p>
       <div>
         <button
           type="button"
@@ -126,13 +135,15 @@ export default function ResultStep({
           onClick={onCheck}
         >
           {result.status === "done"
-            ? tr("provenance.wizard.retry")
-            : tr("provenance.wizard.result.check")}
+            ? t(locale, "provenance.wizard.retry")
+            : t(locale, "provenance.wizard.result.check")}
         </button>
       </div>
       <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-3">
         {result.status === "busy" ? (
-          <Message tone="notice">{tr("provenance.wizard.checking")}</Message>
+          <Message tone="notice">
+            {t(locale, "provenance.wizard.checking")}
+          </Message>
         ) : null}
         {result.status === "error" ? (
           <Message tone="stop">{result.message}</Message>
@@ -145,9 +156,9 @@ export default function ResultStep({
               agree={agree}
             />
             <p className={HINT}>
-              {tr("provenance.wizard.result.readBlock", {
+              {t(locale, "provenance.wizard.result.readBlock", {
                 block: formatInteger(
-                  DEFAULT_LOCALE,
+                  locale,
                   Number(result.value.rpc.blockNumber)
                 ),
               })}
@@ -160,10 +171,12 @@ export default function ResultStep({
         <div className="tw-flex tw-flex-col tw-gap-2">
           <div>
             <button type="button" className={BUTTON} onClick={onDownload}>
-              {tr("provenance.wizard.result.record")}
+              {t(locale, "provenance.wizard.result.record")}
             </button>
           </div>
-          <p className={HINT}>{tr("provenance.wizard.result.recordHint")}</p>
+          <p className={HINT}>
+            {t(locale, "provenance.wizard.result.recordHint")}
+          </p>
         </div>
       ) : null}
     </StepCard>
@@ -174,6 +187,7 @@ export function NextSteps({
   network,
   registry,
 }: Readonly<{ network: ChosenNetwork; registry: Address }>) {
+  const locale = useBrowserLocale();
   const query = registryQuery(network.chainId, registry, network.rpcUrl);
   const items = [
     {
@@ -182,8 +196,9 @@ export function NextSteps({
         network.preset === undefined
           ? "/provenance/deploy#register"
           : `/provenance/governance?${query}`,
-      label: tr("provenance.wizard.next.register"),
-      body: tr(
+      label: t(locale, "provenance.wizard.next.register"),
+      body: t(
+        locale,
         network.preset === undefined
           ? "provenance.wizard.next.registerBodyOther"
           : "provenance.wizard.next.registerBody"
@@ -191,13 +206,13 @@ export function NextSteps({
     },
     {
       href: "/provenance/deploy#publish",
-      label: tr("provenance.wizard.next.publish"),
-      body: tr("provenance.wizard.next.publishBody"),
+      label: t(locale, "provenance.wizard.next.publish"),
+      body: t(locale, "provenance.wizard.next.publishBody"),
     },
     {
       href: `/provenance/explore?${query}`,
-      label: tr("provenance.wizard.next.explore"),
-      body: tr("provenance.wizard.next.exploreBody"),
+      label: t(locale, "provenance.wizard.next.explore"),
+      body: t(locale, "provenance.wizard.next.exploreBody"),
     },
   ];
   return (
@@ -209,7 +224,7 @@ export function NextSteps({
         id="next-steps-heading"
         className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-50"
       >
-        {tr("provenance.wizard.next.heading")}
+        {t(locale, "provenance.wizard.next.heading")}
       </h2>
       <ol className="tw-m-0 tw-flex tw-list-decimal tw-flex-col tw-gap-4 tw-pl-5">
         {items.map((item) => (

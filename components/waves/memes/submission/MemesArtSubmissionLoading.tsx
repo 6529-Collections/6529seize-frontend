@@ -2,6 +2,7 @@
 
 import { CompetitionState } from "@/components/competitions/CompetitionState";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import { MemesArtSubmissionShell } from "./MemesArtSubmissionShell";
 

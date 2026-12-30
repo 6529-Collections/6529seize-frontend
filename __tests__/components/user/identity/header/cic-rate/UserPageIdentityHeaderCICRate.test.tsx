@@ -1,4 +1,4 @@
-import React from "react";
+import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import UserPageIdentityHeaderCICRate from "@/components/user/identity/header/cic-rate/UserPageIdentityHeaderCICRate";
@@ -68,10 +68,14 @@ describe.each([false, true])(
       (locale) => {
         setup(undefined, locale);
         expect(
-          screen.getByLabelText("Your total NIC Rating of bob:")
+          screen.getByLabelText(
+            t(locale, "user.rate.nic.label", { profile: "bob" })
+          )
         ).toBeInTheDocument();
         expect(
-          screen.getByRole("button", { name: isTooltip ? "Rate" : "Save" })
+          screen.getByRole("button", {
+            name: t(locale, isTooltip ? "user.rate.submit" : "user.rate.save"),
+          })
         ).toBeDisabled();
       }
     );

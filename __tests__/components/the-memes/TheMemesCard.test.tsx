@@ -54,6 +54,7 @@ jest.mock("@/components/drops/media/MediaTypeBadge", () => ({
   ),
 }));
 
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import NFTImage from "@/components/nft-image/NFTImage";
 import NFTImageBalance from "@/components/nft-image/NFTImageBalance";
 import TheMemesCard from "@/components/the-memes/TheMemesCard";
@@ -136,6 +137,23 @@ describe("TheMemesCard", () => {
     mockNFTImageBalance.mockClear();
   });
 
+  it("carries an explicit English route to the detail page", () => {
+    render(
+      <LocalizedRoute requestedLocale="en-US">
+        <TheMemesCard
+          nft={nft}
+          sort={MemesSort.EDITION_SIZE}
+          volumeType={VolumeType.ALL_TIME}
+          hasConnectedProfile={false}
+        />
+      </LocalizedRoute>
+    );
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/the-memes/6529?locale=en-US"
+    );
+  });
+
   it("keeps the card link, artwork, media badge, title, and sort metric", () => {
     render(
       <TheMemesCard
@@ -205,7 +223,14 @@ describe("TheMemesCard", () => {
     expect(balance).toHaveAttribute("data-variant", "compact");
     expect(balance).toHaveAttribute("data-size", "sm");
     expect(balance).not.toHaveAttribute("data-inline", "true");
-    expect(balance.parentElement).toHaveClass("tw-shrink-0");
+    expect(balance.parentElement).toHaveClass("tw-shrink-0", "tw-max-w-full");
+    const metadata = balance.parentElement?.parentElement;
+    expect(metadata).toHaveClass(
+      "tw-flex-wrap",
+      "max-sm:[&>div:first-child>span]:tw-min-h-5"
+    );
+    expect(metadata).not.toHaveClass("max-sm:tw-flex-nowrap");
+    expect(metadata).not.toHaveClass("max-sm:[&>div:first-child>span]:tw-h-5");
     expect(balance.parentElement?.parentElement).toHaveClass(
       "tw-justify-center",
       "tw-w-full"

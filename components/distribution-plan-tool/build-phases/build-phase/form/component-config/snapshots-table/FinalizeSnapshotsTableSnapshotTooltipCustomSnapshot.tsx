@@ -1,5 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
+import "@/i18n/namespaces/emma";
 import { useContext } from "react";
 import FinalizeSnapshotsTableSnapshotTooltipTableRow from "./FinalizeSnapshotsTableSnapshotTooltipTableRow";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
@@ -15,6 +20,7 @@ export default function FinalizeSnapshotsTableSnapshotTooltipCustomSnapshot({
 }: {
   snapshotId: string;
 }) {
+  const locale = useBrowserLocale();
   const { operations } = useContext(DistributionPlanToolContext);
   const customPool = operations.find(
     (o) =>
@@ -22,26 +28,37 @@ export default function FinalizeSnapshotsTableSnapshotTooltipCustomSnapshot({
       o.params?.["id"] === snapshotId
   );
 
+  const rawTokens: unknown = customPool?.params["tokens"];
+  const tokens: readonly unknown[] = Array.isArray(rawTokens) ? rawTokens : [];
+  const owners = new Set<string>();
+  for (const token of tokens) {
+    if (
+      typeof token === "object" &&
+      token !== null &&
+      "owner" in token &&
+      typeof token.owner === "string"
+    ) {
+      owners.add(token.owner);
+    }
+  }
+
   const rows: Row[] = [
     {
-      name: "Name",
+      name: t(locale, "emma.nameLabel"),
       value: customPool?.params?.["name"] ?? "",
     },
     {
-      name: "Type",
-      value: "Custom snapshot",
+      name: t(locale, "emma.plan.typeHeading"),
+      value: t(locale, "distributionPlanActions.customSnapshot"),
     },
 
     {
-      name: "Wallets count",
-      value:
-        new Set(
-          customPool?.params["tokens"].map((t: { owner: string }) => t.owner)
-        ).size ?? "",
+      name: t(locale, "distributionPlanActions.walletsCount"),
+      value: formatInteger(locale, owners.size),
     },
     {
-      name: "Tokens count",
-      value: customPool?.params["tokens"].length ?? "",
+      name: t(locale, "distributionPlanActions.tokensCount"),
+      value: customPool ? formatInteger(locale, tokens.length) : "",
     },
   ];
 

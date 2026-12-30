@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import CreateCustomSnapshots from '@/components/distribution-plan-tool/create-custom-snapshots/CreateCustomSnapshots';
@@ -23,7 +24,7 @@ describe('CreateCustomSnapshots', () => {
     expect(setStep).toHaveBeenCalledWith(DistributionPlanToolStep.CREATE_PLAN);
   });
 
-  it('renders table when custom snapshot operations exist', () => {
+  it('renders the table and supports keyboard download when custom snapshot operations exist', async () => {
     const ops = [
       {
         code: AllowlistOperationCode.CREATE_CUSTOM_TOKEN_POOL,
@@ -37,5 +38,16 @@ describe('CreateCustomSnapshots', () => {
     );
     expect(screen.getByTestId('table')).toHaveTextContent('1');
     expect(screen.getByTestId('next')).toHaveTextContent('next');
+    const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    try {
+      const user = userEvent.setup();
+      const button = screen.getByRole('button', { name: 'Download example CSV file' });
+      await user.tab();
+      expect(button).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      clickSpy.mockRestore();
+    }
   });
 });

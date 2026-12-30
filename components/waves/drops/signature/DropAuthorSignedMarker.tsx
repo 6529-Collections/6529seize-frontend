@@ -164,8 +164,8 @@ function SignedSealButton({
             setIsTooltipOpen(false);
           }
         }}
-        // 24px target; the negative margins keep the row height and spacing.
-        className="-tw-mx-1 -tw-my-1.5 tw-inline-flex tw-size-6 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-0 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-iron-200"
+        // Reserve the full target so adjacent lines cannot cover the seal.
+        className="tw-inline-flex tw-size-6 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-0 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-iron-200"
       >
         {icon}
       </button>

@@ -1,4 +1,5 @@
-import { E2EE_MESSAGES as E2EE_ROOT_MESSAGES } from "../../../i18n/messages/e2ee";
+import { E2EE_MESSAGES as E2EE_PAGE_MESSAGES } from "../../../i18n/messages/e2ee";
+import { E2EE_SHARED_MESSAGES } from "../../../i18n/messages/e2ee-shared";
 import { E2EE_BACKUP_SETUP_MESSAGES } from "../../../i18n/messages/e2ee-backup-setup";
 import { E2EE_NOTICE_MESSAGES } from "../../../i18n/messages/e2ee-notices";
 import { E2EE_PQ_MESSAGES } from "../../../i18n/messages/e2ee-pq";
@@ -10,7 +11,8 @@ import { E2EE_PQ_MESSAGES } from "../../../i18n/messages/e2ee-pq";
 
 // Backup setup, notices and post-quantum approval have separate namespaces.
 const E2EE_MESSAGES = {
-  ...E2EE_ROOT_MESSAGES,
+  ...E2EE_SHARED_MESSAGES,
+  ...E2EE_PAGE_MESSAGES,
   ...E2EE_BACKUP_SETUP_MESSAGES,
   ...E2EE_NOTICE_MESSAGES,
   ...E2EE_PQ_MESSAGES,

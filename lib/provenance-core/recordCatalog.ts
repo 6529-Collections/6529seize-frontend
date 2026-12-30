@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/recordCatalog.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/recordCatalog.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -13,7 +13,7 @@ import { subjectDerives } from "./subjectId";
 import { pinMatchesDigest } from "./pin";
 import { daysIn, edtfDay } from "./edtfDays";
 import { subYearGrouping } from "./edtfGroups";
-import { entityTokens } from "./profileVersions";
+import { entityTokens } from "./tokenKeys";
 
 /** A language map: an IETF language tag to text. */
 export type LangMap = Readonly<Record<string, string>>;
@@ -165,8 +165,11 @@ export interface CatalogOmission {
   version: number;
   reason: string;
 }
+// A subject's preimage lowercases the record type's ASCII letters, so a reference that writes
+// `PRV_Entity` names the subject of `PRV_ENTITY`; the key folds the case the same way. The key is a
+// JSON array, so no part can run into the next, whatever a reference holds.
 const localKey = (ns: string, recordType: string, localId: string): string =>
-  `${ns}${SEP}${recordType}${SEP}${localId}`;
+  JSON.stringify([ns, recordType.replace(/[a-z]+/g, (run) => run.toUpperCase()), localId]);
 
 /** True for a local reference. */
 export function isLocalRef(ref: ProfileRef): ref is LocalRef {
@@ -327,8 +330,9 @@ export class RecordCatalog {
       hit = this.#anyByLocal.get(localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id));
     else if (hit === undefined && isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
       hit = this.#anyBySubject.get(ref.subject.toLowerCase());
-    // A version whose payload lacks the profile's types answers for nothing.
-    return hit !== undefined && shapeProblem(hit) === undefined ? hit : undefined;
+    // A version whose payload lacks the profile's types, or whose subject breaks the profile's
+    // rules, answers for nothing, by either form of reference.
+    return hit !== undefined && shapeProblem(hit) === undefined && subjectMatches(hit) ? hit : undefined;
   }
 
   /** True when the reference pins a version: a record reference with `version` or `digest`. */
@@ -383,9 +387,10 @@ export class RecordCatalog {
 
   /**
    * The entity itself and the other current entities that name the same thing: they share a token
-   * or an accession number in `body.identifiers`. A token is a CAIP-19 identifier, or under V1.3 a
-   * Counterparty asset (`entityTokens`). A work and the object an accession lists are often two
-   * subjects for one token.
+   * or an accession number in `body.identifiers`. A token is one the token index lists the entity
+   * under (`entityTokens`): a `caip19` identifier that names a token, keyed as the index keys it, or
+   * a `counterparty` identifier. A work and the object an accession lists are often two subjects for
+   * one token.
    */
   sameThing(entity: CatalogRecord): CatalogRecord[] {
     const keysOf = (r: CatalogRecord): string[] => [

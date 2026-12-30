@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import ContentModerationNoAccess from "@/components/content-moderation/ContentModerationNoAccess";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { render, screen } from "@testing-library/react";
@@ -10,18 +11,19 @@ describe("ContentModerationNoAccess", () => {
       render(<ContentModerationNoAccess locale={locale} />);
       expect(
         screen.getByRole("heading", {
-          name: "WatchTower requires membership in the 6529 Dev Team group.",
+          name: t(locale, "contentModeration.moderator.accessRequirement"),
         })
       ).toBeVisible();
       expect(
         screen.getByText(
-          "Sign in with a wallet linked to your group member profile. Switch out of proxy mode to use your own profile."
+          t(locale, "contentModeration.moderator.accessRecovery")
         )
       ).toBeVisible();
-      expect(screen.getByRole("link", { name: "Go home" })).toHaveAttribute(
-        "href",
-        "/"
-      );
+      expect(
+        screen.getByRole("link", {
+          name: t(locale, "contentModeration.moderator.goHome"),
+        })
+      ).toHaveAttribute("href", "/");
       expect(screen.queryByText(/redirecting/i)).not.toBeInTheDocument();
     }
   );

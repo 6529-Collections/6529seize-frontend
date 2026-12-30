@@ -32,9 +32,10 @@ describe("WaveWinnersDrops", () => {
         isLoading
       />
     );
-    expect(
-      document.querySelector(".tw-animate-loading-bar")
-    ).toBeInTheDocument();
+    expect(document.querySelector(".tw-animate-loading-bar")).toHaveClass(
+      "motion-reduce:tw-animate-none"
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Loading winners...");
   });
 
   it("returns empty fragment when no winners", () => {

@@ -5,9 +5,9 @@ interface WaveLeaderboardDefaultEmptyStateProps {
   readonly onCreateDrop?: (() => void) | undefined;
   readonly canCreateDrop: boolean;
   readonly dropRestrictionMessage: string | null;
-  readonly createDropLabel?: string | undefined;
-  readonly emptyTitle?: string | undefined;
-  readonly emptyDescription?: string | undefined;
+  readonly createDropLabel: string;
+  readonly emptyTitle: string;
+  readonly emptyDescription: string;
 }
 
 export const WaveLeaderboardDefaultEmptyState: React.FC<
@@ -16,9 +16,9 @@ export const WaveLeaderboardDefaultEmptyState: React.FC<
   onCreateDrop,
   canCreateDrop,
   dropRestrictionMessage,
-  createDropLabel = "Drop",
-  emptyTitle = "No drops to show",
-  emptyDescription = "Be the first to create a drop in this wave",
+  createDropLabel,
+  emptyTitle,
+  emptyDescription,
 }) => {
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-items-center tw-justify-center tw-rounded-lg tw-bg-iron-950 tw-p-8 tw-text-center">
@@ -32,7 +32,7 @@ export const WaveLeaderboardDefaultEmptyState: React.FC<
           onClick={onCreateDrop}
           variant="primary"
           size="sm"
-          className="tw-px-4"
+          className="!tw-h-auto tw-min-h-9 tw-max-w-full !tw-whitespace-normal tw-px-4 tw-py-2"
         >
           <svg
             className="tw-h-4 tw-w-4 tw-flex-shrink-0"
@@ -47,7 +47,9 @@ export const WaveLeaderboardDefaultEmptyState: React.FC<
               clipRule="evenodd"
             />
           </svg>
-          <span>{createDropLabel}</span>
+          <span className="tw-[overflow-wrap:anywhere] tw-min-w-0">
+            {createDropLabel}
+          </span>
         </Button>
       )}
       {!canCreateDrop && dropRestrictionMessage && (

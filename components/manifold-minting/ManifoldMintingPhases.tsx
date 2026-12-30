@@ -1,11 +1,14 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { Distribution } from "@/entities/IDistribution";
+import { formatMintPhaseName } from "@/helpers/manifold-display-helpers";
 import { Time } from "@/helpers/time";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatInteger } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
 import type { ManifoldClaim, MemePhase } from "@/hooks/useManifoldClaim";
 import { PUBLIC_PRODUCTION_API_BASE } from "@/services/api/api-endpoints";
 import {
@@ -128,9 +131,11 @@ function getEligibleMintsDetails(
     return {
       text: t(
         locale,
-        allowlist === 1
-          ? "theMemes.mint.phaseEligibility.allowlist.one"
-          : "theMemes.mint.phaseEligibility.allowlist.many",
+        selectCountKey(locale, allowlist, {
+          one: "theMemes.mint.phaseEligibility.allowlist.one",
+          other: "theMemes.mint.phaseEligibility.allowlist.many",
+          few: "theMemes.mint.phaseEligibility.allowlist.few",
+        }),
         params
       ),
       className: ELIGIBLE_CLASS_NAME,
@@ -341,8 +346,12 @@ function ManifoldMemesMintingPhase(
     endDate = Time.seconds(props.claim.endDate);
   }
 
-  const startDisplay = getDateTimeString(startDate, props.local_timezone);
-  const endDisplay = getDateTimeString(endDate, props.local_timezone);
+  const startDisplay = getDateTimeString(
+    startDate,
+    props.local_timezone,
+    locale
+  );
+  const endDisplay = getDateTimeString(endDate, props.local_timezone, locale);
   const isDropComplete = props.claim.isDropComplete;
   const hasActivePhase = props.claim.status === ManifoldClaimStatus.ACTIVE;
   const isUpcomingClaim = props.claim.status === ManifoldClaimStatus.UPCOMING;
@@ -367,7 +376,7 @@ function ManifoldMemesMintingPhase(
         }`}
       >
         <div className="tw-text-center tw-text-lg tw-font-bold tw-text-white">
-          {props.phase.name}
+          {formatMintPhaseName(locale, props.phase.name)}
         </div>
         <div className="tw-mt-4 tw-flex tw-items-center tw-justify-between tw-gap-3">
           <span className="tw-text-sm tw-font-light tw-text-iron-300">

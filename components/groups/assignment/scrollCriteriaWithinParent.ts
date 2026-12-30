@@ -25,3 +25,8 @@ export function scrollCriteriaWithinParent(
     return;
   }
 }
+
+export function focusWithinGroupEditor(target: HTMLElement | null) {
+  target?.focus({ preventScroll: true });
+  scrollCriteriaWithinParent(target, "nearest");
+}

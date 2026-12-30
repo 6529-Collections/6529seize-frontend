@@ -88,7 +88,7 @@ let sandboxWaveGuidelinesEnabled = false;
 let sandboxArtistActivityEnabled = false;
 let sandboxValidatorSince = null;
 let sandboxCollectedStatsEnabled = false;
-let sandboxSharedPostsEnabled = false;
+let sandboxSharedPostSpacingMs = 0;
 let sandboxSharedPostFeedEnabled = false;
 let sandboxProfileRepRating = null;
 let sandboxProfileRepPreviewRating = null;
@@ -116,11 +116,13 @@ const CHAIN_IN_BLOCK_GATEWAY = "http://localhost:4398";
 const CHAIN_IN_BLOCK_NETWORK_ID = `0x${"0".repeat(60)}6529`;
 // The identity page pack: two made-up identities on the API, and a chain
 // gateway address where nothing listens; the spec answers it in the browser.
-// The identity move is done and chain identity is on. The page's two
-// switches (the Transactions shortcuts, xTDH hidden) are off, as they ship;
-// PLAYWRIGHT_IDENTITY_PAGE_SWITCHES=on turns both on.
+// The identity move is done and chain identity is on. The page's switch
+// (the Transactions shortcuts) is off, as it ships;
+// PLAYWRIGHT_IDENTITY_PAGE_SWITCHES=on turns it on.
 const isIdentityPageSandbox =
   process.env.PLAYWRIGHT_IDENTITY_PAGE_SANDBOX === "1";
+const isSubscriptionsSandbox =
+  process.env.PLAYWRIGHT_SUBSCRIPTIONS_SANDBOX === "1";
 const identityPageSwitchesOn =
   process.env.PLAYWRIGHT_IDENTITY_PAGE_SWITCHES === "on";
 const identityPageSandbox = isIdentityPageSandbox
@@ -165,8 +167,7 @@ const localProfile = {
   query: SANDBOX_HANDLE,
   handle: SANDBOX_HANDLE,
   normalised_handle: SANDBOX_HANDLE,
-  consolidation_key:
-    process.env.PLAYWRIGHT_SUBSCRIPTIONS_SANDBOX === "1" ? SANDBOX_WALLET : "",
+  consolidation_key: isSubscriptionsSandbox ? SANDBOX_WALLET : "",
   display: SANDBOX_HANDLE,
   banner1: null,
   banner2: null,
@@ -359,8 +360,7 @@ function identityOverview({
   };
 }
 
-const dmRecipientCommunityMember = {
-  wallet: SANDBOX_DM_RECIPIENT_WALLET,
+const dmRecipientIdentity = {
   primary_wallet: SANDBOX_DM_RECIPIENT_WALLET,
   display: "sandbox-recipient.eth",
   handle: SANDBOX_DM_RECIPIENT_HANDLE,
@@ -1907,7 +1907,7 @@ function isExpectedCreateWaveVotingConfig(
       "signature_required",
     ]) &&
     hasKnownSandboxGroupScope(voting) &&
-    voting.credit_type === "TDH_PLUS_XTDH" &&
+    voting.credit_type === "TDH" &&
     voting.credit_scope === "WAVE" &&
     voting.credit_category === null &&
     voting.creditor_id === null &&
@@ -2632,14 +2632,16 @@ function loggedRequestBody(pathname, body) {
   return undefined;
 }
 
-function recordRequest(method, url, body) {
+function recordRequest(method, url, body, headers) {
   const pathname = normalizedPath(url);
-  // The anonymous HTML preview asks for 10 + 1 drops; the streamed feed seed
-  // separately asks for 50 + 1 and must keep loading during client navigation.
+  // Count standalone previews and anonymous server reads shared with the
+  // chat seed. Browser pagination and signed-in chat reads are separate.
+  const limit = url.searchParams.get("limit");
   if (
     method === "GET" &&
     pathname === `/api/v2/waves/${SANDBOX_WAVE_ID}/drops` &&
-    url.searchParams.get("limit") === "11"
+    (limit === "11" ||
+      (limit === "51" && !headers.authorization && !headers["sec-fetch-dest"]))
   ) {
     publicWavePreviewReads += 1;
   }
@@ -2674,7 +2676,8 @@ function handleDiagnostics(method, pathname, url, res) {
   }
 
   if (pathname === "/__composer-sandbox/shared-posts" && method === "POST") {
-    sandboxSharedPostsEnabled = true;
+    sandboxSharedPostSpacingMs =
+      url.searchParams.get("spacingMs") === "3600000" ? 3600000 : 60000;
     return writeJsonResponse(res, { ok: true });
   }
   if (
@@ -2746,7 +2749,7 @@ function handleDiagnostics(method, pathname, url, res) {
     sandboxArtistActivityEnabled = false;
     sandboxValidatorSince = null;
     sandboxCollectedStatsEnabled = false;
-    sandboxSharedPostsEnabled = false;
+    sandboxSharedPostSpacingMs = 0;
     sandboxSharedPostFeedEnabled = false;
     sandboxProfileRepRating = null;
     sandboxCreatedWaveType = "CHAT";
@@ -2929,6 +2932,52 @@ const mockApiExactReadRoutes = new Map([
   ["/api/content-moderation/blocked-profiles", () => []],
   ["/api/feed", () => []],
 ]);
+
+if (isSubscriptionsSandbox) {
+  // Keep the published Website action alongside the owner's other controls.
+  const homepage = require("../../ops/workstreams/profile-native-cms-roadmap/phase-1/fixtures/valid/minimal-profile-homepage.package.json");
+  const site = JSON.parse(
+    JSON.stringify(homepage).replaceAll("punk6529", SANDBOX_HANDLE)
+  );
+  mockApiExactReadRoutes.set(
+    `/api/profile-cms/${SANDBOX_HANDLE}/primary`,
+    () => site
+  );
+}
+
+if (isTransactionsSandbox) {
+  // A visitor's Proxy tab must resolve to the same recipient on SSR and in the browser.
+  const recipient = "proxyguest";
+  const recipientWallet = "0x" + "0a".repeat(20);
+  mockApiExactReadRoutes.set("/api/identities/proxyguest", () => ({
+    ...localProfile,
+    id: "00000000-0000-4000-8000-000000001222",
+    query: recipient,
+    handle: recipient,
+    normalised_handle: recipient,
+    display: recipient,
+    consolidation_key: recipientWallet,
+    primary_wallet: recipientWallet,
+    primary_address: recipientWallet,
+    wallets: [
+      {
+        ...localProfile.wallets[0],
+        wallet: recipientWallet,
+        display: recipientWallet,
+      },
+    ],
+  }));
+  // The server read must agree with the signed-in wallet's site handle.
+  // Otherwise the profile route redirects to the default sandbox handle.
+  const handle = "northlight";
+  mockApiExactReadRoutes.set(`/api/identities/${handle}`, () => ({
+    ...localProfile,
+    query: handle,
+    handle,
+    normalised_handle: handle,
+    display: handle,
+  }));
+}
 
 function localWaveWithId(waveId) {
   if (waveId === localWave.id) return localWave;
@@ -3155,14 +3204,14 @@ const mockApiPatternReadRoutes = [
   { pattern: /^\/api\/waves\/[^/]+\/curations$/, response: () => [] },
 ];
 
-function handleCommunityMemberRead(pathname, url, res) {
-  if (pathname !== "/api/community-members") {
+function handleIdentitySearchRead(pathname, url, res) {
+  if (pathname !== "/api/identities") {
     return false;
   }
 
-  const query = url.searchParams.get("param") ?? "";
-  const members = query.trim().length >= 3 ? [dmRecipientCommunityMember] : [];
-  return writeJsonResponse(res, members);
+  const query = url.searchParams.get("search") ?? "";
+  const identities = query.trim().length >= 3 ? [dmRecipientIdentity] : [];
+  return writeJsonResponse(res, identities);
 }
 
 function handleTopCommunityMembersRead(pathname, url, res) {
@@ -3264,6 +3313,14 @@ function handleExactMockApiRead(pathname, res) {
 }
 
 function handlePatternMockApiRead(pathname, res) {
+  // The server render of a new native Wave has no site data to hydrate.
+  if (
+    isChainInBlockSandbox &&
+    pathname === `/api/waves/${composerSandboxConstants.unlistedWaveId}`
+  ) {
+    writeJson(res, 404, { error: "Wave not listed." });
+    return true;
+  }
   const route = mockApiPatternReadRoutes.find(({ pattern }) =>
     pattern.test(pathname)
   );
@@ -3335,7 +3392,7 @@ function handleProfileRepFixture(pathname, res) {
 
 function handleSharedPostFeedRead(pathname, url, res) {
   if (
-    !sandboxSharedPostsEnabled ||
+    !sandboxSharedPostSpacingMs ||
     pathname !== `/api/v2/waves/${SANDBOX_WAVE_ID}/drops`
   ) {
     return false;
@@ -3349,7 +3406,7 @@ function handleSharedPostFeedRead(pathname, url, res) {
       ...template,
       id: `00000000-0000-4000-8000-${String(serial + 9000).padStart(12, "0")}`,
       serial_no: serial,
-      created_at: 1714000000000 + serial * 60000,
+      created_at: 1714000000000 + serial * sandboxSharedPostSpacingMs,
       content: `Shared link fixture post ${serial}`,
     };
   }).reverse();
@@ -3375,6 +3432,28 @@ function handleMockApiRead(method, pathname, url, res) {
     });
   }
 
+  if (isTransactionsSandbox) {
+    const principal = "0x" + "d7".repeat(32);
+    const path = `/api/identities/${principal}`;
+    if (pathname === path) {
+      writeJson(res, 404, { error: "No site mapping" });
+      return true;
+    }
+    if (pathname === path + "/completed") {
+      return writeJsonResponse(res, {
+        chain_id: principal,
+        network: identityPageFixture.networkId,
+        height: 101,
+        root: "0x" + "ae".repeat(32),
+        created_height: 101,
+        finalized_height: 100,
+        rep: 112,
+        cic: 31,
+        level: null,
+      });
+    }
+  }
+
   if (
     identityPageSandbox?.handleIdentityPageRead(
       pathname,
@@ -3388,7 +3467,7 @@ function handleMockApiRead(method, pathname, url, res) {
 
   return (
     handleSharedPostFeedRead(pathname, url, res) ||
-    handleCommunityMemberRead(pathname, url, res) ||
+    handleIdentitySearchRead(pathname, url, res) ||
     handleTopCommunityMembersRead(pathname, url, res) ||
     handleGroupIdentityWalletsRead(pathname, res) ||
     handleGroupRead(pathname, res) ||
@@ -3697,13 +3776,13 @@ async function handleRequest(req, res) {
   try {
     requestBody = await parseRequestBody(method, req);
   } catch {
-    recordRequest(method, url, { __body_read_error: true });
+    recordRequest(method, url, { __body_read_error: true }, req.headers);
     writeJson(res, 413, {
       error: "Sandbox request body exceeded the local size limit.",
     });
     return;
   }
-  const requestKind = recordRequest(method, url, requestBody);
+  const requestKind = recordRequest(method, url, requestBody, req.headers);
 
   if (handleMockApi(method, pathname, url, requestBody, res, requestKind)) {
     return;
@@ -3767,23 +3846,38 @@ function buildPublicRuntime() {
           NEXT_PUBLIC_CHAIN_GATEWAY_URL: CHAIN_IN_BLOCK_GATEWAY,
           NEXT_PUBLIC_CHAIN_NETWORK_ID: CHAIN_IN_BLOCK_NETWORK_ID,
           NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
+          NEXT_PUBLIC_FEATURE_CHAIN_POLLS: "true",
           NEXT_PUBLIC_WAVES_FREEZE_AT: "2026-01-01T00:00:00Z",
           NEXT_PUBLIC_WAVES_SWITCH_ON_AT: "2026-01-02T00:00:00Z",
           NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
           NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
         }
       : {}),
-    ...(isIdentityPageSandbox
+    ...(isSubscriptionsSandbox
       ? {
-          NEXT_PUBLIC_CHAIN_GATEWAY_URL: identityPageFixture.gateway,
+          PROFILE_CMS_RUNTIME_ENABLED: "true",
+          PROFILE_CMS_RUNTIME_FIXTURE_PRIMARY: "true",
+        }
+      : {}),
+    ...(isIdentityPageSandbox || isSubscriptionsSandbox
+      ? {
+          // A run may set its own gateway address, which its spec answers.
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL:
+            process.env.PLAYWRIGHT_IDENTITY_PAGE_GATEWAY_URL?.trim() ||
+            identityPageFixture.gateway,
           NEXT_PUBLIC_CHAIN_NETWORK_ID: identityPageFixture.networkId,
           NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
-          NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
-          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
+          // Subscription forecasts run on fixed clocks starting in October.
+          // The move must already be complete on those clocks, too.
+          NEXT_PUBLIC_IDENTITY_FREEZE_AT: isSubscriptionsSandbox
+            ? "2026-01-01T00:00:00Z"
+            : "2026-11-29T00:00:00Z",
+          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: isSubscriptionsSandbox
+            ? "2026-01-02T00:00:00Z"
+            : "2026-11-30T02:00:00Z",
           ...(identityPageSwitchesOn
             ? {
                 NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true",
-                NEXT_PUBLIC_IDENTITY_PAGE_HIDE_XTDH: "true",
               }
             : {}),
         }

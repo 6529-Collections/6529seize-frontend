@@ -10,10 +10,48 @@ ios_test_host: macos_sequoia
 phases:
   install:
     commands:
-      # The suite in tests/device-farm targets Node 20+ and Appium 2.
-      - devicefarm-cli use node 20
+      - devicefarm-cli use node 22
+      - devicefarm-cli use appium 3
+      # Keep the managed runtime where possible. Older Sequoia hosts
+      # need a newer Node 22 patch for the WebdriverIO client.
+      - |-
+        managed_node=$(node --version) || exit 1
+        if [[ ! "$managed_node" =~ ^v22\.([0-9]+)\.([0-9]+)$ ]]; then
+          echo "Expected a managed Node 22 release. Found $managed_node" >&2
+          exit 1
+        fi
+        if (( BASH_REMATCH[1] < 23 || (BASH_REMATCH[1] == 23 && BASH_REMATCH[2] < 4) )); then
+          if [[ "$(uname -sm)" != "Darwin arm64" ]]; then
+            echo "The packaged Node runtime requires an Apple Silicon Mac." >&2
+            exit 1
+          fi
+          release=node-v22.24.0-darwin-arm64
+          archive="${DEVICEFARM_TEST_PACKAGE_PATH:?}/$release.tar.gz"
+          digest=3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b
+          actual=$(shasum -a 256 "$archive") || exit 1
+          if [[ "${actual%% *}" != "$digest" ]]; then
+            echo "Node archive checksum mismatch." >&2
+            exit 1
+          fi
+          runtime=$(mktemp -d "${TMPDIR:-/tmp}/devicefarm-node.XXXXXXXX") || exit 1
+          tar -xzf "$archive" -C "$runtime" "$release/bin/node" || exit 1
+          node_bin="$runtime/$release/bin"
+          export PATH="$node_bin:$PATH"
+          hash -r
+          if [[ "$(command -v node)" != "$node_bin/node" || "$(node --version)" != "v22.24.0" ]]; then
+            echo "Failed to activate the packaged Node runtime." >&2
+            exit 1
+          fi
+        fi
       - node --version
-      - devicefarm-cli use appium 2
+      - |-
+        node -e '
+          const [major, minor, patch] = process.versions.node.split(".").map(Number);
+          if (major !== 22 || !(minor > 23 || (minor === 23 && patch >= 4))) {
+            console.error("WebdriverIO 10.2 needs Node 22.23.4 or later in the 22.x series. Found " + process.version);
+            process.exit(1);
+          }
+        ' || exit 1
       - appium --version
       - export APPIUM_BASE_PATH=
 

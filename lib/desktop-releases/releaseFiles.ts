@@ -101,6 +101,16 @@ export function hasUniversalMacInstaller(
   return mac !== undefined && isUniversalMacFile(mac.file);
 }
 
+/** Older Mac clients only recognize the arm64 filename. */
+export function requiresManualMacUpgrade(
+  release: DesktopRelease | undefined
+): boolean {
+  return (
+    hasUniversalMacInstaller(release) &&
+    !release?.files.some((file) => file.name.endsWith(MAC_ARM64))
+  );
+}
+
 /** What a file that is not an installer is, beside the release's Mac one. */
 function otherKind(
   file: ValidatorReleaseFile,

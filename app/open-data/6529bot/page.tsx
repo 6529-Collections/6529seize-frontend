@@ -1,5 +1,6 @@
 import { getAppMetadata } from "@/components/providers/metadata";
 import ReviewbotUsageDashboard from "@/components/reviewbot-usage/ReviewbotUsageDashboard";
+import { getReviewbotDashboardData } from "@/components/reviewbot-usage/reviewbotUsageData";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { getReviewbotPublicUsageSummary } from "@/services/reviewbot-usage-api";
@@ -10,9 +11,9 @@ export default async function ReviewbotUsagePage() {
   const result = await getReviewbotPublicUsageSummary();
 
   return (
-    <main className={styles["main"]}>
-      <ReviewbotUsageDashboard result={result} />
-    </main>
+    <div className={styles["main"]}>
+      <ReviewbotUsageDashboard result={getReviewbotDashboardData(result)} />
+    </div>
   );
 }
 

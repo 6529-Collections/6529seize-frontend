@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/delegation-consolidation-builder";
 import { useConsolidationPolicy } from "@/hooks/useConsolidationPolicy";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { formatAddress } from "@/helpers/addressFormatting";

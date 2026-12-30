@@ -87,6 +87,54 @@ test("closes on escape press", () => {
   expect(setOpen).toHaveBeenCalledWith(false);
 });
 
+test.each(["menu", "menuitem"] as const)(
+  "Escape returns focus from the %s when no item handler consumes it",
+  (role) => {
+    const setOpen = jest.fn();
+    const buttonRef = React.createRef<HTMLButtonElement>();
+    render(
+      <>
+        <button ref={buttonRef} type="button">
+          Trigger
+        </button>
+        <CommonDropdownItemsDefaultWrapper
+          isOpen
+          setOpen={setOpen}
+          buttonRef={buttonRef}
+        >
+          <li role="none">
+            <button role="menuitem" type="button">
+              Action
+            </button>
+          </li>
+        </CommonDropdownItemsDefaultWrapper>
+      </>
+    );
+    const target = screen.getByRole(role);
+    target.focus();
+    expect(target).toHaveFocus();
+    fireEvent.keyDown(target, { key: "Escape" });
+    expect(setOpen).toHaveBeenCalledTimes(1);
+    expect(setOpen).toHaveBeenCalledWith(false);
+    expect(buttonRef.current).toHaveFocus();
+  }
+);
+
+test("a closed dropdown ignores Escape", () => {
+  const setOpen = jest.fn();
+  render(
+    <CommonDropdownItemsDefaultWrapper
+      isOpen={false}
+      setOpen={setOpen}
+      buttonRef={{ current: null }}
+    >
+      <li>item</li>
+    </CommonDropdownItemsDefaultWrapper>
+  );
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(setOpen).not.toHaveBeenCalled();
+});
+
 test("positions the dropdown below the trigger when there is space", async () => {
   Object.defineProperty(globalThis, "innerWidth", {
     configurable: true,
@@ -366,7 +414,12 @@ test("does not close when opted out and focus moves outside the trigger and port
 
   await screen.findByRole("menu");
 
-  fireEvent.focusIn(screen.getByRole("button", { name: "Outside" }));
-
+  const outside = screen.getByRole("button", { name: "Outside" });
+  outside.focus();
+  expect(outside).toHaveFocus();
   expect(setOpen).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(outside, { key: "Escape" });
+  expect(setOpen).toHaveBeenCalledWith(false);
+  expect(outside).toHaveFocus();
 });

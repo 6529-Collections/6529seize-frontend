@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/latest-drop";
 
 import { getMediaType } from "@/components/nft-image/utils/media-type";
 import { toMemeArtwork } from "@/components/the-memes/memeArtwork";
@@ -12,6 +15,8 @@ interface NowMintingSectionProps {
 }
 
 export default function NowMintingSection({ nft }: NowMintingSectionProps) {
+  const locale = useBrowserLocale();
+
   const isImage = getMediaType(toMemeArtwork(nft), true) === "image";
 
   return (
@@ -21,7 +26,7 @@ export default function NowMintingSection({ nft }: NowMintingSectionProps) {
       className="tw-group/home-drop tw-relative tw-z-50 tw-px-4 tw-pb-4 tw-pt-8 md:tw-px-6 md:tw-pb-8 md:tw-pt-10 lg:tw-px-8"
     >
       <span className="tw-mb-7 tw-mt-0 tw-block tw-text-[28px] tw-font-semibold tw-leading-[1.17] tw-tracking-[-0.04em] tw-text-iron-50 md:tw-mb-8 md:tw-text-[38px] md:tw-leading-[1.14]">
-        Latest Drop
+        {t(locale, "latestDrop.latestDrop")}
       </span>
 
       <div className="tw-relative tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-shadow-[0_24px_60px_rgba(0,0,0,0.2)]">

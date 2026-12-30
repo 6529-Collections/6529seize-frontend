@@ -1,21 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { SortDirection } from "@/entities/ISort";
 import CommonTableSortIcon from "@/components/user/utils/icons/CommonTableSortIcon";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
 import { ApiCommunityMembersSortOption } from "@/generated/models/ApiCommunityMembersSortOption";
-
-const TITLE: Record<string, string> = {
-  [ApiCommunityMembersSortOption.Display]: "Profile",
-  [ApiCommunityMembersSortOption.Level]: "Level",
-  [ApiCommunityMembersSortOption.Tdh]: "TDH",
-  [ApiCommunityMembersSortOption.Xtdh]: "xTDH",
-  [ApiCommunityMembersSortOption.Rep]: "REP",
-  [ApiCommunityMembersSortOption.Cic]: "NIC",
-};
 
 export default function CommunityMembersTableHeaderSortableContent({
   sort,
@@ -30,6 +23,20 @@ export default function CommunityMembersTableHeaderSortableContent({
   readonly hoveringOption: ApiCommunityMembersSortOption | null;
   readonly isLoading: boolean;
 }) {
+  const locale = useBrowserLocale();
+  const titles: Record<string, string> = {
+    [ApiCommunityMembersSortOption.Display]: t(
+      locale,
+      "headerUserMenu.profile"
+    ),
+    [ApiCommunityMembersSortOption.Level]: t(
+      locale,
+      "network.groupFilter.level"
+    ),
+    [ApiCommunityMembersSortOption.Tdh]: "TDH",
+    [ApiCommunityMembersSortOption.Rep]: "REP",
+    [ApiCommunityMembersSortOption.Cic]: "NIC",
+  };
   const isActive = sort === activeSort;
   const direction = isActive ? sortDirection : SortDirection.DESC;
 
@@ -47,7 +54,7 @@ export default function CommunityMembersTableHeaderSortableContent({
           isActive ? "tw-text-primary-400" : "group-hover:tw-text-iron-200"
         } tw-transition tw-duration-300 tw-ease-out`}
       >
-        {TITLE[sort]}
+        {titles[sort]}
       </span>
       {showLoader ? (
         <span className="tw-flex tw-items-center">

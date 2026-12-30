@@ -13,6 +13,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type {
   E2eeConversation,
@@ -521,6 +522,7 @@ export function E2eeTimeline({
         position={index + 1}
         setSize={messages.length}
         scrollRef={scrollRef}
+        nearBottomRef={nearBottomRef}
         restoreAnchor={restoreAnchor}
         forceVisible={message.id === jumpToId}
         estimate={message.attachments.length > 0 ? 400 : 96}

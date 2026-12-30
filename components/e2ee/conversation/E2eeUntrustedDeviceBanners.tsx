@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-pq";
 import type {

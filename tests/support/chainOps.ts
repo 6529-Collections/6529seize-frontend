@@ -1,4 +1,4 @@
-// Generated from crates/chain-tx/src/schema.rs at the 6529 validator's release/0.31.10 (blob 65e406b2c55606de9d672379372c28d7cf8b1ae4) by gen-chain-ops2.cjs (sha256 1db1cd7ae05afca894405b9d632acc109c8fd837766d41f27421fe35ae6e2709). Test data only: the page reads GET /v1/ops live.
+// Generated from GET /v1/ops as a 6529 chain node served it at ruleVersion 16 (finalized height 79168; saved as ops.json, sha256 622096159beae6b9042dc06955eb263f5d80760918aaac3c5ce64c33a3886e98) by gen-chain-ops3.cjs (sha256 2e7b9a73f11c49d967b2aa278cdfec39643a73b000c576be0b59415069b06612). Rows marked "not served" are the earlier fixture's, from crates/chain-tx/src/schema.rs at the 6529 validator's release/0.31.10. Test data only: the page reads GET /v1/ops live.
 
 /** One field of an operation's body, as GET /v1/ops names it. */
 export interface ChainOpField {
@@ -6,20 +6,46 @@ export interface ChainOpField {
   readonly type: string;
 }
 
-/** One case of a variant body. */
-export interface ChainOpCase {
-  readonly variantCase: number;
-  readonly primaryType: string;
-  readonly body: readonly ChainOpField[];
-}
+/**
+ * One case of a variant body: by its variantCase, or by the opType and
+ * opVersion of the action it carries.
+ */
+export type ChainOpCase =
+  | {
+      readonly variantCase: number;
+      readonly primaryType: string;
+      readonly body: readonly ChainOpField[];
+    }
+  | {
+      readonly opType: number;
+      readonly opVersion: number;
+      readonly primaryType: string;
+      readonly body: readonly ChainOpField[];
+    };
 
 /**
- * Every operation the 6529 chain defines, in code order, each as GET
- * /v1/ops answers it at opVersion 1 (chain-api api_mode/draft.rs ops_json),
- * without principalZero, which is the rule set's. `listed` is false for
- * the validator messages, which have no primary type and so no row there.
- * The Transactions sandbox serves the listed ones, and the rows test reads
+ * Where an `opensAt` row is copied from: schema.rs at a 6529 validator
+ * commit, named by 9 to 40 lower-case hex digits, never a branch or a tag,
+ * which move.
+ */
+export const SCHEMA_REF = /schema\.rs at [0-9a-f]{9,40}\b/;
+
+/**
+ * Every operation the 6529 chain defines, in code order, each version GET
+ * /v1/ops serves as a row of its own, as it answers them (chain-api
+ * api_mode/draft.rs ops_json), without principalZero, which is the rule
+ * set's. A row marked "not served" is one /v1/ops at ruleVersion 16
+ * doesn't list, kept so a record still names it. `listed` is false for the
+ * validator messages, which have no primary type and so no row there. The
+ * Transactions sandbox serves the listed ones, and the rows test reads
  * every one, so an operation without a row of its own shows as one.
+ *
+ * An operation the chain opens after rule version 16 (its family's
+ * `fromRule`) has a row marked "not served" that names, in `opensAt`, that
+ * rule version and the crates/chain-tx/src/schema.rs it is copied from, at
+ * a 6529 validator commit (at least 9 hex digits; SCHEMA_REF). Such a row
+ * is never listed, and is the row of an operation the page signs from that
+ * rule version, unless it says why no screen does (`noScreen`).
  */
 export const CHAIN_OPS: readonly {
   readonly opType: number;
@@ -32,6 +58,16 @@ export const CHAIN_OPS: readonly {
     readonly cases: readonly ChainOpCase[];
   } | null;
   readonly listed: boolean;
+  readonly opensAt?: {
+    readonly ruleVersion: number;
+    readonly from: string;
+    /**
+     * Why no screen of the page signs it, for an operation the page never
+     * offers (one a client sends by itself, say). Left out, the page signs
+     * it from `ruleVersion` (SIGNED_OPS `fromRule`).
+     */
+    readonly noScreen?: string;
+  };
 }[] = [
   {
     opType: 0x0101,
@@ -70,6 +106,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0104,
     opVersion: 1,
@@ -98,6 +135,22 @@ export const CHAIN_OPS: readonly {
     listed: true,
   },
   {
+    opType: 0x0105,
+    opVersion: 2,
+    name: "POLICY_SET",
+    primaryType: "PolicySet2",
+    body: [
+      { name: "version", type: "uint8" },
+      { name: "members", type: "PolicyMember[]" },
+      { name: "nodes", type: "PolicyNode[]" },
+      { name: "dailyLimit", type: "uint128" },
+      { name: "recoveryDelayDays", type: "uint16" },
+      { name: "soloStop", type: "uint8" },
+    ],
+    variant: null,
+    listed: true,
+  },
+  {
     opType: 0x0106,
     opVersion: 1,
     name: "RECOVERY_START",
@@ -111,17 +164,85 @@ export const CHAIN_OPS: readonly {
     listed: true,
   },
   {
-    opType: 0x0108,
-    opVersion: 1,
-    name: "PROPOSAL_CREATE",
-    primaryType: "ProposalCreate",
+    opType: 0x0106,
+    opVersion: 2,
+    name: "RECOVERY_START",
+    primaryType: "RecoveryStart2",
     body: [
-      { name: "account", type: "bytes32" },
-      { name: "expiresAt", type: "uint64" },
-      { name: "opType", type: "uint16" },
-      { name: "action", type: "BalanceTransferBody" },
+      { name: "version", type: "uint8" },
+      { name: "members", type: "PolicyMember[]" },
+      { name: "nodes", type: "PolicyNode[]" },
+      { name: "dailyLimit", type: "uint128" },
+      { name: "recoveryDelayDays", type: "uint16" },
+      { name: "soloStop", type: "uint8" },
+      { name: "starters", type: "uint16" },
     ],
     variant: null,
+    listed: true,
+  },
+  {
+    opType: 0x0108,
+    opVersion: 2,
+    name: "PROPOSAL_CREATE",
+    primaryType: null,
+    body: null,
+    variant: {
+      caseType: "pair",
+      cases: [
+        {
+          opType: 0x0901,
+          opVersion: 1,
+          primaryType: "ProposalCreate2Transfer",
+          body: [
+            { name: "account", type: "bytes32" },
+            { name: "expiresAt", type: "uint64" },
+            { name: "opType", type: "uint16" },
+            { name: "opVersion", type: "uint16" },
+            { name: "action", type: "BalanceTransferBody" },
+            { name: "creatorIndices", type: "uint32[]" },
+          ],
+        },
+        {
+          opType: 0x0105,
+          opVersion: 1,
+          primaryType: "ProposalCreate2PolicySet",
+          body: [
+            { name: "account", type: "bytes32" },
+            { name: "expiresAt", type: "uint64" },
+            { name: "opType", type: "uint16" },
+            { name: "opVersion", type: "uint16" },
+            { name: "action", type: "PolicySetBody" },
+            { name: "creatorIndices", type: "uint32[]" },
+          ],
+        },
+        {
+          opType: 0x0106,
+          opVersion: 1,
+          primaryType: "ProposalCreate2RecoveryStart",
+          body: [
+            { name: "account", type: "bytes32" },
+            { name: "expiresAt", type: "uint64" },
+            { name: "opType", type: "uint16" },
+            { name: "opVersion", type: "uint16" },
+            { name: "action", type: "RecoveryStartBody" },
+            { name: "creatorIndices", type: "uint32[]" },
+          ],
+        },
+        {
+          opType: 0x010b,
+          opVersion: 1,
+          primaryType: "ProposalCreate2PolicyCancel",
+          body: [
+            { name: "account", type: "bytes32" },
+            { name: "expiresAt", type: "uint64" },
+            { name: "opType", type: "uint16" },
+            { name: "opVersion", type: "uint16" },
+            { name: "action", type: "PolicyCancelBody" },
+            { name: "creatorIndices", type: "uint32[]" },
+          ],
+        },
+      ],
+    },
     listed: true,
   },
   {
@@ -134,6 +255,75 @@ export const CHAIN_OPS: readonly {
       { name: "approvals", type: "bytes[]" },
     ],
     variant: null,
+    listed: true,
+  },
+  {
+    opType: 0x0109,
+    opVersion: 3,
+    name: "PROPOSAL_APPROVE",
+    primaryType: null,
+    body: null,
+    variant: {
+      caseType: "pair",
+      cases: [
+        {
+          opType: 0x0901,
+          opVersion: 1,
+          primaryType: "ProposalApprove3Transfer",
+          body: [
+            { name: "proposalId", type: "bytes32" },
+            { name: "account", type: "bytes32" },
+            { name: "opType", type: "uint16" },
+            { name: "opVersion", type: "uint16" },
+            { name: "action", type: "BalanceTransferBody" },
+            { name: "expiresAt", type: "uint64" },
+            { name: "act", type: "uint8" },
+          ],
+        },
+        {
+          opType: 0x0105,
+          opVersion: 1,
+          primaryType: "ProposalApprove3PolicySet",
+          body: [
+            { name: "proposalId", type: "bytes32" },
+            { name: "account", type: "bytes32" },
+            { name: "opType", type: "uint16" },
+            { name: "opVersion", type: "uint16" },
+            { name: "action", type: "PolicySetBody" },
+            { name: "expiresAt", type: "uint64" },
+            { name: "act", type: "uint8" },
+          ],
+        },
+        {
+          opType: 0x0106,
+          opVersion: 1,
+          primaryType: "ProposalApprove3RecoveryStart",
+          body: [
+            { name: "proposalId", type: "bytes32" },
+            { name: "account", type: "bytes32" },
+            { name: "opType", type: "uint16" },
+            { name: "opVersion", type: "uint16" },
+            { name: "action", type: "RecoveryStartBody" },
+            { name: "expiresAt", type: "uint64" },
+            { name: "act", type: "uint8" },
+          ],
+        },
+        {
+          opType: 0x010b,
+          opVersion: 1,
+          primaryType: "ProposalApprove3PolicyCancel",
+          body: [
+            { name: "proposalId", type: "bytes32" },
+            { name: "account", type: "bytes32" },
+            { name: "opType", type: "uint16" },
+            { name: "opVersion", type: "uint16" },
+            { name: "action", type: "PolicyCancelBody" },
+            { name: "expiresAt", type: "uint64" },
+            { name: "act", type: "uint8" },
+          ],
+        },
+      ],
+    },
     listed: true,
   },
   {
@@ -174,6 +364,20 @@ export const CHAIN_OPS: readonly {
     listed: true,
   },
   {
+    opType: 0x010c,
+    opVersion: 3,
+    name: "PROPOSAL_EXECUTE",
+    primaryType: "ProposalExecute3",
+    body: [
+      { name: "proposalId", type: "bytes32" },
+      { name: "opType", type: "uint16" },
+      { name: "opVersion", type: "uint16" },
+    ],
+    variant: null,
+    listed: true,
+  },
+  // Not served by /v1/ops at ruleVersion 16.
+  {
     opType: 0x010d,
     opVersion: 1,
     name: "IDENTITY_KEEP",
@@ -182,6 +386,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x010e,
     opVersion: 1,
@@ -381,6 +586,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0142,
     opVersion: 1,
@@ -430,6 +636,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0302,
     opVersion: 1,
@@ -844,6 +1051,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0902,
     opVersion: 1,
@@ -974,6 +1182,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0c01,
     opVersion: 1,
@@ -983,6 +1192,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: false,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0c02,
     opVersion: 1,
@@ -992,6 +1202,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: false,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0c03,
     opVersion: 1,
@@ -1001,6 +1212,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: false,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0c04,
     opVersion: 1,
@@ -1050,6 +1262,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0e01,
     opVersion: 1,
@@ -1067,6 +1280,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x0e02,
     opVersion: 1,
@@ -1235,6 +1449,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x1101,
     opVersion: 1,
@@ -1249,6 +1464,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x1134,
     opVersion: 1,
@@ -1264,6 +1480,7 @@ export const CHAIN_OPS: readonly {
     variant: null,
     listed: true,
   },
+  // Not served by /v1/ops at ruleVersion 16.
   {
     opType: 0x1135,
     opVersion: 1,

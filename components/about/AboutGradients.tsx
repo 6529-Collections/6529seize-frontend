@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/about-collections";
 import Image from "next/image";
 import Link from "next/link";
 

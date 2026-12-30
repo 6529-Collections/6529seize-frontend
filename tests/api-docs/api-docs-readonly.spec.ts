@@ -102,6 +102,31 @@ test.describe("API docs @surface @readonly", () => {
     ).toBeVisible();
   });
 
+  test("uses the saved language for the live JSON link without changing its endpoint", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("6529-language-preference", "fr-FR");
+    });
+    await gotoDocumentWithTransientRetry(page, "/tools/api/first-request");
+    await waitForRouteReady(page);
+    const link = page.getByRole("link", {
+      name: "Ouvrir le JSON en direct (s’ouvre dans un nouvel onglet)",
+      exact: true,
+    });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute(
+      "href",
+      "https://api.6529.io/api/identities/6529museum"
+    );
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link.getByText("Ouvrir le JSON en direct")).toHaveAttribute(
+      "lang",
+      "fr-FR"
+    );
+    await expectNoHorizontalOverflow(page);
+  });
+
   test("redirects a trailing slash and answers a missing page with 404", async ({
     page,
   }) => {

@@ -5,18 +5,11 @@ import {
   getUserPageTabByRoute,
   type UserPageVisibilityContext,
 } from "@/components/user/layout/userTabs.config";
-import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 import { CMS_RESERVED_PROFILE_SEGMENTS } from "@/lib/profile-cms/runtime/page-slugs";
 
 jest.mock("@/lib/chain-identity/config", () => ({
   getChainGatewayUrl: () => "https://gateway.example",
 }));
-jest.mock("@/lib/identity-page/switches", () => ({
-  isIdentityPageXtdhHidden: jest.fn(() => false),
-  isTransactionsPageOn: jest.fn(() => false),
-}));
-
-const xtdhHidden = jest.mocked(isIdentityPageXtdhHidden);
 const VISITOR: UserPageVisibilityContext = {
   showWaves: true,
   hasProfileWave: false,
@@ -31,7 +24,7 @@ const visibleTitles = (ctx: UserPageVisibilityContext) =>
   );
 
 describe("the identity page's tabs", () => {
-  it("are in the shared order, with xTDH kept before Proxy", () => {
+  it("are in the shared order", () => {
     expect(visibleTitles(OWNER)).toEqual([
       "Identity",
       "Brain",
@@ -40,7 +33,6 @@ describe("the identity page's tabs", () => {
       "Validators",
       "Collected",
       "Subscriptions",
-      "xTDH",
       "Proxy",
       "Control",
       "History",
@@ -58,14 +50,11 @@ describe("the identity page's tabs", () => {
     );
   });
 
-  it("leave xTDH out when its switch is on, and keep the rest", () => {
-    xtdhHidden.mockReturnValue(true);
-    const titles = visibleTitles(VISITOR);
-    expect(titles).not.toContain("xTDH");
-    expect(titles).toContain("Proxy");
-    expect(titles).toHaveLength(visibleTitles(OWNER).length);
-    xtdhHidden.mockReturnValue(false);
-    expect(visibleTitles(VISITOR)).toContain("xTDH");
+  it("have no xTDH tab; /{user}/xtdh stays reserved for its redirect", () => {
+    expect(visibleTitles(VISITOR)).not.toContain("xTDH");
+    expect(visibleTitles(OWNER)).not.toContain("xTDH");
+    expect(getUserPageTabByRoute("xtdh")).toBeUndefined();
+    expect(CMS_RESERVED_PROFILE_SEGMENTS).toContain("xtdh");
   });
 
   it("keep their routes from CMS pages", () => {

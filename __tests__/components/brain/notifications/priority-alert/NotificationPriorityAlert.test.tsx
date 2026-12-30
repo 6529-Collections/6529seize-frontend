@@ -32,24 +32,10 @@ jest.mock("@/components/brain/notifications/NotificationsFollowBtn", () => ({
   default: () => <button data-testid="follow-btn">Follow</button>,
 }));
 
-jest.mock(
-  "@/components/brain/notifications/subcomponents/NotificationHeader",
-  () => ({
-    __esModule: true,
-    default: ({
-      author,
-      children,
-    }: {
-      author: { handle: string };
-      children: React.ReactNode;
-    }) => (
-      <div data-testid="notification-header">
-        <span>{author.handle}</span>
-        {children}
-      </div>
-    ),
-  })
-);
+jest.mock("@/components/utils/tooltip/UserProfileTooltipWrapper", () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 const baseNotification: any = {
   id: 1,

@@ -191,11 +191,27 @@ function profileDocCid(docBytes: Uint8Array): Hex {
   return `${CID_PREFIX}${sha256(docBytes).slice(2)}`;
 }
 
-/** Reads a document's bytes; null when they are not a ProfileDoc.v1. */
+/**
+ * Reads a document's bytes; null when they are not a ProfileDoc.v1 a node
+ * accepts: over 524,288 bytes, keys not in strictly ascending byte order (so
+ * a repeated key refuses the whole document), or an empty key or value.
+ */
 export function decodeProfileDoc(docBytes: Uint8Array): ProfileDoc | null {
+  if (docBytes.length > MAX_DOC_BYTES) {
+    return null;
+  }
   try {
     const value = decodeCe(PROFILE_DOC, docBytes);
     if (value.schema !== SCHEMA) {
+      return null;
+    }
+    const fieldsInOrder = value.fields.every(
+      (field, index, all) =>
+        field.key !== "" &&
+        field.value !== "" &&
+        (index === 0 || compareKeys(all[index - 1]?.key ?? "", field.key) < 0)
+    );
+    if (!fieldsInOrder) {
       return null;
     }
     return {

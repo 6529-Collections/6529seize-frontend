@@ -12,7 +12,6 @@ import { competitionPresentationWave } from "@/helpers/competition-presentation.
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useCompetitionDrop } from "@/hooks/competitions/useCompetitionDrop";
 import { useCompetitionHub } from "@/hooks/competitions/useCompetitionQueries";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveData } from "@/hooks/useWaveData";
 import { chainGateway } from "@/lib/chain-identity/gateway";
@@ -27,7 +26,6 @@ import {
 } from "@/lib/chain-waves/entryGateway";
 import { SUBMISSION_EDIT_RULE_VERSION } from "@/lib/chain-waves/entryEdit";
 import type { EntryFields } from "@/lib/chain-waves/entryManifest";
-import { EDIT_IN_DESKTOP } from "@/lib/chain-waves/entryWriters";
 import {
   wavesGateway,
   type ChainDecision,
@@ -35,7 +33,7 @@ import {
 } from "@/lib/chain-waves/gateway";
 import { ChainEntryEditOpenedOn } from "./ChainEntryEditOpenedOn";
 import ChainEntryEditedNote from "./ChainEntryEditedNote";
-import { EDIT_WORDS, editPrompt } from "./chainEntryEditWords";
+import { editPrompt, entryEditWords } from "./chainEntryEditWords";
 import { entryEditFormOf } from "./entryEditForm";
 import { useChainViewer } from "./useChainViewer";
 import { useEntryEditMinutes } from "./useEntryEditMinutes";
@@ -147,13 +145,6 @@ type InSubmitGroup = "yes" | "no" | "reading";
 
 /** What holds Edit back, if anything. */
 type EditHold = Exclude<DropShowsLatest, "yes"> | "notInGroup" | "none";
-
-/** Why Edit waits, in its place. */
-const HELD_WORDS: Partial<Record<EditHold, string>> = {
-  behind: EDIT_WORDS.behind,
-  unread: EDIT_WORDS.unread,
-  notInGroup: EDIT_WORDS.notInGroup,
-};
 
 function editHoldOf(
   showsLatest: DropShowsLatest,
@@ -284,7 +275,6 @@ function ChainEntryEditAction({
   readonly ruleVersion: number | null;
 }) {
   const locale = useBrowserLocale();
-  const inDesktop = useIsDesktopBrowserWallet();
   const competition =
     useCompetitionDrop(drop).competition_context?.data.competition ?? null;
   const form = competition ? entryEditFormOf(competition) : null;
@@ -331,7 +321,8 @@ function ChainEntryEditAction({
     return null;
   }
   const close = () => setOpen(false);
-  const held = HELD_WORDS[hold] ?? null;
+  const words = entryEditWords(locale);
+  const held = hold === "none" || hold === "reading" ? null : words[hold];
   return (
     <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6">
       {minutesLeft > 0 && hold === "none" && (
@@ -349,19 +340,13 @@ function ChainEntryEditAction({
           size="md"
           className="tw-w-fit"
           onClick={() => {
-            // 6529 Desktop's wallet doesn't sign an edit: say so at once,
-            // before anything is filled in.
-            if (inDesktop) {
-              setRefusal(EDIT_IN_DESKTOP);
-              return;
-            }
             setRefusal(null);
             setOpenedOn(entry.entryId);
             setOpenedFields(fields);
             setOpen(true);
           }}
         >
-          {EDIT_WORDS.action}
+          {words.action}
         </Button>
       )}
       {refusal !== null && (

@@ -9,22 +9,14 @@
  * - Acceptance of valid values
  */
 
-import type { z } from "zod";
-
 const originalEnv = process.env;
 
 // Fresh import to avoid module cache issues when we later test via env.ts if needed
 function freshImportPublicEnvSchema() {
   jest.resetModules();
-  // Adjust path if needed
-
-  const mod = require("@/config/env.schema");
-  if (!mod.publicEnvSchema) {
-    throw new Error(
-      "Expected '@/config/env.schema' to export 'publicEnvSchema'."
-    );
-  }
-  return mod.publicEnvSchema as z.ZodTypeAny;
+  return jest.requireActual<typeof import("@/config/env.schema")>(
+    "@/config/env.schema"
+  ).publicEnvSchema;
 }
 
 const defaultInput = {

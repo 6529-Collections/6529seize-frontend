@@ -17,6 +17,28 @@ const refused = (name: string) =>
   );
 
 describe("chainWavesErrorMessage", () => {
+  it("points only fee balance refusals to Wallets", () => {
+    const error = (detail: number) =>
+      new ChainGatewayError(
+        422,
+        "inadmissible",
+        `0x0305 FEE_UNCOVERED, detail ${detail}`
+      );
+    const hint = "Open Wallets on your identity page and choose Get $fake6529.";
+    expect(chainWavesErrorMessage("en-US", error(0))).toContain(hint);
+    for (const field of [5, 13]) {
+      expect(
+        chainWavesErrorMessage("en-US", error((0x100 + field) * 0x10000))
+      ).not.toContain(hint);
+    }
+    expect(
+      chainWavesErrorMessage("en-US", refused("INSUFFICIENT_BALANCE"))
+    ).not.toContain(hint);
+    expect(chainWavesErrorMessage("en-US", refused("FEE_UNCOVERED"))).toBe(
+      `${CHARGED} Not enough $fake6529 to pay the fee. ${hint}`
+    );
+  });
+
   it.each([
     ["OVER_CREDIT", "You don't have enough voting credit for this vote."],
     ["VOTING_CLOSED", "Voting is closed in this decision."],
@@ -59,6 +81,29 @@ describe("chainWavesErrorMessage", () => {
           "The 6529 Network doesn't take this change yet."
         );
       }
+    }
+  );
+
+  it.each([
+    ["a vote", "vote"],
+    ["a ballot", "ballot"],
+    ["a rating", "rating"],
+    ["an entry", "entry"],
+    ["a withdrawal", "withdrawal"],
+    ["an edit", "edit"],
+    ["a decision", "decision"],
+  ] as const)(
+    "says %s held while the connection catches up signed nothing, and charged nothing",
+    (_label, write) => {
+      expect(
+        chainWavesErrorMessage(
+          "en-US",
+          new ChainOperationError("not_ready", "held"),
+          write
+        )
+      ).toBe(
+        "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up."
+      );
     }
   );
 
@@ -172,7 +217,7 @@ describe("chainWavesErrorMessage", () => {
     ["WAVE_CLOSED", "This wave is closed."],
     [
       "RESULT_PENDING",
-      "This decision is counting its result. Try again in a few minutes.",
+      "This decision's result hasn't been counted yet, so this can't change until it is.",
     ],
   ])("words %s for an entry", (name, sentence) => {
     expect(chainWavesErrorMessage("en-US", refused(name), "entry")).toBe(
@@ -257,6 +302,35 @@ describe("chainWavesErrorMessage", () => {
     );
   });
 
+  it("takes a caller's own words for a refusal it names, and the shared ones for the rest", () => {
+    const own = (name: string) =>
+      name === "NOT_FOUND" ? "Own words." : undefined;
+    expect(
+      chainWavesErrorMessage("en-US", refused("NOT_FOUND"), "settings", own)
+    ).toBe(`${CHARGED} Own words.`);
+    expect(
+      chainWavesErrorMessage("en-US", refused("OVER_CREDIT"), "settings", own)
+    ).toBe(`${CHARGED} You don't have enough voting credit for this vote.`);
+    expect(
+      chainWriteFailure(
+        "en-US",
+        refused("NOT_FOUND"),
+        "Please try again.",
+        "settings",
+        own
+      )
+    ).toBe(`${CHARGED} Own words.`);
+    // Not asked for an error that names no refusal.
+    const never = jest.fn();
+    chainWavesErrorMessage(
+      "en-US",
+      new Error("Request failed with status 500"),
+      "settings",
+      never
+    );
+    expect(never).not.toHaveBeenCalled();
+  });
+
   it("is null when the wallet prompt was declined", () => {
     expect(
       chainWavesErrorMessage(
@@ -287,7 +361,7 @@ describe("an entry edit's refusals", () => {
     ],
     [
       "RESULT_PENDING", // 0x2601, as for an entry
-      "This decision is counting its result. Try again in a few minutes.",
+      "This decision's result hasn't been counted yet, so this can't change until it is.",
     ],
     [
       "PARTICIPATION_CLOSED", // 0x2608, as for an entry
@@ -326,7 +400,7 @@ describe("an entry edit's refusals", () => {
     expect(
       chainWavesErrorMessage("en-US", refused("RESULT_PENDING"), "edit")
     ).toBe(
-      `${CHARGED} This decision is counting its result. Try again in a few minutes.`
+      `${CHARGED} This decision's result hasn't been counted yet, so this can't change until it is.`
     );
   });
 

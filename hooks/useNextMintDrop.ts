@@ -16,22 +16,26 @@ type NextMintDropState = {
   readonly isFetching: boolean;
   readonly isLoading: boolean;
   readonly isError: boolean;
+  readonly decisionsUpdatedAt: number | null;
   readonly isFetchedAfterMount: boolean;
 };
 
 export const useNextMintDrop = ({
   winnerRequestScope,
+  enabled = true,
 }: {
+  readonly enabled?: boolean;
   readonly winnerRequestScope?: string | undefined;
 } = {}): NextMintDropState => {
   const { seizeSettings, isLoaded, loadError } = useSeizeSettings();
   const waveId = seizeSettings.memes_wave_id;
   const { wave } = useWaveById(waveId, {
-    enabled: !!waveId,
+    enabled: enabled && !!waveId,
   });
 
   const {
     decisionPoints,
+    dataUpdatedAt,
     isFetching,
     isLoading,
     isError,
@@ -39,7 +43,7 @@ export const useNextMintDrop = ({
     hasLoadedDecisions,
   } = useWaveDecisions({
     waveId: waveId ?? "",
-    enabled: !!waveId,
+    enabled: enabled && !!waveId,
     pageSize: 1,
     requestScope: winnerRequestScope,
   });
@@ -72,6 +76,7 @@ export const useNextMintDrop = ({
     isSettingsLoaded: isLoaded,
     isFetching: isFetching || (!isLoaded && !!waveId),
     isLoading: (!isLoaded && !loadError) || (!!waveId && isLoading),
+    decisionsUpdatedAt: hasLoadedDecisions ? dataUpdatedAt : null,
     // The homepage uses a fresh query scope and waits for a successful response.
     isFetchedAfterMount:
       winnerRequestScope === undefined

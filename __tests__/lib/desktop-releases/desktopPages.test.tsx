@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { useSetTitle } from "@/contexts/TitleContext";
 import { load } from "cheerio";
 import { renderToStaticMarkup } from "react-dom/server";
 import { publicKeyToAddress } from "viem/accounts";
@@ -21,6 +22,8 @@ const mockPresign = jest.fn(
     `https://${location.bucket}.example/${key}?${new URLSearchParams(options.responseParams ?? {}).toString()}`
 );
 let mockUserAgent = "";
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 jest.mock("@/lib/validator-page/releasesBucket", () => ({
   ...jest.requireActual("@/lib/validator-page/releasesBucket"),
@@ -141,7 +144,7 @@ const LINUX_LIST = listWithNewest([
   { name: "SHA256SUMS", size: 400, sha256: hash("9") },
 ]);
 
-/** rc.6 as the release tool writes it: the universal image twice. */
+/** A release listing the universal image under both filenames. */
 const UNIVERSAL_LIST = listWithNewest([
   { name: RC6_ARM_DMG, size: 215_000_000, sha256: hash("5") },
   { name: UNIVERSAL_DMG, size: 215_000_000, sha256: hash("5") },
@@ -323,6 +326,7 @@ describe("the /desktop pages", () => {
   it("say there is no release yet while the bucket holds no list", async () => {
     mockRead.mockResolvedValue({ state: "missing" });
     const html = renderToStaticMarkup(await DesktopRoute());
+    expect(useSetTitle).toHaveBeenCalledWith("6529 Desktop");
     expect(html).toContain(NOT_OUT_YET);
     expect(downloadLinks(html)).toEqual([]);
   });
@@ -592,10 +596,42 @@ describe("the /desktop pages", () => {
     expect(html).not.toContain("Linux comes later");
   });
 
+  it("explains the one-time manual Mac upgrade on universal-only releases", async () => {
+    mockUserAgent = MAC_UA;
+    storeHasSignedList(
+      listWithNewest([
+        { name: UNIVERSAL_DMG, size: 215_000_000, sha256: hash("5") },
+        { name: RC6_SETUP, size: 87_000_000, sha256: hash("6") },
+        { name: APPIMAGE, size: 180_000_000, sha256: hash("8") },
+      ])
+    );
+    const html = renderToStaticMarkup(await DesktopRoute());
+    for (const file of [UNIVERSAL_DMG, RC6_SETUP, APPIMAGE]) {
+      expect(html).toContain(file);
+    }
+    expect(html).not.toContain(RC6_ARM_DMG);
+    for (const page of [
+      html,
+      renderToStaticMarkup(await DesktopGuideRoute()),
+      renderToStaticMarkup(await DesktopKnownIssuesRoute()),
+    ]) {
+      expect(page).toContain("0.1.0-rc.4 or earlier");
+      expect(page).toContain("On macOS 13.5 or later, download and install");
+      expect(page).toContain("keep your current app until you update macOS");
+    }
+    for (const userAgent of [WINDOWS_UA, LINUX_UA]) {
+      mockUserAgent = userAgent;
+      const other = renderToStaticMarkup(await DesktopRoute());
+      expect(other).not.toContain("install the universal Mac app manually");
+      expect(other).toContain(UNIVERSAL_DMG);
+    }
+  });
+
   it("offer the universal Mac image, for Apple silicon and Intel, once a release lists it", async () => {
     mockUserAgent = MAC_UA;
     storeHasSignedList(UNIVERSAL_LIST);
     const html = renderToStaticMarkup(await DesktopRoute());
+    expect(html).not.toContain("install the universal Mac app manually");
     expect(html).toContain(`aria-label="Download for Mac: ${UNIVERSAL_DMG}"`);
     expect(html).toContain(
       "Mac (Apple silicon and Intel), macOS 13.5 or later · 215.0 MB"

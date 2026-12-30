@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -70,15 +71,6 @@ jest.mock("@/components/voting", () => {
       ),
   };
 });
-jest.mock("@/components/voting/VotingModalButton", () => (props: any) => (
-  <button
-    data-testid="vote-btn"
-    onClick={props.onClick}
-    className={props.className}
-  >
-    {props.children ?? "Vote"}
-  </button>
-));
 jest.mock("@/hooks/isMobileScreen", () => () => false);
 jest.mock("@/hooks/useIsTouchDevice");
 jest.mock("@/hooks/useDeviceInfo");
@@ -154,6 +146,26 @@ describe("WaveLeaderboardGalleryItem", () => {
     context_profile_context: { rating: 1 },
     author: { handle: "alice" },
   };
+
+  it.each([
+    ["de-DE", "Du: -12.345 NIC", "Stimme ändern"],
+    ["fr-FR", "Vous : -12 345 NIC", "Modifier le vote"],
+  ] as const)(
+    "localizes the vote and its action in %s",
+    (locale, amount, action) => {
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <WaveLeaderboardGalleryItem
+            drop={{ ...drop, context_profile_context: { rating: -12_345 } }}
+            onDropClick={jest.fn()}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      const vote = screen.getByRole("button", { name: `${amount} ${action}` });
+      expect(vote).toBeVisible();
+      expect(vote).toHaveTextContent(amount, { normalizeWhitespace: false });
+    }
+  );
 
   it("labels anonymous authors even without a profile handle", () => {
     render(
@@ -333,7 +345,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       // Physical-device coverage verifies author/media hits reach the sibling primary button.
       await userEvent.click(primaryButton);
       expect(onDropClick).toHaveBeenCalledWith(nativeDrop);
-      await userEvent.click(screen.getByTestId("vote-btn"));
+      await userEvent.click(
+        screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+      );
       expect(onDropClick).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "true");
     }
@@ -371,7 +385,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       render(
         <WaveLeaderboardGalleryItem drop={drop} onDropClick={onDropClick} />
       );
-      fireEvent.click(screen.getByTestId("vote-btn"));
+      fireEvent.click(
+        screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+      );
       const modal = screen.getByTestId("modal");
       expect(modal).toHaveAttribute("data-open", "true");
 
@@ -527,7 +543,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       <WaveLeaderboardGalleryItem drop={drop} onDropClick={onDropClick} />
     );
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "false");
-    await userEvent.click(screen.getByTestId("vote-btn"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+    );
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "true");
     expect(onDropClick).not.toHaveBeenCalled();
   });
@@ -574,7 +592,9 @@ describe("WaveLeaderboardGalleryItem", () => {
     const trigger = screen.getByRole("button", {
       name: "View voters and vote log for 3 voters",
     });
-    const voteButton = screen.getByTestId("vote-btn");
+    const voteButton = screen.getByRole("button", {
+      name: "You: 1 NIC Edit vote",
+    });
 
     expect(screen.getByText("Additional Action")).toBeInTheDocument();
     expect(titleElement).toHaveClass("tw-whitespace-normal");
@@ -586,13 +606,15 @@ describe("WaveLeaderboardGalleryItem", () => {
     ).toBeTruthy();
   });
 
-  it("renders matching-height gallery actions in the footer", () => {
+  it("shows the saved vote inside the gallery button beside the voter count", () => {
     render(<WaveLeaderboardGalleryItem drop={drop} onDropClick={jest.fn()} />);
 
     const trigger = screen.getByRole("button", {
       name: "View voters and vote log for 3 voters",
     });
-    const voteButton = screen.getByTestId("vote-btn");
+    const voteButton = screen.getByRole("button", {
+      name: "You: 1 NIC Edit vote",
+    });
 
     expect(trigger).toHaveTextContent(/3\s*voters/);
     expect(trigger).toHaveClass(
@@ -607,6 +629,7 @@ describe("WaveLeaderboardGalleryItem", () => {
     expect(voteButton).toHaveClass("tw-box-border");
     expect(voteButton).not.toHaveClass("tw-h-8");
     expect(voteButton).toHaveTextContent("You: 1 NIC");
+    expect(screen.queryByText("Your vote")).toBeNull();
     expect(
       trigger.compareDocumentPosition(voteButton) &
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -624,7 +647,7 @@ describe("WaveLeaderboardGalleryItem", () => {
       />
     );
 
-    expect(screen.getByTestId("vote-btn")).toHaveTextContent("Vote");
+    expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
     expect(screen.queryByText(/Your votes:/)).not.toBeInTheDocument();
   });
 
@@ -649,7 +672,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       <WaveLeaderboardGalleryItem drop={drop} onDropClick={jest.fn()} />
     );
 
-    await userEvent.click(screen.getByTestId("vote-btn"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+    );
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "true");
 
     rerender(
@@ -661,7 +686,11 @@ describe("WaveLeaderboardGalleryItem", () => {
     );
 
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "false");
-    expect(screen.queryByTestId("vote-btn")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+      })
+    ).toBeNull();
   });
 
   it("hides vote action while controls are locked without passing closed state to votes", () => {
@@ -675,7 +704,11 @@ describe("WaveLeaderboardGalleryItem", () => {
       />
     );
 
-    expect(screen.queryByTestId("vote-btn")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+      })
+    ).toBeNull();
     expect(screen.getByTestId("votes")).toHaveAttribute(
       "data-winning-threshold",
       "10"
@@ -691,7 +724,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       <WaveLeaderboardGalleryItem drop={drop} onDropClick={jest.fn()} />
     );
 
-    await userEvent.click(screen.getByTestId("vote-btn"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+    );
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "true");
 
     rerender(
@@ -703,7 +738,11 @@ describe("WaveLeaderboardGalleryItem", () => {
     );
 
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "false");
-    expect(screen.queryByTestId("vote-btn")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+      })
+    ).toBeNull();
   });
 
   it("hides voting button when voting is closed", () => {
@@ -715,7 +754,11 @@ describe("WaveLeaderboardGalleryItem", () => {
       />
     );
 
-    expect(screen.queryByTestId("vote-btn")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+      })
+    ).toBeNull();
   });
 
   it("passes approve status props to the vote display", () => {
@@ -829,13 +872,13 @@ describe("WaveLeaderboardGalleryItem", () => {
         wave={{ id: "w1" } as any}
       />
     );
-    const vote = screen.getByTestId("vote-btn");
+    const vote = screen.getByRole("button", { name: "You: 1 NIC Edit vote" });
     const edit = screen.getByTestId("edit-slot");
     expect(edit).toHaveAttribute("data-variant", "compact");
     // After Vote in the same wrapping row: it never squeezes or covers Vote.
     expect(
       vote.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(edit.parentElement).toBe(vote.parentElement?.parentElement);
+    expect(edit.parentElement).toContainElement(vote);
   });
 });

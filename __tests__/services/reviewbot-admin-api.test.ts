@@ -165,6 +165,56 @@ describe("reviewbot admin api", () => {
     );
   });
 
+  it("fills nested dashboard defaults when the API omits status details", async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ ok: true, policies: [{ scopeType: "repo" }] })
+      );
+
+    const result = await getReviewbotAdminDashboard({
+      env: baseEnv(),
+      fetchImpl,
+      now: futureDate,
+      walletAuthJwt: createJwt(allowedWallet),
+    });
+
+    const period = {
+      budgetUsd: 0,
+      remainingUsd: 0,
+      percentUsed: 0,
+      usedUsd: 0,
+      overBudget: false,
+    };
+    expect(result).toMatchObject({
+      status: "ok",
+      dashboard: {
+        alertStatus: {
+          data: {
+            status: {
+              enabled: false,
+              spend: { enabled: false, budgetWarningPercent: 0 },
+              jobHealth: { enabled: false, failureThreshold: 0 },
+              notifier: { mode: "disabled", failClosed: false },
+            },
+          },
+        },
+        modelPriceStatus: {
+          data: { status: { prices: [], summary: { activeRows: 0 } } },
+        },
+        budgetStatus: {
+          data: {
+            policies: [
+              {
+                utilization: { daily: period, weekly: period, monthly: period },
+              },
+            ],
+          },
+        },
+      },
+    });
+  });
+
   it("does not sign bot admin requests when 6529 auth verification fails", async () => {
     const fetchImpl = jest.fn().mockResolvedValueOnce(jsonResponse({}, 401));
 

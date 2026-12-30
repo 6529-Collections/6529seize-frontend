@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
 import type { ApiAttachment } from "@/generated/models/ApiAttachment";
 import { ApiAttachmentKind } from "@/generated/models/ApiAttachmentKind";
 import { ApiAttachmentStatus } from "@/generated/models/ApiAttachmentStatus";
@@ -32,21 +36,26 @@ function isAttachmentReady(attachment: ApiAttachment): boolean {
   return attachment.status === ApiAttachmentStatus.Ready && !!attachment.url;
 }
 
-function getStatusLabel(attachment: ApiAttachment): string {
+function getStatusLabel(
+  attachment: ApiAttachment,
+  locale: MessageLocale
+): string {
   if (attachment.status === ApiAttachmentStatus.Uploading) {
-    return "Uploading...";
+    return t(locale, "controlsFeedback.attachment.uploading");
   }
 
   if (attachment.status === ApiAttachmentStatus.Verifying) {
-    return "Scanning...";
+    return t(locale, "controlsFeedback.attachment.verifying");
   }
 
   if (attachment.status === ApiAttachmentStatus.Processing) {
-    return "Finalizing...";
+    return t(locale, "controlsFeedback.attachment.processing");
   }
 
   if (attachment.status === ApiAttachmentStatus.Bad) {
-    return attachment.error_reason ?? "Attachment failed validation.";
+    return (
+      attachment.error_reason ?? t(locale, "controlsFeedback.attachment.failed")
+    );
   }
 
   return attachment.mime_type;
@@ -57,6 +66,7 @@ export default function WaveDropPartContentAttachments({
 }: {
   readonly attachments: ApiAttachment[];
 }) {
+  const locale = useBrowserLocale();
   if (!attachments.length) {
     return null;
   }
@@ -110,7 +120,7 @@ export default function WaveDropPartContentAttachments({
                   bad ? "tw-text-error" : "tw-text-iron-400"
                 )}
               >
-                {getStatusLabel(attachment)}
+                {getStatusLabel(attachment, locale)}
               </div>
             </div>
           </div>

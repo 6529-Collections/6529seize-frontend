@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import {
   GRADIENT_CONTRACT,
@@ -21,6 +23,7 @@ export default function GroupCreateNftsSelectedItem({
   };
   readonly onRemove: () => void;
 }) {
+  const locale = useBrowserLocale();
   const NAME_TO_CONTRACT_MAP: Record<ApiGroupOwnsNftNameEnum, string> = {
     [ApiGroupOwnsNftNameEnum.Gradients]: GRADIENT_CONTRACT,
     [ApiGroupOwnsNftNameEnum.Memelab]: MEMELAB_CONTRACT,
@@ -87,7 +90,7 @@ export default function GroupCreateNftsSelectedItem({
         onClick={onRemove}
         className="tw-group tw-relative -tw-mr-1.5 tw-flex tw-h-full tw-items-center tw-justify-center tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-text-iron-400 tw-transition-all tw-duration-300 tw-ease-out hover:tw-text-error"
       >
-        <span className="tw-sr-only">Remove</span>
+        <span className="tw-sr-only">{t(locale, "common.remove")}</span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"

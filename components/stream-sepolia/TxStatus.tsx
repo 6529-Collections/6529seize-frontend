@@ -3,6 +3,7 @@
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 import { sepoliaTxUrl } from "./format";
@@ -10,6 +11,8 @@ import type { TxState } from "./useStreamTx";
 
 export const KNOWN_ERRORS: Record<string, MessageKey> = {
   InvalidLeadArtist: "streamSepolia.tx.error.invalidLeadArtist",
+  InvalidLocator: "streamSepolia.tx.error.invalidLocator",
+  RecordNotOpen: "streamSepolia.tx.error.recordNotOpen",
   InvalidLicenseId: "streamSepolia.tx.error.invalidLicenseId",
   InvalidWorkTerms: "streamSepolia.tx.error.invalidWorkTerms",
   InvalidItemSale: "streamSepolia.tx.error.invalidWorkTerms",
@@ -47,6 +50,15 @@ export const KNOWN_ERRORS: Record<string, MessageKey> = {
   InvalidSignature: "streamSepolia.tx.error.signature",
   SignatureExpired: "streamSepolia.tx.error.signature",
   notSent: "streamSepolia.tx.error.notSent",
+  replaced: "streamSepolia.tx.error.replaced",
+  creationChecked: "streamSepolia.tx.error.creationChecked",
+  creationWallet: "streamSepolia.tx.error.creationWallet",
+  creationUnknown: "streamSepolia.tx.error.creationUnknown",
+  creationBusy: "streamSepolia.tx.error.creationBusy",
+  retryStorage: "streamSepolia.tx.error.retryStorage",
+  batchStale: "streamSepolia.tx.error.batchStale",
+  batchLimit: "streamSepolia.tx.error.batchLimit",
+  outcomeUnknown: "streamSepolia.tx.error.outcomeUnknown",
   insufficientFunds: "streamSepolia.tx.error.insufficientFunds",
   gateClosed: "streamSepolia.tx.error.gateClosed",
   AccessManagedUnauthorized: "streamSepolia.tx.error.gateClosed",
@@ -62,6 +74,7 @@ export const KNOWN_ERRORS: Record<string, MessageKey> = {
   wrongAccount: "streamSepolia.tx.error.wrongAccount",
   digestMismatch: "streamSepolia.tx.error.digestMismatch",
   noNonce: "streamSepolia.tx.error.noNonce",
+  pendingStart: "streamSepolia.tx.error.pendingStart",
   notStarted: "streamSepolia.tx.error.notStarted",
   PartyNotAccepted: "streamSepolia.tx.error.notAccepted",
   ProfileMismatch: "streamSepolia.tx.error.profileMismatch",
@@ -113,6 +126,9 @@ export function TxStatus({
       break;
     case "slow":
       text = t(locale, "streamSepolia.tx.slow");
+      break;
+    case "underpriced":
+      text = t(locale, "streamSepolia.tx.underpriced");
       break;
     case "done":
       text = doneText ?? t(locale, "streamSepolia.tx.done");

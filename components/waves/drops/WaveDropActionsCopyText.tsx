@@ -6,6 +6,7 @@ import type { DropClipboardCopyStatus } from "@/hooks/drops/useDropClipboardCopy
 import { useDropClipboardCopyFeedback } from "@/hooks/drops/useDropClipboardCopyFeedback";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import React from "react";
 

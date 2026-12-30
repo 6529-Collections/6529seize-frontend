@@ -9,7 +9,7 @@ import {
 import {
   conversationListRow,
   enroll,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   sendMessage,
   startChat,
 } from "../support/e2ee/e2eeUi";
@@ -63,7 +63,7 @@ test.describe("Encrypted inbox recovery @medium @local-only @e2ee", () => {
       await expect(row).toContainText("Before backgrounding", {
         timeout: E2EE_SYNC_TIMEOUT_MS,
       });
-      await expect(bob.page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+      await expect(bob.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
 
       // Hold the 30-second fallback poll during backgrounding. Resume real
       // timers afterward: recovery must finish within ten seconds, before
@@ -105,7 +105,7 @@ test.describe("Encrypted inbox recovery @medium @local-only @e2ee", () => {
       await expect(row).toContainText("Arrived while the phone was inactive", {
         timeout: 10_000,
       });
-      await expect(bob.page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+      await expect(bob.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     });
   }
 });

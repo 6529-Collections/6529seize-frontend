@@ -93,7 +93,6 @@ function refreshAfterVote(
       QueryKey.DROP,
       { drop_id: updatedDrop.id, view: "vote-summary" },
     ],
-    exact: true,
   });
 
   if (options.invalidateWaveSummary !== false) {

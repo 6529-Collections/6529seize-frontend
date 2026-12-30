@@ -51,20 +51,11 @@ remains distribution-admin-only.
   testnet creator, other supported wallet contexts use the mainnet creator.
   Launch tracking uses the chain configured for that environment, including Sepolia.
 
-### Localization Fallback Debt
+### Language support
 
-- Route/component: `/drop-forge`, `DropForgeContractAdmins` and its transaction hook.
-- Untranslated surface: the `dropForge.admins.*` labels, accessible names,
-  validation, warnings, and transaction-error messages. All are message-backed;
-  other locale dictionaries currently fall back to the canonical en-US source.
-- User impact: users selecting en-GB, fr-FR, es-ES, or de-DE still see English
-  admin-management copy, without missing labels or errors.
-- Owner: frontend Drop Forge maintainers (`6529seize-maintainers`).
-- Remediation: translate `i18n/messages/drop-forge-admins.ts` keys into the four
-  locale dictionaries and verify wrapping, keyboard focus, and screen-reader
-  announcements on the authenticated admin surface in every supported locale.
-  Existing Craft/Launch and shared transaction-dialog fallback debt is outside
-  this admin-copy migration; transaction authority is unchanged.
+Contract admin labels, accessible names, validation, warnings and error
+messages follow your browser language where translations exist. Missing text
+appears in US English. Language settings do not affect transaction permissions.
 
 ### Launch Automation and collapsed admin list
 

@@ -1,10 +1,11 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-governance";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useState } from "react";
 import type { PublicClient } from "viem";
 import type { Action } from "@/lib/provenance-core/actions";
-import { publicRpc } from "@/lib/provenance-core/config/chains";
 import {
   registryPins,
   type RegistryPin,
@@ -14,14 +15,17 @@ import {
   readRegistrations,
 } from "@/lib/provenance-core/registry";
 import { errorText } from "@/lib/provenance-governance/checks";
-import { makeClient } from "@/lib/provenance-governance/browserClient";
+import {
+  makeClient,
+  pinnedRpcUrl,
+} from "@/lib/provenance-governance/browserClient";
 import {
   registrationPlan,
   type RegistrationPlan,
 } from "@/lib/provenance-site/registrations";
-import { BUTTON, CARD, ERROR_TEXT, tr } from "./ui";
+import { BUTTON, CARD, ERROR_TEXT } from "./ui";
 
-/** The Museum's current Sepolia registry, the first pin, whose registrations a new registry copies. */
+/** The Museum's registry on Ethereum mainnet, the first pin, whose registrations a new registry copies. */
 const SOURCE = registryPins[0]!;
 
 async function registrationsOf(client: PublicClient, pin: RegistryPin) {
@@ -51,12 +55,16 @@ export default function ProfileRegistrations({
   client: PublicClient;
   onAdd: (actions: Action[]) => void;
 }) {
+  const locale = useBrowserLocale();
   const [state, setState] = useState<State>({ status: "idle" });
 
   const add = async () => {
     setState({ status: "busy" });
     try {
-      const sourceClient = makeClient(SOURCE.chainId, publicRpc[11155111]);
+      const sourceClient = makeClient(
+        SOURCE.chainId,
+        pinnedRpcUrl(SOURCE.chainId)
+      );
       const [source, target] = await Promise.all([
         registrationsOf(sourceClient, SOURCE),
         registrationsOf(client, pin),
@@ -78,10 +86,10 @@ export default function ProfileRegistrations({
         id="profile-heading"
         className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
       >
-        {tr("provenance.governance.profile.heading")}
+        {t(locale, "provenance.governance.profile.heading")}
       </h2>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {tr("provenance.governance.profile.body")}
+        {t(locale, "provenance.governance.profile.body")}
       </p>
       <div>
         <button
@@ -90,18 +98,18 @@ export default function ProfileRegistrations({
           disabled={state.status === "busy"}
           onClick={() => void add()}
         >
-          {tr("provenance.governance.profile.add")}
+          {t(locale, "provenance.governance.profile.add")}
         </button>
       </div>
       <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-2">
         {state.status === "busy" ? (
           <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-            {tr("provenance.governance.profile.reading")}
+            {t(locale, "provenance.governance.profile.reading")}
           </p>
         ) : null}
         {state.status === "error" ? (
           <p role="alert" className={ERROR_TEXT}>
-            {tr("provenance.governance.profile.error", {
+            {t(locale, "provenance.governance.profile.error", {
               reason: state.reason,
             })}
           </p>
@@ -109,8 +117,8 @@ export default function ProfileRegistrations({
         {state.status === "done" ? (
           <p className="tw-m-0 tw-text-sm tw-text-iron-100">
             {state.plan.actions.length === 0
-              ? tr("provenance.governance.profile.none")
-              : tr("provenance.governance.profile.added", {
+              ? t(locale, "provenance.governance.profile.none")
+              : t(locale, "provenance.governance.profile.added", {
                   count: state.plan.actions.length,
                   canonicalizations: state.plan.counts.canonicalizations,
                   recordTypes: state.plan.counts.recordTypes,
@@ -120,7 +128,7 @@ export default function ProfileRegistrations({
         ) : null}
         {state.status === "done" && state.plan.conflicts.length > 0 ? (
           <p role="alert" className={ERROR_TEXT}>
-            {tr("provenance.governance.profile.conflict", {
+            {t(locale, "provenance.governance.profile.conflict", {
               literals: state.plan.conflicts.join(", "),
             })}
           </p>

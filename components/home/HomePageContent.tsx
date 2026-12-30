@@ -1,7 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
+import { isDesktopApp } from "@/helpers/desktop-shell";
+import { watchHomeIndicators } from "./watchHomeIndicators";
 import { ErrorBoundary } from "react-error-boundary";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useNowMintingStatus } from "@/hooks/useNowMintingStatus";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import HomeHowToStart from "@/components/home/newcomer/HomeHowToStart";
@@ -16,10 +20,7 @@ import { MemesMintingRootsProvider } from "@/contexts/MemesMintingRootsContext";
 import type { HomeDropSelection } from "./now-minting/homeDropSelection";
 
 const ExploreWavesSection = dynamic(
-  () =>
-    import("./explore-waves/ExploreWavesSection").then(
-      (module) => module.ExploreWavesSection
-    ),
+  () => import("./explore-waves/HomeExploreWavesSection"),
   { ssr: false }
 );
 
@@ -37,12 +38,26 @@ export default function HomePageContent({ initialDrop }: HomePageContentProps) {
 
 function HomePageSections({ initialDrop }: HomePageContentProps) {
   const { connectionState, hasValidWalletAuth } = useSeizeConnectContext();
+  const hasHydrated = useHasHydrated();
+  const showNewcomer = !hasHydrated || !hasValidWalletAuth;
   const mintStatus = useNowMintingStatus();
   const { rootRef, onClickCapture } = useHomepageTracking(hasValidWalletAuth);
-  const showNewcomerIntro =
-    connectionState !== "initializing" &&
-    connectionState !== "connecting" &&
-    !hasValidWalletAuth;
+  // The server renders the newcomer content for everyone. While sign-in is
+  // still being checked, memberStartup hides it from browsers with a stored
+  // session, so members never see it.
+  const newcomerContentState =
+    !hasHydrated ||
+    connectionState === "initializing" ||
+    connectionState === "connecting"
+      ? "pending"
+      : "ready";
+
+  useEffect(() => {
+    if (isDesktopApp() && rootRef.current) {
+      return watchHomeIndicators(rootRef.current);
+    }
+    return undefined;
+  }, [rootRef]);
 
   return (
     <div
@@ -51,9 +66,19 @@ function HomePageSections({ initialDrop }: HomePageContentProps) {
       onAuxClickCapture={onClickCapture}
       className="tw-overflow-x-hidden tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800"
     >
-      <HeroHeader>{showNewcomerIntro && <HomeNewcomerIntro />}</HeroHeader>
+      <HeroHeader>
+        {showNewcomer && (
+          <div data-newcomer-content={newcomerContentState}>
+            <HomeNewcomerIntro />
+          </div>
+        )}
+      </HeroHeader>
       <LatestDropSection initialDrop={initialDrop} mintStatus={mintStatus} />
-      {showNewcomerIntro && <HomeHowToStart />}
+      {showNewcomer && (
+        <div data-newcomer-content={newcomerContentState}>
+          <HomeHowToStart />
+        </div>
+      )}
       <HomePageTextSection />
       <NextMintLeadingSection />
       <ErrorBoundary fallback={null}>

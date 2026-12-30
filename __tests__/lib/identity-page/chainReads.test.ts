@@ -21,6 +21,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
   chainGateway: {
     getIdentityByWallet: jest.fn(),
     getState: jest.fn(),
+    getStateAtHead: jest.fn(),
     getIdentityControl: jest.fn(),
   },
 }));
@@ -28,6 +29,19 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 const get = jest.mocked(chainGatewayGet);
 const byWallet = jest.mocked(chainGateway.getIdentityByWallet);
 const getState = jest.mocked(chainGateway.getState);
+jest.mock("@/lib/chain-identity/operation", () => ({
+  expectedNetworkId: () => fixture.networkId,
+}));
+
+const getHeadState = jest.mocked(chainGateway.getStateAtHead);
+const head = {
+  at: "head",
+  height: 10,
+  headHeight: 10,
+  finalizedHeight: 8,
+  network: fixture.networkId,
+  root: "0x" + "11".repeat(32),
+};
 const getControl = jest.mocked(chainGateway.getIdentityControl);
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
@@ -99,6 +113,7 @@ function withValidatorAuth(
 }
 
 beforeEach(() => {
+  getHeadState.mockClear();
   jest.spyOn(Date, "now").mockReturnValue(FIXTURE_NOW);
   get.mockImplementation(
     async (path: string) => (gatewayAnswer(path) ?? null) as never
@@ -110,6 +125,10 @@ beforeEach(() => {
   getState.mockImplementation(
     async (key) => gatewayAnswer(`/v1/state/${key}`) as never
   );
+  getHeadState.mockImplementation(async (key) => ({
+    read: head,
+    data: await getState(key),
+  }));
   getControl.mockResolvedValue({
     seniors: 2,
     wallets: [],
@@ -299,6 +318,110 @@ describe("the identity page's chain reads", () => {
     });
     const read = await readIdentityValidators(await identityOf(north.primary));
     expect(read.validators).toEqual([]);
+  });
+
+  it.each([10, 11])(
+    "restarts all keys after a rotation onto a different root at height %i",
+    async (height) => {
+      const identity = await identityOf(north.primary);
+      const rotated = {
+        ...head,
+        height,
+        headHeight: height,
+        root: "0x" + "22".repeat(32),
+      };
+      let changed = false;
+      getHeadState.mockImplementation(async (key) => {
+        const data = await getState(key);
+        if (key.startsWith("0x0c14")) changed = true;
+        if (key.startsWith("0x0c13") && data.valueFields) {
+          const fields = data.valueFields;
+          return {
+            read: rotated,
+            data: {
+              ...data,
+              valueFields: {
+                ...fields,
+                status: String(fields["pubkey"]).endsWith("9f3a2c71") ? 2 : 1,
+              },
+            },
+          };
+        }
+        return { read: changed ? rotated : head, data };
+      });
+      const result = await readIdentityValidators(identity);
+      expect(result.validators.map((v) => v.code)).toEqual(["c7d2e9a4"]);
+      expect(
+        getHeadState.mock.calls.filter(([key]) => key.startsWith("0x0c12"))
+      ).toHaveLength(identity.wallets.length * 2);
+    }
+  );
+
+  it.each([
+    { ...head, headHeight: 11 },
+    { ...head, at: "finalized" },
+    { ...head, network: "0x" + "33".repeat(32) },
+    { ...head, root: null },
+  ])("rejects a stale or invalid stamp %j", async (read) => {
+    getHeadState.mockImplementation(async (key) => ({
+      read,
+      data: await getState(key),
+    }));
+    await expect(
+      readIdentityValidators(await identityOf(north.primary))
+    ).rejects.toThrow();
+  });
+
+  it("fails a continuously moving head after one full retry", async () => {
+    const identity = await identityOf(north.primary);
+    getHeadState.mockImplementation(async (key) => ({
+      read: key.startsWith("0x0c12")
+        ? head
+        : { ...head, height: 11, headHeight: 11 },
+      data: await getState(key),
+    }));
+    await expect(readIdentityValidators(identity)).rejects.toThrow(
+      "Validator head changed"
+    );
+    expect(
+      getHeadState.mock.calls.filter(([key]) => key.startsWith("0x0c12"))
+    ).toHaveLength(identity.wallets.length * 2);
+  });
+
+  it("shares one head across wallets even if no wallet has keys", async () => {
+    const identity = await identityOf(north.primary);
+    getHeadState.mockImplementation(async (key) => ({
+      read:
+        key === validatorAuthKey(north.primary)
+          ? head
+          : { ...head, root: "0x" + "44".repeat(32) },
+      data: { key, value: null, valueFields: null },
+    }));
+    await expect(readIdentityValidators(identity)).rejects.toThrow(
+      "Validator head changed"
+    );
+  });
+
+  it.each(["0x0c14", "0x0c13"])(
+    "fails instead of removing a listed validator when %s is unavailable",
+    async (family) => {
+      getHeadState.mockImplementation(async (key) => ({
+        read: head,
+        data: key.startsWith(family)
+          ? { key, value: null, valueFields: null }
+          : await getState(key),
+      }));
+      await expect(
+        readIdentityValidators(await identityOf(north.primary))
+      ).rejects.toThrow("Missing");
+    }
+  );
+
+  it("does not turn a failed head read into a revocation", async () => {
+    getHeadState.mockRejectedValueOnce(new Error("Gateway unavailable"));
+    await expect(
+      readIdentityValidators(await identityOf(north.primary))
+    ).rejects.toThrow("Gateway unavailable");
   });
 
   it("reads a wallet's $fake6529, other assets, pieces and what waits", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/collect";
 import type { useAuth } from "@/components/auth/Auth";
 import type { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { Capacitor } from "@capacitor/core";

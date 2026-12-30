@@ -51,7 +51,7 @@ let queryClient: QueryClient;
 
 const tree = () => (
   <QueryClientProvider client={queryClient}>
-    <UserPageHeaderSubscriptionStatus profile={profile} layout="subtle" />
+    <UserPageHeaderSubscriptionStatus profile={profile} layout="button" />
   </QueryClientProvider>
 );
 

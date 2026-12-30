@@ -1,8 +1,10 @@
 "use client";
 
 import { apiUrl } from "@/services/api/api-endpoints";
-import { useSetTitle } from "@/contexts/TitleContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/network-browse";
 import CommunityDownloadsComponent from "./CommunityDownloadsComponent";
+import { useDownloadTitle } from "./useDownloadTitle";
 import { VIEW } from "./views";
 
 interface Props {
@@ -10,11 +12,13 @@ interface Props {
 }
 
 export default function CommunityDownloadsTDH(props: Readonly<Props>) {
-  let title = "Network Metrics";
-  if (props.view === VIEW.CONSOLIDATION) {
-    title = `Consolidated ${title}`;
-  }
-  useSetTitle(`${title} | Open Data`);
+  const locale = useBrowserLocale();
+  const title = useDownloadTitle(
+    locale,
+    props.view === VIEW.CONSOLIDATION
+      ? "networkBrowse.headingConsolidatedNetworkMetrics"
+      : "networkBrowse.headingNetworkMetrics"
+  );
 
   const url = apiUrl(
     `/api/${props.view === VIEW.WALLET ? "uploads" : "consolidated_uploads"}`

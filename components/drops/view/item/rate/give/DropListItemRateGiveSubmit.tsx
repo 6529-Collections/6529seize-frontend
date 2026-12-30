@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 import { AuthContext } from "@/components/auth/Auth";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import type { DropRateChangeRequest } from "@/entities/IDrop";
@@ -11,8 +13,8 @@ import {
   chainWriteFailure,
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { DropVoteState } from "@/hooks/drops/types";
+import { t } from "@/i18n/messages";
+import { getVoteStateError } from "./voteStateError";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 import { commonApiPost } from "@/services/api/common-api";
@@ -23,19 +25,6 @@ import { withViewerVote } from "@/lib/chain-waves/optimistic";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-
-export const VOTE_STATE_ERRORS: Record<DropVoteState, string | null> = {
-  [DropVoteState.NOT_LOGGED_IN]: "Connect your wallet to rate",
-  [DropVoteState.NO_PROFILE]: "Create a profile to rate",
-  [DropVoteState.PROXY]: "Proxy can't rate",
-  [DropVoteState.CANT_VOTE]: "You are not eligible to rate",
-  [DropVoteState.NO_CREDIT]: "You don't have enough credit to rate",
-  [DropVoteState.CAN_VOTE]: null,
-  [DropVoteState.IS_WINNER]: null,
-  [DropVoteState.VOTING_NOT_STARTED]: "Voting has not started yet",
-  [DropVoteState.VOTING_ENDED]: "Voting has ended",
-  [DropVoteState.PAUSED]: "Paused for the move to the 6529 Network.",
-};
 
 const DropListItemRateGiveClap = dynamic(
   () => import("./clap/DropListItemRateGiveClap"),
@@ -58,6 +47,7 @@ export default function DropListItemRateGiveSubmit({
   readonly onSuccessfulRateChange: () => void;
   readonly isMobile?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const auth = useContext(AuthContext);
   const { setToast, connectedProfile, activeProfileProxy } = auth;
   const { hasProfileSession, isSessionActive, requestAuth } =
@@ -76,15 +66,27 @@ export default function DropListItemRateGiveSubmit({
   const optimisticRollbackRef = useRef<(() => void) | null>(null);
   const chainWriters = useChainWavesWriters();
 
+  const savingChainVote = chainWriters !== null && mutating;
+
   const rateChangeMutation = useMutation({
     mutationFn: async (param: {
       rate: number;
       category: string;
-    }): Promise<ApiDrop> => {
+    }): Promise<ApiDrop | null> => {
       if (chainWriters) {
         // On the 6529 Network the vote carries its own signature; the caches
         // show it until 6529.io's index reads it from the chain.
         await chainWriters.vote({ dropId: drop.id, amount: param.rate });
+        if (!isSessionActive()) return null;
+        applyOptimisticDropUpdate({
+          waveId: drop.wave.id,
+          dropId: drop.id,
+          update: (draft) => {
+            if (draft.type === DropSize.FULL) {
+              Object.assign(draft, withViewerVote(draft, param.rate));
+            }
+          },
+        });
         return withViewerVote(drop, param.rate);
       }
       return await commonApiPost<DropRateChangeRequest, ApiDrop>({
@@ -96,6 +98,7 @@ export default function DropListItemRateGiveSubmit({
       });
     },
     onSuccess: (updatedDrop) => {
+      if (!updatedDrop) return;
       onSuccessfulRateChange();
       applyWaveDropVoteUpdate(queryClient, updatedDrop, drop.wave.id, {
         contextProfile: activeProfileProxy
@@ -114,10 +117,10 @@ export default function DropListItemRateGiveSubmit({
       }
       setToast({
         type: "error",
-        title: "Couldn't submit your rating.",
+        title: t(locale, "waveDropControls.vote.submitFailed"),
         description:
-          chainIdentityPointer(DEFAULT_LOCALE, error) ??
-          chainWriteFailure(DEFAULT_LOCALE, error, "Please try again."),
+          chainIdentityPointer(locale, error) ??
+          chainWriteFailure(locale, error, t(locale, "common.pleaseTryAgain")),
         details: chainWriteDetails(error),
       });
     },
@@ -134,7 +137,7 @@ export default function DropListItemRateGiveSubmit({
     }
     if (!canVote) {
       setToast({
-        message: VOTE_STATE_ERRORS[voteState],
+        message: getVoteStateError(locale, voteState),
         type: "warning",
       });
       return;
@@ -162,7 +165,7 @@ export default function DropListItemRateGiveSubmit({
       return;
     }
 
-    if (applyOptimisticDropUpdate && drop.wave.id) {
+    if (!chainWriters && drop.wave.id) {
       const previousHasRating = previousRate !== 0;
       const newHasRating = newRate !== 0;
       const ratersCountDelta = Number(newHasRating) - Number(previousHasRating);
@@ -213,10 +216,14 @@ export default function DropListItemRateGiveSubmit({
       optimisticRollbackRef.current = handle?.rollback ?? null;
     }
 
-    await rateChangeMutation.mutateAsync({
-      rate: newRate,
-      category: DEFAULT_DROP_RATE_CATEGORY,
-    });
+    try {
+      await rateChangeMutation.mutateAsync({
+        rate: newRate,
+        category: DEFAULT_DROP_RATE_CATEGORY,
+      });
+    } catch {
+      // The mutation handles refusals and wallet cancellations in onError.
+    }
   }, [
     canVote,
     isSessionActive,
@@ -227,6 +234,7 @@ export default function DropListItemRateGiveSubmit({
     clickCount,
     rateChangeMutation,
     voteState,
+    locale,
     setToast,
     applyOptimisticDropUpdate,
     chainWriters,
@@ -255,14 +263,35 @@ export default function DropListItemRateGiveSubmit({
   if (!hasProfileSession) return null;
 
   return (
-    <div>
+    <div className="tw-relative">
       <DropListItemRateGiveClap
         rate={rate}
         onSubmit={onRateSubmit}
         voteState={voteState}
         canVote={canVote}
+        saving={savingChainVote}
         isMobile={isMobile}
       />
+      {chainWriters && (
+        <output
+          aria-atomic="true"
+          className={
+            savingChainVote
+              ? "tw-pointer-events-none tw-absolute tw-inset-0 tw-z-20 tw-flex tw-items-center tw-justify-center tw-rounded-full tw-bg-iron-900"
+              : "tw-sr-only"
+          }
+        >
+          {savingChainVote && (
+            <>
+              <span
+                aria-hidden="true"
+                className="tw-size-4 tw-rounded-full tw-border-2 tw-border-solid tw-border-iron-500 tw-border-t-primary-400 motion-safe:tw-animate-spin"
+              />
+              <span className="tw-sr-only">{t(locale, "common.saving")}</span>
+            </>
+          )}
+        </output>
+      )}
     </div>
   );
 }

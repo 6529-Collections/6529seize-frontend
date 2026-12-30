@@ -35,6 +35,10 @@ import {
   SIDEBAR_STARTUP_STYLES,
 } from "@/components/layout/sidebarStartup";
 import {
+  MEMBER_STARTUP_SCRIPT,
+  MEMBER_STARTUP_STYLES,
+} from "@/components/layout/memberStartup";
+import {
   SMALL_WEB_STARTUP_SCRIPT,
   SMALL_WEB_STARTUP_STYLES,
 } from "@/components/layout/smallWebStartup";
@@ -141,6 +145,11 @@ export default function RootLayout({
         <script
           id="sidebar-startup-bootstrap"
           dangerouslySetInnerHTML={{ __html: SIDEBAR_STARTUP_SCRIPT }}
+        />
+        <style dangerouslySetInnerHTML={{ __html: MEMBER_STARTUP_STYLES }} />
+        <script
+          id="member-startup-bootstrap"
+          dangerouslySetInnerHTML={{ __html: MEMBER_STARTUP_SCRIPT }}
         />
         <style dangerouslySetInnerHTML={{ __html: VERSION_RELOAD_STYLES }} />
         {/* Restore reload feedback during HTML parsing, before hydration. */}

@@ -173,7 +173,7 @@ describe("misc pages render", () => {
     expect(screen.getByText(/Meme Subscriptions/i)).toBeInTheDocument();
   });
 
-  it("renders add rememes page", () => {
+  it("renders add rememes page", async () => {
     const queryClient = new QueryClient();
     const mockConfig = createConfig({
       chains: [mainnet],
@@ -190,7 +190,7 @@ describe("misc pages render", () => {
       </WagmiProvider>
     );
 
-    render(<AddRememes />, { wrapper: Wrapper });
+    render(await AddRememes(), { wrapper: Wrapper });
     expect(screen.getByText(/add ReMemes/i)).toBeInTheDocument();
   });
 

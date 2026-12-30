@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useEffect, useState } from "react";
 import { FunctionSelectors } from "../nextgen_contracts";
 import NextGenContractWriteStatus from "../NextGenContractWriteStatus";
@@ -32,6 +35,7 @@ interface Props {
 }
 
 export default function NextGenAdminUpdateRandomizer(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -76,10 +80,10 @@ export default function NextGenAdminUpdateRandomizer(props: Readonly<Props>) {
     contractWrite.reset();
     const errors = [];
     if (!collectionID) {
-      errors.push("Collection ID is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.collection"));
     }
     if (!randomizerContract) {
-      errors.push("Randomizer Contract is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.randomizer"));
     }
     if (errors.length > 0) {
       setErrors(errors);
@@ -108,7 +112,10 @@ export default function NextGenAdminUpdateRandomizer(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow title="Add Randomizer" close={props.close} />
+      <NextGenAdminHeadingRow
+        title={t(locale, "nextgenActions.admin.form.randomizer")}
+        close={props.close}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
@@ -120,7 +127,7 @@ export default function NextGenAdminUpdateRandomizer(props: Readonly<Props>) {
               }}
             />
             <NextGenAdminTextFormGroup
-              title="Randomizer Contract"
+              title={t(locale, "nextgenActions.admin.form.contract")}
               value={randomizerContract}
               setValue={setRandomizerContract}
             />
@@ -130,7 +137,7 @@ export default function NextGenAdminUpdateRandomizer(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

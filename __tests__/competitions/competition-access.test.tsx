@@ -98,11 +98,13 @@ jest.mock("@/hooks/useWaveData", () => ({
 }));
 jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
   useCompetitionHub: () => mockHubRead,
+  useCompetitionList: () => ({ data: undefined }),
   useCompetitionDetail: () => mockCompetitionRead,
   useCompetitionPauseState: () => ({ isSuccess: false, isError: false }),
 }));
 jest.mock("@/components/brain/my-stream/layout/LayoutContext", () => ({
   useLayout: () => ({ waveViewStyle: {} }),
+  useLayoutViewportLock: jest.fn(),
 }));
 jest.mock("@/hooks/useDeviceInfo", () => ({
   __esModule: true,
@@ -329,6 +331,16 @@ describe.each(["detail", "new"] as const)(
     );
   }
 );
+
+it("waits for access before opening a single new decision editor", () => {
+  mockHubRead.data = undefined;
+  const { rerender } = render(draftRoute("new"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByLabelText("Draft description")).toBeNull();
+  mockHubRead.data = mockHub;
+  rerender(draftRoute("new"));
+  expect(screen.getByLabelText("Draft description")).toBeVisible();
+});
 
 it("removes a new draft editor when refreshed creation permission is revoked", () => {
   const { rerender } = render(draftRoute("new"));

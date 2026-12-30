@@ -3,11 +3,12 @@ import type { ApiRepContributor } from "@/generated/models/ApiRepContributor";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { ChevronRightIcon } from "@heroicons/react/24/solid";
 import { useMemo } from "react";
 import { buildRepAvatarItems } from "./buildRepAvatarItems";
-import type { RepDirection } from "./UserPageRep.helpers";
+import { getContributorLabel, type RepDirection } from "./UserPageRep.helpers";
 
 export default function RatingContributorsControl({
   overview,
@@ -31,23 +32,18 @@ export default function RatingContributorsControl({
   const avatars = useMemo(
     () =>
       buildRepAvatarItems(overview?.contributors.data ?? [], maxCount, {
+        locale,
         omitHref: isTouchDevice,
       }),
-    [overview?.contributors.data, maxCount, isTouchDevice]
+    [overview?.contributors.data, maxCount, isTouchDevice, locale]
   );
   if (!overview) return null;
 
   const count = formatInteger(locale, overview.contributor_count);
-  const plural = new Intl.PluralRules(locale).select(
-    overview.contributor_count
-  );
-  const suffix = plural === "one" ? "one" : "other";
-  const countKey = direction === "given" ? "receivers" : "raters";
-  const viewKey = direction === "given" ? "viewReceivers" : "viewRaters";
-  const countLabel = t(
+  const countLabel = getContributorLabel(
     locale,
-    `user.profile.rep.contributors.${countKey}.${suffix}`,
-    { count }
+    direction,
+    overview.contributor_count
   );
   const avatarGroup = avatars.length > 0 && (
     <OverlappingAvatars items={avatars} size="sm" maxCount={maxCount} />
@@ -62,10 +58,11 @@ export default function RatingContributorsControl({
       </span>
     );
   }
-  let accessibleName = t(
+  let accessibleName = getContributorLabel(
     locale,
-    `user.profile.rep.contributors.${viewKey}.${suffix}`,
-    { count }
+    direction,
+    overview.contributor_count,
+    "view"
   );
   if (canManage) {
     accessibleName = t(locale, "user.rate.manageRatingContributors", {

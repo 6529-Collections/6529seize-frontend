@@ -1,3 +1,4 @@
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { AuthContext } from "@/components/auth/Auth";
@@ -70,7 +71,7 @@ it("writes REP on the 6529 Network once it is active, with no 6529.io sign-in", 
   expect(commonApiPost).not.toHaveBeenCalled();
 });
 
-it("says done once a block holds the rating, and refreshes 6529.io's REP once its block is final", async () => {
+it("says done once a block holds the rating, and refreshes REP immediately", async () => {
   const chainWrite = jest.fn(async () => undefined);
   (useChainRatingWriter as jest.Mock).mockReturnValue(chainWrite);
   const { result } = renderHook(() => useRatingSave("REP"), { wrapper });
@@ -82,18 +83,10 @@ it("says done once a block holds the rating, and refreshes 6529.io's REP once it
   expect(setToast).toHaveBeenCalledWith({
     type: "success",
     title: expect.any(String),
-    // The lists show it once final: the toast says so, as for an entry.
-    description: "Final in a few minutes. It shows up here once it's final.",
+    description: "In a block, not final yet",
   });
-  // 6529.io's index reads final blocks: a refresh now would show the old
-  // rating, so it waits.
-  expect(onProfileRepModify).not.toHaveBeenCalled();
-  expect(scheduleIndexRefresh).toHaveBeenCalledTimes(1);
-  const refresh = (scheduleIndexRefresh as jest.Mock).mock
-    .calls[0][0] as () => Promise<unknown>;
-  await act(async () => {
-    await refresh();
-  });
+  expect(scheduleIndexRefresh).not.toHaveBeenCalled();
+  expect(onProfileRepModify).toHaveBeenCalledTimes(1);
   expect(onProfileRepModify).toHaveBeenCalledWith(
     expect.objectContaining({ targetProfiles: [profile] })
   );
@@ -139,4 +132,28 @@ it("keeps 6529.io's own rating request before the switch-on", async () => {
   });
   expect(onProfileRepModify).toHaveBeenCalledTimes(1);
   expect(scheduleIndexRefresh).not.toHaveBeenCalled();
+});
+
+it("reports a pending first rating separately from the unsent rest of a batch", async () => {
+  const chainWrite = jest
+    .fn()
+    .mockRejectedValueOnce(
+      new ChainOperationError("timeout", "pending", "NOT_IN_BLOCK")
+    );
+  (useChainRatingWriter as jest.Mock).mockReturnValue(chainWrite);
+  const { result } = renderHook(() => useRatingSave("REP"), { wrapper });
+  await act(async () => {
+    await result.current.save(
+      ["Art", "Code", "Help"].map((category) => ({
+        profile: profile as never,
+        category,
+        amount: 25,
+      }))
+    );
+  });
+  expect(chainWrite).toHaveBeenCalledTimes(1);
+  expect(setToast).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "info" })
+  );
+  expect(result.current.error).toBe("Unsaved changes (2)");
 });

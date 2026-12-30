@@ -4,9 +4,12 @@ import {
   call,
   getBlock,
   getBlockNumber,
+  getChainId,
   getGasPrice,
   getLogs,
   getTransaction,
+  getTransactionCount,
+  getTransactionReceipt,
   readContract,
   simulateContract,
 } from "viem/actions";
@@ -14,6 +17,7 @@ import type { waitForTransactionReceipt as WaitForReceipt } from "viem/actions";
 import { sepolia } from "viem/chains";
 
 import { registerStreamClients } from "./clientSource";
+import { ReplacementPending } from "./replacementPending";
 
 /**
  * The browser reads 6529 Stream state only through the site's own server:
@@ -29,6 +33,30 @@ const transport = () => http(STREAM_RPC_PATH, { retryCount: 3, retryDelay: 1_000
 
 type WaitArgs = Parameters<typeof WaitForReceipt>[1];
 
+// viem can identify the replacement in a block before its receipt is
+// readable. In that case onReplaced never runs. Preserve the two hashes
+// within this one wait without issuing additional calls or changing the client.
+function waitClient(client: Client, hash: WaitArgs["hash"]) {
+  let original: ReplacementPending["original"] | undefined;
+  return {
+    ...client,
+    getTransaction: async (args: Parameters<typeof getTransaction>[1]) => {
+      const tx = await getTransaction(client, args);
+      // Only keep the public transaction requested by this wait.
+      if (args.hash === hash && tx.hash === hash) original = tx;
+      return tx;
+    },
+    getTransactionReceipt: async (args: Parameters<typeof getTransactionReceipt>[1]) => {
+      try {
+        return await getTransactionReceipt(client, args);
+      } catch (error) {
+        if (original && args.hash !== hash) throw new ReplacementPending(original, args.hash);
+        throw error;
+      }
+    },
+  };
+}
+
 /**
  * Only the public actions the Stream pages call. viem's full publicActions
  * (createPublicClient) would keep every public action (ENS, filters, proofs,
@@ -40,14 +68,18 @@ function streamActions(client: Client) {
     call: (args: Parameters<typeof call>[1]) => call(client, args),
     getBlock: (args?: Parameters<typeof getBlock>[1]) => getBlock(client, args),
     getBlockNumber: (args?: Parameters<typeof getBlockNumber>[1]) => getBlockNumber(client, args),
+    getChainId: () => getChainId(client),
     getGasPrice: () => getGasPrice(client),
     getLogs: (args?: Parameters<typeof getLogs>[1]) => getLogs(client, args),
     getTransaction: (args: Parameters<typeof getTransaction>[1]) => getTransaction(client, args),
+    // The wait for a sent transaction reads these two to tell a late transaction from a replaced one.
+    getTransactionCount: (args: Parameters<typeof getTransactionCount>[1]) => getTransactionCount(client, args),
+    getTransactionReceipt: (args: Parameters<typeof getTransactionReceipt>[1]) => getTransactionReceipt(client, args),
     readContract: (args: Parameters<typeof readContract>[1]) => readContract(client, args),
     simulateContract: (args: Parameters<typeof simulateContract>[1]) => simulateContract(client, args),
     // Only after a transaction is sent, so it loads then (it brings block watching with it).
     waitForTransactionReceipt: async (args: WaitArgs) =>
-      (await import("viem/actions")).waitForTransactionReceipt(client, args),
+      (await import("viem/actions")).waitForTransactionReceipt(waitClient(client, args.hash), args),
   };
 }
 

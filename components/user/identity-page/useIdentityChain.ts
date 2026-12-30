@@ -16,40 +16,36 @@ import {
   readWalletRules,
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
+import { expectedNetworkId } from "@/lib/chain-identity/operation";
 import { readWalletHoldings } from "@/lib/identity-page/walletHoldings";
+import { primaryWalletOf, walletsOf } from "@/lib/identity-page/wallets";
 
 const STALE_MS = 60_000;
 const KEY = [QueryKey.CHAIN_IDENTITY, "identity-page"] as const;
 
-/** The identity's primary wallet in lower case; 6529.io can leave it out. */
-export function primaryWalletOf(profile: ApiIdentity): string | null {
-  const primary = profile.primary_wallet as string | null | undefined;
-  return typeof primary === "string" && primary !== ""
-    ? primary.toLowerCase()
-    : null;
-}
-
-/** The identity's wallets, its primary first. */
-export function walletsOf(profile: ApiIdentity): string[] {
-  const primary = primaryWalletOf(profile);
-  const all = (profile.wallets ?? []).map((wallet) =>
-    wallet.wallet.toLowerCase()
-  );
-  return [...new Set([...(primary ? [primary] : []), ...all])];
-}
+export { primaryWalletOf, walletsOf };
 
 /** Whether this build reads the 6529 chain at all. */
 export const readsChain = (): boolean => getChainGatewayUrl() !== null;
 
-/** The 6529.io identity's identity on the 6529 chain; null when it has none. */
-export function useChainIdentityOf(profile: ApiIdentity) {
-  const wallets = walletsOf(profile);
-  return useQuery({
+/**
+ * The read of the identity on the 6529 chain that an identity page shows
+ * for a 6529.io identity's wallets: the page's own read, so a reader of it
+ * elsewhere shares its answer.
+ */
+export function chainIdentityOfQuery(wallets: readonly string[]) {
+  return {
     queryKey: [...KEY, "identity", wallets.join(",")],
-    queryFn: ({ signal }) => readChainIdentityOf(wallets, signal),
+    queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
+      readChainIdentityOf(wallets, signal),
     enabled: readsChain() && wallets.length > 0,
     staleTime: STALE_MS,
-  });
+  };
+}
+
+/** The 6529.io identity's identity on the 6529 chain; null when it has none. */
+export function useChainIdentityOf(profile: ApiIdentity) {
+  return useQuery(chainIdentityOfQuery(walletsOf(profile)));
 }
 
 /**
@@ -73,20 +69,45 @@ export function useChainSince(identity: ChainIdentityRead | null | undefined) {
 }
 
 export function useIdentityValidators(
-  identity: ChainIdentityRead | null | undefined
+  identity: ChainIdentityRead | null | undefined,
+  profilePrincipal?: string | null
 ) {
+  const id = (profilePrincipal ?? identity?.principalId)?.toLowerCase();
+  const principal =
+    id && /^0x(?!0{64}$)[0-9a-f]{64}$/.test(id) ? (id as Hex) : null;
   return useQuery({
     queryKey: [
       ...KEY,
       "validators",
-      identity?.principalId ?? null,
+      principal,
+      getChainGatewayUrl(),
+      expectedNetworkId(),
       identity?.wallets.join(",") ?? "",
       // The wallet that stands for it: a new one is a new read.
       identity?.validatorSeat?.account ?? null,
       identity?.seatDefault?.account ?? null,
     ],
-    queryFn: ({ signal }) => readIdentityValidators(identity!, signal),
-    enabled: readsChain() && !!identity,
+    queryFn: async ({ signal }) => {
+      if (!principal) throw new Error("Missing validator principal");
+      const { readValidators, validatorRouteMissing, validatorSummary } =
+        await import("@/lib/identity-page/validatorActivity");
+      if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+      try {
+        return validatorSummary(
+          await readValidators(principal, signal, "head")
+        );
+      } catch (error) {
+        if (
+          identity &&
+          validatorRouteMissing(error) &&
+          principal === identity.principalId.toLowerCase()
+        ) {
+          return readIdentityValidators(identity, signal);
+        }
+        throw error;
+      }
+    },
+    enabled: readsChain() && !!principal,
     staleTime: STALE_MS,
   });
 }

@@ -15,7 +15,7 @@ import {
   enroll,
   enrollButton,
   enrollmentHeading,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   expectEnrollmentCard,
   expectMessage,
   gotoPath,
@@ -30,11 +30,7 @@ import {
   startChat,
 } from "../support/e2ee/e2eeUi";
 import { DEVICES_SECURITY_MESSAGES } from "../../i18n/messages/devices-security";
-import {
-  e2eeExactMessages,
-  e2eeMessage,
-  NEW_DEVICE_NOTICE,
-} from "../support/e2ee/e2eeCopy";
+import { e2eeMessage, NEW_DEVICE_NOTICE } from "../support/e2ee/e2eeCopy";
 import { isMobileWebProject } from "../support/surfaceSimulation";
 
 /** First visit compiles routes and loads the MLS WebAssembly module. */
@@ -95,6 +91,14 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await sendMessage(alice.page, "Before your second device.");
     await openConversationFromList(bobPhone.page, "alice");
     await expectMessage(bobPhone.page, "Before your second device.");
+    const inboxTime = bobPhone.page
+      .getByRole("list", { name: "Encrypted chats" })
+      .getByRole("listitem")
+      .filter({ hasText: "Before your second device." })
+      .getByRole("time");
+    await expect(inboxTime).toBeVisible();
+    const beforeDevice = await inboxTime.getAttribute("datetime");
+    expect(beforeDevice).toBeTruthy();
 
     // A second browser with separate storage is a new device: one prompt.
     const bobLaptop = await openE2eeUser(
@@ -124,6 +128,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expect(notice(bobPhone.page, "You added a new device:")).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
+    await expect(inboxTime).toHaveAttribute("datetime", beforeDevice!);
     await expect(
       messageRow(bobLaptop.page, "Before your second device.")
     ).toHaveCount(0);
@@ -135,7 +140,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     // The former devices page opens Devices & security, which lists both:
     // this browser pinned, the phone as another device. The laptop revokes
     // the phone.
-    await gotoPath(bobLaptop.page, `${ENCRYPTED_ROUTE}/devices`);
+    await gotoPath(bobLaptop.page, `${INBOX_ROUTE}/encrypted/devices`);
     await expect(bobLaptop.page).toHaveURL(/\/preferences\?tab=security$/u, {
       timeout: E2EE_UI_TIMEOUT_MS,
     });
@@ -151,9 +156,23 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
         .getByRole("region", { name: /^Encrypted backup/u })
         .getByRole("button", { name: e2eeMessage("e2ee.backup.action.turnOn") })
     ).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-    const phoneRow = revocableDeviceRows(bobLaptop.page);
+    const phoneRow = otherEncryptedDeviceRows(bobLaptop.page);
     await expect(phoneRow).toHaveCount(1, { timeout: E2EE_UI_TIMEOUT_MS });
-    const revokePhone = phoneRow.getByRole("button", { name: /^Revoke /u });
+    const pinned = bobLaptop.page
+      .getByRole("region")
+      .filter({ has: bobLaptop.page.getByText("This device", { exact: true }) })
+      .last();
+    const actions = pinned.getByRole("button", {
+      name: "More actions for this browser",
+    });
+    await actions.press("Enter");
+    const menu = bobLaptop.page.getByRole("menu");
+    await expect(menu.getByRole("menuitem")).toHaveText(["Rename", "Revoke"]);
+    await bobLaptop.page.keyboard.press("Escape");
+    await expect(actions).toBeFocused();
+    await phoneRow.getByRole("button", { name: /^More actions for /u }).click();
+    await expect(menu.getByRole("menuitem")).toHaveText(["Rename", "Revoke"]);
+    const revokePhone = menu.getByRole("menuitem", { name: /^Revoke /u });
     const revokeLabel = await revokePhone.getAttribute("aria-label");
     const phoneLabel = revokeLabel?.replace(/^Revoke /u, "") ?? "";
     expect(phoneLabel).toBeTruthy();
@@ -173,7 +192,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await dialog
       .getByRole("button", { name: e2eeMessage("e2ee.devices.revokeConfirm") })
       .click();
-    await expect(revocableDeviceRows(bobLaptop.page)).toHaveCount(0, {
+    await expect(otherEncryptedDeviceRows(bobLaptop.page)).toHaveCount(0, {
       timeout: E2EE_UI_TIMEOUT_MS,
     });
     await expect(
@@ -236,8 +255,8 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await openConversationFromList(bobPhone.page, "alice");
     await openConversationFromList(bobLaptop.page, "alice");
 
-    await gotoPath(bobPhone.page, ENCRYPTED_ROUTE);
-    await gotoPath(bobLaptop.page, ENCRYPTED_ROUTE);
+    await gotoPath(bobPhone.page, INBOX_ROUTE);
+    await gotoPath(bobLaptop.page, INBOX_ROUTE);
     await sendMessage(alice.page, "Read me on one device.");
     for (const device of [bobPhone, bobLaptop]) {
       await expect(unreadBadge(device.page, "alice")).toHaveCount(1, {
@@ -274,7 +293,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expect(unreadBadge(bobPhone.page, "alice")).toHaveCount(1, {
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
-    await gotoPath(alice.page, ENCRYPTED_ROUTE);
+    await gotoPath(alice.page, INBOX_ROUTE);
     await expect(conversationListRow(alice.page, "bob")).toBeVisible();
     await expect(
       conversationListRow(alice.page, "bob").getByText(
@@ -383,18 +402,12 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expectEnrollmentCard(aliceAgain.page);
     await expect(aliceAgain.page.getByText(NO_BACKUP_WARNING)).toBeVisible();
     await enroll(aliceAgain);
-    // The server still lists the chat, so this device waits for it to
-    // join (and, after a bounded check, says a trusted device must add it)
-    // instead of showing a brand-new inbox.
+    // A replacement device needs an invitation to the existing chat.
     await expect(
-      aliceAgain.page
-        .getByText(
-          e2eeExactMessages(
-            "e2ee.list.waiting",
-            "e2ee.list.awaitingInvitation.title"
-          )
-        )
-        .first()
+      aliceAgain.page.getByRole("heading", {
+        name: e2eeMessage("e2ee.list.awaitingInvitation.title"),
+        exact: true,
+      })
     ).toBeVisible();
 
     // Bob's device adds alice's new device to the chat (8.4); it joins from
@@ -435,16 +448,16 @@ function thisDeviceCard(page: Page) {
   return page.getByRole("main").getByText("This device", { exact: true });
 }
 
-/** Other active devices (incl. earlier setups): rows with a Revoke button. */
-function revocableDeviceRows(page: Page) {
+/** Other devices with active encrypted DMs, including earlier setups. */
+function otherEncryptedDeviceRows(page: Page) {
   return page
-    .getByRole("main")
+    .getByRole("region", { name: "Devices", exact: true })
     .getByRole("listitem")
-    .filter({ has: page.getByRole("button", { name: /^Revoke / }) });
+    .filter({ has: page.getByText("Encrypted DMs", { exact: true }) });
 }
 
 async function openConversationFromListWithin(page: Page, title: string) {
-  await gotoPath(page, ENCRYPTED_ROUTE);
+  await gotoPath(page, INBOX_ROUTE);
   await expect(
     page
       .getByRole("list", { name: "Encrypted chats" })

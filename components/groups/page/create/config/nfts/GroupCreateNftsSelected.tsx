@@ -8,7 +8,7 @@ import {
   getGroupNftOwnershipMatchMode,
   getGroupNftOwnershipMatchModeLabel,
 } from "@/helpers/groups/group-nft-ownership";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import GroupCreateNftsSelectedItem from "./GroupCreateNftsSelectedItem";
 
@@ -38,6 +38,7 @@ export default function GroupCreateNftsSelected({
     matchMode: ApiGroupNftOwnershipMatchMode;
   }) => void;
 }) {
+  const locale = useBrowserLocale();
   const selectedSpecificTokens = selected.filter(
     (group) => group.tokens.length > 0
   );
@@ -50,7 +51,10 @@ export default function GroupCreateNftsSelected({
     <div className="tw-mt-4 tw-space-y-4">
       {selectedSpecificTokens.map((group) => {
         const matchMode = getGroupNftOwnershipMatchMode(group);
-        const groupLabel = getGroupNftOwnershipCollectionLabel(group.name);
+        const groupLabel = getGroupNftOwnershipCollectionLabel(
+          group.name,
+          locale
+        );
         return (
           <div
             key={group.name}
@@ -58,14 +62,14 @@ export default function GroupCreateNftsSelected({
           >
             <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
               <span className="tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
-                {t(DEFAULT_LOCALE, "groups.nftOwnership.requirementLabel", {
+                {t(locale, "groups.nftOwnership.requirementLabel", {
                   collection: groupLabel,
                 })}
               </span>
               <div
                 role="group"
                 aria-label={t(
-                  DEFAULT_LOCALE,
+                  locale,
                   "groups.nftOwnership.tokenRequirementLabel",
                   {
                     collection: groupLabel,
@@ -92,7 +96,7 @@ export default function GroupCreateNftsSelected({
                           : "tw-border-iron-700 tw-bg-iron-950 tw-text-iron-300 desktop-hover:hover:tw-border-iron-600 desktop-hover:hover:tw-bg-iron-900"
                       }`}
                     >
-                      {getGroupNftOwnershipMatchModeLabel(option)}
+                      {getGroupNftOwnershipMatchModeLabel(option, locale)}
                     </button>
                   );
                 })}

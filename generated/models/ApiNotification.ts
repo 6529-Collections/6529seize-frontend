@@ -24,7 +24,7 @@ export class ApiNotification {
     'related_identity': ApiProfileMin | null;
     'related_drops': Array<ApiDrop>;
     /**
-    * For ARTIST_ARTWORK_SUBMITTED, follows ApiArtistArtworkNotificationContext.
+    * For ARTIST_ARTWORK_SUBMITTED, follows ApiArtistArtworkNotificationContext. For IDENTITY_REP and IDENTITY_NIC, `proxy` (an ApiProfileMin) is the identity that set the rating as the rater\'s proxy, when it can be named. It\'s left out when you muted or blocked that identity. Naming it is best effort, so a rating without `proxy` isn\'t proof that no proxy set it.
     */
     'additional_context': any;
 

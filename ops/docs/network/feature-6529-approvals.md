@@ -79,7 +79,8 @@ this way today, which agrees with the Safe statements on
    of the code reviewed the first version six times and this version once,
    and there has been no external audit. The last line reads
    `The code, the tests and the reviews are public.` and links to the
-   repository on GitHub with `Read them on GitHub`.
+   [source for Sepolia v2](https://github.com/6529-Collections/6529-approvals/tree/39f0cddef103be7d30fa92982cfefbcb76d502d1)
+   with `Read them on GitHub`.
 6. `Help review it`: one sentence on why to review before Ethereum mainnet,
    then three links to files of the repository: `Read the study guide`
    (`STUDY.md`), `Review the code` (`REVIEWING.md`) and `Test it on Sepolia`
@@ -100,8 +101,8 @@ this way today, which agrees with the Safe statements on
   `Technical facts` table, in full.
 - A reader has a question or a comment: `Where to send what you find` links
   to the Ministry of Validation wave and to the repository's issues.
-- A reader looks for the source: `Where it stands` links to the repository on
-  GitHub, and `Help review it` links to its guides.
+- To inspect the code deployed on Sepolia, follow the GitHub link in
+  `Where it stands`. For the current guides, go to `Help review it`.
 - A reader has found a vulnerability: `Where to send what you find` links to
   the security policy, which says how to report it.
 
@@ -129,22 +130,20 @@ this way today, which agrees with the Safe statements on
   network or the 6529 Network starts to read approvals.
 - `APPROVALS_REPO_URL` in `app/network/approvals/approvalsRepo.ts` holds the
   address of the public repository,
-  `https://github.com/6529-Collections/6529chain-approvals`. Set to `null`,
+  `https://github.com/6529-Collections/6529-approvals`. Set to `null`,
   the page shows no link to the source: `Where it stands` ends with
   `The source is not public yet.`, and `Questions and feedback`, one sentence
   with a link to the Ministry of Validation wave, takes the place of
   `Help review it`.
-- Set the URL only when the `main` branch of the public repository holds
-  version 2 of the contract, the code at the address the page shows. That
-  branch must also hold `STUDY.md`, `REVIEWING.md`, `TESTING.md` and
-  `SECURITY.md`, written for version 2. The page links to those four files on
-  `main`. `docs/security/reviews.md` on `main` must also list the review of
-  version 2, because the page then says that the reviews are public and that
-  this version was reviewed once.
-- `__tests__/app/network/approvals.test.tsx` pins the value. Change that test
-  in the same commit that changes the URL.
-- The copy is in `en-US`. Other locales read the same copy; see the
-  [fallback record](../../workstreams/i18n-fallbacks/approvals-page.md).
+- To reproduce the code deployed on Sepolia for v2, use the source linked in the
+  [deployment guide](https://github.com/6529-Collections/6529-approvals/blob/main/docs/deployments.md).
+  The Apache 2.0 build on `main` has a different code hash and address.
+  The page links to `STUDY.md`, `REVIEWING.md`, `TESTING.md` and `SECURITY.md`
+  on `main`. The repository lists the review of version 2 in `docs/security/reviews.md`.
+- `__tests__/app/network/approvals.test.tsx` pins the repository URL and the
+  Sepolia source commit. If either changes, update the test, the links above and
+  `ops/help/help-index.json` in the same commit. Regenerate the public help index.
+- The GitHub links use the same destinations in every language.
 - The page does not connect a wallet and sends no transaction.
 
 ## Related Pages
@@ -158,5 +157,6 @@ this way today, which agrees with the Safe statements on
 
 - Route: `app/network/approvals/`
 - Source link switch: `app/network/approvals/approvalsRepo.ts`
+- Sepolia source commit: `app/network/approvals/ApprovalsContent.tsx`
 - Copy: `i18n/messages/approvals.en-US.json`
 - About entry: `components/about/about.routes.ts`

@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
+import "@/i18n/namespaces/nextgen-gallery";
 import { NULL_MERKLE } from "@/constants/constants";
 import { useEffect, useState } from "react";
 import { useCoreContractWrite } from "../nextgen_helpers";
@@ -21,6 +25,7 @@ interface Props {
 }
 
 export default function NextGenAdminCreateCollection(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const [collectionName, setCollectionName] = useState("");
   const [artist, setArtist] = useState("");
   const [description, setDescription] = useState("");
@@ -45,31 +50,31 @@ export default function NextGenAdminCreateCollection(props: Readonly<Props>) {
     contractWrite.reset();
     const errors = [];
     if (!collectionName) {
-      errors.push("Collection name is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.name"));
     }
     if (!artist) {
-      errors.push("Artist is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.artist"));
     }
     if (!description) {
-      errors.push("Description is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.description"));
     }
     if (!website) {
-      errors.push("Website is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.website"));
     }
     if (!license) {
-      errors.push("License is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.license"));
     }
     if (!baseURI) {
-      errors.push("Base URI is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.base"));
     }
     if (!library) {
-      errors.push("Library is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.library"));
     }
     if (!dependencyScript) {
-      errors.push("Dependency script is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.dependency"));
     }
     if (scripts.length === 0) {
-      errors.push("Script is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.script"));
     }
 
     if (errors.length > 0) {
@@ -109,47 +114,50 @@ export default function NextGenAdminCreateCollection(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow title="Create Collection" close={props.close} />
+      <NextGenAdminHeadingRow
+        title={t(locale, "nextgenActions.admin.form.create")}
+        close={props.close}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
             <NextGenAdminTextFormGroup
-              title="Collection Name"
+              title={t(locale, "nextgenActions.admin.form.name")}
               value={collectionName}
               setValue={setCollectionName}
             />
             <NextGenAdminTextFormGroup
-              title="Artist"
+              title={t(locale, "nextgenGallery.token.artistLabel")}
               value={artist}
               setValue={setArtist}
             />
             <NextGenAdminTextFormGroup
-              title="Description"
+              title={t(locale, "common.description")}
               value={description}
               setValue={setDescription}
             />
             <NextGenAdminTextFormGroup
-              title="Website"
+              title={t(locale, "profileCms.header.website")}
               value={website}
               setValue={setWebsite}
             />
             <NextGenAdminTextFormGroup
-              title="License"
+              title={t(locale, "nextgenGallery.details.licenseHeading")}
               value={license}
               setValue={setLicense}
             />
             <NextGenAdminTextFormGroup
-              title="Base URI"
+              title={t(locale, "nextgenActions.admin.form.base")}
               value={baseURI}
               setValue={setBaseURI}
             />
             <NextGenAdminTextFormGroup
-              title="Library"
+              title={t(locale, "nextgenGallery.details.libraryHeading")}
               value={library}
               setValue={setLibrary}
             />
             <NextGenAdminTextFormGroup
-              title="Dependency Script"
+              title={t(locale, "nextgenActions.admin.form.dependency")}
               value={dependencyScript}
               setValue={setDependencyScript}
             />
@@ -163,7 +171,7 @@ export default function NextGenAdminCreateCollection(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

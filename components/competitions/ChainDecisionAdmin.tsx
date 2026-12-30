@@ -14,10 +14,12 @@ import { getCompetitionsRoute } from "@/helpers/competition.helpers";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate } from "@/i18n/format";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { invalidateCompetition } from "@/services/api/competitions-api";
 import { stageWords, type StepStage } from "./chainDecisionSteps";
+import ChainResultCount from "./ChainResultCount";
 import CompetitionAppearance from "./CompetitionAppearance";
 import CompetitionArchiveFields, {
   confirmationTitle,
@@ -80,6 +82,7 @@ export default function ChainDecisionAdmin({
   const client = useQueryClient();
   const config = useContext(WagmiContext);
   const signer = useChainSigner();
+  // In 6529 Desktop a request its forwarding won't sign gets its own words.
   const inDesktop = useIsDesktopBrowserWallet();
   // A pause sent from here that no block took in time: none is offered
   // again until it expires, so two can't both land.
@@ -217,6 +220,24 @@ export default function ChainDecisionAdmin({
     }
   };
 
+  // Why Pause or Resume waits; a result waiting to be counted offers the
+  // count, which anyone can send.
+  let pauseWaitLine: ReactNode = null;
+  if (chain.pauseWait?.kind === "counting" && chain.decisionId !== null) {
+    pauseWaitLine = (
+      <ChainResultCount
+        decisionId={chain.decisionId}
+        onCounted={chain.refetch}
+      />
+    );
+  } else if (chain.pauseWait !== null) {
+    pauseWaitLine = (
+      <p className="tw-m-0 tw-max-w-xs tw-text-xs tw-leading-5 tw-text-iron-400">
+        {waitLine(chain.pauseWait)}
+      </p>
+    );
+  }
+
   const content = (
     <>
       {!archiveOnly && (
@@ -229,11 +250,7 @@ export default function ChainDecisionAdmin({
           }}
           action={
             pauseCommand === null ? (
-              chain.pauseWait !== null && (
-                <p className="tw-m-0 tw-max-w-xs tw-text-xs tw-leading-5 tw-text-iron-400">
-                  {waitLine(chain.pauseWait)}
-                </p>
-              )
+              pauseWaitLine
             ) : (
               <button
                 type="button"

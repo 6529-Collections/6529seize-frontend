@@ -7,6 +7,8 @@ import ValidatorMarkdown, {
 /** One stretch of a text page: Markdown, and what follows it, such as a figure. */
 export type ReleaseSectionDocPart = {
   readonly markdown: string;
+  readonly lang?: string;
+  readonly sourceMarkdown?: string | undefined;
   readonly after?: ReactNode;
 };
 
@@ -25,8 +27,11 @@ export default function ReleaseSectionDoc({
   readonly contentsLabel: string;
   readonly parts: readonly ReleaseSectionDocPart[];
 }) {
-  const sections = getMarkdownSections(
-    parts.map((part) => part.markdown).join("\n\n")
+  const sections = parts.flatMap((part) =>
+    getMarkdownSections(part.markdown, part.sourceMarkdown).map((entry) => ({
+      ...entry,
+      lang: part.lang,
+    }))
   );
   return (
     <>
@@ -45,6 +50,7 @@ export default function ReleaseSectionDoc({
             {sections.map((entry) => (
               <li key={entry.id} className="tw-pl-1">
                 <a
+                  lang={entry.lang}
                   href={`#${entry.id}`}
                   className="tw-text-iron-200 tw-no-underline hover:tw-text-primary-300"
                 >
@@ -61,10 +67,14 @@ export default function ReleaseSectionDoc({
       <article className="tw-max-w-3xl tw-text-base">
         {parts.map((part) => (
           <div
-            key={part.markdown.slice(0, 80)}
+            key={(part.sourceMarkdown ?? part.markdown).slice(0, 80)}
             className="tw-mt-12 first:tw-mt-0"
           >
-            <ValidatorMarkdown markdown={part.markdown} />
+            <ValidatorMarkdown
+              lang={part.lang}
+              markdown={part.markdown}
+              sourceMarkdown={part.sourceMarkdown}
+            />
             {part.after}
           </div>
         ))}

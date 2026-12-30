@@ -1,6 +1,9 @@
 import SlideshowHeader from "@/components/nextGen/collections/collectionParts/hooks/SlideshowHeader";
 import { formatNameForUrl } from "@/components/nextGen/nextgen_helpers";
 import { render, screen } from "@testing-library/react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({ useBrowserLocale: jest.fn() }));
 
 jest.mock("next/link", () => {
   const MockedLink = ({ href, children, className, ...props }: any) => (
@@ -35,14 +38,16 @@ const mockFormatNameForUrl = formatNameForUrl as jest.MockedFunction<
 describe("SlideshowHeader", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
   });
 
   it("renders an accessible view-all link with modern control styling", () => {
     render(<SlideshowHeader collectionName="Test Collection" />);
 
     const link = screen.getByRole("link", {
-      name: "View all Test Collection artwork",
+      name: "View All Test Collection artwork",
     });
+    expect(link).toHaveTextContent("View All");
     expect(link).toHaveAttribute(
       "href",
       "/nextgen/collection/test-collection/art"
@@ -54,6 +59,17 @@ describe("SlideshowHeader", () => {
       "focus-visible:tw-ring-primary-400"
     );
     expect(mockFormatNameForUrl).toHaveBeenCalledWith("Test Collection");
+  });
+
+  it("starts the accessible name with the translated link text", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    render(<SlideshowHeader collectionName="Collection 6529" />);
+    const link = screen.getByRole("link");
+    const label = link.textContent?.trim() ?? "";
+    expect(label).not.toBe("");
+    expect(label).not.toBe("View All");
+    expect(link.getAttribute("aria-label")?.startsWith(label)).toBe(true);
+    expect(link.getAttribute("aria-label")).toContain("Collection 6529");
   });
 
   it("renders the arrow icon as decorative", () => {

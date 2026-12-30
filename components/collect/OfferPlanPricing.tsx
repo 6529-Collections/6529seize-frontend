@@ -7,6 +7,7 @@ import {
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId } from "react";
 import {
@@ -229,6 +230,7 @@ export default function OfferPlanPricing({
           </label>
         )}
         <CollectOrderExpiryPicker
+          action="offer"
           value={value}
           disabled={disabled}
           label={t(locale, "collect.offerPlan.defaultExpiry")}

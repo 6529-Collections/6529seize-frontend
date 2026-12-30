@@ -1,4 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import MuseumAcquisitionPage from "@/app/museum/network/acquisitions/[slug]/page";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type {
@@ -178,6 +180,23 @@ function fundingRows(): [string, string][] {
 }
 
 describe("acquisition page: Funding", () => {
+  it("distinguishes the funding source from the acquired work in German", async () => {
+    await loadLocaleMessages("de-DE");
+    await renderPage("chromie-squiggle-6529");
+    expect(screen.getByText("Meme Card purchase")).toBeVisible();
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(screen.getByText("Erwerbsmethode")).toBeVisible();
+      expect(
+        screen.queryByText("Kauf einer Meme Card")
+      ).not.toBeInTheDocument();
+      // The method and the funding breakdown must agree.
+      expect(screen.getAllByText("Erlöse aus Meme Cards")).toHaveLength(2);
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("lists every funder, a page or not, then the total, then the price, in full", async () => {
     await renderPage("chromie-squiggle-6529");
     expect(fundingRows()).toEqual([

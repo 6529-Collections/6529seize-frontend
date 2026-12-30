@@ -3,6 +3,7 @@
 import type { useModerationReviewCounts } from "@/hooks/content-moderation/useModerationReviewCounts";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { checkButtonClass } from "./checks.helpers";
 

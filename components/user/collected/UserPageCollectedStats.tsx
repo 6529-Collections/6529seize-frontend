@@ -2,6 +2,7 @@
 
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { useAuth } from "@/components/auth/Auth";
+import ProfileOverviewGlow from "@/components/user/utils/ProfileOverviewGlow";
 
 import type { UserPageStatsInitialData } from "@/components/user/stats/userPageStats.types";
 import { SEARCH_PARAM_ACTIVITY } from "@/components/user/stats/activity/activity.helpers";
@@ -25,6 +26,7 @@ import CollectEntryLink from "@/components/collect/CollectEntryLink";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import ProfileCollectedActivityLink from "./ProfileCollectedActivityLink";
 import { getButtonClasses } from "@/components/utils/button/buttonStyles";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 
 const COLLECTED_ACTION_CLASS =
@@ -217,8 +219,11 @@ export default function UserPageCollectedStats({
   return (
     <section
       data-profile-section="Collection summary"
-      className={`${isDetailsOpen ? "tw-overflow-visible" : "tw-overflow-hidden"} tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-black`}
+      className={`${isDetailsOpen ? "tw-overflow-visible" : "tw-overflow-hidden"} tw-relative tw-isolate tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950/60`}
     >
+      <div className="tw-pointer-events-none tw-absolute tw-inset-0 -tw-z-10 tw-overflow-hidden tw-rounded-[inherit]">
+        <ProfileOverviewGlow />
+      </div>
       <div
         data-profile-section-anchor={
           mainMetrics.length > 0 ? "Collection summary" : undefined

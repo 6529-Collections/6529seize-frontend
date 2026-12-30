@@ -129,8 +129,13 @@ visitor gets the AppImage first when the release lists one and the browser
 does not say ARM (`aarch64`). Other Linux visitors, phones and unknown
 systems get Windows and Mac, with the rest under **Also available**.
 
-From the release that adds Intel Macs, the release tool publishes the
-universal image twice: as `_macos-universal.dmg` and, for the updaters of
+When the newest release lists only the universal Mac image, the download
+page, install guide and known issues explain the one-time manual upgrade
+from 0.1.0-rc.4 and earlier. Check **Apple menu > About This Mac**.
+On macOS 13.5 or later, download and install the universal app manually.
+On earlier versions of macOS, keep the installed app until you update macOS.
+
+A release can also list the universal image twice, as `_macos-universal.dmg` and, for the updaters of
 earlier versions, which update only from that name, as `_macos-arm64.dmg`.
 The page offers the universal name; the all-files table calls the other
 "the same disk image under its earlier name" when the two SHA-256 values
@@ -214,7 +219,8 @@ Classic**, says what Classic did that 6529 Desktop does not carry over
 (seed wallets, the IPFS node and local indexers, running in the
 background).
 
-Entry 7 says the Mac app needs macOS 13.5 or later. On an older macOS, an
+Entry 7 says the Mac app needs macOS 13.5 or later. When the release lists
+an arm64 installer, the entry warns that on an older macOS, an
 installed release that works there can install a newer one by itself, and
 macOS then does not open it. The entry tells people to update macOS first
 or turn off **Install updates automatically**. It names no release,

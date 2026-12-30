@@ -18,4 +18,24 @@ describe("UserPageHeaderAbout", () => {
     const { container } = render(<UserPageHeaderAbout statement={null} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("shows the profile document's About instead of 6529.io's", () => {
+    render(
+      <UserPageHeaderAbout
+        statement={statement}
+        documentText="Words from the identity's own document."
+      />
+    );
+    expect(
+      screen.getByText("Words from the identity's own document.")
+    ).toBeVisible();
+    expect(
+      screen.queryByText(statement.statement_value)
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the document's About when 6529.io has none", () => {
+    render(<UserPageHeaderAbout statement={null} documentText="gm" />);
+    expect(screen.getByText("gm")).toBeVisible();
+  });
 });

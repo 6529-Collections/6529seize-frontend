@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  useKeepDefaultLocale,
+  usePageLanguage,
+} from "@/components/i18n/LocalizedRoute";
 import { AuthContext } from "@/components/auth/Auth";
 import CollectionSortDirection from "@/components/collection-page/CollectionSortDirection";
 import CollectionsDropdown from "@/components/collections-dropdown/CollectionsDropdown";
@@ -179,13 +183,40 @@ function getSortQueryParam(sort: MemesSort, volumeType: VolumeType): string {
   return found === undefined ? sort.toLowerCase() : found[0].toLowerCase();
 }
 
+function syncTheMemesBrowseUrl(
+  href: string,
+  router: { push(href: string): void },
+  isDefaultBrowse: boolean
+) {
+  const currentUrl = new URL(globalThis.location.href);
+  if (href === currentUrl.pathname + currentUrl.search) return;
+
+  const hasBrowseParams = ["sort", "sort_dir", "szn", "year"].some((key) =>
+    currentUrl.searchParams.has(key)
+  );
+  if (
+    isDefaultBrowse &&
+    currentUrl.pathname === "/the-memes" &&
+    !hasBrowseParams
+  ) {
+    // Recording the implicit defaults should preserve the mounted controls
+    // and the current focus when the season metadata finishes loading.
+    globalThis.history.replaceState(null, "", href + currentUrl.hash);
+    return;
+  }
+
+  router.push(href);
+}
+
 export default function TheMemesComponent({
   initialData,
-  locale = DEFAULT_LOCALE,
+  locale: linkLocale = DEFAULT_LOCALE,
 }: Readonly<{
   initialData?: TheMemesInitialData | undefined;
   locale?: SupportedLocale;
 }> = {}) {
+  const locale = usePageLanguage(linkLocale);
+  const keepDefaultLocale = useKeepDefaultLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -357,20 +388,27 @@ export default function TheMemesComponent({
   useEffect(() => {
     if (!filtersReady) return;
 
-    router.push(
-      getTheMemesBrowseHref({
-        locale,
-        seasonId: activeSeasonId,
-        sort: getSortQueryParam(sort, volumeType),
-        sortDir: sortDir.toLowerCase(),
-        yearId: activeYearId,
-      })
-    );
+    const href = getTheMemesBrowseHref({
+      keepDefaultLocale,
+      locale: linkLocale,
+      seasonId: activeSeasonId,
+      sort: getSortQueryParam(sort, volumeType),
+      sortDir: sortDir.toLowerCase(),
+      yearId: activeYearId,
+    });
+
+    const isDefaultBrowse =
+      sort === MemesSort.AGE &&
+      sortDir === SortDirection.ASC &&
+      activeSeasonId === null &&
+      activeYearId === null;
+    syncTheMemesBrowseUrl(href, router, isDefaultBrowse);
   }, [
     activeSeasonId,
     activeYearId,
     filtersReady,
-    locale,
+    keepDefaultLocale,
+    linkLocale,
     router,
     sort,
     sortDir,
@@ -666,7 +704,7 @@ export default function TheMemesComponent({
               {/* A 1px timeline extension lets Chromium clear the fade when overflow disappears. */}
               <div
                 ref={sortOptionsRef}
-                className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-nowrap tw-items-center tw-gap-1.5 tw-overflow-x-auto tw-overflow-y-hidden tw-py-1 tw-pl-3 tw-pr-4 [-ms-overflow-style:none] [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)] sm:tw-pr-0 sm:[animation-fill-mode:both] sm:[animation-name:scroll-edge-fade] sm:[animation-range-end:calc(100%_+_1px)] sm:[animation-timeline:scroll(self_inline)] sm:[animation-timing-function:linear] sm:[mask-image:linear-gradient(to_right,transparent,#000_var(--fade-l),#000_calc(100%_-_var(--fade-r)),transparent)] [&::-webkit-scrollbar]:tw-hidden lg:[body:not(.capacitor-native)_&]:tw-justify-between lg:[body:not(.capacitor-native)_&]:tw-gap-4 lg:[body:not(.capacitor-native)_&]:tw-pl-0"
+                className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-nowrap tw-items-center tw-gap-1.5 tw-overflow-x-auto tw-overflow-y-hidden tw-py-1 tw-pl-3 tw-pr-4 [-ms-overflow-style:none] [scrollbar-width:none] has-[:focus-visible]:[mask-image:none] max-sm:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)] sm:tw-pr-0 sm:[animation-fill-mode:both] sm:[animation-name:scroll-edge-fade] sm:[animation-range-end:calc(100%_+_1px)] sm:[animation-timeline:scroll(self_inline)] sm:[animation-timing-function:linear] sm:[mask-image:linear-gradient(to_right,transparent,#000_var(--fade-l),#000_calc(100%_-_var(--fade-r)),transparent)] [&::-webkit-scrollbar]:tw-hidden lg:[body:not(.capacitor-native)_&]:tw-justify-between lg:[body:not(.capacitor-native)_&]:tw-gap-4 lg:[body:not(.capacitor-native)_&]:tw-pl-0"
               >
                 {Object.values(MemesSort)
                   .filter((v) => v !== MemesSort.VOLUME)
@@ -682,7 +720,7 @@ export default function TheMemesComponent({
                       }}
                     />
                   ))}
-                <div className="tw-shrink-0">
+                <div className="tw-min-w-0 tw-max-w-full tw-shrink-0">
                   <VolumeTypeDropdown
                     isVolumeSort={sort === MemesSort.VOLUME}
                     selectedVolumeSort={volumeType}

@@ -109,10 +109,24 @@ links and images do not open or load separately. Long previews end with an
 ellipsis. Custom emojis render inline at a compact size, while code keeps emoji
 shortcodes literal.
 
-On a phone, open **All encrypted chats** in **Messages** to see the encrypted
-inbox. The inbox header has **Devices & security**. In a chat, tap the
-name or avatar to open **Chat info**, or use the search button to search that
-chat on your device. The back arrow returns to the list you opened the chat from.
+Below your pins, chats with the most recent activity come first. Messages,
+reactions, edits, deletions, poll votes and changes people make to the group
+can move a chat up. Safety code changes and device updates stay in the
+timeline and leave the chat's date and position alone. The preview keeps
+showing the latest message. Chats with no known activity date appear last.
+Older chats and backups can lack a reliable date for an edit or reaction.
+In that case, the inbox uses the most recent activity it can date.
+
+Open **Messages** to see all your chats. On desktop, select a chat to move
+the list to the left and open the chat beside it. Choose another chat to switch.
+To expand the list again, select the open chat, use the back arrow or select
+**Messages** in the navigation bar. You can also press **Escape** when focus
+is outside the editor and no menu or dialog is open.
+
+On a phone, the chat fills the screen. You can tap the back arrow to return
+to your place in the list even while the chat loads. Tap the name or avatar
+to open **Chat info**, or use the search button to search that chat on your
+device.
 
 Use the pin icon on a chat row in the encrypted inbox or sidebar to keep the
 chat above unpinned chats. When a row shows a timestamp, the pin sits just to
@@ -173,14 +187,17 @@ profile you sign out of, or for every profile with Sign Out All Profiles.
 
 ## Location in the site
 
-- `/messages/encrypted`: your encrypted chats on this device.
-- `/messages/encrypted/new`: start a direct message or a group.
-- `/messages/encrypted/{chat}`: one chat. The address is a random chat handle.
-- `/messages/encrypted/devices`: redirects to Preferences → **Devices & security**
-  (`/preferences?tab=security`), where devices and encrypted backup live.
-- The **Encrypted** section sits above **Direct messages** in the messages
-  side pane on the web and on the app's Messages screen. Select the open chat
-  again in the side pane to return to the encrypted inbox.
+- `/messages` lists your chats on this device. Old `/messages/encrypted`
+  links open the same inbox.
+- On desktop, `/messages?create=wave` opens **Create Wave** over the inbox.
+  A `/messages?drop={id}` link opens the drop if you have access. Close the
+  dialog or drop to return to the inbox.
+- Select the gear for message settings or **Devices & security** to manage
+  devices and encrypted backup in Preferences (`/preferences?tab=security`).
+- Select **+** to start a direct message or group at `/messages/new`.
+- `/messages/encrypted/{chat}` opens one chat. Its address uses a random
+  chat handle.
+
 - A plaintext direct message shows **Not end-to-end encrypted** in its header
   with **Start encrypted chat**. In the app, tap the open-lock button next to
   the chat name.
@@ -188,11 +205,9 @@ profile you sign out of, or for every profile with Sign Out All Profiles.
 ## Turning it on
 
 Open the setup action in the account menu, Preferences → **Devices & security**,
-or the composer notice. Each opens the same permission dialog. On a phone, the
-**Encrypted messages** row in **Messages** shows **Turn on encrypted DMs**
-when this device needs setup. The setup page uses the same explanation, with
-the signature button below the scrollable content. On desktop, the encrypted
-inbox presents the explanation in a card. Setup does not open automatically
+or the composer notice. Each opens the same permission dialog. You can also
+open **Messages** to set up encryption. On a phone, the signature button
+sits below the scrollable explanation. Setup does not open automatically
 after sign-in. Once you sign for setup, the
 app shows **Finishing encrypted message setup…** while it turns encryption on.
 
@@ -298,11 +313,12 @@ Select **Direct Message** on someone’s profile or profile card to open
 chat** for an existing encrypted conversation or **Start chat** for a new one.
 Opening the composer creates no conversation.
 
-In the 6529 app, the back arrow to the left of the chat avatar (and a swipe
-to the right) returns to the list you opened the chat from: **Messages** or the
-encrypted messages list. A chat opened another way, such as from a profile or a
-link, returns to the encrypted messages list. The arrow stays visible on iPad
-in portrait and landscape.
+When you open a chat from **Messages**, the newest message stays in view
+as earlier messages load. Scroll up to read older messages.
+
+In the 6529 app, tap the back arrow beside the chat avatar or swipe right
+to return to **Messages**. This also works when you open a chat from a
+profile or link. The arrow stays visible on iPad in portrait and landscape.
 
 1. Select **+** beside **Messages** to open **New message** at `/messages/new`.
    On desktop, the chat list stays beside the form.
@@ -425,8 +441,11 @@ appear.
   Their `:name:` shortcodes are preserved in the encrypted message text.
 - In a message's menu, choose a quick reaction or **More reactions** to open
   the full emoji board, including custom emojis. Select an existing reaction
-  to add or remove yours. Emoji choices in encrypted chats do not enter the
-  ordinary chats' frequently-used emoji history.
+  to add or remove yours. On desktop, hover over or focus a reaction to preview
+  who reacted. Press Down Arrow on a focused reaction to open the full
+  **Reactions** list. On a touch screen, press and hold a reaction to open the
+  same list. Emoji choices in encrypted chats do not enter the ordinary chats'
+  frequently-used emoji history.
 - Custom emojis load together as one public collection, independently of the
   messages in a chat. If the collection cannot load, the board keeps standard
   emojis available and offers **Try again**. Custom emojis in messages remain
@@ -643,14 +662,13 @@ device of your profile once, whether it can sign posts, read encrypted DMs or
 both. The encrypted inbox header's **Devices & security** button opens it, and
 opening the tab starts encrypted messages in that browser so backup can show.
 
-- **This device** is pinned first, with its permissions as chips (a missing one
-  shows dashed, for example **Encrypted DMs off**, next to a **Turn on…**
-  button), **Active now**, the date it expires and its wallet. **Rename**
-  changes its name on the server for all your devices.
-- **Other devices** lists the rest, each with its permissions, when it was set
-  up, when it was last active and when it expires, where its signing
-  permission was authorized (**Authorized from**, for example 6529.io), and
-  **Revoke**. A device whose wallet signature couldn't be checked says so.
+- **This device** appears first with its permissions, **Active now**, the
+  expiry date and the wallet. A dashed chip marks each missing permission,
+  for example **Encrypted DMs off**. Select **Turn on** to enable it.
+- **Other devices** shows each device's permissions, setup date, last
+  activity and expiry date. **Authorized from** shows where you granted
+  signing permission, for example 6529.io. The row warns you if the browser
+  couldn't check the wallet signature.
 - **Earlier setups of this browser** groups devices with the same name as this
   browser that haven't been active since it was set up, usually this browser
   before it lost its saved keys. **Clean up…** lists them with their dates,
@@ -666,6 +684,10 @@ opening the tab starts encrypted messages in that browser so backup can show.
 - **Revoked or expired in the last 30 days** stays collapsed to one line;
   expanded, each ended device is one row.
 - **What these permissions mean** explains both permissions.
+
+Open the three-dot menu beside a device’s name to see the available actions.
+This works for this browser, other devices and earlier setups. **Rename**
+changes the name across your devices.
 
 **Revoke** asks first, naming the device, what stops and what happens to the
 encrypted chats saved on it; posts it signed stay verifiable. If the device
@@ -789,8 +811,8 @@ restore it on a new device.
     up backup** and **Remind me in 7 days**, then **Remind me in 30 days**.
     It never blocks reading or sending, and comes back if the browser
     clears its data;
-  - the account security status adds **Encrypted backup: off**, and its
-    shield turns amber;
+  - the avatar shield turns amber and **Encrypted backup** reads **off** or
+    **not restored here**;
   - the **Devices & security** tab shows an amber dot;
   - signing out with encrypted messages in this browser says chats removed
     here can't be restored, with **Set up backup first**; while a backup
@@ -832,10 +854,7 @@ restore it on a new device.
   device ever restored the backup, it may still hold its key. One device is
   named; several (for example after a clean-up) are counted in one warning,
   with one **Replace recovery code** action.
-- **Turn off backup…** is in the section's **More backup options** menu.
-  After confirmation it deletes the encrypted backup from 6529. Messages stay
-  on your devices, but you can't restore them if this browser clears its data.
-  Turning off backup leaves post-quantum device approval and its code in place.
+- **Turn off backup** appears at the top of the **Encrypted backup** card. After confirmation, it deletes the encrypted backup from 6529. Messages stay on your devices. Keep the original chat protection code. You can still use it to approve devices.
 - Attachments themselves are not copied into the backup. A restored
   attachment downloads only after this device has been added back to the
   chat, and only while the encrypted file is still stored (one year).
@@ -1084,7 +1103,7 @@ API.
   **Open 6529 Mobile to view** in production or **Open 6529 Staging to view**
   on staging. Invitation pushes say that you were added to an encrypted chat.
   Pushes carry no sender, chat name or message text, and open
-  `/messages/encrypted`. The phone refreshes the encrypted chat list and
+  `/messages`. The phone refreshes the encrypted chat list and
   stays there so the recipient can choose which chat to open.
 - 6529 Desktop shows a local notification, "New encrypted message", when a
   chat gets a message from someone else, unless the chat is muted or open in
@@ -1212,14 +1231,18 @@ without images**. Images and files too large for one encrypted attachment
 - **Sign in again to continue**: the server rejected this browser's sign-in.
   Select **Sign in again** to restore the session, then encrypted messages
   restart. This keeps the device's local chats and keys.
-- **Loading encrypted chats…** appears while this device first checks for
-  chats. The inbox lists each chat as it arrives. After a brief wait for a
-  trusted device to send an invitation, an empty list says **No encrypted
-  chats available on this device yet** and offers **Check device setup**.
-  Invitations continue arriving in the background. Select **Check again**
-  to check immediately. If the check stalls or fails, an empty list offers
-  **Try again**. **No encrypted chats yet** appears when the check confirms
-  an empty inbox.
+- **Messages** shows placeholder rows while this device checks for chats.
+  On desktop, opening a chat or **New message** keeps the inbox in place.
+  Only the right pane shows placeholders while it loads. Phones show one
+  screen at a time. You can open available chats as others sync in the
+  background.
+- **No encrypted chats available on this device yet** means a trusted device
+  needs to add this device to a chat. Select **Check device setup** to review
+  your devices or **Check again** to look for an invitation. Chats appear as
+  invitations arrive.
+- **No encrypted chats yet** means the check found no chats. Select
+  **New message** to start one. If the check stalls or fails, select
+  **Try again**.
 - **Encrypted messages couldn’t start**: select **Try again**. The error code
   under the message helps the team diagnose staging issues.
 - **Chat not found on this device**: devices only receive chats they were
@@ -1334,9 +1357,7 @@ leave the composer unchanged. Message timestamps and the visible message-actions
 menu remain available. Pending, unsent, deleted and unreadable messages, notices,
 and read-only conversations do not offer swipe to reply. Links, media controls and text selection keep their own interactions.
 
-In the native app, swipe right across conversation content to return to the
-same list as the Back control: **Messages** for a chat opened there, otherwise
-the Encrypted messages list. Reverse below the
-gesture threshold before release to cancel the return. Vertical scrolling
-and multi-touch do not trigger the shortcut. Reduced motion removes the added
+In the native app, swipe right across a chat to return to **Messages**.
+Reverse below the gesture threshold before release to cancel the return.
+Vertical scrolling and multi-touch do not trigger the shortcut. Reduced motion removes the added
 settling animation.

@@ -1,12 +1,9 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { useEffect, useState } from "react";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import FilterGridDropdownDesktopWrapper from "./FilterGridDropdownDesktopWrapper";
 import FilterGridDropdownMobileWrapper from "./FilterGridDropdownMobileWrapper";
-
-const useBreakpoint = createBreakpoint({ LG: 1024, S: 0 });
 
 function getGridColumnClassName(itemCount: number): string {
   if (itemCount <= 1) {
@@ -39,15 +36,8 @@ export default function FilterGridDropdownItemsWrapper({
   readonly itemCount: number;
   readonly children: ReactNode;
 }) {
-  const breakpoint = useBreakpoint();
+  const isMobile = !useMinWidth(1024);
   const gridColumnClassName = getGridColumnClassName(itemCount);
-
-  const getIsMobile = () => breakpoint !== "LG";
-  const [isMobile, setIsMobile] = useState<boolean>(false);
-
-  useEffect(() => {
-    setIsMobile(getIsMobile());
-  }, [breakpoint]);
 
   return (
     <>

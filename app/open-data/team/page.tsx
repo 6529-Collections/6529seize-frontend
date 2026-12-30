@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 
 export default function TeamDownloads() {
   return (
-    <main
+    <div
       className={clsx(
         styles["main"],
         "tailwind-scope",
@@ -17,7 +17,7 @@ export default function TeamDownloads() {
       )}
     >
       <CommunityDownloadsTeam />
-    </main>
+    </div>
   );
 }
 

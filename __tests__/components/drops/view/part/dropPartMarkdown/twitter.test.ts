@@ -5,7 +5,7 @@ import {
 } from "@/components/drops/view/part/dropPartMarkdown/twitter";
 
 // Simulate the client bundle: the marker module throws exactly as it does when
-// a Client Component graph reaches it, and cheerio must never load either.
+// a Client Component graph reaches it. HTML parsers must stay server-side.
 jest.mock(
   "next/dist/compiled/server-only",
   () => {
@@ -15,6 +15,9 @@ jest.mock(
 );
 jest.mock("cheerio", () => {
   throw new Error("cheerio reached the client graph");
+});
+jest.mock("parse5", () => {
+  throw new Error("parse5 reached the client graph");
 });
 
 describe("ensureTwitterLink", () => {
@@ -56,7 +59,9 @@ describe("ensureTwitterLink", () => {
   });
 
   it("returns payload when valid", () => {
-    expect(ensureTwitterLink("https://twitter.com/user/status/123").tweetId).toBe("123");
+    expect(
+      ensureTwitterLink("https://twitter.com/user/status/123").tweetId
+    ).toBe("123");
   });
 
   it.each([
@@ -72,13 +77,17 @@ describe("ensureTwitterLink", () => {
 describe("isTwitterLink", () => {
   it("detects supported URLs", () => {
     expect(isTwitterLink("https://x.com/user/status/321")).toBe(true);
-    expect(isTwitterLink("https://mobile.twitter.com/user/statuses/555")).toBe(true);
+    expect(isTwitterLink("https://mobile.twitter.com/user/statuses/555")).toBe(
+      true
+    );
   });
 
   it("rejects unsupported URLs", () => {
     expect(isTwitterLink("https://x.com/user/321")).toBe(false);
     expect(isTwitterLink("https://example.com/status/321")).toBe(false);
-    expect(isTwitterLink("https://twitter.com/test/status/not-a-number")).toBe(false);
+    expect(isTwitterLink("https://twitter.com/test/status/not-a-number")).toBe(
+      false
+    );
     expect(isTwitterLink("https://twitter.com/test/1234567890")).toBe(false);
     expect(isTwitterLink("not-a-url")).toBe(false);
   });

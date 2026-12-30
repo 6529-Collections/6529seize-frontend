@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import {
   getAppMetadata,
   getLargeSocialCardMetadata,
@@ -86,13 +87,17 @@ export default async function ReMeme({
   searchParams,
 }: RememeRouteProps) {
   const { contract, id } = await params;
-  const locale = await getRouteLocale(searchParams);
+  const resolvedSearchParams = (await searchParams) ?? {};
+  const locale = getRememesRouteLocale(resolvedSearchParams);
   if ((await lookupRememe(contract, id)).status === "missing") notFound();
 
   return (
-    <main className={styles["main"]} lang={locale}>
+    <LocalizedRoute
+      requestedLocale={resolvedSearchParams.locale}
+      className={styles["main"]}
+    >
       <RememePage contract={contract} id={id} locale={locale} />
-    </main>
+    </LocalizedRoute>
   );
 }
 

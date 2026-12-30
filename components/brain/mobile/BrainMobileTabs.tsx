@@ -17,6 +17,7 @@ import MyStreamWaveTabsLeaderboard, {
   WaveLeaderboardTabOptions,
 } from "../my-stream/MyStreamWaveTabsLeaderboard";
 import PhoneWaveTabs, {
+  WaveSectionsOpenProvider,
   type PhoneWaveTab,
 } from "../my-stream/tabs/PhoneWaveTabs";
 import { useLayout } from "../my-stream/layout/LayoutContext";
@@ -31,6 +32,8 @@ import MyStreamWaveCreateActionsMenu from "../my-stream/tabs/MyStreamWaveCreateA
 import WaveCurationCreateButton from "../my-stream/tabs/WaveCurationCreateButton";
 import MobileTabsScrollControls from "../my-stream/MobileTabsScrollControls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import TabButton from "@/components/common/TabButton";
@@ -330,7 +333,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
         >
           <ArrowLeftIcon className="tw-size-4 tw-text-iron-400" />
           <span className="tw-whitespace-nowrap tw-text-xs tw-font-semibold tw-text-iron-400 sm:tw-text-sm">
-            My Stream
+            {t(locale, "wave.navigation.myStream")}
           </span>
         </button>
         <div className="tw-mx-1 tw-h-4 tw-w-px tw-flex-shrink-0 tw-self-center tw-bg-iron-700" />
@@ -554,14 +557,20 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     ) : null;
   let phoneTabs: React.ReactNode = null;
   if (phoneWaveLayout && !isWaveNavigationLoading) {
-    phoneTabs =
-      wave && showSharedCompetitionTabs ? (
-        <WaveLeaderboardTabOptions wave={wave} activeView={effectiveActiveView}>
-          {renderPhoneTabs}
-        </WaveLeaderboardTabOptions>
-      ) : (
-        renderPhoneTabs()
-      );
+    phoneTabs = (
+      <WaveSectionsOpenProvider key={waveId}>
+        {wave && showSharedCompetitionTabs ? (
+          <WaveLeaderboardTabOptions
+            wave={wave}
+            activeView={effectiveActiveView}
+          >
+            {renderPhoneTabs}
+          </WaveLeaderboardTabOptions>
+        ) : (
+          renderPhoneTabs()
+        )}
+      </WaveSectionsOpenProvider>
+    );
   }
 
   return (
@@ -628,7 +637,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                       isActive: activeView === BrainView.WAVES,
                     })}
                   >
-                    Waves
+                    {t(locale, "navigation.primary.waves")}
                   </span>
                 </button>
               )}
@@ -647,7 +656,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                       additionalClasses: "tw-relative",
                     })}
                   >
-                    <span>Messages</span>
+                    <span>{t(locale, "quickDm.listTitle")}</span>
                     {hasUnreadMessages && (
                       <div className="tw-absolute -tw-right-3 tw-top-0 tw-h-2 tw-w-2 tw-rounded-full tw-bg-red"></div>
                     )}
@@ -714,7 +723,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                       additionalClasses: "tw-relative",
                     })}
                   >
-                    Notifications
+                    {t(locale, "navigation.account.notifications")}
                     {haveUnreadNotifications && (
                       <div className="tw-absolute -tw-right-1 -tw-top-1 tw-h-2 tw-w-2 tw-rounded-full tw-bg-red"></div>
                     )}

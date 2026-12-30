@@ -16,6 +16,7 @@ import PencilIcon, {
   PencilIconSize,
 } from "@/components/utils/icons/PencilIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import WaveHeaderPictureEditModal from "./WaveHeaderPictureEditModal";
 
@@ -67,7 +68,7 @@ export default function WaveHeaderPictureEdit({
             const file = event.target.files?.item(0);
             event.target.value = "";
             if (!file) return;
-            const message = getWaveImageFileError(file);
+            const message = getWaveImageFileError(file, locale);
             if (message !== null) {
               setToast({ type: "error", message });
               return;

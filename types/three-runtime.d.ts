@@ -11,7 +11,18 @@ declare module "three" {
     y: number;
   }
 
+  export class Spherical {
+    phi: number;
+    theta: number;
+    radius: number;
+    makeSafe(): this;
+    setFromVector3(vector: Vector3): this;
+  }
+
   export class Vector3 {
+    applyEuler(rotation: Euler): this;
+    copy(vector: Vector3): this;
+    setFromSpherical(spherical: Spherical): this;
     constructor(x?: number, y?: number, z?: number);
     x: number;
     y: number;
@@ -247,7 +258,7 @@ declare module "three" {
 }
 
 declare module "three/examples/jsm/controls/OrbitControls.js" {
-  import type { Camera } from "three";
+  import type { Camera, Vector3 } from "three";
 
   export class OrbitControls {
     constructor(camera: Camera, domElement: HTMLElement);
@@ -256,9 +267,7 @@ declare module "three/examples/jsm/controls/OrbitControls.js" {
     enablePan: boolean;
     maxDistance: number;
     minDistance: number;
-    readonly target: {
-      set(x: number, y: number, z: number): void;
-    };
+    readonly target: Vector3;
     dispose(): void;
     update(): boolean;
   }

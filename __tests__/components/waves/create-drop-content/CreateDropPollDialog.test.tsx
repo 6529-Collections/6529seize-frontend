@@ -96,6 +96,11 @@ describe("CreateDropPollDialog", () => {
     jest.clearAllMocks();
   });
 
+  it("announces the action to post the poll, not the noun for a post", () => {
+    render(<CreateDropPollDialog {...defaultProps} canSubmit locale="ru-RU" />);
+    expect(screen.getByRole("button", { name: "Опубликовать" })).toBeEnabled();
+  });
+
   it("clears poll state only after the dialog finishes closing", async () => {
     const user = userEvent.setup();
     render(<CreateDropPollDialog {...defaultProps} />);

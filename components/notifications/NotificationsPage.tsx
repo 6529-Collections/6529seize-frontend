@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useState } from "react";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import Notifications from "../brain/notifications";
@@ -14,10 +15,10 @@ import ConnectWallet from "@/components/common/ConnectWallet";
 import NotificationsLoading from "./NotificationsLoading";
 import UserSetUpProfileCta from "@/components/user/utils/set-up-profile/UserSetUpProfileCta";
 import { useAuth } from "@/components/auth/Auth";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 export default function NotificationsPage() {
+  const locale = useBrowserLocale();
   const { connectionState, hasValidWalletAuth } = useSeizeConnectContext();
   const { connectedProfile, fetchingProfile } = useAuth();
   const [activeDrop, setActiveDrop] = useState<ActiveDropState | null>(null);
@@ -40,8 +41,8 @@ export default function NotificationsPage() {
   if (!fetchingProfile && !connectedProfile?.handle) {
     return (
       <ConnectWallet
-        title={t(DEFAULT_LOCALE, "profileSetup.requiredTitle")}
-        description={t(DEFAULT_LOCALE, "profileSetup.notificationsDescription")}
+        title={t(locale, "profileSetup.requiredTitle")}
+        description={t(locale, "profileSetup.notificationsDescription")}
         action={<UserSetUpProfileCta />}
       />
     );

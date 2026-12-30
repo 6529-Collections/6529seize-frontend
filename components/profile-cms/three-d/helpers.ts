@@ -4,7 +4,6 @@ import type { CmsThreeDViewerConfig } from "@/components/profile-cms/CmsThreeDTy
 import type {
   CmsThreeDClickable,
   CmsThreeDRuntime,
-  LegacyMediaQueryList,
 } from "@/components/profile-cms/three-d/types";
 
 export function getCmsThreeDConfigRuntimeKey(
@@ -39,24 +38,6 @@ export function getCmsThreeDConfigRuntimeKey(
       ].join(":")
     ),
   ].join("|");
-}
-
-export function addMediaQueryChangeListener(
-  query: MediaQueryList | undefined,
-  listener: () => void
-): () => void {
-  if (!query) {
-    return () => {};
-  }
-
-  if (typeof query.addEventListener === "function") {
-    query.addEventListener("change", listener);
-    return () => query.removeEventListener("change", listener);
-  }
-
-  const legacyQuery = query as LegacyMediaQueryList;
-  legacyQuery.addListener?.(listener);
-  return () => legacyQuery.removeListener?.(listener);
 }
 
 export function getSelectedCmsThreeDClickable({

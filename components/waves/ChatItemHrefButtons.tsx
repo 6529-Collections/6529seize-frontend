@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-link-previews";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Link from "next/link";
 import {
   ArrowTopRightOnSquareIcon,
@@ -145,6 +148,7 @@ export default function ChatItemHrefButtons({
   hideLink?: boolean | undefined;
   layout?: ChatItemHrefButtonsLayout | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { previewToggle, onCardActionsActiveChange } = useLinkPreviewContext();
   const isTouchDevice = useIsTouchDevice();
   const isMobileDevice = useIsMobileDevice();
@@ -409,7 +413,7 @@ export default function ChatItemHrefButtons({
       ref={handleCopyButtonRef}
       type="button"
       className={isOverlay ? MENU_ITEM_CLASSES : RAIL_BUTTON_CLASSES}
-      aria-label="Copy link"
+      aria-label={t(locale, "common.copyLink")}
       onClick={copyToClipboard}
       onPointerDown={stopPropagation}
       onMouseDown={stopPropagation}
@@ -434,7 +438,7 @@ export default function ChatItemHrefButtons({
           />
         </svg>
       )}
-      {isOverlay && <span>Copy link</span>}
+      {isOverlay && <span>{t(locale, "common.copyLink")}</span>}
     </button>
   );
 
@@ -444,7 +448,7 @@ export default function ChatItemHrefButtons({
       href={internalHref ?? href}
       target={internalHref ? undefined : "_blank"}
       rel={internalHref ? undefined : "noopener noreferrer nofollow"}
-      aria-label="Open link"
+      aria-label={t(locale, "common.openLink")}
       className={isOverlay ? MENU_ITEM_CLASSES : RAIL_BUTTON_CLASSES}
       onClick={(event) => {
         stopPropagation(event);
@@ -459,7 +463,7 @@ export default function ChatItemHrefButtons({
       ) : (
         <ExternalLinkIcon />
       )}
-      {isOverlay && <span>Open link</span>}
+      {isOverlay && <span>{t(locale, "common.openLink")}</span>}
     </Link>
   );
 
@@ -479,7 +483,10 @@ export default function ChatItemHrefButtons({
         <button
           type="button"
           tabIndex={-1}
-          aria-label="Dismiss link actions"
+          aria-label={t(
+            locale,
+            "waves.linkPreview.dropLinkActions.dismissLabel"
+          )}
           className="tw-absolute tw-inset-0 tw-z-10 tw-cursor-default tw-border-0 tw-bg-transparent tw-p-0"
           onClick={dismissOverlayMenu}
           onPointerDown={dismissOverlayMenu}
@@ -500,7 +507,10 @@ export default function ChatItemHrefButtons({
             type="button"
             size={32}
             variant="surface"
-            aria-label="Link actions"
+            aria-label={t(
+              locale,
+              "waves.linkPreview.dropLinkActions.actionsLabel"
+            )}
             aria-haspopup="true"
             aria-expanded={isMenuOpen}
             onClick={handleTriggerClick}

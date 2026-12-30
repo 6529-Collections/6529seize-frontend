@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { localizeSanitizedError } from "@/i18n/localizeSanitizedError";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -28,6 +32,7 @@ export const useDropContent = (
   dropPartId: number,
   maybeDrop: ApiDrop | null
 ): UseDropContentResult => {
+  const locale = useBrowserLocale();
   const previewPart = maybeDrop?.parts.find((p) => p.part_id === dropPartId);
   const authoritativeModeratedDrop =
     maybeDrop?.moderation?.status !== undefined &&
@@ -58,19 +63,21 @@ export const useDropContent = (
   const content = useMemo<ProcessedContent>(() => {
     if (isFetching && resolvedDrop === null) {
       return {
-        segments: [{ type: "text", content: "Loading..." }],
+        segments: [
+          {
+            type: "text",
+            content: t(locale, "waves.dropControls.waveActivity.loadingStatus"),
+          },
+        ],
         apiMedia: [],
       };
     }
 
     if (error !== null) {
-      const regex =
-        /Drop [0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12} not found/;
-
-      const sanitizedError = sanitizeErrorForUser(error);
-      const errorMsg = regex.test(sanitizedError)
-        ? "This drop has been deleted by the author"
-        : sanitizedError;
+      const errorMsg = localizeSanitizedError(
+        locale,
+        sanitizeErrorForUser(error)
+      );
 
       return { segments: [{ type: "text", content: errorMsg }], apiMedia: [] };
     }
@@ -85,7 +92,7 @@ export const useDropContent = (
     }
 
     return buildProcessedContent(part.content, part.media);
-  }, [resolvedDrop, dropPartId, isFetching, error]);
+  }, [resolvedDrop, dropPartId, isFetching, error, locale]);
 
   return {
     drop: resolvedDrop,

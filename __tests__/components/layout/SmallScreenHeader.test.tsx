@@ -72,8 +72,13 @@ describe("SmallScreenHeader page sharing", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(menu).toBeEnabled();
+    expect(menu).toHaveAttribute("type", "button");
+    expect(menu).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(menu);
     expect(onMenuToggle).toHaveBeenCalledTimes(1);
+    rerender(<SmallScreenHeader onMenuToggle={onMenuToggle} isMenuOpen />);
+    expect(menu).toHaveAccessibleName("Close menu");
+    expect(menu).toHaveAttribute("aria-expanded", "true");
   });
 
   it("keeps Share available in the waves query view", () => {

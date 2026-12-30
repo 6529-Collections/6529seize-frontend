@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import WaveItemFollow from "@/components/waves/list/WaveItemFollow";
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -39,6 +39,15 @@ const baseAuth = {
   };
 });
 
+async function expectPendingName(name: string) {
+  const button = screen.getByRole("button", { name });
+  fireEvent.click(button);
+  expect(button).toHaveAccessibleName(name);
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("aria-busy", "true");
+  await waitFor(() => expect(button).toBeEnabled());
+}
+
 describe("WaveItemFollow", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -55,10 +64,7 @@ describe("WaveItemFollow", () => {
       </AuthContext.Provider>
     );
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button"));
-      await Promise.resolve();
-    });
+    await expectPendingName("Follow");
     expect(commonApiPost).toHaveBeenCalled();
     expect(onWaveFollowChange).toHaveBeenCalledWith({
       waveId: "w",
@@ -78,10 +84,7 @@ describe("WaveItemFollow", () => {
       </AuthContext.Provider>
     );
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button"));
-      await Promise.resolve();
-    });
+    await expectPendingName("Following");
     expect(commonApiDeleteWithBody).toHaveBeenCalled();
     expect(onWaveFollowChange).toHaveBeenCalledWith({
       waveId: "w",

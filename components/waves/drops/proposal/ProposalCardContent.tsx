@@ -9,6 +9,10 @@ import {
 } from "@/helpers/waves/proposal-card.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveProposalCardRecipe } from "@/hooks/waves/useWaveProposalCardRecipe";
+import { selectCountKey } from "@/i18n/count-key";
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/submission-discovery";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { PlayCircleIcon } from "@heroicons/react/24/outline";
 import { useMemo, type ReactNode } from "react";
@@ -40,7 +44,10 @@ const getCountLabel = ({
     | "waves.proposalCard.media.other"
     | "waves.proposalCard.attachment.other";
   readonly locale: ReturnType<typeof useBrowserLocale>;
-}): string => t(locale, count === 1 ? one : other, { count });
+}): string =>
+  t(locale, selectCountKey(locale, count, { one, other }), {
+    count: formatInteger(locale, count),
+  });
 
 type ProposalCardViewModel = ReturnType<typeof getProposalCardViewModel>;
 

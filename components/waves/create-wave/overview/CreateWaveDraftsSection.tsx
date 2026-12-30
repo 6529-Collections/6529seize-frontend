@@ -7,6 +7,8 @@ import CollapsibleCard from "@/components/common/CollapsibleCard";
 import { getTimeAgo } from "@/helpers/Helpers";
 import type { CreateWaveDraft } from "@/helpers/waves/create-wave-draft.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export default function CreateWaveDraftsSection({
@@ -76,7 +78,7 @@ export default function CreateWaveDraftsSection({
                 </span>
                 <span className="tw-text-xs tw-text-iron-400">
                   {t(locale, "wave.create.drafts.savedAt", {
-                    timeAgo: getTimeAgo(draft.updatedAt),
+                    timeAgo: getTimeAgo(draft.updatedAt, locale),
                   })}
                 </span>
               </button>

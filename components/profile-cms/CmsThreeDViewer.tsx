@@ -7,16 +7,17 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useRouter } from "next/navigation";
 
 import type { CmsThreeDViewerConfig } from "@/components/profile-cms/CmsThreeDTypes";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
-  addMediaQueryChangeListener,
   getCmsThreeDConfigRuntimeKey,
   getSelectedCmsThreeDClickable,
 } from "@/components/profile-cms/three-d/helpers";
+import { CameraControls } from "./three-d/CameraControls";
 import { createCmsThreeDRuntime } from "@/components/profile-cms/three-d/runtime";
 import type {
   CmsThreeDRuntime,
@@ -41,13 +42,14 @@ export default function CmsThreeDViewer({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const hasAutoStartedRef = useRef(false);
+  const pendingRoomFocus = useRef(false);
   const pointerGestureRef = useRef({ moved: false, x: 0, y: 0 });
   const runtimeRef = useRef<CmsThreeDRuntime | null>(null);
   const viewerFrameRef = useRef<HTMLElement | null>(null);
   const router = useRouter();
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isMobileFallback, setIsMobileFallback] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const isMobileFallback = useMediaQuery(MOBILE_FALLBACK_QUERY);
+  const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<CmsThreeDStatus>("idle");
   const configRuntimeKey = getCmsThreeDConfigRuntimeKey(config);
@@ -95,35 +97,39 @@ export default function CmsThreeDViewer({
   }, [config, disposeRuntime, isMobileFallback, prefersReducedMotion, status]);
 
   const handleStartViewer = useCallback(() => {
+    pendingRoomFocus.current = config.kind === "room";
     startViewer().catch(() => {
       setStatus("error");
     });
-  }, [startViewer]);
+  }, [config.kind, startViewer]);
 
+  // The loading button may lose focus when disabled. Only transfer focus once
+  // the canvas is interactive and the visitor has not moved on in the meantime.
   useEffect(() => {
-    const mobileQuery = globalThis.matchMedia?.(MOBILE_FALLBACK_QUERY);
-    const motionQuery = globalThis.matchMedia?.(REDUCED_MOTION_QUERY);
-
-    const syncQueries = () => {
-      setIsMobileFallback(!!mobileQuery?.matches);
-      setPrefersReducedMotion(!!motionQuery?.matches);
+    if (!pendingRoomFocus.current) return;
+    const cancelFocus = () => {
+      pendingRoomFocus.current = false;
     };
-
-    syncQueries();
-    const removeMobileListener = addMediaQueryChangeListener(
-      mobileQuery,
-      syncQueries
-    );
-    const removeMotionListener = addMediaQueryChangeListener(
-      motionQuery,
-      syncQueries
-    );
-
+    if (isMobileFallback || status !== "loading") {
+      cancelFocus();
+      if (
+        status === "ready" &&
+        !isMobileFallback &&
+        document.activeElement === document.body
+      ) {
+        canvasRef.current?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    document.addEventListener("focusin", cancelFocus);
+    document.addEventListener("pointerdown", cancelFocus);
+    globalThis.addEventListener("blur", cancelFocus);
     return () => {
-      removeMobileListener();
-      removeMotionListener();
+      document.removeEventListener("focusin", cancelFocus);
+      document.removeEventListener("pointerdown", cancelFocus);
+      globalThis.removeEventListener("blur", cancelFocus);
     };
-  }, []);
+  }, [isMobileFallback, status]);
 
   useEffect(() => {
     if (previousConfigRuntimeKeyRef.current === configRuntimeKey) {
@@ -131,6 +137,7 @@ export default function CmsThreeDViewer({
     }
 
     previousConfigRuntimeKeyRef.current = configRuntimeKey;
+    pendingRoomFocus.current = false;
     hasAutoStartedRef.current = false;
     setProgress(0);
     setStatus("idle");
@@ -256,13 +263,14 @@ export default function CmsThreeDViewer({
       <div className="tw-absolute tw-inset-0" ref={containerRef}>
         <canvas
           aria-label={t(locale, "profileCms.interactive.canvasLabel")}
-          className="tw-h-full tw-w-full"
+          className="tw-h-full tw-w-full focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-4 focus-visible:tw-outline-white"
+          inert={showOverlay}
           data-testid="cms-3d-canvas"
           onPointerDown={onCanvasPointerDown}
           onPointerMove={onCanvasPointerMove}
           onPointerUp={onCanvasPointerUp}
           ref={canvasRef}
-          tabIndex={0}
+          tabIndex={!showOverlay && config.kind === "room" ? 0 : undefined}
         />
       </div>
       <div
@@ -281,6 +289,13 @@ export default function CmsThreeDViewer({
         />
       ) : null}
 
+      {!showOverlay && (
+        <CameraControls
+          kind={config.kind}
+          locale={locale}
+          onMove={(action) => runtimeRef.current?.moveCamera(action)}
+        />
+      )}
       <CmsThreeDFullscreenControl
         isFullscreen={isFullscreen}
         locale={locale}

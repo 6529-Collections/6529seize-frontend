@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-creation-settings";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { CameraIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -34,10 +37,11 @@ export default function CreateWaveImageInput({
   readonly setFile: (file: File | null) => void;
   readonly allowRemove?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const { setToast } = useContext(AuthContext);
   const inputRef = useRef<HTMLInputElement>(null);
   const onFileChange = (file: File) => {
-    const message = getWaveImageFileError(file);
+    const message = getWaveImageFileError(file, locale);
     if (message !== null) setToast({ type: "error", message });
     else setFile(file);
   };
@@ -85,7 +89,10 @@ export default function CreateWaveImageInput({
           {imageToShow ? (
             <Image
               src={previewUrl ?? ""}
-              alt="Profile image"
+              alt={t(
+                locale,
+                "waves.creationSettings.image.profileImageDescription"
+              )}
               width={80}
               height={80}
               unoptimized
@@ -105,10 +112,10 @@ export default function CreateWaveImageInput({
           <button
             onClick={() => setFile(null)}
             type="button"
-            aria-label="Remove file"
+            aria-label={t(locale, "drop.upload.removeFile")}
             className="tw-inline-flex tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-text-sm tw-font-semibold tw-text-red tw-transition tw-duration-200 tw-ease-out hover:tw-bg-red/10"
           >
-            Delete
+            {t(locale, "waves.creationSettings.image.deleteButton")}
           </button>
         )}
       </div>
@@ -149,12 +156,19 @@ export default function CreateWaveImageInput({
             <div className="tw-mt-2 tw-flex tw-flex-col tw-items-center tw-gap-y-1">
               <p className="tw-m-0 tw-text-xs tw-font-normal tw-text-iron-400 sm:tw-text-sm">
                 <span className="tw-font-medium tw-text-white">
-                  <span className="touch-only:tw-hidden">Click to upload</span>
+                  <span className="touch-only:tw-hidden">
+                    {t(
+                      locale,
+                      "waves.creationSettings.image.uploadControlPrompt"
+                    )}
+                  </span>
                   <span className="tw-hidden touch-only:tw-inline">
-                    Choose photo
+                    {t(locale, "waves.information.choosePicture")}
                   </span>
                 </span>{" "}
-                <span className="touch-only:tw-hidden">or drag and drop</span>
+                <span className="touch-only:tw-hidden">
+                  {t(locale, "waveCreationSettings.dropOrDragUpload")}
+                </span>
               </p>
               <p className="tw-m-0 tw-text-xs tw-font-normal tw-text-iron-400">
                 JPEG, JPG, PNG, GIF, WEBP

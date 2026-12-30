@@ -9,6 +9,7 @@ import { useCompetition } from "@/contexts/CompetitionContext";
 import { buildDecisionSignatureContext } from "@/lib/desktop/walletRequestContext";
 import { rememberWalletRequestContext } from "@/services/desktop/walletRequestContexts";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
+import "@/i18n/namespaces/competitions";
 import type { MessageKey } from "@/i18n/messages";
 
 /**

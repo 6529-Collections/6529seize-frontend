@@ -33,14 +33,14 @@ describe("refreshing the encrypted list after a push", () => {
     mockSearch = "wake=1";
     mockStatus = "ready";
     mockConversations = [];
-    globalThis.history.replaceState(null, "", "/messages/encrypted?wake=1");
+    globalThis.history.replaceState(null, "", "/messages?wake=1");
   });
 
   it("stays on the list even when only one chat is unread", async () => {
     mockConversations = [chat("g1", 0), chat("g2", 1)];
     renderHook(() => useSyncEncryptedPush());
     await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/messages/encrypted")
+      expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false })
     );
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockSync).toHaveBeenCalledTimes(1);
@@ -50,7 +50,17 @@ describe("refreshing the encrypted list after a push", () => {
     mockConversations = [chat("g1", 1), chat("g2", 1)];
     renderHook(() => useSyncEncryptedPush());
     await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/messages/encrypted")
+      expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false })
+    );
+  });
+
+  it("clears only the wake marker", async () => {
+    globalThis.history.replaceState(null, "", "/messages?other=1&wake=1#here");
+    renderHook(() => useSyncEncryptedPush());
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/messages?other=1#here", {
+        scroll: false,
+      })
     );
   });
 
@@ -58,7 +68,7 @@ describe("refreshing the encrypted list after a push", () => {
     mockConversations = [chat("g1", 1), chat("g2", 1)];
     const { rerender } = renderHook(() => useSyncEncryptedPush());
     await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/messages/encrypted")
+      expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false })
     );
 
     mockSearch = "";
@@ -68,7 +78,9 @@ describe("refreshing the encrypted list after a push", () => {
     rerender();
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(2));
-    expect(mockReplace).toHaveBeenLastCalledWith("/messages/encrypted");
+    expect(mockReplace).toHaveBeenLastCalledWith("/messages", {
+      scroll: false,
+    });
     expect(mockSync).toHaveBeenCalledTimes(2);
   });
 
@@ -128,7 +140,7 @@ describe("refreshing the encrypted list after a push", () => {
     mockSync.mockRejectedValueOnce(new Error("offline"));
     renderHook(() => useSyncEncryptedPush());
     await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/messages/encrypted")
+      expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false })
     );
   });
 });

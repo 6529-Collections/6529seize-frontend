@@ -1,10 +1,12 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
 import { createPortal } from "react-dom";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   Description,
@@ -22,10 +24,10 @@ function getDescription(
   state: AllMentionConfirmationState
 ): string {
   if (state.status === "ready") {
-    const key =
-      state.count === 1
-        ? "waves.chat.allMention.descriptionOne"
-        : "waves.chat.allMention.description";
+    const key = selectCountKey(locale, state.count, {
+      one: "waves.chat.allMention.descriptionOne",
+      other: "waves.chat.allMention.description",
+    });
     return t(locale, key, { count: formatNumber(locale, state.count) });
   }
   const key =

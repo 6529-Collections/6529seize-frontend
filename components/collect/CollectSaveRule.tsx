@@ -7,6 +7,7 @@ import Button from "@/components/utils/button/Button";
 import type { ApiCollectPlan } from "@/generated/models/ApiCollectPlan";
 import type { ApiCollectRuleDefinition } from "@/generated/models/ApiCollectRuleDefinition";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import { createCollectRule } from "@/services/api/collect-rules-api";
@@ -111,7 +112,12 @@ export default function CollectSaveRule({
                   assetKey={target.asset_key}
                   locale={locale}
                 />{" "}
-                · {marketAmount(target.maximum_unit_price_wei, MARKET_ZERO)}{" "}
+                ·{" "}
+                {marketAmount(
+                  target.maximum_unit_price_wei,
+                  MARKET_ZERO,
+                  locale
+                )}{" "}
                 {t(locale, "collect.rules.perItem")}
               </li>
             ))}
@@ -121,8 +127,16 @@ export default function CollectSaveRule({
           </p>
           <p className="tw-m-0 tw-text-sm tw-text-iron-300">
             {t(locale, "collect.rules.limits", {
-              total: marketAmount(review.max_total_cost_wei, MARKET_ZERO),
-              gas: marketAmount(review.max_gas_reserve_wei, MARKET_ZERO),
+              total: marketAmount(
+                review.max_total_cost_wei,
+                MARKET_ZERO,
+                locale
+              ),
+              gas: marketAmount(
+                review.max_gas_reserve_wei,
+                MARKET_ZERO,
+                locale
+              ),
               actions: review.max_actions,
             })}
           </p>

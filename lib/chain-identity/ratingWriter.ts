@@ -1,9 +1,22 @@
-import type { Hex } from "viem";
+import { keccak256, stringToHex, type Hex } from "viem";
+import { repCategoryId } from "@/lib/chain/codec/ids";
+import { draftExpiresAt } from "./chainTx";
+import {
+  ratingPending,
+  trackSubmittedRating,
+  finishRatingWait,
+} from "@/lib/chain-waves/inBlockWatch";
 import type { Config } from "wagmi";
 import { identityHoldsMoney } from "./feePayer";
 import { chainGateway, type ChainDraft, type ChainTxStatus } from "./gateway";
-import { ratingSet, type ChainActor, type RatingMatter } from "./identityOps";
 import {
+  RATING_MATTER,
+  ratingSet,
+  type ChainActor,
+  type RatingMatter,
+} from "./identityOps";
+import {
+  ChainOperationError,
   draftOperation,
   inNonceTurn,
   submitAndAwait,
@@ -18,7 +31,7 @@ import {
 } from "./ratings";
 import { usableSessionKey } from "./session";
 import { withinSessionFeeCap } from "./sessionFeeCap";
-import { readIdentityBalance } from "./state";
+import { readIdentityBalance, readRating } from "./state";
 import { sessionSigner, walletSigner } from "./signers";
 
 /**
@@ -57,6 +70,13 @@ async function checkRatingPayer(
   }
 }
 
+/**
+ * Where a rating is on its way to a block: the wallet is asked (never for
+ * this browser's key), it is signed and being sent, then the gateway took it
+ * and it waits for a block.
+ */
+export type ChainRatingStage = "wallet" | "sending" | "waiting";
+
 /** A rating sent, and its status once a block holds it. */
 interface RatingSent {
   readonly draft: ChainDraft;
@@ -86,12 +106,8 @@ async function loadFollower() {
  *
  * Resolves once a block holds the rating with its result OK: the rating is
  * done, and its block is final in a few minutes. The next rating's
- * allowance and version are read at the head, which has this one. What
- * waits for final is 6529.io's own REP and NIC, whose index reads final
- * blocks: the rating is followed in this browser until then
- * (inBlockWatch.ts), so the pages refresh those once it is final
- * (`scheduleIndexRefresh`). A refusal in a block the node says isn't final
- * is followed too, and thrown with no fee sentence.
+ * allowance and version are read at the head. Pages refresh now and follow
+ * the result through finality. A refusal before finality can still change.
  */
 async function writeChainRatingOnce(
   config: Config,
@@ -103,6 +119,8 @@ async function writeChainRatingOnce(
     readonly value: bigint;
     /** Called with the fee before the wallet signs in place of the key. */
     readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
+    /** Hears each step the rating reaches. */
+    readonly onStage?: ((stage: ChainRatingStage) => void) | undefined;
     /** The chain's rule version, or null when it couldn't be read. */
     readonly ruleVersion: number | null;
   },
@@ -118,14 +136,45 @@ async function writeChainRatingOnce(
       "OVER_RATING_BUDGET"
     );
   }
-  const operationFor = (actor: ChainActor) =>
-    ratingSet(allowance.rater, actor, {
+  // One independently versioned rating per rater, target, matter and
+  // category. A change of amount also needs the previous write's version.
+  const category =
+    input.matter === "REP" && input.category
+      ? repCategoryId(input.category)
+      : (("0x" + "00".repeat(32)) as Hex);
+  const scope =
+    "rating:" +
+    keccak256(
+      stringToHex(
+        [allowance.rater, allowance.target, input.matter, category]
+          .join(":")
+          .toLowerCase()
+      )
+    );
+  const ensureAvailable = () => {
+    if (ratingPending(scope)) {
+      throw new ChainOperationError(
+        "timeout",
+        "A rating is pending.",
+        "RATING_PENDING"
+      );
+    }
+  };
+  ensureAvailable();
+  // Separate profile NIC from REP so a held nonce in one cannot stall
+  // the other. Lane 7 is an everyday rating lane. Settlements can also
+  // use 7, but have the zero principal and thus a different nonce namespace.
+  const operationFor = (actor: ChainActor) => {
+    const operation = ratingSet(allowance.rater, actor, {
       matter: input.matter,
       target: allowance.target,
       category: input.category,
       value: input.value,
       priorVersion: allowance.version,
     });
+    if (input.matter === "REP") return operation;
+    return { ...operation, request: { ...operation.request, nonceLane: 7 } };
+  };
   // Followed with the rater's wallet, so the site's notices tell the rater
   // when its block isn't kept or a final block refuses it, and named as
   // "Your change": its type alone would read as wave REP. 6529.io's REP and
@@ -139,18 +188,49 @@ async function writeChainRatingOnce(
     beforeSign?: () => void
   ): Promise<RatingSent> => {
     await checkRatingPayer(allowance.rater, draft, input.ruleVersion, signal);
+    ensureAvailable();
+    const current = await readRating(
+      allowance.rater,
+      RATING_MATTER[input.matter],
+      allowance.target,
+      category,
+      signal
+    );
+    if ((current?.updatedHeight ?? 0) !== allowance.version) {
+      throw notRated("The rating changed before signing.", "STALE_VERSION");
+    }
+    ensureAvailable();
     beforeSign?.();
+    if (signer.keyType === 1) {
+      input.onStage?.("wallet");
+    }
     const sig = await signer.sign(draft);
+    ensureAvailable();
+    input.onStage?.("sending");
     try {
       const status = await submitAndAwait(
         draft,
         [{ role: 0, keyType: signer.keyType, sig }],
         signal,
         "included",
-        endTurn
+        (accepted, unanswered) => {
+          const expiry = draftExpiresAt(draft);
+          if ((accepted || unanswered) && expiry !== null) {
+            trackSubmittedRating(draft.txId, expiry, scope, raterWallet);
+          }
+          endTurn();
+          if (accepted) {
+            input.onStage?.("waiting");
+          }
+        }
       );
+      finishRatingWait(draft.txId, true);
       return { draft, status };
     } catch (error) {
+      finishRatingWait(
+        draft.txId,
+        error instanceof ChainOperationError && error.reason === "failed"
+      );
       await (await loadFollower())?.followRefusedNotFinal(error, about);
       throw error;
     }

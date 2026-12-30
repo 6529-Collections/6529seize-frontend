@@ -1,8 +1,12 @@
+import { render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import NetworkIdentityPage from "@/app/network/identity/page";
 
-jest.mock("next/navigation", () => ({ notFound: jest.fn() }));
+jest.mock("next/navigation", () => ({
+  notFound: jest.fn(),
+  useRouter: () => ({ replace: jest.fn() }),
+}));
 
 jest.mock("@/config/env", () => {
   const actual = jest.requireActual("@/config/env");
@@ -16,6 +20,14 @@ jest.mock("@/config/env", () => {
     },
   };
 });
+
+jest.mock("@/components/chain-identity/useIdentityPageHandle", () => ({
+  useIdentityPageDecisionState: () => ({
+    decision: undefined,
+    slow: false,
+    retry: jest.fn(),
+  }),
+}));
 
 jest.mock("@/components/chain-identity/ChainIdentityPage", () => ({
   __esModule: true,
@@ -43,6 +55,10 @@ it("shows the page with the flag on and a gateway", () => {
     NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
     NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example.test",
   });
-  NetworkIdentityPage();
+  render(<NetworkIdentityPage />);
   expect(notFound).not.toHaveBeenCalled();
+  expect(screen.getByRole("status")).toHaveAttribute(
+    "data-identity-route",
+    "deciding"
+  );
 });

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ArtworkShareExport from "@/components/artwork-share/ArtworkShareExport";
@@ -387,3 +388,38 @@ it.each([false, true])(
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   }
 );
+
+it("requests focus before retry and updates the same preview status", async () => {
+  jest
+    .mocked(useArtworkExport)
+    .mockReturnValue({ state: { status: "error" }, retry });
+  const onRetryFocus = jest.fn(() => expect(retry).not.toHaveBeenCalled());
+  const preview = () => (
+    <ArtworkShareExport
+      artwork={artwork}
+      format="square"
+      locale="en-US"
+      onRetryFocus={onRetryFocus}
+    />
+  );
+  const { rerender } = render(preview());
+  const status = within(screen.getByRole("figure")).getByRole("status");
+  expect(status).toBeEmptyDOMElement();
+  screen
+    .getByRole("button", { name: t("en-US", "artworkShare.retry") })
+    .focus();
+  await userEvent.keyboard("{Enter}");
+  expect(onRetryFocus).toHaveBeenCalledTimes(1);
+  expect(retry).toHaveBeenCalledTimes(1);
+  jest
+    .mocked(useArtworkExport)
+    .mockReturnValue({ state: { status: "loading" }, retry });
+  rerender(preview());
+  expect(status).toHaveTextContent(t("en-US", "artworkShare.preparing"));
+  jest.mocked(useArtworkExport).mockReturnValue({
+    state: { status: "ready", file, previewUrl: "blob:preview" },
+    retry,
+  });
+  rerender(preview());
+  expect(status).toHaveTextContent(t("en-US", "artworkShare.ready"));
+});

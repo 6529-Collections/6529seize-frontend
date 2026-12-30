@@ -71,6 +71,11 @@ it("keeps accepted credits linked when profile enrichment is unavailable", async
 
 it("caps the stack at four avatars and links to the remaining credits", () => {
   const { container } = mount(collaborators);
+  const creditLinks = screen.getAllByRole("link");
+  expect(creditLinks).toHaveLength(4);
+  for (const link of creditLinks) {
+    expect(link).toHaveClass("tw-min-h-6", "tw-min-w-6");
+  }
   expect(container.querySelectorAll("img")).toHaveLength(4);
   expect(screen.getByText("+2")).toBeInTheDocument();
   expect(

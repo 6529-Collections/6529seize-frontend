@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  getViewerVote,
+  hasSavedVote,
+  SavedVote,
+  VoteEditorLabel,
+} from "@/components/voting/VoteEditorAction";
 import CommonDropdownItemsMobileWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
@@ -28,6 +34,7 @@ export const WaveLeaderboardGridItemMobileActionsMenu: React.FC<
   canShowVotingAction,
   onVoteClick,
 }) => {
+  const vote = getViewerVote(drop);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const handleMobileVoteClick = useCallback(() => {
     setIsActive(false);
@@ -65,7 +72,7 @@ export const WaveLeaderboardGridItemMobileActionsMenu: React.FC<
             <button
               type="button"
               onClick={handleMobileVoteClick}
-              className="tw-flex tw-select-none tw-items-center tw-gap-x-4 tw-rounded-xl tw-border-0 tw-bg-iron-950 tw-p-4 tw-text-left tw-transition-colors tw-duration-200 active:tw-bg-iron-800"
+              className="tw-flex tw-select-none tw-items-center tw-gap-x-4 tw-rounded-xl tw-border-0 tw-bg-iron-950 tw-p-4 tw-text-start tw-transition-colors tw-duration-200 active:tw-bg-iron-800"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -82,9 +89,14 @@ export const WaveLeaderboardGridItemMobileActionsMenu: React.FC<
                   strokeLinejoin="round"
                 />
               </svg>
-              <span className="tw-text-base tw-font-semibold tw-text-iron-300">
-                Vote
+              <span className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-base tw-font-semibold tw-text-iron-300">
+                <VoteEditorLabel vote={vote} />
               </span>
+              {hasSavedVote(vote) && (
+                <span className="tw-ms-auto tw-min-w-0 tw-text-sm">
+                  <SavedVote vote={vote} amountOnly />
+                </span>
+              )}
             </button>
           )}
         </div>

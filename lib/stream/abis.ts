@@ -25,3 +25,4 @@ export { workRulesAbi } from "@6529-collections/stream-sdk/abis/WorkRules";
 export { accessManagerAbi } from "@6529-collections/stream-sdk/abis/AccessManager";
 export { consolidationAdapterAbi } from "@6529-collections/stream-sdk/abis/ConsolidationAdapter";
 export { streamDirectory6529Abi as streamDirectoryAbi } from "@6529-collections/stream-sdk/abis/StreamDirectory6529";
+export { workDeliveryAbi } from "@6529-collections/stream-sdk/abis/WorkDelivery";

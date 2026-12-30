@@ -1,7 +1,7 @@
 "use client";
 
 import type { MouseEvent, TouchEvent } from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const DEFAULT_SWIPE_THRESHOLD = 25;
 
@@ -13,7 +13,8 @@ interface UseSwipeDismissArgs {
 interface SwipeDismissHandlers {
   readonly onTouchStart: (e: TouchEvent) => void;
   readonly onTouchMove: (e: TouchEvent) => void;
-  readonly onTouchEnd: () => void;
+  readonly onTouchEnd: (e: TouchEvent) => void;
+  readonly onTouchCancel: () => void;
   readonly onMouseDown: (e: MouseEvent) => void;
   readonly onMouseMove: (e: MouseEvent) => void;
   readonly onMouseUp: () => void;
@@ -45,11 +46,18 @@ export function useSwipeDismiss({
     return false;
   }, []);
 
-  const resetSwipe = useCallback(() => {
+  const resetSwipe = useCallback(function cancelSwipe() {
+    document.removeEventListener("touchstart", cancelSwipe, true);
     swipeOffsetRef.current = 0;
     setSwipeOffset(0);
     touchStartXRef.current = null;
+    isDraggingRef.current = false;
   }, []);
+
+  useEffect(
+    () => () => document.removeEventListener("touchstart", resetSwipe, true),
+    [resetSwipe]
+  );
 
   const maybeDismiss = useCallback(() => {
     if (swipeOffsetRef.current >= threshold) {
@@ -58,24 +66,43 @@ export function useSwipeDismiss({
     }
   }, [onDismiss, threshold]);
 
-  const handleTouchStart = useCallback((e: TouchEvent) => {
-    if (!e.touches[0]) return;
-    touchStartXRef.current = e.touches[0].clientX;
-  }, []);
+  const handleTouchStart = useCallback(
+    (e: TouchEvent) => {
+      resetSwipe();
+      const touch = e.touches[0];
+      if (e.touches.length !== 1 || !touch) return;
+      touchStartXRef.current = touch.clientX;
+      // A second finger can land outside the jump button.
+      document.addEventListener("touchstart", resetSwipe, true);
+    },
+    [resetSwipe]
+  );
 
-  const handleTouchMove = useCallback((e: TouchEvent) => {
-    if (touchStartXRef.current === null || !e.touches[0]) return;
-    const deltaX = Math.max(0, e.touches[0].clientX - touchStartXRef.current);
-    swipeOffsetRef.current = deltaX;
-    setSwipeOffset(deltaX);
-  }, []);
+  const handleTouchMove = useCallback(
+    (e: TouchEvent) => {
+      if (touchStartXRef.current === null) return;
+      const touch = e.touches[0];
+      if (e.touches.length !== 1 || !touch) {
+        resetSwipe();
+        return;
+      }
+      const deltaX = Math.max(0, touch.clientX - touchStartXRef.current);
+      swipeOffsetRef.current = deltaX;
+      setSwipeOffset(deltaX);
+    },
+    [resetSwipe]
+  );
 
-  const handleTouchEnd = useCallback(() => {
-    maybeDismiss();
-    resetSwipe();
-  }, [maybeDismiss, resetSwipe]);
+  const handleTouchEnd = useCallback(
+    (e: TouchEvent) => {
+      if (e.touches.length === 0) maybeDismiss();
+      resetSwipe();
+    },
+    [maybeDismiss, resetSwipe]
+  );
 
   const handleMouseDown = useCallback((e: MouseEvent) => {
+    if (e.button !== 0) return;
     isDraggingRef.current = true;
     touchStartXRef.current = e.clientX;
   }, []);
@@ -91,16 +118,11 @@ export function useSwipeDismiss({
     if (!isDraggingRef.current) return;
     maybeDismiss();
     resetSwipe();
-    isDraggingRef.current = false;
   }, [maybeDismiss, resetSwipe]);
 
   const handleMouseLeave = useCallback(() => {
-    if (isDraggingRef.current) {
-      maybeDismiss();
-      resetSwipe();
-      isDraggingRef.current = false;
-    }
-  }, [maybeDismiss, resetSwipe]);
+    if (isDraggingRef.current) resetSwipe();
+  }, [resetSwipe]);
 
   return {
     swipeOffset,
@@ -110,6 +132,7 @@ export function useSwipeDismiss({
       onTouchStart: handleTouchStart,
       onTouchMove: handleTouchMove,
       onTouchEnd: handleTouchEnd,
+      onTouchCancel: resetSwipe,
       onMouseDown: handleMouseDown,
       onMouseMove: handleMouseMove,
       onMouseUp: handleMouseUp,

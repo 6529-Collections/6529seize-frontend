@@ -107,6 +107,118 @@ describe("createServerPublicClient", () => {
     }
   });
 
+  describe("a first RPC URL shared by the clients of one job", () => {
+    const FIRST = "https://first.example.test";
+    const SECOND = "https://second.example.test";
+    const options = (state: { failed: boolean }) => ({
+      chain: sepolia,
+      rpcUrl: FIRST,
+      fallbackRpcUrls: [SECOND],
+      timeoutMs: 1_000,
+      firstRpcUrlState: state,
+    });
+
+    /** Answers eth_chainId, with `firstAnswer` in place of the first URL's answer. */
+    function rpcFetch(asked: string[], firstAnswer: () => Promise<Response>) {
+      return jest
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input) => {
+          // fetch gets the URL with a trailing slash; its origin is the endpoint.
+          const origin = new URL(String(input)).origin;
+          asked.push(origin);
+          if (origin === FIRST) return firstAnswer();
+          return jsonResponse({ jsonrpc: "2.0", id: 1, result: "0xaa36a7" });
+        });
+    }
+
+    it("skips that URL for every later request once it fails", async () => {
+      const asked: string[] = [];
+      const fetch = rpcFetch(asked, () =>
+        Promise.reject(new TypeError("fetch failed"))
+      );
+      try {
+        const state = { failed: false };
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(asked).toEqual([FIRST, SECOND]);
+        expect(state.failed).toBe(true);
+        // Another client of the same job goes straight to the next URL.
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(asked).toEqual([FIRST, SECOND, SECOND]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("skips that URL once a request to it stalls after its headers", async () => {
+      const asked: string[] = [];
+      // Headers arrive, and the body never does: viem's own timeout has ended.
+      const fetch = rpcFetch(
+        asked,
+        async () =>
+          new Response(new ReadableStream({ start: () => undefined }), {
+            headers: { "content-type": "application/json" },
+          })
+      );
+      try {
+        const state = { failed: false };
+        await expect(
+          createServerPublicClient({
+            ...options(state),
+            timeoutMs: 50,
+          }).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(state.failed).toBe(true);
+        expect(asked).toEqual([FIRST, SECOND]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("keeps asking that URL while it answers", async () => {
+      const asked: string[] = [];
+      const fetch = rpcFetch(asked, async () =>
+        jsonResponse({ jsonrpc: "2.0", id: 1, result: "0xaa36a7" })
+      );
+      try {
+        const state = { failed: false };
+        const client = createServerPublicClient(options(state));
+        await expect(client.getChainId()).resolves.toBe(sepolia.id);
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(state.failed).toBe(false);
+        expect(asked).toEqual([FIRST, FIRST]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("keeps asking that URL after a revert, which is an answer", async () => {
+      const asked: string[] = [];
+      const fetch = rpcFetch(asked, async () =>
+        jsonResponse({
+          jsonrpc: "2.0",
+          id: 1,
+          error: { code: 3, message: "execution reverted", data: "0x" },
+        })
+      );
+      try {
+        const state = { failed: false };
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).rejects.toThrow(/execution reverted/u);
+        expect(state.failed).toBe(false);
+        expect(asked).toEqual([FIRST]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+  });
+
   it("POSTs to gateways without a {data} template and reads JSON data", async () => {
     mockFetch.mockResolvedValue(jsonResponse({ data: "0x1234" }));
 

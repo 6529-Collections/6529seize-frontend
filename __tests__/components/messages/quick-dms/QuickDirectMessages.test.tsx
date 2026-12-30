@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import QuickDirectMessages from "@/components/messages/quick-dms/QuickDirectMessages";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import {
@@ -115,6 +116,34 @@ describe("QuickDirectMessages", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(mockRequestDirectMessagesList).not.toHaveBeenCalled();
+  });
+
+  it("keeps the launcher on the right in RTL and restores focus on Escape", async () => {
+    const user = userEvent.setup();
+    render(
+      <div dir="rtl">
+        <QuickDirectMessages />
+      </div>
+    );
+
+    const launcher = () =>
+      screen.getByRole("button", { name: /Open quick direct messages/ });
+    expect(launcher().parentElement).toHaveClass("tw-right-6");
+    expect(screen.getByText("3")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("3").parentElement).toHaveClass("tw-end-[-2px]");
+
+    await user.tab();
+    expect(launcher()).toHaveFocus();
+    await user.keyboard("{Enter}");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveClass("tw-right-6");
+    await waitFor(() =>
+      expect(screen.getByTestId("quick-dm-list")).toHaveFocus()
+    );
+
+    await user.keyboard("{Escape}");
+    expect(dialog).not.toBeInTheDocument();
+    await waitFor(() => expect(launcher()).toHaveFocus());
   });
 
   it("loads the DM list while the panel is open and releases it on close", () => {

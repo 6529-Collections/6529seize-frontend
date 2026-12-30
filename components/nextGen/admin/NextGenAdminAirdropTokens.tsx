@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
+import { formatInteger } from "@/i18n/format";
 import { useEffect, useState } from "react";
 import {
   useGlobalAdmin,
@@ -28,6 +32,8 @@ interface Props {
 }
 
 export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+  const linePlaceholder = t(locale, "nextgenActions.admin.form.line");
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -69,19 +75,19 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
     contractWrite.reset();
     const errors = [];
     if (recipients.length === 0) {
-      errors.push("At least one recipient is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.recipients"));
     }
     if (tokenData.length === 0) {
-      errors.push("At least one token data is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.tokens"));
     }
     if (salts.length === 0) {
-      errors.push("At least one salt is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.salts"));
     }
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (tokenCounts.length === 0) {
-      errors.push("At least one token count is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.counts"));
     }
     if (
       recipients.length !== tokenData.length ||
@@ -91,9 +97,7 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
       tokenData.length !== tokenCounts.length ||
       salts.length !== tokenCounts.length
     ) {
-      errors.push(
-        "Number of entries for recipients, token data, salts and token counts must all be the same"
-      );
+      errors.push(t(locale, "nextgenActions.admin.form.required.entries"));
     }
 
     if (errors.length > 0) {
@@ -129,7 +133,10 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow title="Airdrop Tokens" close={props.close} />
+      <NextGenAdminHeadingRow
+        title={t(locale, "nextgenActions.admin.form.airdrop")}
+        close={props.close}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
@@ -142,12 +149,14 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
             />
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Recipients {recipients.length > 0 && `x${recipients.length}`}
+                {t(locale, "nextgenActions.admin.form.recipients")}{" "}
+                {recipients.length > 0 &&
+                  `x${formatInteger(locale, recipients.length)}`}
               </Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder="One line per entry"
+                placeholder={linePlaceholder}
                 value={recipients.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -160,12 +169,14 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
             </Form.Group>
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Token Data {tokenData.length > 0 && `x${tokenData.length}`}
+                {t(locale, "nextgenActions.admin.form.tokenData")}{" "}
+                {tokenData.length > 0 &&
+                  `x${formatInteger(locale, tokenData.length)}`}
               </Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder="One line per entry"
+                placeholder={linePlaceholder}
                 value={tokenData.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -178,12 +189,13 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
             </Form.Group>
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Salts {salts.length > 0 && `x${salts.length}`}
+                {t(locale, "nextgenActions.admin.form.salts")}{" "}
+                {salts.length > 0 && `x${formatInteger(locale, salts.length)}`}
               </Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder="One line per entry"
+                placeholder={linePlaceholder}
                 value={salts.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -196,13 +208,14 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
             </Form.Group>
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Token Counts{" "}
-                {tokenCounts.length > 0 && `x${tokenCounts.length}`}
+                {t(locale, "nextgenActions.admin.form.counts")}{" "}
+                {tokenCounts.length > 0 &&
+                  `x${formatInteger(locale, tokenCounts.length)}`}
               </Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder="One line per entry"
+                placeholder={linePlaceholder}
                 value={tokenCounts.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -222,7 +235,7 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
                 submit();
               }}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

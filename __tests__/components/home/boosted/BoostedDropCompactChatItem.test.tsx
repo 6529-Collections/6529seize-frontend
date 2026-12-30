@@ -1,5 +1,8 @@
+import { formatInteger } from "@/i18n/format";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
 import BoostedDropCompactChatItem from "@/components/home/boosted/BoostedDropCompactChatItem";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 const createDrop = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -53,6 +56,29 @@ describe("BoostedDropCompactChatItem", () => {
       "group-focus-visible:tw-animate-boosted-preview-marquee",
       "motion-reduce:tw-animate-none"
     );
+  });
+
+  it("updates author, boost count and accessible name in place", () => {
+    const drop = createDrop({ boosts: 2100, author: { handle: null } });
+    render(<BoostedDropCompactChatItem drop={drop} onClick={jest.fn()} />);
+    const button = screen.getByRole("button");
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      const author = t("de-DE", "home.boostedDrop.anonymousAuthor");
+      expect(button).toHaveAccessibleName(
+        t("de-DE", "home.boostedDrop.openDrop", { author })
+      );
+      expect(button).toHaveTextContent(
+        t("de-DE", "home.boostedDrop.compactAuthor", { author })
+      );
+      expect(button).toHaveTextContent(
+        t("de-DE", "home.boostedDrop.boostCount.many", {
+          count: formatInteger("de-DE", 2100),
+        })
+      );
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("uses a plain-text preview from markdown content", () => {

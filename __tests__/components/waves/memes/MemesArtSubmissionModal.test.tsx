@@ -222,15 +222,44 @@ describe("MemesArtSubmissionModal", () => {
       />
     );
     expect(screen.queryByTestId("container")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Loading the saved submission…"
-    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Resubmit Work to The Memes",
+    });
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Resubmit Work to The Memes",
+      })
+    ).toBeInTheDocument();
+    const status = within(dialog).getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("aria-atomic", "true");
+    const loading = within(dialog).getByText("Loading the saved submission…");
+    expect(loading).toBe(status);
     const retry = await screen.findByRole("button", {
       name: "Retry loading submission",
     });
+    expect(within(dialog).getByRole("status")).toBe(status);
+    expect(
+      within(dialog).getByText(
+        "The saved submission could not be loaded. Retry before editing to preserve its fields."
+      )
+    ).toBe(status);
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    for (const button of [retry, close]) {
+      expect(button).toHaveClass(
+        "tw-max-w-full",
+        "tw-whitespace-normal",
+        "tw-[overflow-wrap:anywhere]"
+      );
+      expect(status).not.toContainElement(button);
+    }
     expect(mockContainer).not.toHaveBeenCalled();
     await userEvent.click(retry);
     await screen.findByTestId("container");
+    expect(within(dialog).getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("The saved submission has loaded.");
+    expect(retry).not.toBeInTheDocument();
+    expect(close).not.toBeInTheDocument();
     expect(mockContainer).toHaveBeenLastCalledWith(
       expect.objectContaining({ sourceDrop: { ...sourceDrop, metadata } })
     );
@@ -363,12 +392,12 @@ describe("MemesArtSubmissionModal", () => {
     expect(
       screen.getByRole("dialog", { name: "Submit Work to The Memes" })
     ).toHaveClass("tw-z-[1020]");
-    expect(
-      within(screen.getByTestId("memes-art-submission-modal-panel")).getByRole(
-        "heading",
-        { level: 2, name: "Submit Work to The Memes" }
-      )
-    ).toBeInTheDocument();
+    const panel = screen.getByTestId("memes-art-submission-modal-panel");
+    const heading = within(panel).getByRole("heading", {
+      name: "Submit Work to The Memes",
+    });
+    expect(heading).toBeVisible();
+    expect(heading).not.toHaveClass("tw-sr-only");
   });
 
   it("uses keyboard-aware mobile viewport height constraints", () => {

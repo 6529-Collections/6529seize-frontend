@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AllowlistBatchManager from "@/components/waves/memes/submission/components/AllowlistBatchManager";
@@ -34,6 +35,15 @@ describe("AllowlistBatchManager", () => {
     expect(screen.getByDisplayValue("1-10")).toBeInTheDocument();
     expect(screen.getByDisplayValue("0x2")).toBeInTheDocument();
     expect(screen.getByDisplayValue("20,21")).toBeInTheDocument();
+    const contracts = screen.getAllByRole("textbox", {
+      name: /Contract Address/,
+    });
+    expect(contracts).toHaveLength(2);
+    expect(contracts[0]).toHaveAttribute("id", "batch-0-contract");
+    expect(contracts[1]).toHaveAttribute("id", "batch-1-contract");
+    expect(
+      screen.getByRole("button", { name: "Remove Batch 2" })
+    ).toBeInTheDocument();
   });
 
   it("calls onBatchesChange when a batch is updated", async () => {
@@ -78,6 +88,36 @@ describe("AllowlistBatchManager", () => {
     ]);
   });
 
+  it("keeps keyboard focus in the list after adding and removing batches", async () => {
+    const user = userEvent.setup();
+    function Editor() {
+      const [batches, setBatches] = useState([
+        { id: "first", contract: "0x1", token_ids_raw: "1" },
+        { id: "middle", contract: "0x2", token_ids_raw: "2" },
+        { id: "last", contract: "0x3", token_ids_raw: "3" },
+      ]);
+      return (
+        <AllowlistBatchManager batches={batches} onBatchesChange={setBatches} />
+      );
+    }
+    render(<Editor />);
+    const remove = async (index: number) => {
+      screen.getByRole("button", { name: `Remove Batch ${index}` }).focus();
+      await user.keyboard("{Enter}");
+    };
+
+    await remove(2);
+    expect(screen.getByDisplayValue("0x3")).toHaveFocus();
+    await remove(2);
+    expect(screen.getByDisplayValue("0x1")).toHaveFocus();
+    await remove(1);
+    expect(screen.getByRole("button", { name: /Add Batch/i })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(
+      screen.getByRole("textbox", { name: /Contract Address/ })
+    ).toHaveFocus();
+  });
+
   it("shows allowlist metadata warning when near limit", () => {
     const status: MetadataValueLengthStatus = {
       dataKey: "allowlist_batches",
@@ -97,6 +137,6 @@ describe("AllowlistBatchManager", () => {
       />
     );
 
-    expect(screen.getByText("4800/5000 characters.")).toBeInTheDocument();
+    expect(screen.getByText("4,800/5,000 characters.")).toBeInTheDocument();
   });
 });

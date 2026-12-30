@@ -7,7 +7,7 @@ import Image from "next/image";
 function getLevelBgColor(level: number) {
   if (level >= 80) return "tw-bg-[#55B075] tw-text-black";
   if (level >= 60) return "tw-bg-[#AABE68] tw-text-black";
-  return "tw-bg-[#DA8C60] tw-text-white";
+  return "tw-bg-[#DA8C60] tw-text-black";
 }
 
 export default function HeaderSearchModalPfp({
@@ -28,8 +28,10 @@ export default function HeaderSearchModalPfp({
   if (!resolved) {
     return (
       <div
+        aria-hidden="true"
         style={{ width: size, height: size }}
-        className={`tw-rounded-full tw-flex tw-items-center tw-justify-center tw-text-sm tw-font-semibold ${levelColor}`}>
+        className={`tw-flex tw-items-center tw-justify-center tw-rounded-full tw-text-sm tw-font-semibold ${levelColor}`}
+      >
         {level}
       </div>
     );
@@ -45,7 +47,9 @@ export default function HeaderSearchModalPfp({
         className="tw-rounded-full tw-object-cover"
       />
       <div
-        className={`tw-absolute tw-top-[-5px] tw-right-[-5px] tw-h-[18px] tw-w-[18px] tw-rounded-full tw-flex tw-items-center tw-justify-center tw-text-[8px] tw-font-semibold ${levelColor}`}>
+        aria-hidden="true"
+        className={`tw-absolute tw-right-[-5px] tw-top-[-5px] tw-flex tw-h-[18px] tw-w-[18px] tw-items-center tw-justify-center tw-rounded-full tw-text-[8px] tw-font-semibold ${levelColor}`}
+      >
         {level}
       </div>
     </div>

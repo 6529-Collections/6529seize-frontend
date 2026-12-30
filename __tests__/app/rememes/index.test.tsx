@@ -43,7 +43,7 @@ describe("ReMemes page", () => {
       searchParams: Promise.resolve(searchParams),
     });
 
-    render(
+    return render(
       <AuthContext.Provider value={{} as any}>{page}</AuthContext.Provider>
     );
   }
@@ -59,9 +59,9 @@ describe("ReMemes page", () => {
   ])(
     "declares the language of the page content for search params %j",
     async (searchParams, lang) => {
-      await renderReMemesPage(searchParams);
+      const { container } = await renderReMemesPage(searchParams);
 
-      expect(screen.getByRole("main")).toHaveAttribute("lang", lang);
+      expect(container.firstElementChild).toHaveAttribute("lang", lang);
     }
   );
 

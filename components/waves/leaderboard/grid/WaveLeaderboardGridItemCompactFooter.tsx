@@ -1,14 +1,16 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
 import VotingModalButton from "@/components/voting/VotingModalButton";
 import ApprovalStatusBadge from "@/components/waves/approval/ApprovalStatusBadge";
 import WinnerDropBadge from "@/components/waves/drops/winner/WinnerDropBadge";
 import { isOfficiallyApprovedDrop } from "@/helpers/waves/approve-wave.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { getViewerVote, SavedVote } from "@/components/voting/VoteEditorAction";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
 import React from "react";
@@ -26,16 +28,6 @@ interface WaveLeaderboardGridItemCompactFooterProps {
   readonly canShowVotingAction: boolean;
   readonly onVoteButtonClick: () => void;
 }
-
-const getVoteStyle = (userVote: number): string => {
-  if (userVote < 0) {
-    return "tw-text-rose-400";
-  }
-  if (userVote === 0) {
-    return "tw-text-iron-400";
-  }
-  return "tw-text-iron-300";
-};
 
 function GridItemRankBadge({
   drop,
@@ -85,21 +77,12 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
   const locale = useBrowserLocale();
   const author = drop.author;
   const authorHandle = author.handle ?? null;
-  const userVote = drop.context_profile_context?.rating ?? 0;
-  const hasUserVoted = drop.context_profile_context?.rating !== undefined;
-  const isNegativeVote = userVote < 0;
-  const voteStyle = getVoteStyle(userVote);
-  const votingCreditType = drop.wave.voting_credit_type;
-  const votingCreditLabels = WAVE_VOTING_LABELS as Partial<
-    Record<typeof votingCreditType, string>
-  >;
-  const votingCreditLabel =
-    votingCreditLabels[votingCreditType] ?? votingCreditType;
   const voterCountLabel = t(
     locale,
-    drop.raters_count === 1
-      ? "waves.leaderboard.grid.voters.one"
-      : "waves.leaderboard.grid.voters.other",
+    selectCountKey(locale, drop.raters_count, {
+      one: "waves.leaderboard.grid.voters.one",
+      other: "waves.leaderboard.grid.voters.other",
+    }),
     { count: formatInteger(locale, drop.raters_count) }
   );
 
@@ -174,23 +157,18 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
         </div>
       </div>
       <div className="tw-mt-auto tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2">
-        {hasUserVoted && (
-          <span className="tw-text-[11px] tw-text-iron-500">
-            {t(locale, "waves.leaderboard.grid.you")}:{" "}
-            <span className={`tw-font-mono ${voteStyle}`}>
-              {isNegativeVote && "-"}
-              {formatInteger(locale, Math.abs(userVote))}
-            </span>{" "}
-            <span className={voteStyle}>{votingCreditLabel}</span>
+        {!canShowVotingAction && (
+          <span className="tw-text-xs">
+            <SavedVote vote={getViewerVote(drop)} final={isVotingClosed} />
           </span>
         )}
         {canShowVotingAction && (
-          <div className="tw-ml-auto tw-flex tw-min-w-0 tw-flex-none tw-items-center tw-justify-end tw-self-center max-md:tw-basis-full">
+          <div className="tw-ms-auto tw-flex tw-min-w-0 tw-max-w-full tw-flex-none tw-items-center tw-justify-end tw-self-center max-md:tw-basis-full">
             <VotingModalButton
               drop={drop}
               variant="leaderboardVote"
               onClick={onVoteButtonClick}
-              className="max-md:[&>span]:tw-[overflow-wrap:anywhere] tw-box-border tw-min-w-0 tw-max-w-full tw-self-center max-md:tw-h-auto max-md:tw-min-h-11 max-md:tw-w-full max-md:[&>span]:tw-whitespace-normal"
+              className="tw-box-border tw-self-center max-md:tw-min-h-11 max-md:only:tw-w-full"
             />
           </div>
         )}

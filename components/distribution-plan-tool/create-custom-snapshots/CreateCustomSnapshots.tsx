@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useContext, useEffect, useState } from "react";
 import {
   DistributionPlanToolContext,
@@ -17,6 +20,7 @@ import CreateCustomSnapshotForm from "./form/CreateCustomSnapshotForm";
 import CreateCustomSnapshotTable from "./table/CreateCustomSnapshotTable";
 
 export default function CreateCustomSnapshots() {
+  const locale = useBrowserLocale();
   const { distributionPlan, setStep, operations } = useContext(
     DistributionPlanToolContext
   );
@@ -98,20 +102,21 @@ export default function CreateCustomSnapshots() {
   return (
     <div>
       <StepHeader step={DistributionPlanToolStep.CREATE_CUSTOM_SNAPSHOT} />
-      <div
+      <button
+        type="button"
         onClick={downloadExampleCsv}
-        className="tw-group tw-mt-4 tw-inline-flex tw-cursor-pointer tw-items-center tw-gap-x-2 tw-text-sm tw-font-light tw-text-iron-400 tw-transition-all tw-duration-300 tw-ease-out hover:tw-text-iron-50"
+        className="tw-group tw-mt-4 tw-inline-flex tw-cursor-pointer tw-items-center tw-gap-x-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-light tw-text-iron-400 tw-transition-all tw-duration-300 tw-ease-out hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
       >
-        Download example CSV file
-        <button
-          type="button"
+        <span>{t(locale, "emma.custom.downloadExample")}</span>
+        <span
+          aria-hidden="true"
           className="tw-group -tw-mt-0.5 tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-border-none tw-bg-iron-400/10 tw-text-xs tw-font-medium tw-text-iron-400 tw-ring-1 tw-ring-inset tw-ring-iron-400/20 tw-transition tw-duration-300 tw-ease-out group-hover:tw-bg-iron-400/20"
         >
-          <div className="tw-flex tw-h-3.5 tw-w-3.5 tw-items-center tw-justify-center">
+          <span className="tw-flex tw-h-3.5 tw-w-3.5 tw-items-center tw-justify-center">
             <AllowlistToolCsvIcon />
-          </div>
-        </button>
-      </div>
+          </span>
+        </span>
+      </button>
 
       <DistributionPlanStepWrapper>
         <CreateCustomSnapshotForm />
@@ -121,8 +126,8 @@ export default function CreateCustomSnapshots() {
             <CreateCustomSnapshotTable customSnapshots={customSnapshots} />
           ) : (
             <DistributionPlanEmptyTablePlaceholder
-              title="No Custom Snapshots Added"
-              description="To proceed, please add your custom snapshots. This space will showcase your snapshots once they're added. If you prefer not to add snapshots at this time, simply select 'Skip'."
+              title={t(locale, "emma.plan.noCustomSnapshotsAdded")}
+              description={t(locale, "emma.plan.addCustomSnapshotsOrSkip")}
             />
           )}
         </div>

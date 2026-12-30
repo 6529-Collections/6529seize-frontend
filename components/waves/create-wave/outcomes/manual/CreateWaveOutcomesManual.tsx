@@ -1,21 +1,77 @@
 "use client";
 
+import "@/i18n/namespaces/wave-creation-settings";
 import { useEffect, useState } from "react";
-import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
+import type {
+  CreateWaveOutcomeConfig,
+  CreateWaveOutcomeConfigWinnersConfig,
+} from "@/types/waves.types";
 import {
   CreateWaveOutcomeType,
   CreateWaveOutcomeConfigWinnersCreditValueType,
 } from "@/types/waves.types";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import Button from "@/components/utils/button/Button";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-create";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import {
   CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES,
   CREATE_WAVE_OUTCOME_LIGHT_INPUT_CLASSES,
   getCreateWaveOutcomeInputStateClasses,
   getCreateWaveOutcomeLabelStateClasses,
 } from "../createWaveOutcomeStyles";
+
+const MIN_WINNING_POSITION = 1;
+const MAX_WINNING_POSITION = 10_000;
+
+function parseWinningPositions(
+  input: string
+): CreateWaveOutcomeConfigWinnersConfig | MessageKey {
+  // Keep only the furthest end at each start. Even overlapping ranges
+  // need just one pass through the positions, regardless of repetition.
+  const ends = new Map<number, number>();
+  let last = 0;
+  for (const segment of input.split(",")) {
+    const [left = "", right = left, extra] = segment.split("-", 3);
+    const from = left.trim();
+    const to = right.trim();
+    if (extra !== undefined || !/^\d+$/.test(from) || !/^\d+$/.test(to)) {
+      return "waves.creationSettings.winners.positionsInvalid";
+    }
+
+    const start = Number(from);
+    const end = Number(to);
+    if (
+      Math.min(start, end) < MIN_WINNING_POSITION ||
+      Math.max(start, end) > MAX_WINNING_POSITION
+    ) {
+      return "waves.creationSettings.winners.positionsBounds";
+    }
+    if (start > end) {
+      return "waves.creationSettings.winners.positionsReversed";
+    }
+
+    ends.set(start, Math.max(end, ends.get(start) ?? 0));
+    last = Math.max(last, end);
+  }
+
+  const winners: CreateWaveOutcomeConfigWinnersConfig["winners"] = [];
+  let through = 0;
+  let totalAmount = 0;
+  for (let position = 1; position <= last; position++) {
+    through = Math.max(through, ends.get(position) ?? 0);
+    const value = position <= through ? 1 : 0;
+    totalAmount += value;
+    winners.push({ value });
+  }
+  return {
+    creditValueType: CreateWaveOutcomeConfigWinnersCreditValueType.ABSOLUTE_VALUE,
+    winners,
+    totalAmount,
+  };
+}
 
 export default function CreateWaveOutcomesManual({
   waveType,
@@ -29,7 +85,7 @@ export default function CreateWaveOutcomesManual({
   const locale = useBrowserLocale();
   const [value, setValue] = useState<string>("");
   const [positions, setPositions] = useState<string>("");
-  const [positionsError, setPositionsError] = useState<string>("");
+  const [positionsError, setPositionsError] = useState<MessageKey | null>(null);
 
   const onValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -37,45 +93,9 @@ export default function CreateWaveOutcomesManual({
 
   const onPositionsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    if (/^[0-9,-]*$/.test(value)) {
+    if (/^[0-9,\s-]*$/.test(value)) {
       setPositions(value);
-      setPositionsError("");
-    }
-  };
-
-  const parseRange = (range: string): number[] | null => {
-    if (range.includes("-")) {
-      const [start, end] = range.split("-").map((num) => parseInt(num));
-      if (isNaN(start!) || isNaN(end!) || start! < 1 || end! < start!) {
-        return null;
-      }
-      return Array.from({ length: end! - start! + 1 }, (_, i) => start! + i);
-    }
-
-    const num = parseInt(range);
-    return isNaN(num) || num < 1 ? null : [num];
-  };
-
-  const parsePositions = (input: string): number[] | null => {
-    const cleanInput = input.replace(/\s/g, "");
-    if (!cleanInput) return null;
-
-    if (!/^(\d+(-\d+)?)(,\d+(-\d+)?)*$/.test(cleanInput)) {
-      return null;
-    }
-
-    try {
-      const ranges = cleanInput.split(",");
-      const positions = ranges
-        .map(parseRange)
-        .filter((range): range is number[] => range !== null)
-        .flat();
-
-      return positions.length > 0
-        ? Array.from(new Set(positions)).sort((a, b) => a - b)
-        : null;
-    } catch {
-      return null;
+      setPositionsError(null);
     }
   };
 
@@ -94,34 +114,23 @@ export default function CreateWaveOutcomesManual({
     }
 
     if (isRankWave) {
-      if (!positions) {
-        setPositionsError("Please enter positions");
+      if (!positions.trim()) {
+        setPositionsError("waves.creationSettings.winners.positionsRequired");
         return;
       }
 
-      const parsedPositions = parsePositions(positions);
-      if (!parsedPositions) {
-        setPositionsError("Invalid position format");
+      const parsed = parseWinningPositions(positions);
+      if (typeof parsed === "string") {
+        setPositionsError(parsed);
         return;
       }
-
-      const maxPosition = Math.max(...parsedPositions);
-      const winners: number[] = new Array(maxPosition).fill(0);
-      parsedPositions.forEach((pos) => {
-        winners[pos - 1] = 1;
-      });
 
       onOutcome({
         title: value,
         type: CreateWaveOutcomeType.MANUAL,
         credit: null,
         category: null,
-        winnersConfig: {
-          creditValueType:
-            CreateWaveOutcomeConfigWinnersCreditValueType.ABSOLUTE_VALUE,
-          totalAmount: winners.reduce((acc, curr) => acc + curr, 0),
-          winners: winners.map((winner) => ({ value: winner })),
-        },
+        winnersConfig: parsed,
       });
     } else {
       onOutcome({
@@ -160,7 +169,7 @@ export default function CreateWaveOutcomesManual({
                   isInputEmptyError
                 )} ${CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES}`}
               >
-                Manual action
+                {t(locale, "waves.creationSettings.creation.manualAction")}
               </label>
             </div>
             {isInputEmptyError && (
@@ -185,7 +194,10 @@ export default function CreateWaveOutcomesManual({
                   />
                 </svg>
                 <div className="tw-text-xs tw-font-medium tw-text-error">
-                  Please enter your manual action
+                  {t(
+                    locale,
+                    "waves.creationSettings.creation.manualActionRequired"
+                  )}
                 </div>
               </div>
             )}
@@ -215,12 +227,16 @@ export default function CreateWaveOutcomesManual({
                     Boolean(positionsError)
                   )} ${CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES}`}
                 >
-                  Winning Positions (e.g. 1-3, 5, 7-9)
+                  {t(
+                    locale,
+                    "waves.creationSettings.winners.winningPositionsLabel"
+                  )}
                 </label>
               </div>
               {positionsError && (
                 <div
                   id={positionsErrorId}
+                  lang={getMessageLocale(locale, positionsError)}
                   role="alert"
                   className="tw-flex tw-items-center tw-gap-x-2 tw-pt-1.5"
                 >
@@ -240,7 +256,10 @@ export default function CreateWaveOutcomesManual({
                     />
                   </svg>
                   <div className="tw-text-xs tw-font-medium tw-text-error">
-                    {positionsError}
+                    {t(locale, positionsError, {
+                      min: formatInteger(locale, MIN_WINNING_POSITION),
+                      max: formatInteger(locale, MAX_WINNING_POSITION),
+                    })}
                   </div>
                 </div>
               )}

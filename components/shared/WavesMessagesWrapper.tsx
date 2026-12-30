@@ -9,7 +9,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import {
   getActiveWaveIdFromUrl,
   isEncryptedMessagesPathname,
@@ -53,12 +53,6 @@ import {
 } from "@/components/brain/right-sidebar/BrainRightSidebarTypes";
 import { SIDEBAR_MOBILE_BREAKPOINT } from "@/constants/sidebar";
 
-const useBreakpoint = createBreakpoint({
-  XL: 1400,
-  LG: SIDEBAR_MOBILE_BREAKPOINT,
-  S: 0,
-});
-
 interface WavesMessagesWrapperProps {
   readonly children: ReactNode;
   readonly defaultPath?: string | undefined; // "/waves" or "/messages"
@@ -88,7 +82,7 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
 }) => {
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const breakpoint = useBreakpoint();
+  const isMobile = !useMinWidth(SIDEBAR_MOBILE_BREAKPOINT);
   const prefersReducedMotion = useReducedMotion();
 
   // Access layout context for pre-calculated styles
@@ -148,10 +142,6 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
   const dropId = getValidDropId(rawDropId);
   const { effectiveDropId, beginClosingDrop } = useClosingDropId(dropId);
 
-  // Check if we're on mobile (below LG breakpoint)
-  const isMobile = breakpoint === "S";
-  const isLargeDesktop = breakpoint === "XL";
-
   // Auto-close right sidebar when no wave is selected
   useEffect(() => {
     if (!waveId && isRightSidebarOpen) {
@@ -208,8 +198,10 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
     isCreateWavePathname(pathname) || isMessageComposePathname(pathname);
   // Encrypted chats (D109) have no wave id but are always the main content.
   const isEncryptedRoute = isEncryptedMessagesPathname(pathname);
+  // On narrow web screens the unified Messages list lives in the main pane.
   const canShowMainContent =
     !isMobile ||
+    (defaultPath === "/messages" && !showLeftSidebar) ||
     hasWave ||
     isCreateRoute ||
     isProfileFeedView ||
@@ -221,7 +213,7 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
   const shouldShowRightSidebar = Boolean(
     isRightSidebarOpen && waveId && !effectiveDropId
   );
-  const canInlineRight = !isMobile && (isLargeDesktop || breakpoint === "LG");
+  const canInlineRight = !isMobile;
   const rightVariant = canInlineRight ? "inline" : "overlay";
   const isInlineRightOpen = shouldShowRightSidebar && rightVariant === "inline";
   const chatLayoutTransition = getChatLayoutTransition(
@@ -267,7 +259,10 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
                   </m.div>
                 )}
                 {shouldShowDropOverlay && (
-                  <div className="tw-fixed tw-inset-y-0 tw-left-[var(--left-rail,0px)] tw-right-0 tw-z-[1010] lg:tw-absolute lg:tw-inset-0 lg:tw-z-[1010]">
+                  <div
+                    data-wave-drop-overlay=""
+                    className="tw-fixed tw-inset-y-0 tw-start-[var(--left-rail,0px)] tw-end-0 tw-z-[1010] lg:tw-absolute lg:tw-inset-0 lg:tw-z-[1010]"
+                  >
                     {isDropOpen && drop ? (
                       <BrainDesktopDrop
                         drop={{

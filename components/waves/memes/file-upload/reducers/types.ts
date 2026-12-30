@@ -1,3 +1,4 @@
+import type { MessageLocale } from "@/i18n/locales";
 import type {
   InteractiveMediaMimeType,
   InteractiveMediaProvider,
@@ -63,7 +64,7 @@ export type FileUploaderAction =
   | { type: "VALIDATION_ERROR"; payload: string }
   | { type: "PROCESSING_ERROR"; payload: string }
   | { type: "PROCESSING_RETRY" }
-  | { type: "PROCESSING_TIMEOUT" }
+  | { type: "PROCESSING_TIMEOUT"; locale?: MessageLocale }
   | { type: "START_COMPATIBILITY_CHECK"; payload: File }
   | { type: "SET_COMPATIBILITY_RESULT"; payload: VideoCompatibilityResult };
 

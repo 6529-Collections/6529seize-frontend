@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/join-6529";
 import type { MessageKey } from "@/i18n/messages";
 
 export type Join6529MessageKey = Extract<MessageKey, `join6529.${string}`>;
@@ -103,7 +104,7 @@ export const TIMELINE_ITEM_SPECS: readonly TimelineItemSpec[] = [
   {
     id: "profile",
     titleKey: "join6529.joining.profile.title",
-    bodyKey: "join6529.joining.profile.body",
+    bodyKey: "join6529.joining.profile.identity",
     actionLabelKey: "join6529.action.createProfile",
     href: ({ profileHref }) => profileHref,
   },

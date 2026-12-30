@@ -87,6 +87,7 @@ describe("CreateDropFullDesktop", () => {
     const onTitle = jest.fn();
     renderComponent({ onTitle });
     fireEvent.click(screen.getByRole("button", { name: /add title/i }));
+    expect(screen.getByRole("textbox", { name: "Drop title" })).toHaveFocus();
     const input = screen.getByPlaceholderText("Drop title");
     fireEvent.change(input, { target: { value: "My title" } });
     expect(onTitle).toHaveBeenCalledWith("My title");

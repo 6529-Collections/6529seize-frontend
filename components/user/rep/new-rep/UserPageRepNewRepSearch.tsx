@@ -29,7 +29,9 @@ import UserPageRepNewRepSearchDropdown from "./UserPageRepNewRepSearchDropdown";
 import { RepSearchState } from "./rep-search-types";
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import Button from "@/components/utils/button/Button";
-import UserPageRepNewRepError from "./UserPageRepNewRepError";
+import UserPageRepNewRepError, {
+  type GrantRepErrorField,
+} from "./UserPageRepNewRepError";
 import {
   QueryKey,
   ReactQueryWrapperContext,
@@ -44,6 +46,7 @@ import ChainRatingNote from "@/components/chain-identity/ChainRatingNote";
 import { useRepAllocation } from "@/hooks/useRepAllocation";
 import { getRepCategoryViolation } from "@/components/utils/input/rep-category/repCategoryValidation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { isMemesNomineeLookalike } from "@/helpers/waves/memes-nomination";
 import { getGrantRepCategoriesToDisplay } from "./grantRepCategoryOptions";
@@ -171,7 +174,7 @@ function GrantRepForm({
 
   const [formError, setError] = useState<{
     readonly message: string;
-    readonly field: "category" | "save";
+    readonly field: GrantRepErrorField;
     readonly showDetails: boolean;
   } | null>(null);
   const [debouncedValue, setDebouncedValue] = useState<string>("");
@@ -403,14 +406,7 @@ function GrantRepForm({
       onSuccess?.();
     },
     onError: (error) => {
-      setToast({
-        type: "error",
-        title: t(locale, "rep.categories.grant.toast.updateFailed"),
-        ...grantRep.failureToast(
-          error,
-          getErrorMessage(error, t(locale, GENERIC_ERROR_KEY))
-        ),
-      });
+      setToast(grantRep.failureToast(error));
     },
   });
 
@@ -430,10 +426,11 @@ function GrantRepForm({
       }
       await addRepMutation.mutateAsync({ amount, category: activeCategory });
     } catch (error: unknown) {
+      if (grantRep.isPending(error)) return;
       setError({
-        message: getErrorMessage(error, t(locale, GENERIC_ERROR_KEY)),
-        field: "save",
-        showDetails: true,
+        message: grantRep.failureDescription(error, "inline"),
+        field: grantRep.failureField(error),
+        showDetails: false,
       });
     } finally {
       setMutating(false);
@@ -746,6 +743,7 @@ function GrantRepForm({
           {formError && (
             <div id={categoryErrorId} className="tw-mt-3 tw-pb-2">
               <UserPageRepNewRepError
+                field={formError.field}
                 msg={formError.message}
                 showDetails={formError.showDetails}
                 closeError={() => setError(null)}

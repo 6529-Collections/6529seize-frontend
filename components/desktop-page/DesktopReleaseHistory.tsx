@@ -1,3 +1,5 @@
+"use client";
+
 import ReleaseFilesTable from "@/components/release-section/ReleaseFilesTable";
 import ReleaseSectionEmpty from "@/components/release-section/ReleaseSectionEmpty";
 import {
@@ -5,7 +7,7 @@ import {
   SECTION_HEADING,
 } from "@/components/validator-page/validatorStyles";
 import { formatDate } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/desktop-download";
 import {
@@ -20,8 +22,6 @@ import { DesktopListLinks } from "./DesktopAllFiles";
 import DesktopPageFrame from "./DesktopPageFrame";
 import { desktopFileColumns, toDesktopFileRow } from "./desktopFileWords";
 
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 // The list's day, as a calendar date: the same day in every time zone.
 const PUBLISHED_DATE: Intl.DateTimeFormatOptions = {
   year: "numeric",
@@ -36,6 +36,7 @@ function ReleaseEntry({
   readonly release: DesktopRelease;
   readonly isNewest: boolean;
 }) {
+  const locale = useBrowserLocale();
   const headingId = `release-${release.version}`;
   return (
     // The list's notes_url links here: /desktop/releases#0.1.0-rc.2.
@@ -51,14 +52,14 @@ function ReleaseEntry({
         <span className="tw-font-mono">{release.version}</span>
         {isNewest && (
           <span className="tw-rounded-full tw-border tw-border-solid tw-border-primary-400/60 tw-bg-primary-500/10 tw-px-2.5 tw-py-0.5 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-50">
-            {t(LOCALE, "desktopPage.releases.newest")}
+            {t(locale, "desktopPage.releases.newest")}
           </span>
         )}
       </h2>
       <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
-        {t(LOCALE, "desktopPage.releases.published", {
+        {t(locale, "desktopPage.releases.published", {
           date: formatDate(
-            LOCALE,
+            locale,
             release.publishedAt.slice(0, 10),
             PUBLISHED_DATE
           ),
@@ -66,7 +67,10 @@ function ReleaseEntry({
         })}
       </p>
       {release.notes && (
-        <p className={`tw-mb-0 tw-mt-4 tw-whitespace-pre-line ${BODY}`}>
+        <p
+          lang="en-US"
+          className={`tw-mb-0 tw-mt-4 tw-whitespace-pre-line ${BODY}`}
+        >
           {release.notes}
         </p>
       )}
@@ -76,11 +80,14 @@ function ReleaseEntry({
             toDesktopFileRow(
               entry,
               // The page links only the newest release's files.
-              isNewest ? getDesktopDownloadPath(release, entry.file) : undefined
+              isNewest
+                ? getDesktopDownloadPath(release, entry.file)
+                : undefined,
+              locale
             )
           )}
-          columns={desktopFileColumns()}
-          downloadText={t(LOCALE, "desktopPage.files.download.text")}
+          columns={desktopFileColumns(locale)}
+          downloadText={t(locale, "desktopPage.files.download.text")}
         />
       </div>
     </section>
@@ -93,20 +100,21 @@ export default function DesktopReleaseHistory({
 }: {
   readonly releases: DesktopReleases;
 }) {
+  const locale = useBrowserLocale();
   const list = releases.releases;
   return (
     <DesktopPageFrame
       current="releases"
-      eyebrow={t(LOCALE, "desktopPage.releases.eyebrow")}
-      title={t(LOCALE, "desktopPage.releases.title")}
-      lead={t(LOCALE, "desktopPage.releases.lead")}
+      eyebrow={t(locale, "desktopPage.releases.eyebrow")}
+      title={t(locale, "desktopPage.releases.title")}
+      lead={t(locale, "desktopPage.releases.lead")}
     >
       <div className="tw-flex tw-flex-col tw-gap-10">
         {list.length === 0 ? (
           <ReleaseSectionEmpty
             tone={releases.state === "error" ? "error" : "info"}
             message={t(
-              LOCALE,
+              locale,
               releases.state === "error"
                 ? "desktopPage.releases.unavailable"
                 : "desktopPage.releases.none"

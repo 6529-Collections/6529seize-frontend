@@ -55,7 +55,7 @@ export default async function GradientPage({
   const nft = lookup.status === "found" ? lookup.nft : null;
 
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       {nft ? (
         <JsonLdScript
           data={buildNftPageJsonLd({
@@ -72,7 +72,7 @@ export default async function GradientPage({
         id={id}
         searchParamsString={serializeSearchParams(resolvedSearchParams)}
       />
-    </main>
+    </div>
   );
 }
 

@@ -13,6 +13,8 @@ const OverlappingAvatars = jest.fn(({ items }: { items: unknown[] }) => (
 ));
 let consoleWarnSpy: jest.SpyInstance;
 
+type HeaderContent = ReactNode | ((actor: React.ReactElement) => ReactNode);
+
 const NotificationHeader = jest.fn(
   ({
     author,
@@ -21,15 +23,24 @@ const NotificationHeader = jest.fn(
   }: {
     author: { handle?: string | null; pfp?: string | null };
     actions?: ReactNode;
-    children: ReactNode;
-  }) => (
-    <div data-testid="header">
-      <span>{author.handle}</span>
-      <span>{author.pfp}</span>
-      {children}
-      {actions}
-    </div>
-  )
+    children: HeaderContent;
+  }) => {
+    const actor = <span key="actor">{author.handle}</span>;
+    return (
+      <div data-testid="header">
+        <span>{author.pfp}</span>
+        {typeof children === "function" ? (
+          children(actor)
+        ) : (
+          <>
+            {actor}
+            {children}
+          </>
+        )}
+        {actions}
+      </div>
+    );
+  }
 );
 
 jest.mock("@/components/common/OverlappingAvatars", () => ({
@@ -54,15 +65,18 @@ jest.mock(
     default: (props: {
       author: { handle?: string | null; pfp?: string | null };
       actions?: ReactNode;
-      children: ReactNode;
+      children: HeaderContent;
     }) => NotificationHeader(props),
   })
 );
 
-jest.mock("@/components/brain/notifications/subcomponents/NotificationDrop", () => ({
-  __esModule: true,
-  default: () => <div data-testid="drop" />,
-}));
+jest.mock(
+  "@/components/brain/notifications/subcomponents/NotificationDrop",
+  () => ({
+    __esModule: true,
+    default: () => <div data-testid="drop" />,
+  })
+);
 
 jest.mock(
   "@/components/brain/notifications/drop-reacted/ReactionEmojiPreview",
@@ -76,23 +90,18 @@ jest.mock(
   "@/components/brain/notifications/subcomponents/NotificationTimestamp",
   () => ({
     __esModule: true,
-    default: ({ createdAt }: { createdAt: number }) => (
-      <span>{createdAt}</span>
-    ),
+    default: ({ createdAt }: { createdAt: number }) => <span>{createdAt}</span>,
   })
 );
 
-jest.mock(
-  "@/components/brain/notifications/utils/navigationUtils",
-  () => ({
-    __esModule: true,
-    getIsDirectMessage: () => false,
-    useWaveNavigation: () => ({
-      createReplyClickHandler: () => jest.fn(),
-      createQuoteClickHandler: () => jest.fn(),
-    }),
-  })
-);
+jest.mock("@/components/brain/notifications/utils/navigationUtils", () => ({
+  __esModule: true,
+  getIsDirectMessage: () => false,
+  useWaveNavigation: () => ({
+    createReplyClickHandler: () => jest.fn(),
+    createQuoteClickHandler: () => jest.fn(),
+  }),
+}));
 
 function createMockProfile(
   overrides: Partial<ApiProfileMin> & { handle: string }

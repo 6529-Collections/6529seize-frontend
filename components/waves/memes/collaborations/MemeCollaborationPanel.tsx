@@ -20,6 +20,7 @@ import {
 } from "@/generated/models/ApiMemeCollaborationInvitation";
 import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/meme-collaborations";
 import { t } from "@/i18n/messages";
 import Button from "@/components/utils/button/Button";
 import { MemeCollaborationReviewDialog } from "./MemeCollaborationReviewDialog";

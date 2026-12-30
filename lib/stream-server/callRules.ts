@@ -51,8 +51,9 @@ import {
  * - The selector must be a function of the target's own ABI (the SDK's
  *   generated ABIs, one per deployment record name).
  * - A view or pure function may be read. A function that writes may only be
- *   simulated if it is one the pages send (STREAM_WRITES), and never inside a
- *   multicall.
+ *   simulated if it is one the pages send (STREAM_WRITES). Inside a multicall
+ *   only the calls of a create run may be simulated (BATCHED_WRITES): the
+ *   pages send those as one Multicall3 transaction.
  * - Token transfers, forwards and execute are refused on every contract.
  * - Every address argument that names a contract the function calls (`token`,
  *   `asset`, `source` and the like) must be a Stream target; an asset or
@@ -70,15 +71,19 @@ import {
  * return it (claimDelivery, and the edition auctions' claimBid) deliver only
  * to the call's own from. A listed token's tokenURI or uri runs the artist's
  * renderer, whose return and revert data come back, within the gas cap
- * (core/StreamBase.sol:283-297, core/EditionsBase.sol:224-227). Addresses inside
+ * (core/StreamBase.sol:284-298, core/EditionsBase.sol:239-242). Addresses inside
  * `bytes` arguments are not checked: the deploy config, whose addresses the
- * token constructors only store (IndependentStream6529.sol:67-85,
- * IndependentStreamEditions6529.sol:47-58, core/StreamBase.sol:71-78,
- * core/EditionsBase.sol:57-62, IndependentStreamMembership.sol:37-43), and a
+ * token constructors only store (IndependentStream6529.sol:75-93,
+ * IndependentStreamEditions6529.sol:47-58, core/StreamBase.sol:72-79,
+ * core/EditionsBase.sol:58-63, IndependentStreamMembership.sol:37-43), and a
  * walletProof's ERC-1271 signer, which SignatureVerifier.sol:114-123 calls
  * within the gas cap and reads only as a yes or no, so none of its revert
- * data comes back. These lines are at 6529-stream 75eb6977 (r12's source); none
- * of these files changed from aa6fa59b (r11's).
+ * data comes back. These lines are at 6529-stream 83b9ac91 (r13's source).
+ * From 75eb6977 (r12's) the cited code moved lines in StreamBase.sol,
+ * EditionsBase.sol and IndependentStream6529.sol and makes no new call. In
+ * the whole source change between the two commits, no function began to call
+ * an address it takes as an account argument: the install check reads the
+ * code of a module or a minter without calling it (core/Installable.sol:17-20).
  */
 
 /** Each deployment record name's ABI; names without an ABI (renderer, dependency registry, entropy module, governance configurator) take no calls. */
@@ -125,7 +130,7 @@ export const LISTED_TOKEN_ABIS: readonly Abi[] = [independentStream6529Abi, inde
 export const STREAM_WRITES: ReadonlyMap<Abi, ReadonlySet<string>> = new Map<Abi, ReadonlySet<string>>([
   // lib/stream/accountChange.ts
   [accountsAbi, new Set(["cancelChange", "executeChange", "stageChange"])],
-  // SDK storeFile (CuratedRun, CuratedPackageRun, IndependentRun)
+  // lib/stream/batch.ts (CuratedRun, CuratedPackageRun, IndependentRun); SDK storeFile (RecordEditor and others)
   [contentStoreAbi, new Set(["registerManifest", "writeChunk"])],
   [
     englishAuctionAbi,
@@ -141,28 +146,52 @@ export const STREAM_WRITES: ReadonlyMap<Abi, ReadonlySet<string>> = new Map<Abi,
       "withdrawBid",
       // components/stream-sepolia/RefundBanner.tsx
       "claim",
-      // lib/stream/create.ts, curatedCreate.ts, curatedShelf.ts, startFile.ts
+      // lib/stream/independentBatch.ts, startShelf.ts
       "start",
     ]),
   ],
   // EditionPanel.tsx, EditionRaiseAction.tsx, EditionBidComposer.tsx, MyActivity.tsx (claimBid),
-  // RefundBanner.tsx (claim), create.ts and startShelf.ts (open)
+  // RefundBanner.tsx (claim), curatedBatch.ts, independentBatch.ts, curatedCreate.ts and startShelf.ts (open)
   [uniformEditionAuctionAbi, new Set(["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"])],
   [independentEditionAuctionAbi, new Set(["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"])],
   // lib/stream/create.ts
   [independentStreamDeployerAbi, new Set(["deploy"])],
   [independentStreamRegistryAbi, new Set(["approveItem", "register"])],
-  // lib/stream/curatedCreate.ts (createCollection, registerPackage, acceptPackage); MyActivity.tsx (revokeMove)
+  // lib/stream/curatedCreate.ts (createCollection, acceptPackage); curatedBatch.ts (registerPackage,
+  // acceptPackage); MyActivity.tsx (revokeMove)
   [sepoliaOpenGateAbi, new Set(["createCollection"])],
   [packageRegistryAbi, new Set(["acceptPackage", "registerPackage", "revokeMove"])],
-  // lib/stream/create.ts, curatedCreate.ts, startShelf.ts
+  // lib/stream/curatedBatch.ts, curatedCreate.ts, curatedShelf.ts, startShelf.ts
   [saleStarterAbi, new Set(["start"])],
   // MyActivity.tsx, WorkMoney.tsx (release); lib/stream/release.ts (releaseWithAuthorization, revokeNonce)
   [splitLedgerAbi, new Set(["release", "releaseWithAuthorization", "revokeNonce"])],
-  // create.ts, curatedCreate.ts, startShelf.ts, PublishRecord.tsx
+  // curatedBatch.ts, independentBatch.ts, curatedCreate.ts, startShelf.ts, PublishRecord.tsx
   [streamWorkFacts6529Abi, new Set(["markOnChainComplete", "open"])],
   // lib/stream/record.ts (RecordEditor)
   [workRulesAbi, new Set(["finalize", "setRecord"])],
+  // lib/stream/artLink.ts (the create runs' last step, LinkArt.tsx): a work's art on IPFS, linked by its artist
+  [workDeliveryAbi, new Set(["addLocator"])],
+]);
+
+/**
+ * The page writes that may also be simulated inside a Multicall3 aggregate3
+ * call: the calls of a create run, which lib/stream/batch.ts sends as one
+ * transaction (curatedBatch.ts and independentBatch.ts build them). Each is in
+ * STREAM_WRITES too, and takes the same address checks as at the top level.
+ * None depends on its sender, and none hands a token or ETH to an address the
+ * caller names: a start mints into the auction itself. A write that delivers
+ * to the caller (DELIVERS_TO_CALLER) is never here, since inside a multicall
+ * the caller is Multicall3. The whole multicall still runs within one call's
+ * gas cap. Add a write only with the batch that sends it.
+ */
+export const BATCHED_WRITES: ReadonlyMap<Abi, ReadonlySet<string>> = new Map<Abi, ReadonlySet<string>>([
+  [contentStoreAbi, new Set(["registerManifest", "writeChunk"])],
+  [englishAuctionAbi, new Set(["start"])],
+  [uniformEditionAuctionAbi, new Set(["open"])],
+  [independentEditionAuctionAbi, new Set(["open"])],
+  [packageRegistryAbi, new Set(["acceptPackage", "registerPackage"])],
+  [saleStarterAbi, new Set(["start"])],
+  [streamWorkFacts6529Abi, new Set(["markOnChainComplete", "open"])],
 ]);
 
 /**
@@ -186,13 +215,16 @@ function isRefusedEverywhere(name: string): boolean {
  * data back, by the argument that names that address. The address must be the
  * call's own `from`, so a caller cannot simulate delivery to a contract of its
  * choosing and read the answer. The pages always claim to the connected wallet.
- * Sources, 6529-stream at 75eb6977 (the r12 source commit):
+ * Sources, 6529-stream at 83b9ac91 (the r13 source commit):
  * - EnglishAuction.claimDelivery calls the token's safeTransferFrom to `to`
- *   (src/sales/EnglishAuction.sol:424-438, unchanged from aa6fa59b, r11's).
+ *   (src/sales/EnglishAuction.sol:427-447; 424-438 at 75eb6977, r12's). From
+ *   r13 it then reads the token's ownerOf and reverts with
+ *   InvalidRecipient(to) if the work came back. That read goes to the token,
+ *   not to `to`.
  * - The edition auctions' claimBid mints the won copies to `to`
- *   (src/sales/UniformEditionAuction.sol:500-514 and 1003, 497-511 and 1000
- *   at aa6fa59b, where three comment lines were added above; shared by
- *   IndependentEditionAuction) through ERC-1155 _mint (core/EditionsBase.sol:105),
+ *   (src/sales/UniformEditionAuction.sol:507-521 and 1010, 500-514 and 1003
+ *   at 75eb6977; shared by IndependentEditionAuction) through ERC-1155 _mint
+ *   (core/EditionsBase.sol:106),
  *   whose receiver check rethrows the receiver's revert data (OpenZeppelin
  *   v5.7.0 ERC1155Utils.checkOnERC1155Received, lines 39-45).
  */
@@ -206,7 +238,7 @@ const DELIVERS_TO_CALLER: ReadonlyMap<Abi, ReadonlyMap<string, string>> = new Ma
  * Arguments of particular functions that are storage keys, whatever their
  * name: the function reads its own storage under the address and never calls
  * it. IndependentStreamRegistry.listingOf(token) reads `_listings[token]`, or
- * the previous registry's listing (Registry.sol:525-530), so a work page can
+ * the previous registry's listing (Registry.sol:530-535 at 83b9ac91), so a work page can
  * learn that an address is not a listed Stream work.
  */
 const KEY_ARGUMENTS: ReadonlyMap<Abi, ReadonlyMap<string, ReadonlySet<string>>> = new Map([
@@ -221,10 +253,11 @@ const ZERO_MEANS_ETH: ReadonlySet<string> = new Set(["asset", "currency"]);
  * ETH or a token is paid. Every other address argument names a contract the
  * function may call, and must be a Stream target or zero. `deployer` is not
  * here: IndependentStreamRegistry.register calls `j.deployer.deployed(token)`
- * (6529-stream src/independent/IndependentStreamRegistry.sol:302 at 75eb6977,
- * unchanged from aa6fa59b).
- * `minter` is a storage key (Registry.sol:547 saleContractOf, core/Modules.sol:109
- * minterOf) and `partner` is only hashed (Registry.sol:334 listingSubject).
+ * (6529-stream src/independent/IndependentStreamRegistry.sol:302 at 83b9ac91,
+ * the same line at 75eb6977).
+ * `minter` is a storage key (Registry.sol:551-556 saleContractOf,
+ * core/Modules.sol:109-111 minterOf) and `partner` is only hashed
+ * (Registry.sol:334-342 listingSubject).
  */
 export const ACCOUNT_PARAMETERS: ReadonlySet<string> = new Set([
   "account",
@@ -328,7 +361,8 @@ type IsStreamTarget = (address: unknown) => Promise<boolean>;
 
 /**
  * Why this calldata may not run on a target with these ABIs, or null when it
- * may. `inMulticall` allows reads only; `from` is the call's own sender.
+ * may. `inMulticall` allows reads and a create run's calls only; `from` is the
+ * call's own sender.
  */
 export async function refuseCalldata(
   abis: readonly Abi[],
@@ -349,8 +383,10 @@ export async function refuseCalldata(
 function refuseWrite({ abi, item, args }: DecodedCall, inMulticall: boolean, from: string | undefined): string | null {
   const reads = item.stateMutability === "view" || item.stateMutability === "pure";
   if (reads) return null;
-  if (inMulticall) return "A multicall may only read.";
   if (!STREAM_WRITES.get(abi)?.has(item.name)) return `The relay does not simulate ${item.name}.`;
+  if (inMulticall) {
+    return BATCHED_WRITES.get(abi)?.has(item.name) ? null : `The relay does not simulate ${item.name} inside a multicall.`;
+  }
   const receiver = DELIVERS_TO_CALLER.get(abi)?.get(item.name);
   if (receiver === undefined) return null;
   const to = args[item.inputs.findIndex((input) => input.name === receiver)];

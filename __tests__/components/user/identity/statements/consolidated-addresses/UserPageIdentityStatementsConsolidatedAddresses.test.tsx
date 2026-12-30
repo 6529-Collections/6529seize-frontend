@@ -1,3 +1,6 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
+import { t } from "@/i18n/messages";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
 import { AuthContext, type AuthContextType } from "@/components/auth/Auth";
@@ -90,25 +93,68 @@ describe("UserPageIdentityStatementsConsolidatedAddresses", () => {
     }
   );
 
-  it.each(SUPPORTED_LOCALES)(
-    "uses English fallback wallet copy for %s",
-    (locale) => {
-      const languages = jest
-        .spyOn(navigator, "languages", "get")
-        .mockReturnValue([locale]);
-      try {
-        render(
-          <UserPageIdentityStatementsConsolidatedAddresses profile={profile} />
-        );
-        expect(
-          screen.getByRole("heading", { name: "alice's Wallet" })
-        ).toBeInTheDocument();
-        expect(screen.getByText("2 of 4 addresses")).toBeInTheDocument();
-      } finally {
-        languages.mockRestore();
-      }
+  it.each(SUPPORTED_LOCALES)("uses localized wallet copy for %s", (locale) => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue([locale]);
+    try {
+      render(
+        <UserPageIdentityStatementsConsolidatedAddresses profile={profile} />
+      );
+      expect(
+        screen.getByRole("heading", {
+          name: t(locale, "user.profile.identity.statements.walletHeading", {
+            name:
+              locale === "en-US" || locale === "en-GB" ? "alice's" : "alice",
+          }),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          t(locale, "user.profile.identity.statements.walletCount", {
+            count: 2,
+            limit: 4,
+          })
+        )
+      ).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
     }
-  );
+  });
+
+  it("uses a standalone wallet title without a handle and honors an explicit title", () => {
+    const renderWallet = (heading?: string) => (
+      <RouteLanguageContext.Provider value="fr-FR">
+        <UserPageIdentityStatementsConsolidatedAddresses
+          profile={{ ...profile, handle: null }}
+          heading={heading}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    const { rerender } = render(renderWallet());
+    expect(
+      screen.getByRole("heading", { name: "Portefeuille" })
+    ).toBeInTheDocument();
+    rerender(renderWallet("Adresse principale"));
+    expect(
+      screen.getByRole("heading", { name: "Adresse principale" })
+    ).toBeInTheDocument();
+  });
+
+  it("uses the English wallet possessive when a translation is unavailable", async () => {
+    await withoutLocaleDictionary(() => {
+      render(
+        <RouteLanguageContext.Provider value="fr-FR">
+          <UserPageIdentityStatementsConsolidatedAddresses
+            profile={{ ...profile, handle: "James" }}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      expect(
+        screen.getByRole("heading", { name: "James' Wallet" })
+      ).toBeInTheDocument();
+    });
+  });
 
   it("does not flash a bare count before limits load, and keeps the viewed count current", () => {
     mockLimits = null;
@@ -394,4 +440,47 @@ describe("UserPageIdentityStatementsConsolidatedAddresses", () => {
     fireEvent.click(screen.getByRole("button", { name: "toggle-0x1" }));
     expect(screen.getByTestId("state-0x1")).toHaveTextContent("closed");
   });
+
+  it.each([
+    ["loaded", { maxWallets: 4, ungatedMaxWallets: 3 }],
+    ["not loaded", null],
+  ] as const)(
+    "shows a given count in place of the limit, with the limits %s",
+    (_state, limits) => {
+      mockLimits = limits;
+      mockIsOwner = false;
+      render(
+        <UserPageIdentityStatementsConsolidatedAddresses
+          profile={profile}
+          countLabel="2 wallets"
+        />
+      );
+      expect(screen.getByText("2 wallets")).toBeInTheDocument();
+      expect(screen.queryByText(/addresses$/)).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([
+    ["loaded", { maxWallets: 4, ungatedMaxWallets: 3 }, "2 of 4 addresses"],
+    ["not loaded", null, null],
+  ] as const)(
+    "takes a null count as none given, with the limits %s",
+    (_state, limits, expected) => {
+      mockLimits = limits;
+      mockIsOwner = false;
+      const { container } = render(
+        <UserPageIdentityStatementsConsolidatedAddresses
+          profile={profile}
+          countLabel={null}
+        />
+      );
+      const count = container.querySelector("[data-wallet-count]");
+      if (expected === null) {
+        // No limit to count against: no label, never "2 of  addresses".
+        expect(count).toBeNull();
+      } else {
+        expect(count).toHaveTextContent(expected);
+      }
+    }
+  );
 });

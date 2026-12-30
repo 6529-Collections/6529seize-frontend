@@ -1,5 +1,6 @@
 import { getAddress, isAddress } from "viem";
 
+import type { ArtStorage } from "./artStorage";
 import { parseShare, type Collaborator, type CollaboratorDraft } from "./collaborators";
 
 /**
@@ -7,8 +8,35 @@ import { parseShare, type Collaborator, type CollaboratorDraft } from "./collabo
  * tested on their own.
  */
 
+/** Keep IPFS eligibility independent of the compressed on-chain copy. */
+export function draftMedia(
+  prepared: Pick<DraftMedia, "bytes" | "mimeType"> | null,
+  original: DraftMedia["original"]
+): DraftMedia | null {
+  if (prepared) return { ...prepared, original };
+  return original ? { bytes: original.bytes, mimeType: original.mimeType, original, ipfsOnly: true } : null;
+}
+
+/** Does any image require the IPFS path? Never substitute its original for an on-chain copy. */
+export function requiresIpfs(draft: Pick<Draft, "media" | "moreWorks">): boolean {
+  return !!draft.media?.ipfsOnly || draft.moreWorks.some((work) => work.media?.ipfsOnly);
+}
+
+/** A picked image. */
+export interface DraftMedia {
+  /** The image as it is stored on chain: the file itself, or a copy shrunk to fit. */
+  readonly bytes: Uint8Array;
+  readonly mimeType: string;
+  /** The original can be uploaded but no copy fit the on-chain size bound. */
+  readonly ipfsOnly?: boolean;
+  /** The file as it was picked, kept when IPFS can take it as it is (`ipfsCanTake`). */
+  readonly original?: { readonly bytes: Uint8Array; readonly mimeType: string; readonly name: string } | undefined;
+}
+
 export interface Draft {
-  readonly media: { bytes: Uint8Array; mimeType: string } | null;
+  readonly media: DraftMedia | null;
+  /** Where the art is stored. A file IPFS cannot take is stored on chain whatever this says. */
+  readonly storage: ArtStorage;
   readonly title: string;
   readonly description: string;
   readonly artistName: string;
@@ -104,6 +132,7 @@ export function parseRoyalty(value: string): number | null {
 
 /** Whether the form can go to review: art, a title, a valid cap, and (Independent) a valid royalty. */
 export function draftReady(draft: Draft, curated: boolean): boolean {
+  if (draft.storage === "onchain" && requiresIpfs(draft)) return false;
   const capValid = !draft.editions || parseCap(draft.cap) !== null;
   const base =
     !!draft.media &&
@@ -113,6 +142,26 @@ export function draftReady(draft: Draft, curated: boolean): boolean {
     collaboratorsReady(draft.collaborators) &&
     draft.moreWorks.every((work) => !!work.media && work.title.trim().length > 0);
   return curated ? base : base && parseRoyalty(draft.royalty) !== null;
+}
+
+/**
+ * The file each work sends to IPFS, in package order (the main work first):
+ * the file as picked when the draft stores art on IPFS and IPFS can take it,
+ * else null (that work's art goes on chain).
+ */
+export function worksForIpfs(draft: Pick<Draft, "storage" | "media" | "moreWorks">): (NonNullable<DraftMedia["original"]> | null)[] {
+  return [draft.media, ...draft.moreWorks.map((work) => work.media)].map((media) =>
+    draft.storage === "ipfs" ? (media?.original ?? null) : null
+  );
+}
+
+/**
+ * True once art is picked and IPFS can take none of it (an SVG, or a file
+ * above the limit): whatever the draft's choice, all of it goes on chain.
+ */
+export function artOnChainOnly(draft: Pick<Draft, "media" | "moreWorks">): boolean {
+  const picked = [draft.media, ...draft.moreWorks.map((work) => work.media)].flatMap((media) => (media ? [media] : []));
+  return picked.length > 0 && picked.every((media) => !media.original);
 }
 
 /** The draft's collaborators as a run takes them (the form only lets valid ones through). */

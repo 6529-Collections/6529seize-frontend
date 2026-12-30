@@ -6,7 +6,7 @@ import { useContext } from "react";
 import type { Hex } from "viem";
 import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
 import { chainEntryEditRoute } from "@/components/chain-waves/chainEntryEditRoute";
-import { EDIT_WORDS } from "@/components/chain-waves/chainEntryEditWords";
+import { entryEditWords } from "@/components/chain-waves/chainEntryEditWords";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import {
   invalidateChainEntryQueries,
@@ -142,7 +142,6 @@ export async function sendChainEdit({
   openedOn,
   data,
   signerAddress,
-  inDesktop,
   callbacks,
   locale,
   updatePhase,
@@ -154,7 +153,6 @@ export async function sendChainEdit({
   readonly openedOn: Hex;
   readonly data: ApiCreateDropRequest;
   readonly signerAddress: string;
-  readonly inDesktop: boolean;
   readonly callbacks: PhaseChangeCallbacks | undefined;
   readonly locale: Locale;
   readonly updatePhase: (
@@ -176,7 +174,6 @@ export async function sendChainEdit({
       openedOn,
       request: data,
       terms: null,
-      inDesktop,
       onStage: (stage) => {
         walletStage.waiting = stage === "wallet";
         updatePhase(stage === "wallet" ? "signing" : "processing", callbacks);
@@ -237,7 +234,13 @@ export function useChainEditCheck(competition: ApiCompetition | null) {
       return null;
     }
     const route = editChainEntry
-      ? await chainEntryEditRoute(queryClient, editTarget.dropId, signerAddress)
+      ? await chainEntryEditRoute(
+          queryClient,
+          editTarget.dropId,
+          signerAddress,
+          undefined,
+          locale
+        )
       : "imported";
     if (route !== "chain" || !editChainEntry) {
       throw waveMovedRefusal(locale);
@@ -248,7 +251,10 @@ export function useChainEditCheck(competition: ApiCompetition | null) {
     const filledFrom =
       openedOn?.dropId === editTarget.dropId ? openedOn.entryId : null;
     if (filledFrom === null) {
-      throw new ChainOperationError("rejected", EDIT_WORDS.fromEntry);
+      throw new ChainOperationError(
+        "rejected",
+        entryEditWords(locale).fromEntry
+      );
     }
     return filledFrom;
   };

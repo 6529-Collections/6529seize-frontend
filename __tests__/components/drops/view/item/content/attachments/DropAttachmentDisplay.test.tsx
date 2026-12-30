@@ -3,7 +3,10 @@ import DropAttachmentDisplay from "@/components/drops/view/item/content/attachme
 import { ApiAttachmentSafetyScanner } from "@/generated/models/ApiAttachmentSafetyScanner";
 import { ApiAttachmentSafetyStatus } from "@/generated/models/ApiAttachmentSafetyStatus";
 import { ApiAttachmentSafetyValidation } from "@/generated/models/ApiAttachmentSafetyValidation";
-import { render, screen, waitFor } from "@testing-library/react";
+import { getLanguagePreference } from "@/i18n/locales";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("@/components/ipfs/IPFSContext", () => ({
@@ -314,6 +317,39 @@ describe("DropAttachmentDisplay", () => {
     expect(screen.getByText("Attachment safety")).toBeInTheDocument();
     expect(screen.getByText("Size 2 KB")).toBeInTheDocument();
     expect(screen.getByText("abc123def456")).toBeInTheDocument();
+
+    const previous = getLanguagePreference();
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(
+        screen.getByRole("button", {
+          name: t("fr-FR", "attachment.safety.ariaLabel"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "attachment.safety.badge"))
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "attachment.safety.heading"))
+      ).toBeInTheDocument();
+      expect(screen.getByText("Taille 2 Ko")).toBeInTheDocument();
+      expect(screen.getByText("abc123def456")).toBeInTheDocument();
+      await user.click(
+        screen.getByRole("button", {
+          name: t("fr-FR", "drop.attachments.options"),
+        })
+      );
+      expect(
+        screen.getByRole("button", {
+          name: t("fr-FR", "attachment.safety.hideDetails"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: t("fr-FR", "media.download") })
+      ).toBeInTheDocument();
+    } finally {
+      act(() => saveLanguagePreference(previous));
+    }
   });
 
   it("renders a CSV preview after the user requests it", async () => {

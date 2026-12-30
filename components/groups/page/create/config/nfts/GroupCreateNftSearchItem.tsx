@@ -69,7 +69,7 @@ export default function GroupCreateNftSearchItem({
                       item.image_url,
                       ImageScale.W_AUTO_H_50
                     )}
-                    alt="Network Table Profile Picture"
+                    alt=""
                     className="tw-mx-auto tw-h-auto tw-max-h-full tw-w-auto tw-max-w-full tw-bg-transparent tw-object-contain"
                   />
                 </div>

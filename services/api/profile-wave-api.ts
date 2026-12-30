@@ -11,6 +11,8 @@ export type ApiProfileWaveResponse = {
 type SetProfileWaveRequestBody = {
   readonly wave_id: string;
   readonly profile_curation_id?: string | null;
+  readonly expected_profile_wave_id?: string | null;
+  readonly expected_profile_curation_id?: string | null;
 };
 
 const buildProfileWaveUrl = (identity: string): string =>
@@ -65,15 +67,23 @@ export const setProfileWave = async ({
   identity,
   waveId,
   profileCurationId,
+  expected,
 }: {
+  readonly expected?: ApiProfileWaveResponse | undefined;
   readonly identity: string;
   readonly waveId: string;
   readonly profileCurationId?: string | null | undefined;
 }): Promise<ApiIdentity> => {
-  const body: SetProfileWaveRequestBody =
-    profileCurationId === undefined
-      ? { wave_id: waveId }
-      : { wave_id: waveId, profile_curation_id: profileCurationId };
+  const body: SetProfileWaveRequestBody = {
+    wave_id: waveId,
+    ...(profileCurationId !== undefined && {
+      profile_curation_id: profileCurationId,
+    }),
+    ...(expected && {
+      expected_profile_wave_id: expected.profile_wave_id,
+      expected_profile_curation_id: expected.profile_curation_id,
+    }),
+  };
 
   return await commonApiPost<SetProfileWaveRequestBody, ApiIdentity>({
     endpoint: `profiles/${encodeURIComponent(identity)}/wave`,

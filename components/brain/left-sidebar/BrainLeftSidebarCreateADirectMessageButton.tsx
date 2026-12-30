@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-sidebar";
+
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, { useMemo } from "react";
@@ -15,20 +19,16 @@ const BrainLeftSidebarCreateADirectMessageButton: React.FC = () => {
     return !!connectedProfile?.handle && !activeProfileProxy;
   }, [connectedProfile?.handle, activeProfileProxy]);
 
-  const label = useMemo(() => {
-    if (isConnectedIdentity) {
-      return "Create DM";
-    }
-    return "Direct Message";
-  }, [isConnectedIdentity]);
+  const locale = useBrowserLocale();
+  const label = t(
+    locale,
+    isConnectedIdentity
+      ? "quickDm.createDmLabel"
+      : "waves.sidebar.directMessage"
+  );
 
   return (
-    <Button
-      onClick={openDirectMessage}
-      variant="primary"
-      size="xs"
-      fullWidth
-    >
+    <Button onClick={openDirectMessage} variant="primary" size="xs" fullWidth>
       <FontAwesomeIcon
         icon={faPaperPlane}
         className="tw-size-3 tw-flex-shrink-0"

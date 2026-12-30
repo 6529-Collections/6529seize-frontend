@@ -13,6 +13,7 @@ import { newRuntime } from "./groups";
 import { reportPqKeyChange } from "./pq";
 import { rememberProfileCutoff } from "./pq-pins";
 import { PqState } from "./pq-state";
+import { recoverActivity } from "./inbox-activity";
 import {
   createDefaultScheduler,
   SerialQueue,
@@ -145,6 +146,7 @@ export async function loadGroups(ctx: EngineContext): Promise<void> {
       record.readSeq
     );
     record.history.maxSeq = Math.max(record.history.maxSeq, record.cursor);
+    await recoverActivity(ctx, record);
     // Outbox echoes are a bounded working set, not historical hydration.
     for (const item of outbox
       .filter((entry) => entry.g === record.g && entry.payload.t === "msg")

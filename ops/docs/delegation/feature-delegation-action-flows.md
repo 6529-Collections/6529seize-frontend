@@ -244,6 +244,9 @@ wallet, in a safe order.
 
 ## Failure and Recovery
 
+- If you switch accounts or disconnect on a registration or primary-address
+  form, the transaction dialog closes. A transaction you already sent can
+  still confirm. Check the original wallet’s activity before trying again.
 - If submit does not proceed, fix every item under `Errors` and resubmit.
 - If chain mismatch appears, switch wallet chain and submit again.
 - If the wallet can submit but simulation fails due lock state, unlock the
@@ -255,9 +258,8 @@ wallet, in a safe order.
 
 - These routes submit onchain writes and need wallet confirmation.
 - Final success state depends on transaction confirmation timing.
-- The consolidation instructions and the guided setup use canonical `en-US`
-  messages. Other supported locales currently use English fallback copy; the
-  remaining form labels and validation messages are not fully localized.
+- Consolidation instructions and guided setup can follow your browser
+  preferences. Some form labels and validation messages appear in English.
 - Collection tables, lock controls, edit, and revoke flows are documented in
   [Delegation Collection Management](feature-delegation-collection-management.md).
 

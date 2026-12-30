@@ -69,6 +69,34 @@ const createTestSetup = () => {
 };
 
 describe("ReactQueryWrapper context", () => {
+  it("refreshes REP credit and resets only REP lists if the chunk is unavailable", async () => {
+    const helper = "@/components/react-query-wrapper/utils/refreshProfileRatingLists";
+    jest.doMock(helper, () => {
+      throw new Error("Chunk unavailable");
+    });
+    try {
+      const { client, ctx } = createTestSetup();
+      const rep = [QueryKey.PROFILE_RATING_LIST, { matter: "REP" }];
+      const nic = [QueryKey.PROFILE_RATING_LIST, { matter: "NIC" }];
+      const credit = [QueryKey.PROFILE_REP_RATINGS, { rater: "viewer" }];
+      for (const key of [rep, nic, credit]) client.setQueryData(key, 42);
+
+      await act(async () => {
+        await ctx.onProfileRepModify({
+          targetProfiles: [{ handle: "alice" } as ApiIdentity],
+          connectedProfile: null,
+          profileProxy: null,
+        });
+      });
+
+      expect(client.getQueryData(rep)).toBeUndefined();
+      expect(client.getQueryData(nic)).toBe(42);
+      expect(client.getQueryState(credit)?.isInvalidated).toBe(true);
+    } finally {
+      jest.dontMock(helper);
+    }
+  });
+
   it("refreshes NIC lists and shared credit once for a multi-recipient batch", async () => {
     const { client, ctx } = createTestSetup();
     const keys = ["alice", "bob"].map((handle) => [
@@ -374,7 +402,7 @@ it("invalidates auth-sensitive queries without clearing unrelated cache", () => 
     [QueryKey.OFFICIAL_WAVES, { viewer_identity: "0x1" }],
     []
   );
-  client.setQueryData([QueryKey.GLOBAL_TDH_STATS], { total: 1 });
+  client.setQueryData([QueryKey.TDH_RULES], { total: 1 });
   const curationsKey = [QueryKey.COMMUNITY_CURATIONS_DROPS, { limit: 20 }];
   client.setQueryData(curationsKey, {
     pages: [
@@ -399,7 +427,7 @@ it("invalidates auth-sensitive queries without clearing unrelated cache", () => 
     queryKey: [QueryKey.COMMUNITY_CURATIONS_DROPS],
   });
   expect(client.getQueryData(curationsKey)).toBeUndefined();
-  expect(client.getQueryData([QueryKey.GLOBAL_TDH_STATS])).toEqual({
+  expect(client.getQueryData([QueryKey.TDH_RULES])).toEqual({
     total: 1,
   });
 
@@ -424,7 +452,7 @@ it("invalidates auth-sensitive queries without clearing unrelated cache", () => 
       queryKey: [QueryKey.OFFICIAL_WAVES, { viewer_identity: "0x1" }],
     })
   ).toBe(true);
-  expect(predicate({ queryKey: [QueryKey.GLOBAL_TDH_STATS] })).toBe(false);
+  expect(predicate({ queryKey: [QueryKey.TDH_RULES] })).toBe(false);
 });
 
 it("sets profile proxy and invalidates on modify", () => {

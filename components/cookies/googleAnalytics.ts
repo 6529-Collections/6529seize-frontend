@@ -1,3 +1,8 @@
+import {
+  canShowEncryptedInbox,
+  ENCRYPTED_MESSAGES_WAKE_PARAM,
+  isMessagesInboxPathname,
+} from "@/helpers/navigation.helpers";
 import { sanitizeRouteFamily } from "@/utils/monitoring/mobileLaunchTimingSanitizers";
 import { redactSensitiveQueryParams } from "@/utils/monitoring/sensitiveQueryParams";
 
@@ -45,21 +50,13 @@ type PageSnapshot = {
 
 // Encrypted chat URLs name the chat (/messages/encrypted/0x<group>), and the
 // new-chat page can carry who it is for in its query.
-const ENCRYPTED_MESSAGES_PATH_PATTERN = /^\/messages\/encrypted(?:\/|$)/;
 const ENCRYPTED_STATIC_SEGMENTS: ReadonlySet<string> = new Set([
   "devices",
   "new",
 ]);
 const ENCRYPTED_CHAT_PATH = "/messages/encrypted/[chat]";
 
-const isEncryptedMessagesPath = (pathname: string): boolean =>
-  ENCRYPTED_MESSAGES_PATH_PATTERN.test(pathname);
-
-/**
- * Any encrypted-chat path is reported as /messages/encrypted/[chat], without
- * its query; the list, devices and new-chat pages keep their path. Other
- * URLs are returned unchanged.
- */
+/** Hide chat IDs, composer queries and push wakes from analytics. */
 export function normalizeAnalyticsUrl(href: string): string {
   let url: URL;
   try {
@@ -67,8 +64,12 @@ export function normalizeAnalyticsUrl(href: string): string {
   } catch {
     return href;
   }
-  if (!isEncryptedMessagesPath(url.pathname)) {
-    return href;
+  if (!canShowEncryptedInbox(url.pathname)) return href;
+  if (isMessagesInboxPathname(url.pathname)) {
+    // Preserve the existing wave query on legacy inbox links.
+    if (!url.searchParams.has(ENCRYPTED_MESSAGES_WAKE_PARAM)) return href;
+    url.searchParams.delete(ENCRYPTED_MESSAGES_WAKE_PARAM);
+    return url.href;
   }
   const segment = url.pathname.split("/")[3] ?? "";
   if (segment !== "" && !ENCRYPTED_STATIC_SEGMENTS.has(segment)) {
@@ -137,7 +138,7 @@ const getCredentialSafeConfig = (): Record<string, string> => {
   const { href, pathname } = globalThis.location;
   if (
     redactSensitiveQueryParams(href) !== href ||
-    isEncryptedMessagesPath(pathname)
+    canShowEncryptedInbox(pathname)
   ) {
     config["page_location"] = getPageUrl();
   }

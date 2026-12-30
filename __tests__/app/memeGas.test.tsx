@@ -42,9 +42,9 @@ describe("MemeGasPage", () => {
       </AuthContext.Provider>
     );
 
-  it("renders gas component inside main", async () => {
+  it("renders gas component inside the page frame", async () => {
     const { container } = renderPage();
-    expect(container.querySelector("main")).toHaveClass("main-class");
+    expect(container.firstElementChild).toHaveClass("main-class");
     expect(await screen.findByTestId("gas")).toBeInTheDocument();
   });
 

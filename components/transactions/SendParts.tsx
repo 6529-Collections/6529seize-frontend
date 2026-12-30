@@ -11,6 +11,7 @@ import Button from "@/components/utils/button/Button";
 import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import "@/i18n/namespaces/transactions";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import type { PayAsk } from "@/lib/chain-transactions/ask";
@@ -34,12 +35,18 @@ import type { RequestRead, SendPhase } from "./sendFlow";
 
 /** The parts of the Send screen that only show what it has worked out. */
 
-function FeeLines({
+/**
+ * A quoted fee: about and at most, then who pays it: a sponsorship, or the
+ * signer, in `own`'s words (a transfer's, by default).
+ */
+export function FeeLines({
   locale,
   shown,
+  own = "transactions.send.fee.own",
 }: {
   readonly locale: SupportedLocale;
   readonly shown: Quote;
+  readonly own?: MessageKey | undefined;
 }) {
   return (
     <>
@@ -51,11 +58,36 @@ function FeeLines({
       </p>
       <p className={CHAIN_HINT_CLASS}>
         {shown.cover === null
-          ? t(locale, "transactions.send.fee.own")
+          ? t(locale, own)
           : t(locale, "transactions.send.fee.sponsored", {
               sponsor: shortHex(shown.cover.sponsor),
             })}
       </p>
+    </>
+  );
+}
+
+export function FeeChangeNotice({
+  locale,
+  most,
+}: {
+  readonly locale: SupportedLocale;
+  readonly most: bigint | undefined;
+}) {
+  if (most === undefined) {
+    return t(locale, "transactions.send.fee.unread");
+  }
+  return (
+    <>
+      {t(locale, "chainIdentity.error.FEE_UNCOVERED_LIMIT")}{" "}
+      <span className="tw-flex tw-flex-wrap tw-gap-x-2">
+        <span>{t(locale, "transactions.record.fee")}</span>{" "}
+        <span>
+          {t(locale, "transactions.record.feeMost", {
+            most: formatFake6529(locale, most, true),
+          })}
+        </span>
+      </span>
     </>
   );
 }
@@ -373,6 +405,7 @@ const SIGN_WORDS: Readonly<Record<SendPhase["kind"], MessageKey>> = {
   confirm: "transactions.send.sign",
   signing: "transactions.signing",
   sending: "transactions.sending",
+  feeChanged: "transactions.send.sign",
   error: "transactions.send.sign",
 };
 

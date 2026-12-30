@@ -502,7 +502,11 @@ export async function removeMember(
         .filter((member) => member.profileId === profileId)
         .map((member) => member.deviceKey);
       return keys.length > 0
-        ? { ops: { remove_device_keys: keys }, claimed: new Map() }
+        ? {
+            ops: { remove_device_keys: keys },
+            claimed: new Map(),
+            removeMember: true,
+          }
         : null;
     },
     onDelayed

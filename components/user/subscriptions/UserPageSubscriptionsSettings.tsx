@@ -17,6 +17,7 @@ export default function UserPageSubscriptionsSettings({
   refresh,
   airdrop,
   fetchingAirdrop,
+  estimatedEligibility,
   detailsError = false,
   airdropError = false,
 }: Readonly<{
@@ -26,6 +27,7 @@ export default function UserPageSubscriptionsSettings({
   refresh: () => void;
   airdrop: AirdropAddressResult | undefined;
   fetchingAirdrop: boolean;
+  estimatedEligibility?: number | null | undefined;
   detailsError?: boolean | undefined;
   airdropError?: boolean | undefined;
 }>) {
@@ -89,6 +91,7 @@ export default function UserPageSubscriptionsSettings({
         </div>
         <div className="tw-w-full tw-min-w-0 tw-max-w-full">
           <UserPageSubscriptionsEditionPreference
+            estimatedEligibility={estimatedEligibility}
             layout="inline"
             profileKey={profileKey}
             details={details}

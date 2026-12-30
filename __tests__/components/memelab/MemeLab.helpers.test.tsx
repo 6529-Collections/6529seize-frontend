@@ -1,6 +1,6 @@
 import {
   getInitialRouterValues,
-  sortChanged,
+  getSortedMemeLabNfts,
 } from "@/components/memelab/MemeLab";
 import { printNftContent } from "@/components/memelab/memeLabCardContent";
 import type { LabExtendedData, LabNFT } from "@/entities/INFT";
@@ -36,8 +36,6 @@ jest.mock("@/components/the-memes/TheMemes", () => ({
   ),
   printVolumeTypeDropdown: jest.fn(() => <div data-testid="volume-dropdown" />),
 }));
-
-const routerMock = (query: any) => ({ query, replace: jest.fn() }) as any;
 
 describe("MemeLab helpers", () => {
   test("getInitialRouterValues resolves from router", () => {
@@ -92,8 +90,7 @@ describe("MemeLab helpers", () => {
     expect(screen.getByText(/Highest Offer/)).toBeInTheDocument();
   });
 
-  test("sortChanged sorts by edition size and updates router", () => {
-    const router = routerMock({});
+  test("sorts NFTs by ascending edition size", () => {
     const nfts: LabNFT[] = [
       {
         id: 2,
@@ -115,19 +112,14 @@ describe("MemeLab helpers", () => {
       } as any,
     ];
     const metas: LabExtendedData[] = [];
-    const setNfts = jest.fn();
-
-    sortChanged(
-      router,
+    const ordered = getSortedMemeLabNfts(
       MemeLabSort.EDITION_SIZE,
       SortDirection.ASC,
       VolumeType.ALL_TIME,
       nfts,
-      metas,
-      setNfts
+      metas
     );
-    expect(router.replace).toHaveBeenCalled();
     const sorted = [...nfts].sort((a, b) => a.supply - b.supply || a.id - b.id);
-    expect(setNfts).toHaveBeenLastCalledWith(sorted);
+    expect(ordered).toEqual(sorted);
   });
 });

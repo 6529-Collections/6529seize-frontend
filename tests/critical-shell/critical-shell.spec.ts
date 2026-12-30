@@ -329,6 +329,31 @@ test.describe("Critical read-only route shells @critical-shell @medium @large", 
       page.getByRole("heading", { level: 1, name: "Block Finder" })
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Submit" })).toBeDisabled();
+    const main = page.getByRole("main");
+    const trigger = main.getByRole("button", { name: "Select window length" });
+    await expect(trigger).toBeVisible();
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const listbox = main.getByRole("listbox");
+    await expect(listbox).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(listbox).toBeHidden();
+    await expect(trigger).toHaveText("1 minute");
+    const blockNumber = main.getByRole("textbox", {
+      name: "Block number includes",
+    });
+    await expect(blockNumber).toBeEnabled();
+
+    await expect(trigger).toBeFocused();
+    await trigger.press("Space");
+    await expect(
+      listbox.getByRole("option", { name: "1 minute", selected: true })
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(listbox).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveText("1 minute");
     await expectRouteShellHealthy(page, diagnostics);
   });
 });

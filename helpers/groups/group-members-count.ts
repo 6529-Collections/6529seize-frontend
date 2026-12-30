@@ -1,5 +1,7 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export const formatGroupMembersCount = ({
@@ -11,6 +13,10 @@ export const formatGroupMembersCount = ({
 }): string =>
   t(
     locale,
-    `waves.create.groups.members.currentCount.${new Intl.PluralRules(locale).select(count) === "one" ? "one" : "other"}`,
+    selectCountKey(locale, count, {
+      one: "waves.create.groups.members.currentCount.one",
+      other: "waves.create.groups.members.currentCount.other",
+      few: "waves.create.groups.members.currentCount.few",
+    }),
     { count: formatInteger(locale, count) }
   );

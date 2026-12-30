@@ -1,8 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useState, type ReactNode } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   BUTTON,
@@ -15,13 +15,6 @@ import {
   STOP,
   SUCCESS,
 } from "@/app/provenance/_components/ui";
-
-export function tr(
-  key: MessageKey,
-  params?: Record<string, string | number>
-): string {
-  return t(DEFAULT_LOCALE, key, params);
-}
 
 /** A value that is loading, loaded or failed, for one check. */
 export type Async<T> =
@@ -66,6 +59,7 @@ export function StepCard({
   state: StepState;
   children: ReactNode;
 }>) {
+  const locale = useBrowserLocale();
   const headingId = `${id}-heading`;
   return (
     <li className="tw-list-none">
@@ -76,14 +70,14 @@ export function StepCard({
         <header className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
           <h2 id={headingId} className={H2}>
             <span className="tw-mr-2 tw-text-sm tw-font-medium tw-text-iron-400">
-              {tr("provenance.wizard.step", { number })}
+              {t(locale, "provenance.wizard.step", { number })}
             </span>
             {heading}
           </h2>
           <span
             className={`tw-rounded-full tw-border tw-border-solid tw-px-2.5 tw-py-0.5 tw-text-xs tw-font-semibold ${STATE_CLASS[state]}`}
           >
-            {tr(STATE_LABEL[state])}
+            {t(locale, STATE_LABEL[state])}
           </span>
         </header>
         <div
@@ -152,6 +146,7 @@ function CopyButton({
   text,
   label,
 }: Readonly<{ text: string; label?: string }>) {
+  const locale = useBrowserLocale();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     // Browsers leave the clipboard out of pages served without https.
@@ -171,7 +166,9 @@ function CopyButton({
       aria-label={label}
       onClick={() => void copy()}
     >
-      {copied ? tr("provenance.wizard.copied") : tr("provenance.wizard.copy")}
+      {copied
+        ? t(locale, "provenance.wizard.copied")
+        : t(locale, "provenance.wizard.copy")}
     </button>
   );
 }
@@ -181,6 +178,7 @@ export function CommandBlock({
   label,
   lines,
 }: Readonly<{ label: string; lines: readonly string[] }>) {
+  const locale = useBrowserLocale();
   const text = lines.join("\n");
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
@@ -190,7 +188,7 @@ export function CommandBlock({
         </span>
         <CopyButton
           text={text}
-          label={`${tr("provenance.wizard.copy")}: ${label}`}
+          label={`${t(locale, "provenance.wizard.copy")}: ${label}`}
         />
       </div>
       <pre

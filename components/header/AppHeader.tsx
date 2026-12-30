@@ -1,11 +1,10 @@
 "use client";
 
-import { Bars3Icon, EllipsisVerticalIcon } from "@heroicons/react/24/outline";
+import { Bars3Icon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import Image from "next/image";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useContext, useState, type ReactNode } from "react";
-import { CompactMenu } from "@/components/compact-menu";
 import DeviceSecurityStatus from "@/components/device-signing/DeviceSecurityStatus";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP } from "@/constants/constants";
@@ -38,8 +37,10 @@ import HeaderActionButtons from "./HeaderActionButtons";
 import NetworkHealthCTA from "./NetworkHealthCTA";
 import { useWaveShareCopyAction } from "@/hooks/waves/useWaveShareCopyAction";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
+import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import { getDirectMessageProfileHref } from "@/helpers/waves/direct-message-profile.helpers";
 import {
   getProfileCollectedReturnContext,
@@ -57,10 +58,8 @@ import {
   isProfilePreferencesEntry,
   PREFERENCES_ENTRY_SOURCE_PARAM,
 } from "@/helpers/preferences-navigation";
-import {
-  getAppHeaderMoreMenuItems,
-  type HeaderMoreMenuItem,
-} from "./app-header-more-menu-items";
+import { getAppHeaderMoreMenuItems } from "./app-header-more-menu-items";
+import AppHeaderMoreMenu from "./AppHeaderMoreMenu";
 import { useHeaderActiveWave } from "./app-header-wave-preview";
 import { AppHeaderMenuActionContext } from "./AppHeaderMenuActionContext";
 import HeaderTitleContent from "./AppHeaderTitleContent";
@@ -77,11 +76,11 @@ import {
   returnsToProfileWavesFeed,
 } from "@/helpers/waves/profile-feed-navigation";
 
-const COLLECTION_TITLES: Record<string, string> = {
-  "the-memes": "The Memes",
-  "6529-gradient": "6529 Gradient",
-  "meme-lab": "Meme Lab",
-  nextgen: "NextGen",
+const COLLECTION_TITLES: Readonly<Partial<Record<string, MessageKey>>> = {
+  "the-memes": "navigation.nfts.theMemes",
+  "6529-gradient": "navigation.nfts.gradient",
+  "meme-lab": "navigation.nfts.memeLab",
+  nextgen: "navigation.nfts.nextGen",
 };
 
 interface HeaderConnectedAccount {
@@ -109,26 +108,41 @@ const sliceString = (str: string, length: number): string => {
 
 const getCollectionTitle = (
   basePath: string,
-  pageTitle: string
+  pageTitle: string,
+  locale: MessageLocale
 ): string | null => {
-  const prefix = COLLECTION_TITLES[basePath];
+  const prefix = Object.hasOwn(COLLECTION_TITLES, basePath)
+    ? COLLECTION_TITLES[basePath]
+    : undefined;
   if (prefix && !Number.isNaN(Number(pageTitle))) {
-    return `${prefix} #${pageTitle}`;
+    return t(locale, "interface.headerCollectionToken", {
+      collection: t(locale, prefix),
+      tokenId: pageTitle,
+    });
   }
   return null;
 };
 
-const getRememesTitle = (pathSegments: string[]): string | null => {
+const getRememesTitle = (
+  pathSegments: string[],
+  locale: MessageLocale
+): string | null => {
   if (pathSegments[0] !== "rememes") return null;
   const contract = pathSegments[1];
   const tokenId = pathSegments[2];
   if (contract && tokenId) {
-    return `Rememes ${formatAddress(contract)} #${sliceString(tokenId, 10)}`;
+    return t(locale, "interface.headerRememeToken", {
+      contract: formatAddress(contract),
+      tokenId: sliceString(tokenId, 10),
+    });
   }
   return null;
 };
 
-const getDropForgeTitle = (pathSegments: string[]): string | null => {
+const getDropForgeTitle = (
+  pathSegments: string[],
+  locale: MessageLocale
+): string | null => {
   if (pathSegments[0] !== "drop-forge") {
     return null;
   }
@@ -137,17 +151,22 @@ const getDropForgeTitle = (pathSegments: string[]): string | null => {
   const claimId = pathSegments[2];
 
   if (section === "craft") {
-    return claimId ? `Drop Forge - Craft #${claimId}` : "Drop Forge - Craft";
+    return claimId
+      ? t(locale, "interface.headerCraftClaim", { claimId })
+      : t(locale, "interface.headerCraft");
   }
 
   if (section === "launch") {
-    return claimId ? `Drop Forge - Launch #${claimId}` : "Drop Forge - Launch";
+    return claimId
+      ? t(locale, "interface.headerLaunchClaim", { claimId })
+      : t(locale, "interface.headerLaunch");
   }
 
   return null;
 };
 
 const getHeaderTitle = ({
+  locale,
   pathname,
   waveId,
   wave,
@@ -158,6 +177,7 @@ const getHeaderTitle = ({
   pageTitle,
   pathSegments,
 }: {
+  readonly locale: MessageLocale;
   readonly pathname: string;
   readonly waveId: string | null;
   readonly wave: { readonly name?: string | null } | null | undefined;
@@ -168,21 +188,22 @@ const getHeaderTitle = ({
   readonly pageTitle: string;
   readonly pathSegments: string[];
 }): ReactNode => {
-  if (pathname === "/waves/create") return "Waves";
-  if (isWavesRoute && !waveId) return "Waves";
-  if (isMessagesRoute && !waveId) return "Messages";
+  if (pathname === "/waves/create" || (isWavesRoute && !waveId)) {
+    return t(locale, "navigation.primary.waves");
+  }
+  if (isMessagesRoute && !waveId) return t(locale, "quickDm.listTitle");
   if (waveId) {
     if (isWaveResolving) return <Spinner />;
     return wave?.name;
   }
 
-  const collectionTitle = getCollectionTitle(basePath, pageTitle);
+  const collectionTitle = getCollectionTitle(basePath, pageTitle, locale);
   if (collectionTitle) return collectionTitle;
 
-  const rememesTitle = getRememesTitle(pathSegments);
+  const rememesTitle = getRememesTitle(pathSegments, locale);
   if (rememesTitle) return rememesTitle;
 
-  const dropForgeTitle = getDropForgeTitle(pathSegments);
+  const dropForgeTitle = getDropForgeTitle(pathSegments, locale);
   if (dropForgeTitle) return dropForgeTitle;
 
   return sliceString(capitalizeEveryWord(pageTitle), 20);
@@ -220,75 +241,6 @@ const getHasUnreadOnOtherConnectedProfiles = ({
       (connectedAccountUnreadNotifications[account.address.toLowerCase()] ??
         0) > 0
   );
-
-function getDirectActionLabel(
-  item: HeaderMoreMenuItem | null
-): string | undefined {
-  if (!item || item.kind === "section") {
-    return undefined;
-  }
-
-  if (item.ariaLabel) {
-    return item.ariaLabel;
-  }
-
-  return typeof item.label === "string" ? item.label : undefined;
-}
-
-const HeaderMoreMenu = ({
-  items,
-}: {
-  readonly items: readonly HeaderMoreMenuItem[];
-}) => {
-  if (items.length === 0) {
-    return null;
-  }
-
-  const onlyItem = items.length === 1 ? (items[0] ?? null) : null;
-  const directActionLabel = getDirectActionLabel(onlyItem);
-  if (
-    onlyItem &&
-    onlyItem.kind !== "section" &&
-    onlyItem.renderAsDirectButton &&
-    directActionLabel
-  ) {
-    return (
-      <button
-        type="button"
-        aria-label={directActionLabel}
-        title={directActionLabel}
-        onClick={onlyItem.onSelect}
-        disabled={onlyItem.disabled}
-        aria-busy={onlyItem.directActionActive ? "true" : undefined}
-        className={clsx(
-          "tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-shadow-sm tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50",
-          onlyItem.directActionActive
-            ? "tw-scale-95 tw-bg-iron-800 tw-text-iron-50 tw-ring-1 tw-ring-primary-400"
-            : "tw-bg-black tw-text-iron-300 hover:tw-text-iron-50"
-        )}
-      >
-        {onlyItem.directIcon ?? onlyItem.icon}
-      </button>
-    );
-  }
-
-  return (
-    <CompactMenu
-      aria-label="More header actions"
-      className="tw-flex-shrink-0"
-      unstyledTrigger
-      triggerClassName="tw-flex tw-size-9 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-black tw-text-iron-300 tw-shadow-sm tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
-      trigger={
-        <>
-          <span className="tw-sr-only">More header actions</span>
-          <EllipsisVerticalIcon className="tw-size-5 tw-flex-shrink-0" />
-        </>
-      }
-      items={items}
-      menuWidthClassName="tw-w-56"
-    />
-  );
-};
 
 const getHeaderDropAction = ({
   activeWave,
@@ -374,6 +326,7 @@ export default function AppHeader() {
   const menuAvatarSrc = resolvedPfp ?? DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP;
 
   const connectionIndicator = getConnectionProfileIndicator({
+    locale,
     isAuthenticated: hasValidWalletAuth,
     isConnected,
   });
@@ -389,7 +342,8 @@ export default function AppHeader() {
     pathSegments
       .at(-1)
       ?.replaceAll(/[-_]/g, " ")
-      .replace(/^./, (c) => c.toUpperCase()) ?? "Home";
+      .replace(/^./, (c) => c.toUpperCase()) ??
+    t(locale, "navigation.primary.home");
 
   const { activeWave, headerWavePreview, isWaveResolving, waveId } =
     useHeaderActiveWave(myStream, retainedScreen ? null : undefined);
@@ -470,6 +424,10 @@ export default function AppHeader() {
       : null;
   const isNativeCollectRoute =
     isCapacitor && (pathname === "/collect" || pathname === "/collect/orders");
+  const isNativeWalletTool =
+    isCapacitor &&
+    (pathname === "/safe-collecting" ||
+      pathname === "/safe-collecting/wallet-checker");
   const profileCollectedReturnContext = isCapacitor
     ? getProfileCollectedTokenReturnContext({
         pathname,
@@ -504,8 +462,8 @@ export default function AppHeader() {
     preferencesProfileReturnTo !== null ||
     profileCollectedReturnContext !== null ||
     collectProfileReturnContext !== null ||
-    (isNativeCollectRoute && canGoBack) ||
-    (isProfilePage && canGoBack);
+    ((isNativeCollectRoute || isNativeWalletTool || isProfilePage) &&
+      canGoBack);
   const pfpImage = (
     <div className="tw-relative tw-h-10 tw-w-10 tw-flex-shrink-0">
       <div
@@ -514,7 +472,8 @@ export default function AppHeader() {
       >
         <Image
           src={menuAvatarSrc}
-          alt="pfp"
+          alt={t(locale, "interface.profilePicture")}
+          lang={getMessageLocale(locale, "interface.profilePicture")}
           width={40}
           height={40}
           className={`tw-h-full tw-w-full tw-bg-iron-900 ${
@@ -545,6 +504,10 @@ export default function AppHeader() {
     <Bars3Icon className="tw-size-6 tw-flex-shrink-0" />
   );
   const hasMultipleConnectedAccounts = connectedAccounts.length > 1;
+  const menuLabel =
+    !onOpenMenu && hasMultipleConnectedAccounts
+      ? "webSidebar.accountMenu.openWithSwitchAriaLabel"
+      : "header.menu.open";
   const openMenu = () => setMenuOpen(true);
   const closeMenu = () => setMenuOpen(false);
   const switchConnectedAccount = () =>
@@ -563,6 +526,7 @@ export default function AppHeader() {
   });
 
   const finalTitle = getHeaderTitle({
+    locale,
     pathname,
     waveId,
     wave: headerWavePreview,
@@ -574,6 +538,7 @@ export default function AppHeader() {
     pathSegments,
   });
   const appHeaderMoreMenuItems = getAppHeaderMoreMenuItems({
+    locale,
     handleWaveLinkActionClick,
     isWaveLinkSharing,
     showGalleryToggle,
@@ -635,6 +600,9 @@ export default function AppHeader() {
             <HeaderPageShareButton isCapacitor={isCapacitor} />
           </div>
         )}
+        {!isCapacitor && onOpenMenu && (
+          <TranslationNotice locale={locale} compact />
+        )}
         {!isCreateRoute && !isWavesDirectory && (
           <div className="tw-flex-shrink-0">
             <HeaderSearchButton
@@ -652,7 +620,7 @@ export default function AppHeader() {
             showPageShareAction={showPageShareAction}
           />
         ) : (
-          <HeaderMoreMenu items={appHeaderMoreMenuItems} />
+          <AppHeaderMoreMenu items={appHeaderMoreMenuItems} />
         )}
       </div>
     );
@@ -693,13 +661,12 @@ export default function AppHeader() {
             <button
               ref={profileButtonRef}
               type="button"
-              aria-label={
-                !onOpenMenu && hasMultipleConnectedAccounts
-                  ? "Open menu (double-click to switch accounts)"
-                  : "Open menu"
-              }
+              aria-label={t(locale, menuLabel)}
+              lang={getMessageLocale(locale, menuLabel)}
+              aria-haspopup={onOpenMenu === null ? "dialog" : undefined}
+              aria-expanded={onOpenMenu === null ? menuOpen : undefined}
               onClick={onOpenMenu ?? onProfileActivate}
-              className="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-transparent tw-bg-transparent"
+              className="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-transparent tw-bg-transparent focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
             >
               {pfpElement}
             </button>

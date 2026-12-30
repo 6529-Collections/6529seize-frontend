@@ -12,7 +12,13 @@ export type InBlockWrite =
   | "edit"
   | "decision"
   | "pause"
-  | "decisionChange";
+  | "decisionChange"
+  | "settings"
+  | "disqualify"
+  | "wave"
+  | "settle"
+  | "group"
+  | "poll";
 
 const WRITE_KEY = {
   vote: "chainIdentity.waves.inBlock.write.vote",
@@ -24,6 +30,12 @@ const WRITE_KEY = {
   decision: "chainIdentity.waves.inBlock.write.decision",
   pause: "chainIdentity.waves.inBlock.write.pause",
   decisionChange: "chainIdentity.waves.inBlock.write.decisionChange",
+  settings: "chainIdentity.waves.inBlock.write.settings",
+  disqualify: "chainIdentity.waves.inBlock.write.disqualify",
+  wave: "chainIdentity.waves.inBlock.write.wave",
+  settle: "chainIdentity.waves.inBlock.write.settle",
+  group: "chainIdentity.waves.inBlock.write.group",
+  poll: "chainIdentity.waves.inBlock.write.poll",
 } as const;
 
 /**

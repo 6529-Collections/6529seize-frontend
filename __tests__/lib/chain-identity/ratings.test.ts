@@ -1,3 +1,4 @@
+import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
@@ -221,6 +222,139 @@ it("asks the wallet, saying the fee first, when it is above the key's cap", asyn
   );
 });
 
+describe("the steps a rating reaches", () => {
+  const stagesOf = async (): Promise<string[]> => {
+    const stages: string[] = [];
+    await writeChainRating(config, WALLET, {
+      ruleVersion: 6,
+      matter: "NIC",
+      target: { handle: "rated_one", wallets: [] },
+      category: null,
+      value: 60n,
+      onStage: (stage) => stages.push(stage),
+    }).catch(() => stages.push("threw"));
+    return stages;
+  };
+  const submitEnds = (accepted: boolean, error?: Error) =>
+    (submitAndAwait as jest.Mock).mockImplementationOnce(
+      async (
+        _draft: unknown,
+        _signatures: unknown,
+        _signal: unknown,
+        _until: unknown,
+        onSubmitted: (accepted: boolean) => void
+      ) => {
+        onSubmitted(accepted);
+        if (error) throw error;
+        return { status: "in_block", final: false, height: 9 };
+      }
+    );
+
+  beforeEach(() => {
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({
+      keyType: 1,
+      sign: async () => "0x5151",
+    });
+  });
+
+  it("does not sign an obsolete version when another rating landed during the nonce turn", async () => {
+    (readRating as jest.Mock)
+      .mockResolvedValueOnce({ value: 0n, updatedHeight: 0 })
+      .mockResolvedValueOnce({ value: 60n, updatedHeight: 81 });
+    expect(await stagesOf()).toEqual(["threw"]);
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+
+  it("blocks another signature for a pending NIC, while REP remains independent", async () => {
+    const draft = mockRatingDraft("100");
+    Object.assign(draft.typedData.message.header, {
+      expiresAt: Date.now() + 3600000,
+    });
+    (draftOperation as jest.Mock).mockResolvedValueOnce(draft);
+    submitEnds(
+      true,
+      new ChainOperationError("timeout", "waiting", "NOT_IN_BLOCK")
+    );
+    expect(await stagesOf()).toContain("waiting");
+    expect(await stagesOf()).toEqual(["threw"]);
+    expect(submitAndAwait).toHaveBeenCalledTimes(1);
+    await writeChainRating(config, WALLET, {
+      ruleVersion: 6,
+      matter: "REP",
+      target: { handle: "rated_one" },
+      category: "other",
+      value: 60n,
+    });
+    expect(submitAndAwait).toHaveBeenCalledTimes(2);
+    const watch = await import("@/lib/chain-waves/inBlockWatch");
+    watch.trackSubmittedRating(
+      draft.txId as Hex,
+      Date.now() + 3600000,
+      "rating:test",
+      WALLET
+    );
+    watch.finishRatingWait(draft.txId as Hex, true);
+  });
+
+  it.each([false, true])(
+    "separates profile NIC from default-lane REP (session: %s)",
+    async (useSession) => {
+      if (useSession) {
+        (usableSessionKey as jest.Mock).mockResolvedValue(key);
+        (sessionSigner as jest.Mock).mockReturnValue({
+          keyType: 2,
+          sign: async () => "0x5151",
+        });
+      }
+      submitEnds(true);
+      await stagesOf();
+      await rate();
+      const requests = (draftOperation as jest.Mock).mock.calls.map(
+        ([request]) => request
+      );
+      const lanes = requests.map((request) => request.nonceLane ?? 0);
+      expect(lanes).toEqual([7, 0]);
+      for (const lane of lanes)
+        expect(SIGNED_OPS.RATING_SET.lanes).toContain(lane);
+      expect(requests.map((request) => request.keyType ?? 1)).toEqual(
+        useSession ? [2, 2] : [1, 1]
+      );
+    }
+  );
+
+  it("says the wallet, the send, then the wait for a block", async () => {
+    submitEnds(true);
+    expect(await stagesOf()).toEqual(["wallet", "sending", "waiting"]);
+  });
+
+  it("never says the wallet when this browser's key signs", async () => {
+    (usableSessionKey as jest.Mock).mockResolvedValue(key);
+    (sessionSigner as jest.Mock).mockReturnValueOnce({
+      keyType: 2,
+      sign: async () => "0x5151",
+    });
+    submitEnds(true);
+    expect(await stagesOf()).toEqual(["sending", "waiting"]);
+  });
+
+  it("never says sent when the gateway refused it", async () => {
+    submitEnds(false, new Error("refused"));
+    expect(await stagesOf()).toEqual(["wallet", "sending", "threw"]);
+  });
+
+  it("stops at the wallet when the wallet says no", async () => {
+    (walletSigner as jest.Mock).mockReturnValue({
+      keyType: 1,
+      sign: async () => {
+        throw new Error("rejected");
+      },
+    });
+    expect(await stagesOf()).toEqual(["wallet", "threw"]);
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+});
+
 describe("done once a block holds the rating", () => {
   it("returns at inclusion and follows the rating until its block is final", async () => {
     const status = { status: "in_block", final: false, height: 9 };
@@ -279,12 +413,14 @@ it("reads, drafts and signs once more when another device took the nonce asked f
       new ChainNonceGoneError(mockRatingDraft("100") as unknown as ChainDraft)
     )
     .mockResolvedValueOnce(status);
-  // The other device's write changed this rating: the second read has it.
+  // Each attempt reads and verifies the version before signing. The other device changed it after the first signature.
   (readRating as jest.Mock)
     .mockResolvedValueOnce({ value: 50n, updatedHeight: 77 })
+    .mockResolvedValueOnce({ value: 50n, updatedHeight: 77 })
+    .mockResolvedValueOnce({ value: 60n, updatedHeight: 91 })
     .mockResolvedValueOnce({ value: 60n, updatedHeight: 91 });
   await rate();
-  expect(readRating).toHaveBeenCalledTimes(2);
+  expect(readRating).toHaveBeenCalledTimes(4);
   expect(draftOperation).toHaveBeenCalledTimes(2);
   const bodies = (draftOperation as jest.Mock).mock.calls.map(
     ([request]) => (request as { body: { priorVersion: string } }).body

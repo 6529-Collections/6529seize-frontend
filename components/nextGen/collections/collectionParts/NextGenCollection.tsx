@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-gallery";
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
 
 import {
@@ -21,11 +24,24 @@ import NextGenCollectionDetails from "./NextGenCollectionDetails";
 import NextGenCollectionHeader from "./NextGenCollectionHeader";
 import NextGenCollectionSlideshow from "./NextGenCollectionSlideshow";
 
+const VIEW_LABELS = {
+  [NextgenCollectionView.OVERVIEW]: "nextgenGallery.collection.overviewTab",
+  [NextgenCollectionView.ABOUT]: "nextgenGallery.token.aboutHeading",
+  [NextgenCollectionView.PROVENANCE]:
+    "nextgenGallery.provenance.provenanceHeading",
+  [NextgenCollectionView.TOP_TRAIT_SETS]:
+    "nextgenGallery.traitSets.listHeading",
+  [NextgenCollectionView.DISPLAY_CENTER]:
+    "nextgenGallery.displayOptions.centerHeading",
+  [NextgenCollectionView.RARITY]: "nextgenGallery.rarityTable.sectionHeading",
+  [NextgenCollectionView.LISTINGS_AND_OFFERS]: "marketDepth.disclosure",
+} satisfies Record<NextgenCollectionView, MessageKey>;
+
 export function printViewButton(
   currentView: NextgenCollectionView,
   v: NextgenCollectionView,
   setView: (v: NextgenCollectionView) => void,
-  label: string = v
+  label?: string
 ) {
   return (
     <NextGenViewButton
@@ -46,8 +62,9 @@ function NextGenViewButton({
   readonly currentView: NextgenCollectionView;
   readonly view: NextgenCollectionView;
   readonly setView: (view: NextgenCollectionView) => void;
-  readonly label: string;
+  readonly label: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const hasHydrated = useHasHydrated();
   const isCurrent = v === currentView;
 
@@ -59,7 +76,7 @@ function NextGenViewButton({
       aria-current={isCurrent ? "page" : undefined}
       className={`${getUnderlineTabClasses({ active: isCurrent, size: "sm" })} tw-inline-flex tw-min-h-12 tw-items-center tw-justify-center tw-px-1 tw-py-3 sm:tw-text-base`}
     >
-      {label}
+      {label ?? t(locale, VIEW_LABELS[v])}
     </button>
   );
 }
@@ -71,6 +88,7 @@ export default function NextGenCollectionComponent({
   readonly collection: NextGenCollection;
   readonly initialView: NextgenCollectionView;
 }) {
+  const locale = useBrowserLocale();
   useShallowRedirect(collection.name);
   const { setTitle } = useTitle();
 
@@ -118,13 +136,19 @@ export default function NextGenCollectionComponent({
         </section>
 
         {collection.mint_count > 0 && (
-          <section aria-label={`${collection.name} slideshow`}>
+          <section
+            aria-label={t(locale, "nextgenGallery.nameSlideshow", {
+              name: `${collection.name}`,
+            })}
+          >
             <NextGenCollectionSlideshow collection={collection} />
           </section>
         )}
 
         <nav
-          aria-label={`${collection.name} sections`}
+          aria-label={t(locale, "nextgenGallery.nameSections", {
+            name: `${collection.name}`,
+          })}
           className="tw-mt-6 tw-overflow-x-auto tw-border-0 tw-border-b tw-border-solid tw-border-white/15"
         >
           <div className="-tw-mb-px tw-inline-flex tw-min-w-max tw-gap-6 sm:tw-gap-8">
@@ -153,7 +177,7 @@ export default function NextGenCollectionComponent({
 
         <section className="tw-pt-10 sm:tw-pt-12">
           <h2 className="tw-mb-5 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-iron-100 sm:tw-text-2xl">
-            About the Artist
+            {t(locale, "nextgenGallery.collection.aboutTheArtistHeading")}
           </h2>
           <NextGenCollectionArtist collection={collection} headingLevel={3} />
         </section>

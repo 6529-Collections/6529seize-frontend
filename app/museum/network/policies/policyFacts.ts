@@ -1,9 +1,11 @@
-import { decisionKindName } from "@/components/museum/catalogue/decisionName";
+import {
+  type DisplayLink,
+  museumDecision,
+} from "@/components/museum/catalogue/museumText";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
   CatalogueDecision,
-  CatalogueLink,
   CataloguePolicy,
 } from "@/lib/museum/catalogue/types";
 import {
@@ -16,7 +18,7 @@ import {
 const locale = DEFAULT_LOCALE;
 
 export interface PolicyAdoption {
-  readonly decision: CatalogueLink;
+  readonly decision: DisplayLink;
   /** The adopting decision's calendar day, when recorded. */
   readonly date: string | null;
 }
@@ -37,7 +39,10 @@ export function policyAdoption(
     decision:
       decision === undefined
         ? adoptedBy
-        : { label: decisionKindName(decision), href: adoptedBy.href },
+        : {
+            label: museumDecision({ ...decision, ownTitle: false }),
+            href: adoptedBy.href,
+          },
     date: isoDay(decision?.date ?? null),
   };
 }

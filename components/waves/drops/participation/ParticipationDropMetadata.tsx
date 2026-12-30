@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiDropMetadataResponse } from "@/generated/models/ApiDropMetadataResponse";
 import { TOOLTIP_STYLES, buildTooltipId } from "@/helpers/tooltip.helpers";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
@@ -53,6 +55,7 @@ export default function ParticipationDropMetadata({
   metadata,
   contextId,
 }: ParticipationDropMetadataProps) {
+  const locale = useBrowserLocale();
   const [showAllMetadata, setShowAllMetadata] = useState(false);
 
   if (metadata.length === 0) return null;
@@ -89,7 +92,7 @@ export default function ParticipationDropMetadata({
                 onClick={handleShowLess}
                 className="tw-border-0 tw-bg-transparent tw-text-left tw-text-xs tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-primary-300"
               >
-                Show less
+                {t(locale, "waves.metadata.showLess")}
               </button>
             </>
           ) : (
@@ -97,7 +100,7 @@ export default function ParticipationDropMetadata({
               onClick={handleShowMore}
               className="tw-border-0 tw-bg-transparent tw-text-left tw-text-xs tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-primary-300"
             >
-              Show all
+              {t(locale, "waves.metadata.showAll")}
             </button>
           ))}
       </div>

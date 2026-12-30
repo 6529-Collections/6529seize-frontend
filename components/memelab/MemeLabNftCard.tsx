@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import CollectionCardMetadataRow from "@/components/collection-page/CollectionCardMetadataRow";
 import CollectionCardMetricLine from "@/components/collection-page/CollectionCardMetricLine";
 import NFTImage from "@/components/nft-image/NFTImage";
@@ -31,13 +32,14 @@ export default function MemeLabNftCard({
   readonly locale?: SupportedLocale | undefined;
   readonly showArtistMetric?: boolean | undefined;
 }) {
+  const linkOptions = usePageLinkOptions(locale);
   const mediaMimeType = getNftMimeType(nft);
   const tokenId = formatInteger(locale, nft.id);
 
   return (
     <Link
       key={`${nft.contract}-${nft.id}`}
-      href={getMemeLabDetailHref({ id: nft.id, locale })}
+      href={getMemeLabDetailHref({ id: nft.id, ...linkOptions })}
       aria-label={t(locale, "memeLab.card.linkAriaLabel", {
         name: nft.name,
         tokenId,
@@ -53,8 +55,8 @@ export default function MemeLabNftCard({
           showThumbnail={true}
         />
       </div>
-      <div className="tw-flex tw-min-w-0 tw-flex-col tw-items-center tw-px-2 tw-pb-4 tw-pt-4 tw-text-center md:tw-px-4">
-        <div className="tw-w-full tw-max-w-full tw-text-center tw-text-md tw-font-semibold tw-leading-snug tw-text-iron-50">
+      <div className="tw-flex tw-min-w-0 tw-flex-col tw-items-center tw-px-2 tw-pb-4 tw-pt-4 tw-text-center max-sm:tw-px-[8px] md:tw-px-4">
+        <div className="tw-w-full tw-max-w-full tw-break-words tw-text-center tw-text-md tw-font-semibold tw-leading-snug tw-text-iron-50">
           {nft.name}
         </div>
         <CollectionCardMetadataRow

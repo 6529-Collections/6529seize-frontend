@@ -90,7 +90,11 @@ export function getRememesBrowseQuery({
     query.set("meme_id", memeId.toString());
   }
 
-  if (locale !== DEFAULT_LOCALE) {
+  const requested = getSearchParamValue(searchParams?.locale);
+  if (
+    locale !== DEFAULT_LOCALE ||
+    requested?.toLowerCase() === DEFAULT_LOCALE.toLowerCase()
+  ) {
     query.set("locale", locale);
   }
 
@@ -99,12 +103,14 @@ export function getRememesBrowseQuery({
 
 export function getRouteHrefWithLocale({
   href,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly href: string;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
-  if (locale === DEFAULT_LOCALE) {
+  if (locale === DEFAULT_LOCALE && !keepDefaultLocale) {
     return href;
   }
 
@@ -118,16 +124,19 @@ export function getRouteHrefWithLocale({
 export function getRememeDetailHref({
   contract,
   id,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly contract: string;
   readonly id: string | number;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   return getRouteHrefWithLocale({
     href: `/rememes/${encodeURIComponent(contract)}/${encodeURIComponent(
       String(id)
     )}`,
+    keepDefaultLocale,
     locale,
   });
 }
@@ -143,12 +152,15 @@ export function getRememeDetailApiQuery({
 }
 
 export function getRememesAddHref({
+  keepDefaultLocale = false,
   locale,
 }: {
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   return getRouteHrefWithLocale({
     href: "/rememes/add",
+    keepDefaultLocale,
     locale,
   });
 }

@@ -1604,6 +1604,10 @@
       },
       "family": "museum-publication"
     },
+    "/museum/network/faq": {
+      "classification": "crawlable",
+      "family": "museum-publication"
+    },
     "/museum/network/organizations/[slug]": {
       "classification": "fixture",
       "fixture": {
@@ -1823,10 +1827,6 @@
       "family": "network"
     },
     "/network/wave-score": {
-      "classification": "crawlable",
-      "family": "network"
-    },
-    "/network/xtdh": {
       "classification": "crawlable",
       "family": "network"
     },
@@ -2115,6 +2115,10 @@
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
     },
+    "/stream/developers/tools/waiting/[itemHash]": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
     "/stream/developers/tools/work/[token]/[tokenId]": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
@@ -2244,10 +2248,6 @@
     "/waves/create": {
       "classification": "auth"
     },
-    "/xtdh": {
-      "classification": "crawlable",
-      "family": "info"
-    },
     "/transactions": {
       "classification": "exempt",
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
@@ -2261,6 +2261,10 @@
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
     },
     "/transactions/claim": {
+      "classification": "exempt",
+      "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
+    },
+    "/transactions/do/[slug]": {
       "classification": "exempt",
       "exemptReason": "6529 Network transactions page behind NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: not found in builds without it, and it acts on a connected wallet."
     },

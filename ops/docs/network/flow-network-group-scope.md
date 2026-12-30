@@ -38,14 +38,14 @@ no standalone Network Groups page.
 
 1. Open `/network` and select `Filter`.
 2. Choose `Identities`, `Level`, `TDH`, `NIC`, `Rep`, `Required NFTs`,
-   `Collection Access`, or `xTDH Grant` from the left-side list on desktop.
+   or `Collection Access` from the left-side list on desktop.
    On phones and touch tablets, the sheet opens with a vertical list of all
-   eight criteria. Scroll down the list if needed, then select a row to open
-   its editor. `Back` returns to the list and preserves the draft; configured
-   rows have a checkmark. The editor scrolls independently above the summary
-   and primary action. `Close` dismisses the sheet.
-   Check the criteria tags in the footer
-   and `View members`, then select `Create and use new group`. Network's
+   seven criteria. Scroll down the list if needed, then select a row to open
+   its editor. `Back` returns to the list and preserves the draft.
+   A checkmark shows which criteria you set. The summary scrolls with the
+   editor, and the create button stays at the bottom. `Close` dismisses the sheet.
+   Check the criteria tags and select `View members` to preview the group.
+   Then select `Create and use new group`. Network's
    criteria editor does not offer saved-group search or the
    `Hide criteria and members` setting.
 3. `/network` applies the selected scope and stores its group id in the URL.

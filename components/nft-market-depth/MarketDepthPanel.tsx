@@ -6,6 +6,7 @@ import { ApiMarketDepthStatusEnum } from "@/generated/models/ApiMarketDepth";
 import type { ApiMarketDepthLevel } from "@/generated/models/ApiMarketDepthLevel";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatInteger as formatLocalizedInteger } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -657,7 +658,7 @@ export default function MarketDepthPanel({
                                   {t(resolvedLocale, summary)}
                                 </dt>
                                 <dd
-                                  className={`tw-m-0 tw-text-sm tw-font-medium tw-tabular-nums tw-tracking-[-0.01em] [overflow-wrap:anywhere] sm:tw-text-base md:[[data-nft-card-page]_&]:tw-text-sm md:[[data-nft-card-page]_&]:tw-font-semibold ${value ? "tw-text-iron-50 md:[[data-nft-card-page]_&]:tw-text-iron-100" : "tw-text-iron-600"}`}
+                                  className={`tw-m-0 tw-text-sm tw-font-medium tw-tabular-nums tw-tracking-[-0.01em] [overflow-wrap:anywhere] sm:tw-text-base md:[[data-nft-card-page]_&]:tw-text-sm md:[[data-nft-card-page]_&]:tw-font-semibold ${value ? "tw-text-iron-50 md:[[data-nft-card-page]_&]:tw-text-iron-100" : "tw-text-iron-400"}`}
                                 >
                                   <DecimalValue
                                     locale={resolvedLocale}

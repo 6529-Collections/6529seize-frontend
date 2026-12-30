@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
@@ -21,6 +24,7 @@ interface WaveGalleryItemProps {
 
 export const WaveGalleryItem = memo<WaveGalleryItemProps>(
   ({ drop, onDropClick }) => {
+    const locale = useBrowserLocale();
     const isTabletOrSmaller = useMediaQuery("(max-width: 1023px)");
     const { hasTouchScreen } = useDeviceInfo();
     const mediaImageScale = isTabletOrSmaller
@@ -68,7 +72,9 @@ export const WaveGalleryItem = memo<WaveGalleryItemProps>(
               />
             ) : (
               <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-bg-iron-900">
-                <span className="tw-text-sm tw-text-iron-500">No media</span>
+                <span className="tw-text-sm tw-text-iron-500">
+                  {t(locale, "waves.dropControls.waveGallery.noMediaMessage")}
+                </span>
               </div>
             )}
           </div>

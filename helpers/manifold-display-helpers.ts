@@ -1,29 +1,17 @@
-import { capitalizeEveryWord, numberWithCommas } from "@/helpers/Helpers";
 import { Time } from "@/helpers/time";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 
 const WEI_PER_ETH = 1_000_000_000_000_000_000n;
 
-function formatBigIntWithCommas(value: bigint): string {
-  const digits = value.toString();
-  const length = digits.length;
-
-  if (length <= 3) {
-    return digits;
-  }
-
-  let grouped = "";
-  const firstGroupLength = length % 3 || 3;
-  grouped += digits.slice(0, firstGroupLength);
-
-  for (let index = firstGroupLength; index < length; index += 3) {
-    grouped += `,${digits.slice(index, index + 3)}`;
-  }
-
-  return grouped;
-}
-
-export function formatWeiToEth(wei: bigint, decimals = 5): string {
+export function formatWeiToEth(
+  wei: bigint,
+  decimals = 5,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
   if (wei <= 0n) {
     return "0";
   }
@@ -43,42 +31,70 @@ export function formatWeiToEth(wei: bigint, decimals = 5): string {
 
   const trimmedFractional = fractionalRaw.slice(0, trimmedLength);
   if (!trimmedFractional) {
-    return formatBigIntWithCommas(integerPart);
+    return formatDecimalString(locale, integerPart.toString());
   }
-  return `${formatBigIntWithCommas(integerPart)}.${trimmedFractional}`;
+  return formatDecimalString(locale, `${integerPart}.${trimmedFractional}`);
 }
 
-export function formatEditionSize(manifoldClaim: ManifoldClaim): string {
-  if (manifoldClaim.isDropComplete) {
-    return numberWithCommas(manifoldClaim.total);
-  } else {
-    return `${numberWithCommas(manifoldClaim.total)} / ${numberWithCommas(manifoldClaim.totalMax)}`;
-  }
+export function formatEditionSize(
+  manifoldClaim: ManifoldClaim,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
+  const total = formatInteger(locale, manifoldClaim.total);
+  return manifoldClaim.isDropComplete
+    ? total
+    : `${total} / ${formatInteger(locale, manifoldClaim.totalMax)}`;
 }
 
-export function formatClaimStatus(manifoldClaim: ManifoldClaim): string {
-  if (manifoldClaim.isDropComplete) {
-    return manifoldClaim.remaining > 0 ? "Ended" : "Sold Out";
-  }
+const statusMessages = {
+  active: "collectionControls.mint.active",
+  upcoming: "collectionControls.mint.upcoming",
+  ended: "theMemes.mint.phaseCard.ended",
+} as const;
 
+export function formatClaimStatus(
+  manifoldClaim: ManifoldClaim,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
+  if (manifoldClaim.isDropComplete) {
+    return manifoldClaim.remaining > 0
+      ? t(locale, statusMessages.ended)
+      : t(locale, "home.nowMinting.stats.soldOut");
+  }
   if (manifoldClaim.isFinalized && manifoldClaim.nextMemePhase) {
     const now = Time.now();
     if (now.lt(manifoldClaim.nextMemePhase.start)) {
-      return "Upcoming";
+      return t(locale, statusMessages.upcoming);
     }
     if (now.lt(manifoldClaim.nextMemePhase.end)) {
-      return "Active";
+      return t(locale, statusMessages.active);
     }
   }
-
-  return capitalizeEveryWord(manifoldClaim.status);
+  return t(locale, statusMessages[manifoldClaim.status]);
 }
 
-export function formatClaimCost(manifoldClaim: ManifoldClaim): string {
+export function formatClaimCost(
+  manifoldClaim: ManifoldClaim,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
   const costWei = manifoldClaim.costWei ?? 0n;
-  if (costWei > 0n) {
-    return `${formatWeiToEth(costWei)} ETH`;
-  } else {
-    return `N/A`;
-  }
+  return costWei > 0n
+    ? t(locale, "theMemes.detail.activity.volume.ethValue", {
+        value: formatWeiToEth(costWei, 5, locale),
+      })
+    : t(locale, "theMemes.detail.live.market.unavailable");
+}
+
+export function formatMintPhaseName(
+  locale: SupportedLocale,
+  name: string
+): string {
+  if (name === "Allowlist")
+    return t(locale, "collectionControls.mint.allowlist");
+  if (name === "Public Phase")
+    return t(locale, "collectionControls.mint.public");
+  const phase = /^Phase (\d+) \(Allowlist\)$/.exec(name)?.[1];
+  return phase === undefined
+    ? name
+    : t(locale, "collectionControls.mint.allowlistPhase", { number: phase });
 }

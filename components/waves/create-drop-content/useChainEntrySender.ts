@@ -9,13 +9,13 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
-import {
-  chainWriteDetails,
-  chainWriteFailure,
-} from "@/components/chain-waves/chainWavesErrorMessage";
+import "@/i18n/namespaces/chain-identity";
+import { t } from "@/i18n/messages";
+import { senderDetails, senderFailure } from "./chainSenderFeedback";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
   invalidateChainEntryQueries,
@@ -47,25 +47,15 @@ const chainEntryDone = (locale: SupportedLocale): AppToastInput => ({
   title: inBlockWords(locale).done,
   description: inBlockWords(locale).entryNote,
 });
-const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
-const CHAIN_ENTRY_IN_FLIGHT =
-  "Your entry is still on its way. Wait for it before you send another.";
-const CHAIN_ENTRY_KEPT = "Nothing was sent. Your entry is still here.";
-const CHAIN_ENTRY_LOST = "Nothing was sent. Your entry is not saved.";
 
-const CHAIN_ENTRY_STAGE_LABEL: Record<
-  Exclude<ChainEntryStage, "in_block" | "waiting">,
-  string
-> = {
-  preparing: "Getting your entry ready.",
-  wallet: "Waiting for your wallet.",
-  sending: "Sending to the 6529 Network.",
-};
-
-/** What the composer shows while an entry is on its way, or held. */
+/**
+ * What the composer shows while an entry is on its way, or held. A poll
+ * says its own words while it is made (`preparing`).
+ */
 export function chainEntryStageLabel(
   locale: SupportedLocale,
-  stage: ChainEntryStage
+  stage: ChainEntryStage,
+  preparing?: string
 ): string {
   if (stage === "in_block") {
     return inBlockWords(locale).stageDone;
@@ -73,7 +63,15 @@ export function chainEntryStageLabel(
   if (stage === "waiting") {
     return inBlockWords(locale).stageWaiting;
   }
-  return CHAIN_ENTRY_STAGE_LABEL[stage];
+  if (stage === "preparing") {
+    return preparing ?? t(locale, "chainIdentity.waves.entry.preparing");
+  }
+  return t(
+    locale,
+    stage === "wallet"
+      ? "chainIdentity.waves.vote.stage.wallet"
+      : "chainIdentity.waves.vote.stage.sending"
+  );
 }
 
 type ProcessDropRemoved = (waveId: string, dropId: string) => void;
@@ -139,22 +137,29 @@ function failureToast(
   keepsDraft: boolean
 ): AppToastInput | null {
   if (isUserRejectedSigningError(error)) {
-    return keepsDraft ? null : { message: CHAIN_ENTRY_LOST, type: "warning" };
+    return keepsDraft
+      ? null
+      : {
+          message: t(locale, "chainIdentity.waves.entry.lost"),
+          type: "warning",
+        };
   }
-  const kept = keepsDraft ? CHAIN_ENTRY_KEPT : CHAIN_ENTRY_LOST;
+  const kept = keepsDraft
+    ? t(locale, "chainIdentity.waves.entry.kept")
+    : t(locale, "chainIdentity.waves.entry.lost");
   const keptLine = sent ? "" : kept;
   const pointer = chainIdentityPointer(locale, error);
   const description =
     pointer === null
-      ? [chainWriteFailure(locale, error, "", "entry"), keptLine]
+      ? [senderFailure(locale, error, "entry"), keptLine]
           .filter((line) => line !== "")
           .join(" ")
       : withKept(pointer, keptLine);
   return {
     type: "error",
-    title: CHAIN_ENTRY_FAILED,
+    title: t(locale, "chainIdentity.waves.entry.failed"),
     ...(description === "" ? {} : { description }),
-    details: chainWriteDetails(error),
+    details: senderDetails(locale, error),
   };
 }
 
@@ -181,9 +186,8 @@ interface SendContext {
 }
 
 /**
- * Removes the sender's optimistic row once the write settles: for an entry
- * a block took, once 6529.io's index has likely listed it (its block
- * final, then the index's read), so the row stays until the list has it.
+ * Remove this draft by its temporary ID when the network answers. The
+ * verified pending feed owns the row after inclusion, including rollback.
  */
 async function removeOptimisticRow(
   body: DropMutationBody,
@@ -197,7 +201,8 @@ async function removeOptimisticRow(
   // inserting it on a task it queues then. Waiting a task first queues the
   // removal after that insert.
   await nextTask();
-  setTimeout(() => processDropRemoved(body.drop.wave_id, optimisticId), 0);
+  await nextTask();
+  processDropRemoved(body.drop.wave_id, optimisticId);
 }
 
 /**
@@ -235,8 +240,7 @@ function sendEntry(
         resolve(false);
         return;
       }
-      // An entry a block took: held, with its row and the next entry, until
-      // 6529.io has likely listed it.
+      // The hold protects against a second signature. It does not delay display.
       let txId: Hex | null = null;
       try {
         const receipt = await submit({
@@ -254,7 +258,12 @@ function sendEntry(
       } catch (error) {
         if (error instanceof ChainEntryPendingError) {
           // Sent, in no block yet: it may still land, so no retry is offered.
-          succeeded({ message: error.message, type: "warning" });
+          const key = "chainIdentity.waves.entry.pending";
+          const message =
+            error.message === t("en-US", key)
+              ? t(context.locale, key)
+              : error.message;
+          succeeded({ message, type: "warning" });
         } else if (body.onError?.(error) !== true) {
           const toast = failureToast(
             context.locale,
@@ -270,6 +279,20 @@ function sendEntry(
         if (txId !== null) {
           context.setStage("in_block");
           context.setHeld(true);
+          const remove = removeOptimisticRow(body, context.processDropRemoved);
+          void remove
+            .then(() =>
+              context.queryClient.invalidateQueries({
+                queryKey: [
+                  QueryKey.DROPS,
+                  {
+                    waveId: body.drop.wave_id,
+                    context: "network-pending-entries",
+                  },
+                ],
+              })
+            )
+            .catch(() => undefined);
           await whenIndexHasRead(txId, (phase, refused) => {
             if (refused) {
               // A block not final refused it: not done, and not held. If
@@ -282,7 +305,8 @@ function sendEntry(
         }
         context.release();
         resolve(sent);
-        await removeOptimisticRow(body, context.processDropRemoved);
+        if (txId === null)
+          await removeOptimisticRow(body, context.processDropRemoved);
         await invalidateChainEntryQueries(
           context.queryClient,
           body.drop.wave_id
@@ -350,7 +374,7 @@ export function useChainEntrySender({
         const refusal =
           heldRef.current || (!inFlightRef.current && heldEntry !== null)
             ? inBlockWords(locale).held
-            : CHAIN_ENTRY_IN_FLIGHT;
+            : t(locale, "chainIdentity.waves.entry.inFlight");
         takeBackRefusedDrop(
           body,
           new ChainOperationError("rejected", refusal),

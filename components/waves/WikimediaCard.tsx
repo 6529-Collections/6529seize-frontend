@@ -1,5 +1,10 @@
 "use client";
 
+import { formatNumber } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import { useEffect, useMemo, useState } from "react";
 
 import Image from "next/image";
@@ -34,31 +39,37 @@ const SOURCE_LABEL: Record<WikimediaSource, string> = {
   wikidata: "Wikidata",
 };
 
-const PRIMARY_ACTION_LABEL: Record<WikimediaSource, string> = {
-  wikipedia: "Open on Wikipedia",
-  "wikimedia-commons": "Open on Commons",
-  wikidata: "Open on Wikidata",
+const PRIMARY_ACTION_KEY: Record<WikimediaSource, MessageKey> = {
+  wikipedia: "waves.linkPreview.wikimedia.wikipedia",
+  "wikimedia-commons": "waves.linkPreview.wikimedia.commons",
+  wikidata: "waves.linkPreview.wikimedia.wikidata",
 };
 
 const formatCoordinate = (
   value: number,
   positive: string,
-  negative: string
+  negative: string,
+  locale: SupportedLocale
 ): string => {
   const suffix = value >= 0 ? positive : negative;
   const magnitude = Math.abs(value);
-  return `${magnitude.toFixed(2)}° ${suffix}`;
+  return `${formatNumber(locale, magnitude, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}° ${suffix}`;
 };
 
 const formatCoordinates = (
-  coords: NonNullable<WikimediaArticleCard["coordinates"]>
+  coords: NonNullable<WikimediaArticleCard["coordinates"]>,
+  locale: SupportedLocale
 ): string => {
-  return `${formatCoordinate(coords.lat, "N", "S")}, ${formatCoordinate(coords.lon, "E", "W")}`;
+  return `${formatCoordinate(coords.lat, "N", "S", locale)}, ${formatCoordinate(coords.lon, "E", "W", locale)}`;
 };
 
-const renderSourceAttribution = (source: WikimediaSource, url: string) => (
+const renderSourceAttribution = (
+  source: WikimediaSource,
+  url: string,
+  locale: SupportedLocale
+) => (
   <div className="tw-mt-4 tw-text-xs tw-text-iron-400">
-    Source:{" "}
+    {t(locale, "waves.linkPreview.wikimedia.source")}{" "}
     <Link
       href={url}
       target="_blank"
@@ -70,7 +81,10 @@ const renderSourceAttribution = (source: WikimediaSource, url: string) => (
   </div>
 );
 
-const renderArticleCard = (data: WikimediaArticleCard) => {
+const renderArticleCard = (
+  data: WikimediaArticleCard,
+  locale: SupportedLocale
+) => {
   const { thumbnail, title, description, extract, lang, coordinates, section } =
     data;
 
@@ -109,12 +123,12 @@ const renderArticleCard = (data: WikimediaArticleCard) => {
             </span>
             {section && (
               <span className="tw-rounded-full tw-bg-iron-800/50 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-200">
-                Section: {section}
+                {t(locale, "waves.linkPreview.wikimedia.section", { section })}
               </span>
             )}
             {coordinates && (
               <span className="tw-rounded-full tw-bg-iron-800/50 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-200">
-                📍 {formatCoordinates(coordinates)}
+                📍 {formatCoordinates(coordinates, locale)}
               </span>
             )}
           </div>
@@ -130,14 +144,17 @@ const renderArticleCard = (data: WikimediaArticleCard) => {
               </p>
             )}
           </div>
-          {renderSourceAttribution(data.source, data.pageUrl)}
+          {renderSourceAttribution(data.source, data.pageUrl, locale)}
         </div>
       </div>
     </div>
   );
 };
 
-const renderDisambiguationCard = (data: WikimediaDisambiguationCard) => {
+const renderDisambiguationCard = (
+  data: WikimediaDisambiguationCard,
+  locale: SupportedLocale
+) => {
   return (
     <div className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4">
       <div className="tw-flex tw-flex-col tw-gap-y-3">
@@ -149,11 +166,13 @@ const renderDisambiguationCard = (data: WikimediaDisambiguationCard) => {
             {data.lang}
           </span>
           <span className="tw-rounded-full tw-bg-amber-500/10 tw-px-2 tw-py-0.5 tw-text-xs tw-font-semibold tw-text-amber-300">
-            Disambiguation
+            {t(locale, "waves.linkPreview.wikimedia.disambiguation")}
           </span>
           {data.section && (
             <span className="tw-rounded-full tw-bg-iron-800/50 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-200">
-              Section: {data.section}
+              {t(locale, "waves.linkPreview.wikimedia.section", {
+                section: data.section,
+              })}
             </span>
           )}
         </div>
@@ -208,13 +227,16 @@ const renderDisambiguationCard = (data: WikimediaDisambiguationCard) => {
             </Link>
           ))}
         </div>
-        {renderSourceAttribution(data.source, data.pageUrl)}
+        {renderSourceAttribution(data.source, data.pageUrl, locale)}
       </div>
     </div>
   );
 };
 
-const renderCommonsCard = (data: WikimediaCommonsFileCard) => {
+const renderCommonsCard = (
+  data: WikimediaCommonsFileCard,
+  locale: SupportedLocale
+) => {
   const creditText = data.credit ?? data.author ?? undefined;
   const licenseName = data.license?.name ?? undefined;
 
@@ -253,10 +275,16 @@ const renderCommonsCard = (data: WikimediaCommonsFileCard) => {
         )}
       </div>
       <div className="tw-space-y-1 tw-text-xs tw-text-iron-300">
-        {creditText && <div>Photo: {creditText}</div>}
+        {creditText && (
+          <div>
+            {t(locale, "waves.linkPreview.wikimedia.photo", {
+              credit: creditText,
+            })}
+          </div>
+        )}
         {licenseName && (
           <div>
-            License:{" "}
+            {t(locale, "waves.linkPreview.wikimedia.license")}{" "}
             {data.license?.url ? (
               <Link
                 href={data.license.url}
@@ -270,7 +298,7 @@ const renderCommonsCard = (data: WikimediaCommonsFileCard) => {
               <span>{licenseName}</span>
             )}
             {data.license?.requiresAttribution
-              ? " (attribution required)"
+              ? ` ${t(locale, "waves.linkPreview.wikimedia.attribution")}`
               : null}
           </div>
         )}
@@ -282,7 +310,7 @@ const renderCommonsCard = (data: WikimediaCommonsFileCard) => {
           rel="noopener noreferrer"
           className="tw-text-xs tw-font-semibold tw-text-primary-300 tw-underline tw-underline-offset-2 hover:tw-text-primary-300"
         >
-          Open on Commons
+          {t(locale, "waves.linkPreview.wikimedia.commons")}
         </Link>
         {data.original?.url && (
           <Link
@@ -291,16 +319,19 @@ const renderCommonsCard = (data: WikimediaCommonsFileCard) => {
             rel="noopener noreferrer"
             className="tw-text-xs tw-font-semibold tw-text-primary-300 tw-underline tw-underline-offset-2 hover:tw-text-primary-300"
           >
-            View original
+            {t(locale, "waves.linkPreview.wikimedia.original")}
           </Link>
         )}
       </div>
-      {renderSourceAttribution(data.source, data.pageUrl)}
+      {renderSourceAttribution(data.source, data.pageUrl, locale)}
     </div>
   );
 };
 
-const renderWikidataCard = (data: WikimediaWikidataCard) => {
+const renderWikidataCard = (
+  data: WikimediaWikidataCard,
+  locale: SupportedLocale
+) => {
   return (
     <div className="tw-space-y-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4">
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
@@ -366,20 +397,21 @@ const renderWikidataCard = (data: WikimediaWikidataCard) => {
           ))}
         </div>
       )}
-      {renderSourceAttribution(data.source, data.pageUrl)}
+      {renderSourceAttribution(data.source, data.pageUrl, locale)}
     </div>
   );
 };
 
 const renderUnavailableCard = (
   data: WikimediaUnavailableCard,
-  actionLabel: string
+  actionLabel: string,
+  locale: SupportedLocale
 ) => {
   return (
     <div className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-6">
       <div className="tw-space-y-3 tw-text-center">
         <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
-          This page is unavailable.
+          {t(locale, "waves.linkPreview.wikimedia.unavailable")}
         </p>
         <ButtonLink
           href={data.pageUrl}
@@ -409,6 +441,7 @@ const renderSkeleton = (href: string) => (
 );
 
 export default function WikimediaCard({ href }: WikimediaCardProps) {
+  const locale = useBrowserLocale();
   const [state, setState] = useState<CardState>({ type: "loading" });
 
   useEffect(() => {
@@ -433,7 +466,7 @@ export default function WikimediaCard({ href }: WikimediaCardProps) {
 
   const card = state.type === "loaded" ? state.data : null;
   const layoutHref = card ? card.pageUrl : href;
-  const actionLabel = card ? PRIMARY_ACTION_LABEL[card.source] : null;
+  const actionLabel = card ? t(locale, PRIMARY_ACTION_KEY[card.source]) : null;
 
   const content = useMemo(() => {
     if (!card || !actionLabel) {
@@ -442,19 +475,19 @@ export default function WikimediaCard({ href }: WikimediaCardProps) {
 
     switch (card.kind) {
       case "article":
-        return renderArticleCard(card);
+        return renderArticleCard(card, locale);
       case "disambiguation":
-        return renderDisambiguationCard(card);
+        return renderDisambiguationCard(card, locale);
       case "commons-file":
-        return renderCommonsCard(card);
+        return renderCommonsCard(card, locale);
       case "wikidata":
-        return renderWikidataCard(card);
+        return renderWikidataCard(card, locale);
       case "unavailable":
-        return renderUnavailableCard(card, actionLabel);
+        return renderUnavailableCard(card, actionLabel, locale);
       default:
         return null;
     }
-  }, [card, actionLabel]);
+  }, [card, actionLabel, locale]);
 
   if (state.type === "loading") {
     return renderSkeleton(href);
@@ -466,10 +499,10 @@ export default function WikimediaCard({ href }: WikimediaCardProps) {
         <div className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-6">
           <div className="tw-space-y-2 tw-text-center">
             <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
-              Unable to load preview
+              {t(locale, "waves.linkPreview.media.wavePreviewLoadError")}
             </p>
             <p className="tw-m-0 tw-text-xs tw-text-iron-400">
-              Try opening the link directly on Wikimedia.
+              {t(locale, "waves.linkPreview.media.wavePreviewOpenOnWikimedia")}
             </p>
           </div>
         </div>
@@ -483,10 +516,10 @@ export default function WikimediaCard({ href }: WikimediaCardProps) {
         <div className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-6">
           <div className="tw-space-y-2 tw-text-center">
             <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
-              Preview unavailable
+              {t(locale, "waves.linkPreview.media.wavePreviewUnavailable")}
             </p>
             <p className="tw-m-0 tw-text-xs tw-text-iron-400">
-              Try opening the link directly on Wikimedia.
+              {t(locale, "waves.linkPreview.media.wavePreviewOpenOnWikimedia")}
             </p>
           </div>
         </div>

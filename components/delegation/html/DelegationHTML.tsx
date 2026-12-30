@@ -1,4 +1,9 @@
 "use client";
+import "@/i18n/namespaces/delegation-forms";
+import "@/i18n/namespaces/wave-thread";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import {
   type ReactNode,
@@ -71,7 +76,7 @@ const WALLET_ARCHITECTURE_CLASS = [
   "[&>div>div>ol>li::marker]:tw-font-semibold [&>div>div>ol>li::marker]:tw-text-[#00f0ff]",
   "[&>div>div>ol>li>ol]:tw-mb-0 [&>div>div>ol>li>ol]:tw-mt-4 [&>div>div>ol>li>ol]:tw-grid [&>div>div>ol>li>ol]:tw-list-[lower-alpha] [&>div>div>ol>li>ol]:tw-gap-3 [&>div>div>ol>li>ol]:tw-pl-6",
   "[&>div>div>ol>li>ol>li]:tw-mb-0 [&>div>div>ol>li>ol>li]:tw-border-0 [&>div>div>ol>li>ol>li]:tw-bg-transparent [&>div>div>ol>li>ol>li]:tw-p-0 [&>div>div>ol>li>ol>li]:tw-text-iron-400",
-  "[&>div>div>ol>li>ol>li::marker]:tw-font-medium [&>div>div>ol>li>ol>li::marker]:tw-text-iron-600",
+  "[&>div>div>ol>li>ol>li::marker]:tw-font-medium [&>div>div>ol>li>ol>li::marker]:tw-text-iron-400",
 ].join(" ");
 
 const FAQ_INDEX_CLASS = [
@@ -219,6 +224,8 @@ function DelegationArticleView({
   pageTitle: string | undefined;
   setHtmlContainer: (element: HTMLElement | null) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const { titleLighter, titleDarker } = getSplitTitle(pageTitle);
   const articlePresentationClass = getArticlePresentationClass(
     articleSlug,
@@ -248,21 +255,27 @@ function DelegationArticleView({
                       aria-hidden="true"
                       className="tw-h-5 tw-w-5 tw-flex-shrink-0"
                     />
-                    All FAQ topics
+                    {t(locale, "profileDisplay.labelAllFaqTopics")}
                   </Link>
                 )}
                 <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-wide tw-text-primary-300">
-                  FAQ
+                  {t(locale, "wave.navigation.faq")}
                 </p>
               </div>
               {pageTitle && (
-                <h1 className="tw-mb-3 tw-mt-4 tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-50 sm:tw-text-3xl sm:tw-leading-9">
+                <h1
+                  lang="en-US"
+                  className="tw-mb-3 tw-mt-4 tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-50 sm:tw-text-3xl sm:tw-leading-9"
+                >
                   {titleLighter && `${titleLighter} `}
                   {titleDarker}
                 </h1>
               )}
               {article && (
-                <p className="tw-mb-0 tw-max-w-[780px] tw-text-base tw-font-normal tw-leading-7 tw-text-iron-300">
+                <p
+                  lang="en-US"
+                  className="tw-mb-0 tw-max-w-[780px] tw-text-base tw-font-normal tw-leading-7 tw-text-iron-300"
+                >
                   {article.summary}
                 </p>
               )}
@@ -279,11 +292,15 @@ function DelegationArticleView({
               }
             >
               {article?.group && !usesCompactReferenceHeader && (
-                <p className="tw-mb-3 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-wide tw-text-primary-300">
+                <p
+                  lang="en-US"
+                  className="tw-mb-3 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-wide tw-text-primary-300"
+                >
                   {article.group}
                 </p>
               )}
               <h1
+                lang={isFaqIndex || isConsolidationUseCases ? locale : "en-US"}
                 className={
                   usesCompactReferenceHeader
                     ? DELEGATION_PAGE_TITLE_CLASS_NAME
@@ -295,6 +312,7 @@ function DelegationArticleView({
               </h1>
               {article?.summary && (
                 <p
+                  lang="en-US"
                   className={`${DELEGATION_PAGE_DESCRIPTION_CLASS_NAME} ${
                     usesCompactReferenceHeader ? "tw-mt-2" : "tw-mt-3"
                   }`}
@@ -312,7 +330,9 @@ function DelegationArticleView({
         >
           {loading ? (
             <output className="tw-block tw-min-h-48 tw-py-4">
-              <span className="tw-sr-only">Loading article...</span>
+              <span className="tw-sr-only">
+                {t(locale, "profileDisplay.statusLoadingArticle")}
+              </span>
               <span
                 aria-hidden="true"
                 className="tw-block tw-space-y-3 motion-safe:tw-animate-pulse"
@@ -324,6 +344,7 @@ function DelegationArticleView({
             </output>
           ) : (
             <div
+              lang="en-US"
               dangerouslySetInnerHTML={{
                 __html: html,
               }}
@@ -332,7 +353,7 @@ function DelegationArticleView({
         </article>
         {isFaqChildArticle && (previousArticle ?? nextArticle) && (
           <nav
-            aria-label="FAQ article navigation"
+            aria-label={t(locale, "profileDisplay.faqArticleNavigation")}
             className="tw-mt-10 tw-grid tw-grid-cols-1 tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-5 sm:tw-grid-cols-2"
           >
             {previousArticle ? (
@@ -340,7 +361,8 @@ function DelegationArticleView({
                 href={previousArticle.href}
                 className={`${ARTICLE_PAGER_LINK_CLASS} tw-w-fit tw-max-w-full tw-justify-self-start`}
               >
-                Previous: {previousArticle.title}
+                {t(locale, "delegationForms.previous")}{" "}
+                <span lang="en-US">{previousArticle.title}</span>
               </Link>
             ) : (
               <span></span>
@@ -350,7 +372,8 @@ function DelegationArticleView({
                 href={nextArticle.href}
                 className={`${ARTICLE_PAGER_LINK_CLASS} tw-w-fit tw-max-w-full tw-justify-self-end sm:tw-justify-end sm:tw-text-right`}
               >
-                Next: {nextArticle.title}
+                {t(locale, "delegationForms.next")}{" "}
+                <span lang="en-US">{nextArticle.title}</span>
               </Link>
             ) : (
               <span></span>
@@ -363,6 +386,7 @@ function DelegationArticleView({
 }
 
 export default function DelegationHTML(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const htmlContainerRef = useRef<HTMLElement>(null);
   const setHtmlContainer = useCallback((element: HTMLElement | null) => {
@@ -511,7 +535,7 @@ export default function DelegationHTML(props: Readonly<Props>) {
           alt=""
         />
         <h2 className="tw-mt-4 tw-text-xl tw-font-semibold tw-text-iron-100">
-          404 | PAGE NOT FOUND
+          {t(locale, "delegationForms.notFound")}
         </h2>
       </div>
     );

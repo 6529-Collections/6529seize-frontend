@@ -1,6 +1,7 @@
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -30,7 +31,7 @@ interface DropVoteProgressingVisualClasses {
   readonly valueClasses: string;
 }
 
-const MUTED_TEXT_CLASS_NAME = "tw-text-iron-600";
+const MUTED_TEXT_CLASS_NAME = "tw-text-iron-400";
 
 const getBaseVisualClasses = (
   subtle: boolean,
@@ -39,7 +40,7 @@ const getBaseVisualClasses = (
 ): DropVoteProgressingVisualClasses => {
   if (subtle) {
     return {
-      color: isPositiveProgressing ? "tw-text-iron-400" : MUTED_TEXT_CLASS_NAME,
+      color: isPositiveProgressing ? "tw-text-iron-350" : MUTED_TEXT_CLASS_NAME,
       arrowColor: MUTED_TEXT_CLASS_NAME,
       wrapperClasses: "tw-flex tw-items-center tw-gap-2",
       valueClasses: "tw-tracking-tight",
@@ -164,7 +165,7 @@ export default function DropVoteProgressing({
         <span
           className={`${valueClasses} ${color} ${numberSizeClass} ${numberTypographyClass} ${numberWeightClass} ${numberTrackingClass}`}
         >
-          {projectedLabel ?? formatNumberWithCommas(projected)}
+          {projectedLabel ?? formatVoteNumber(locale, projected)}
         </span>
       </span>
       <TooltipComponent
@@ -189,7 +190,7 @@ export default function DropVoteProgressing({
           pointerEvents: "none",
         }}
       >
-        {resolvedTooltipLabel}: {formatNumberWithCommas(projected)}
+        {resolvedTooltipLabel}: {formatVoteNumber(locale, projected)}
       </TooltipComponent>
     </>
   );

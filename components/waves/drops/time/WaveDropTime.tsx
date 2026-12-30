@@ -81,7 +81,7 @@ const WaveDropTime: React.FC<WaveDropTimeProps> = ({
       ? "tw-text-[11px] tw-leading-4"
       : SIZE_CLASSES[size];
   const textColorClass =
-    color === "iron-400" ? "tw-text-iron-400" : "tw-text-white/40";
+    color === "iron-400" ? "tw-text-iron-400" : "tw-text-white/55";
   const textWeightClass = color === "iron-400" ? "tw-font-normal" : "";
 
   return (

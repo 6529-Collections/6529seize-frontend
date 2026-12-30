@@ -1,7 +1,6 @@
 import React from "react";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { WaveSmallLeaderboardTopThreeDrop } from "./WaveSmallLeaderboardTopThreeDrop";
-import { WaveSmallLeaderboardDefaultDrop } from "./WaveSmallLeaderboardDefaultDrop";
+import { DefaultWaveSmallLeaderboardDrop } from "./DefaultWaveSmallLeaderboardDrop";
 
 interface MemesWaveSmallLeaderboardDropProps {
   readonly drop: ExtendedDrop;
@@ -23,23 +22,13 @@ export const MemesWaveSmallLeaderboardDrop: React.FC<
   onDropClick,
 }) => {
   return (
-    <div className="tw-cursor-pointer" onClick={onDropClick}>
-      {!isApproveWave && typeof drop.rank === "number" && drop.rank <= 3 ? (
-        <WaveSmallLeaderboardTopThreeDrop
-          drop={drop}
-          onDropClick={onDropClick}
-          outcomesVisible={outcomesVisible}
-        />
-      ) : (
-        <WaveSmallLeaderboardDefaultDrop
-          drop={drop}
-          isVotingClosed={isVotingClosed}
-          isVotingControlsLocked={isVotingControlsLocked}
-          isApproveWave={isApproveWave}
-          onDropClick={onDropClick}
-          outcomesVisible={outcomesVisible}
-        />
-      )}
-    </div>
+    <DefaultWaveSmallLeaderboardDrop
+      drop={drop}
+      isVotingClosed={isVotingClosed}
+      isVotingControlsLocked={isVotingControlsLocked}
+      isApproveWave={isApproveWave}
+      onDropClick={onDropClick}
+      outcomesVisible={outcomesVisible}
+    />
   );
 };

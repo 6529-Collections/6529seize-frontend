@@ -1,7 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import CommonProfileLink from "@/components/user/utils/CommonProfileLink";
 import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
 
 jest.mock("next/link", () => ({
   __esModule: true,
@@ -21,6 +27,34 @@ jest.mock("next/navigation", () => ({
 const { getProfileTargetRoute } = require("@/helpers/Helpers");
 
 describe("CommonProfileLink", () => {
+  it.each(["", "   "])("shows plain text for a missing target %j", (value) => {
+    render(
+      <CommonProfileLink
+        handleOrWallet={value}
+        isCurrentUser={false}
+        tabTarget={USER_PAGE_TAB_IDS.PROXY}
+        textClassName="tw-text-sm"
+      />
+    );
+    expect(screen.getByText("Unknown profile")).toHaveClass("tw-text-sm");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("uses the local language for a missing profile", () => {
+    jest.mocked(useBrowserLocale).mockReturnValueOnce("pt-BR");
+    render(
+      <CommonProfileLink
+        handleOrWallet=""
+        isCurrentUser={false}
+        tabTarget={USER_PAGE_TAB_IDS.PROXY}
+      />
+    );
+    const label = t("pt-BR", "notifications.unknownProfile");
+    expect(label).not.toBe("Unknown profile");
+    expect(screen.getByText(label)).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("disables link for current user", () => {
     render(
       <CommonProfileLink

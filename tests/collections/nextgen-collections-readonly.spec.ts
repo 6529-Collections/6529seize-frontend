@@ -10,6 +10,7 @@ import {
 import { gotoReady, gotoReadyWithApiResponse } from "../support/routeReadiness";
 import { isMobileSurfaceProject } from "../support/surfaceSimulation";
 import { installReadonlyMutationGuard } from "../support/readonlyMutationGuard";
+import { expectUrlState } from "../support/urlState";
 
 const SETTLE_TIMEOUT_MS = 45000;
 const NEXTGEN_TOKEN_ID = "10000000315";
@@ -307,6 +308,20 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(statusFilter).toBeFocused();
+
+    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+      await statusFilter.press("Enter");
+      await expect(menu).toHaveAccessibleName("Filter collections by status");
+      await expect(rows.first()).toBeFocused();
+      await page.keyboard.press("ArrowUp");
+      await expect(rows.last()).toBeFocused();
+      await page.keyboard.press("Home");
+      await expect(rows.first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(statusFilter).toBeFocused();
+      await expect(statusFilter).toHaveText("All statuses");
+    }
   });
 
   test("NextGen collection detail tabs remain navigable", async ({ page }) => {
@@ -399,6 +414,30 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
       await expect(detailButton(page, tab)).toBeVisible();
     }
 
+    for (const view of ["blackbox", "lightbox"]) {
+      const open = page.getByRole("button", {
+        name: `Open ${view}`,
+        exact: true,
+      });
+      await open.click();
+      const dialog = page.getByRole("dialog", {
+        name: new RegExp(` ${view}$`),
+      });
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate((node) => node.matches(":modal"))).toBe(
+        true
+      );
+      const close = dialog.getByRole("button", {
+        name: `Close ${view}`,
+        exact: true,
+      });
+      await expect(close).toBeFocused();
+      if (view === "blackbox") await page.keyboard.press("Escape");
+      else await close.click();
+      await expect(dialog).toHaveCount(0);
+      await expect(open).toBeFocused();
+    }
+
     await detailButton(page, "Rarity").click();
     await expect(page).toHaveURL(
       (url) => url.pathname === `/nextgen/token/${NEXTGEN_TOKEN_ID}/rarity`
@@ -410,18 +449,156 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
   test("The Memes browse page keeps public cards reachable", async ({
     page,
   }, testInfo) => {
-    await gotoReady(page, "/the-memes");
-
-    await expect(page).toHaveTitle("The Memes | Collections");
-    await expectCollectionTitle(page, testInfo.project.name, "The Memes");
-    await expect(
-      page.getByRole("region", { name: "Meme sorting" })
-    ).toBeVisible();
+    const seasonsEndpoint = /\/new_memes_seasons(?:\?|$)/;
+    const { promise: releaseSeasons, resolve } = Promise.withResolvers<void>();
+    await page.route(seasonsEndpoint, async (route) => {
+      await releaseSeasons;
+      await route.fallback();
+    });
+    const sorting = page.getByRole("region", { name: "Meme sorting" });
+    const fields = sorting.getByRole("button", { name: /^Sort by / });
+    const age = sorting.getByRole("button", { name: "Sort by Age" });
+    const volume = sorting.getByRole("button", { name: /^Volume:/ });
+    let historyLength: number;
+    try {
+      await Promise.all([
+        page.waitForRequest(seasonsEndpoint),
+        gotoReady(page, "/the-memes"),
+      ]);
+      await expect(page).toHaveTitle("The Memes | Collections");
+      await expectCollectionTitle(page, testInfo.project.name, "The Memes");
+      await expect(sorting).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 740 });
+      await expect(age).toHaveAttribute("aria-pressed", "true");
+      await age.focus();
+      await expect(age).toBeFocused();
+      expect(new URL(page.url()).searchParams.has("sort")).toBe(false);
+      historyLength = await page.evaluate(() => globalThis.history.length);
+    } finally {
+      resolve();
+    }
+    await expectUrlState(
+      page,
+      (url) =>
+        url.searchParams.get("sort") === "age" &&
+        url.searchParams.get("sort_dir") === "asc"
+    );
     await expectCardsOrEmpty(
       page,
       page.getByRole("link", { name: /^View .+, card #\d+/ }),
       "Expected The Memes to settle with cards or an empty state"
     );
+    expect(await page.evaluate(() => globalThis.history.length)).toBe(
+      historyLength
+    );
+    await expect(age).toBeFocused();
+
+    // A partially visible Volume trigger can receive focus without the browser
+    // scrolling it fully into view. Traverse the strip without changing sort.
+    await expect(age).toBeInViewport({ ratio: 1 });
+    const sortTop = () => age.evaluate((el) => el.getBoundingClientRect().top);
+    const top = await sortTop();
+    const count = await fields.count();
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(volume).toBeFocused();
+    await expect(volume).toBeInViewport({ ratio: 1 });
+    await expect(volume).toHaveAttribute("aria-expanded", "false");
+    await expect(volume).toHaveAttribute("aria-pressed", "false");
+    expect(Math.abs((await sortTop()) - top)).toBeLessThan(1);
+
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press("Shift+Tab");
+    }
+    await expect(age).toBeFocused();
+    await expect(age).toBeInViewport({ ratio: 1 });
+    await expect(age).toHaveAttribute("aria-pressed", "true");
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("The Memes keeps Arabic sort labels in view through keyboard focus and resize", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.addInitScript(() => {
+      if (location.pathname === "/the-memes") {
+        localStorage.setItem("6529-language-preference", "ar");
+      }
+    });
+    await gotoReady(page, "/the-memes");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    const region = page.getByRole("region", { name: "ترتيب الميمات" });
+    const fields = region.getByRole("button", { name: /^الترتيب حسب / });
+    const age = region.getByRole("button", { name: "الترتيب حسب العمر" });
+    const unique = region.getByRole("button", {
+      name: "الترتيب حسب نسبة المقتنين المختلفين (%) باستثناء المتحف",
+      exact: true,
+    });
+    const volume = region.getByRole("button", { name: /^حجم التداول:/ });
+    const cards = page.getByRole("link", {
+      name: /^عرض .+، البطاقة رقم \p{Nd}/u,
+    });
+    const empty = page.getByText("لم يتم العثور على ميمات", { exact: true });
+    await expect(cards.or(empty).first()).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await expect(age).toHaveAttribute("aria-pressed", "true");
+    await expect(unique).toBeVisible();
+    await expect(fields).toHaveCount(10);
+    await age.focus();
+
+    // A fully visible button can still crop its text. Check every field since
+    // font metrics and available space determine which label is widest.
+    const expectField = async (field: Locator) => {
+      await expect(field).toBeFocused();
+      await expect(field).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(() =>
+          field.evaluate((button) => {
+            const rect = button.getBoundingClientRect();
+            const text = document.createRange();
+            text.selectNodeContents(button);
+            const bounds = text.getBoundingClientRect();
+            return (
+              bounds.width > 0 &&
+              bounds.left >= rect.left - 1 &&
+              bounds.right <= rect.right + 1 &&
+              bounds.top >= rect.top - 1 &&
+              bounds.bottom <= rect.bottom + 1 &&
+              [rect.left + 1, rect.right - 1].every((x) =>
+                button.contains(
+                  document.elementFromPoint(x, rect.top + rect.height / 2)
+                )
+              )
+            );
+          })
+        )
+        .toBe(true);
+    };
+
+    const count = await fields.count();
+    for (let i = 0; i < count; i++) {
+      await expectField(fields.nth(i));
+      await page.keyboard.press("Tab");
+    }
+    await expect(volume).toBeFocused();
+    await expect(volume).toBeInViewport({ ratio: 1 });
+    for (let i = count - 1; i >= 0; i--) {
+      await page.keyboard.press("Shift+Tab");
+      await expectField(fields.nth(i));
+      if (i === 6) {
+        await expect(unique).toBeFocused();
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 740 });
+          await expectField(unique);
+        }
+      }
+    }
+    await expect(age).toBeFocused();
+    await expect(age).toHaveAttribute("aria-pressed", "true");
+    await expectNoHorizontalOverflow(page);
   });
 
   for (const { name, widths } of [

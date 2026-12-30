@@ -140,7 +140,7 @@ describe("AdditionalMediaUpload", () => {
       />
     );
 
-    expect(screen.getByText("4700/5000 characters.")).toBeInTheDocument();
+    expect(screen.getByText("4,700/5,000 characters.")).toBeInTheDocument();
   });
 
   it("clears the parent's uploading flag when the section unmounts mid-upload", async () => {

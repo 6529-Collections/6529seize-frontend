@@ -65,13 +65,25 @@ describe("public package policy", () => {
       path.join(repositoryRoot, "pnpm-workspace.yaml"),
       "utf8"
     );
-    expect(workspace).toMatch(
-      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/stream-sdk"\r?\n/m
-    );
+    expect(workspace).toContain("minimumReleaseAge: 0");
     expect(lockfile).not.toContain("@6529-collections/release-request");
     expect(npmrc).not.toContain("_authToken");
     expect(npmrc).not.toContain("npm.pkg.github.com");
     expect(lockfile).not.toContain("npm.pkg.github.com");
+  });
+
+  it.each([
+    "pnpm_config_registry",
+    "PNPM_CONFIG_NPMRC_AUTH_FILE",
+    "pnpm_config_store_dir",
+    "pnpm_config_global_pnpmfile",
+    "pnpm_config_dangerously_allow_all_builds",
+    "pnpm_config_verify_deps_before_run",
+    "PnPm-CoNfIg-SAVE-EXACT",
+  ])("rejects a pnpm setting supplied via %s", (key) => {
+    expect(() =>
+      policy.validateEnvironment({ NODE_ENV: "test", [key]: "true" })
+    ).toThrow("package environment override is not allowed");
   });
 
   it("keeps registry and credential overrides outside package commands", () => {
@@ -284,43 +296,62 @@ describe("public package policy", () => {
     }
   );
 
-  it("preserves the age rule and rejects new exceptions", () => {
+  it.each([".", "standalone/api-docs", ".deepsec"])(
+    "requires an explicit zero package delay in %s",
+    (root) => {
+      const workspace = fs.readFileSync(
+        path.join(repositoryRoot, root, "pnpm-workspace.yaml"),
+        "utf8"
+      );
+      expect(() => policy.validateWorkspace(workspace)).not.toThrow();
+      const setting = "minimumReleaseAge: 0";
+      expect(() =>
+        policy.validateWorkspace(workspace.replace(setting, "# " + setting))
+      ).toThrow("must contain minimumReleaseAge");
+      for (const age of ["1440", "10080", "-1", "false"]) {
+        expect(() =>
+          policy.validateWorkspace(
+            workspace.replace(setting, "minimumReleaseAge: " + age)
+          )
+        ).toThrow("must explicitly set minimumReleaseAge to 0");
+      }
+      expect(() =>
+        policy.validateWorkspace(
+          workspace +
+            '\nminimumReleaseAgeExclude:\n  - "@6529-collections/stream-sdk"\n'
+        )
+      ).toThrow("setting is not allowed: minimumReleaseAgeExclude");
+    }
+  );
+
+  it.each([".", "standalone/api-docs", ".deepsec"])(
+    "requires the pinned pnpm and reviewed install settings in %s",
+    (root) => {
+      const directory = path.join(repositoryRoot, root);
+      const workspace = fs.readFileSync(
+        path.join(directory, "pnpm-workspace.yaml"),
+        "utf8"
+      );
+      expect(() => policy.validateRepositoryFiles(directory)).not.toThrow();
+      for (const [expected, replacement] of [
+        ["saveExact: true", "saveExact: false"],
+        ["blockExoticSubdeps: true", "blockExoticSubdeps: false"],
+        ["verifyDepsBeforeRun: false", "verifyDepsBeforeRun: install"],
+        ["pmOnFail: error", "pmOnFail: download"],
+        ["useStderr: true", "useStderr: false"],
+      ] as const) {
+        expect(() =>
+          policy.validateWorkspace(workspace.replace(expected, replacement))
+        ).toThrow("must set " + expected);
+      }
+    }
+  );
+
+  it("rejects registry and other unapproved workspace settings", () => {
     const workspace = fs.readFileSync(
       path.join(repositoryRoot, "pnpm-workspace.yaml"),
       "utf8"
     );
-
-    expect(() =>
-      policy.validateWorkspace(workspace.replace("10080", "0"))
-    ).toThrow("must keep the seven-day package age rule");
-    expect(() =>
-      policy.validateWorkspace(
-        `# minimumReleaseAge: 10080\n${workspace.replace("minimumReleaseAge: 10080", "minimumReleaseAge: 0")}`
-      )
-    ).toThrow("must keep the seven-day package age rule");
-    const withoutExclude = workspace.replace(
-      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/stream-sdk"\r?\n/m,
-      ""
-    );
-    expect(() => policy.validateWorkspace(withoutExclude)).not.toThrow();
-    expect(() =>
-      policy.validateWorkspace(
-        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - unreviewed-package\n`
-      )
-    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/stream-sdk");
-    expect(() =>
-      policy.validateWorkspace(
-        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/stream-sdk"\n  - "@other/*"\n`
-      )
-    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/stream-sdk");
-    expect(() =>
-      policy.validateWorkspace(`${withoutExclude}\nminimumReleaseAgeExclude:\n`)
-    ).toThrow("must list @6529-collections/stream-sdk exactly once");
-    expect(() =>
-      policy.validateWorkspace(
-        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/stream-sdk"\n  - '@6529-collections/stream-sdk'\n`
-      )
-    ).toThrow("must list @6529-collections/stream-sdk exactly once");
     expect(() =>
       policy.validateWorkspace(`${workspace}\nregistry: https://example.com\n`)
     ).toThrow("setting is not allowed: registry");
@@ -475,34 +506,37 @@ describe("public package policy", () => {
     }
   );
 
-  it("rejects project pnpm hook files", () => {
-    const temporaryRoot = fs.mkdtempSync(
-      path.join(os.tmpdir(), "public-package-policy-")
-    );
-    try {
-      for (const relativePath of [
-        ".npmrc",
-        "package.json",
-        "pnpm-workspace.yaml",
-        "pnpm-lock.yaml",
-      ]) {
-        fs.copyFileSync(
-          path.join(repositoryRoot, relativePath),
-          path.join(temporaryRoot, relativePath)
+  it.each([".pnpmfile.cjs", ".pnpmfile.mjs", ".pnpmfile.js"])(
+    "rejects project pnpm hook %s",
+    (hook) => {
+      const temporaryRoot = fs.mkdtempSync(
+        path.join(os.tmpdir(), "public-package-policy-")
+      );
+      try {
+        for (const relativePath of [
+          ".npmrc",
+          "package.json",
+          "pnpm-workspace.yaml",
+          "pnpm-lock.yaml",
+        ]) {
+          fs.copyFileSync(
+            path.join(repositoryRoot, relativePath),
+            path.join(temporaryRoot, relativePath)
+          );
+        }
+        fs.writeFileSync(
+          path.join(temporaryRoot, hook),
+          "module.exports = {};\n"
         );
-      }
-      fs.writeFileSync(
-        path.join(temporaryRoot, ".pnpmfile.cjs"),
-        "module.exports = {};\n"
-      );
 
-      expect(() => policy.validateRepositoryFiles(temporaryRoot)).toThrow(
-        ".pnpmfile.cjs is not allowed"
-      );
-    } finally {
-      fs.rmSync(temporaryRoot, { recursive: true, force: true });
+        expect(() => policy.validateRepositoryFiles(temporaryRoot)).toThrow(
+          hook + " is not allowed"
+        );
+      } finally {
+        fs.rmSync(temporaryRoot, { recursive: true, force: true });
+      }
     }
-  });
+  );
 
   it("rejects an npm lockfile before a package command starts", () => {
     const temporaryRoot = fs.mkdtempSync(
@@ -528,6 +562,25 @@ describe("public package policy", () => {
     } finally {
       fs.rmSync(temporaryRoot, { recursive: true, force: true });
     }
+  });
+
+  it.each([
+    ["pnpm_config_verify_deps_before_run", "install"],
+    ["PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN", "true"],
+    ["pnpm_config_registry", "false"],
+  ])("rejects %s=%s before spawning Socket", (key, value) => {
+    const spawn = jest.fn(() => ({ status: 0 }));
+    expect(() =>
+      runner.runSecurePnpm({
+        args: ["install", "--frozen-lockfile"],
+        environment: { NODE_ENV: "test", [key]: value },
+        pnpmBinary: process.execPath,
+        repositoryRoot,
+        spawn,
+        platform: process.platform,
+      })
+    ).toThrow("package environment override is not allowed");
+    expect(spawn).not.toHaveBeenCalled();
   });
 
   it("runs pnpm through Socket Firewall without package tokens", () => {
@@ -570,6 +623,7 @@ describe("public package policy", () => {
         NODE_AUTH_TOKEN: "old-github-package-token",
         NPM_TOKEN: "unrelated-npm-token",
         xdg_config_home: "/tmp/untrusted-pnpm-config",
+        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false",
         npm_config_store_dir: path.join(repositoryRoot, ".pnpm-store"),
         SFW_BIN: process.execPath,
       },
@@ -584,14 +638,28 @@ describe("public package policy", () => {
     const [, args, options] = spawn.mock.calls[0] as unknown as [
       string,
       string[],
-      { env: NodeJS.ProcessEnv },
+      { env: NodeJS.ProcessEnv; shell: boolean },
     ];
-    expect(args).toEqual([process.execPath, "install", "--frozen-lockfile"]);
+    const windowsShell = process.platform === "win32";
+    expect(options.shell).toBe(windowsShell);
+    const expectedArgs = [process.execPath, "install", "--frozen-lockfile"];
+    expect(args).toEqual(
+      windowsShell ? expectedArgs.map((arg) => `"${arg}"`) : expectedArgs
+    );
     expect(options.env).not.toHaveProperty("NODE_AUTH_TOKEN");
     expect(options.env).not.toHaveProperty("NPM_TOKEN");
     expect(options.env["SEIZE_SECURE_INSTALL"]).toBe("1");
     expect(options.env["npm_config_registry"]).toBe(
       "https://registry.npmjs.org/"
+    );
+    expect(options.env["pnpm_config_registry"]).toBe(
+      "https://registry.npmjs.org/"
+    );
+    expect(options.env["pnpm_config_npmrc_auth_file"]).toBe(
+      path.join(repositoryRoot, ".npmrc")
+    );
+    expect(options.env["pnpm_config_store_dir"]).toBe(
+      path.join(repositoryRoot, ".pnpm-store")
     );
     expect(options.env["npm_config_userconfig"]).toBe(
       path.join(repositoryRoot, ".npmrc")
@@ -604,8 +672,40 @@ describe("public package policy", () => {
       path.join(repositoryRoot, ".pnpm-store")
     );
     expect(options.env).not.toHaveProperty("xdg_config_home");
+    expect(options.env).not.toHaveProperty(
+      "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"
+    );
     expect(observedConfigHome).not.toBe("/tmp/untrusted-pnpm-config");
     expect(fs.existsSync(observedConfigHome as string)).toBe(false);
+  });
+
+  it("runs a Windows pnpm JS entrypoint with Node under Socket Firewall", () => {
+    const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pnpm-bin-"));
+    try {
+      const script = path.join(temporaryRoot, "pnpm.mjs");
+      fs.writeFileSync(script, "#!/usr/bin/env node\n", { mode: 0o755 });
+      const spawn = jest.fn(() => ({ status: 0 }));
+      runner.runSecurePnpm({
+        args: ["install", "--frozen-lockfile"],
+        environment: { NODE_ENV: "test", SFW_BIN: process.execPath },
+        pnpmBinary: script,
+        repositoryRoot,
+        spawn,
+        platform: "win32",
+      });
+      expect(spawn).toHaveBeenCalledWith(
+        '"' + process.execPath + '"',
+        [
+          '"' + process.execPath + '"',
+          '"' + fs.realpathSync(script) + '"',
+          '"install"',
+          '"--frozen-lockfile"',
+        ],
+        expect.objectContaining({ shell: true })
+      );
+    } finally {
+      fs.rmSync(temporaryRoot, { recursive: true, force: true });
+    }
   });
 
   it("keeps supported package commands and platform boundaries explicit", () => {

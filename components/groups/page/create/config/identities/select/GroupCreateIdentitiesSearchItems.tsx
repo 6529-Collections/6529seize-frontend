@@ -1,14 +1,12 @@
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { useQuery } from "@tanstack/react-query";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { AnimatePresence, motion } from "framer-motion";
 import GroupCreateIdentitiesSearchItemsContent from "./GroupCreateIdentitiesSearchItemsContent";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 
 export type GroupCreateIdentitiesSearchResultsLayout = "popover" | "inline";
 export type GroupCreateIdentitiesSearchAppearance = "default" | "modal";
-export type CommunityMemberSearchSort = "level";
-
 export const GROUP_IDENTITY_MIN_SEARCH_LENGTH = 3;
 
 function GroupCreateIdentitiesSearchItems({
@@ -17,7 +15,6 @@ function GroupCreateIdentitiesSearchItems({
   selectedWallets,
   resultsLayout = "popover",
   appearance = "default",
-  sort,
   onSelect,
 }: {
   readonly open: boolean;
@@ -25,21 +22,18 @@ function GroupCreateIdentitiesSearchItems({
   readonly selectedWallets: string[];
   readonly resultsLayout?: GroupCreateIdentitiesSearchResultsLayout;
   readonly appearance?: GroupCreateIdentitiesSearchAppearance | undefined;
-  readonly sort?: CommunityMemberSearchSort | undefined;
   readonly onSelect: (item: CommunityMemberMinimal) => void;
 }) {
   const normalizedSearchCriteria = searchCriteria?.trim() ?? "";
-  const queryParams = {
-    param: normalizedSearchCriteria,
-    only_profile_owners: "true",
-    ...(sort ? { sort } : {}),
-  };
   const { data, isFetching } = useQuery<CommunityMemberMinimal[]>({
-    queryKey: [QueryKey.PROFILE_SEARCH, queryParams],
+    queryKey: [
+      QueryKey.PROFILE_SEARCH,
+      { param: normalizedSearchCriteria, only_profile_owners: "true" },
+    ],
     queryFn: async () =>
-      await commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params: queryParams,
+      await searchIdentities({
+        search: normalizedSearchCriteria,
+        onlyProfileOwners: true,
       }),
     enabled:
       normalizedSearchCriteria.length >= GROUP_IDENTITY_MIN_SEARCH_LENGTH,

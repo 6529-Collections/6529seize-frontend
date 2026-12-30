@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import { SortDirection } from "@/entities/ISort";
 import { ApiCommunityMembersSortOption } from "@/generated/models/ApiCommunityMembersSortOption";
 import { DATA_TABLE_HEADER_TEXT_CLASS_NAME } from "@/components/utils/table/tableStyles";
@@ -11,7 +14,6 @@ const SORT_BUTTON_CLASS_NAME = `tw-group tw-flex tw-min-h-6 tw-w-full tw-cursor-
 const SORTABLE_COLUMNS = [
   { sort: ApiCommunityMembersSortOption.Level, centered: true },
   { sort: ApiCommunityMembersSortOption.Tdh, centered: false },
-  { sort: ApiCommunityMembersSortOption.Xtdh, centered: false },
   { sort: ApiCommunityMembersSortOption.Rep, centered: false },
   { sort: ApiCommunityMembersSortOption.Cic, centered: false },
 ] as const;
@@ -85,14 +87,15 @@ export default function CommunityMembersTableHeader({
   readonly isLoading: boolean;
   readonly onSort: (sort: ApiCommunityMembersSortOption) => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <thead>
       <tr>
         <th scope="col" className={`${HEADER_CELL_CLASS_NAME} tw-text-center`}>
-          Rank
+          {t(locale, "theMemes.detail.collectors.rank")}
         </th>
         <th scope="col" className={`${HEADER_CELL_CLASS_NAME} tw-text-left`}>
-          Profile
+          {t(locale, "headerUserMenu.profile")}
         </th>
         {SORTABLE_COLUMNS.map(({ sort, centered }) => (
           <SortableHeaderCell
@@ -106,7 +109,7 @@ export default function CommunityMembersTableHeader({
           />
         ))}
         <th scope="col" className={`${HEADER_CELL_CLASS_NAME} tw-text-left`}>
-          <span>Last Seen</span>
+          <span>{t(locale, "networkBrowse.members.lastSeen")}</span>
         </th>
       </tr>
     </thead>

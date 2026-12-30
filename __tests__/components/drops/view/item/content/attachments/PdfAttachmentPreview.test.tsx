@@ -1,3 +1,4 @@
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { fireEvent, render, screen } from "@testing-library/react";
 import PdfAttachmentPreview from "@/components/drops/view/item/content/attachments/PdfAttachmentPreview";
 
@@ -37,4 +38,30 @@ it("contains touch and keyboard gestures even when its portal is mounted inside 
   expect(onTouchStart).not.toHaveBeenCalled();
   expect(onPointerDown).not.toHaveBeenCalled();
   expect(onKeyDown).not.toHaveBeenCalled();
+});
+
+it("localizes the close action and preserves the supplied PDF filename", async () => {
+  const locale = "fr-FR";
+  await loadLocaleMessages(locale);
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue([locale]);
+  try {
+    render(
+      <PdfAttachmentPreview
+        open
+        url="/document.pdf"
+        fileName="Close.pdf"
+        onClose={jest.fn()}
+      />
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Close.pdf" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t(locale, "common.close") })
+    ).toBeInTheDocument();
+  } finally {
+    languages.mockRestore();
+  }
 });

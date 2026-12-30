@@ -20,31 +20,22 @@ const {
   waitForDocumentReady,
   waitForWebviewContext,
 } = require("../lib/driver.cjs");
+const { deviceSuite } = require("../lib/device-suite.cjs");
 
 const EXPECTED_WEB_HOST = process.env.EXPECTED_WEB_HOST || "6529.io";
 const WEBVIEW_BOOT_TIMEOUT_MS = 180000;
 const DEEP_LINK_TIMEOUT_MS = 90000;
 
-describe("6529 native Android shell smoke (real device)", function () {
-  let driver;
+const suite = {
+  title: "6529 native Android shell smoke (real device)",
+  start: startNativeAndroidSession,
+  retry: true,
+  onFailure: (driver, label) =>
+    saveScreenshot(driver, `native-failed-${label}`),
+};
 
-  before(async function () {
-    driver = await startNativeAndroidSession();
-  });
-
-  after(async function () {
-    if (driver) {
-      await driver.deleteSession().catch(() => {});
-    }
-  });
-
-  afterEach(async function () {
-    if (driver && this.currentTest && this.currentTest.state === "failed") {
-      await saveScreenshot(driver, `native-failed-${this.currentTest.title.replace(/[^a-z0-9]+/gi, "-")}`);
-    }
-  });
-
-  it("launches the shell app", async function () {
+module.exports = deviceSuite(module, suite, function (it) {
+  it("launches the shell app", async function (driver) {
     const currentPackage = await driver.getCurrentPackage();
     assert.strictEqual(
       currentPackage,
@@ -53,7 +44,7 @@ describe("6529 native Android shell smoke (real device)", function () {
     );
   });
 
-  it("boots the remote 6529 frontend inside the WebView", async function () {
+  it("boots the remote 6529 frontend inside the WebView", async function (driver) {
     const webviewContext = await waitForWebviewContext(
       driver,
       WEBVIEW_BOOT_TIMEOUT_MS
@@ -79,7 +70,7 @@ describe("6529 native Android shell smoke (real device)", function () {
     await saveScreenshot(driver, "native-webview-home");
   });
 
-  it(`navigates via ${DEEP_LINK_SCHEME}:// deep links`, async function () {
+  it(`navigates via ${DEEP_LINK_SCHEME}:// deep links`, async function (driver) {
     await driver.switchContext("NATIVE_APP");
     await driver.execute("mobile: deepLink", {
       url: `${DEEP_LINK_SCHEME}://navigate/the-memes`,

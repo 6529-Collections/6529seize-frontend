@@ -1,6 +1,7 @@
 import UserPageCollectedCard from "@/components/user/collected/cards/UserPageCollectedCard";
 import type { CollectedCard } from "@/entities/IProfile";
 import { CollectedCollectionType } from "@/entities/IProfile";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { ContractType } from "@/types/enums";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -25,6 +26,56 @@ const memeCard: CollectedCard = {
 };
 
 describe("UserPageCollectedCard", () => {
+  it("keeps the original title and puts the balance beside the collection and number", () => {
+    render(
+      <UserPageCollectedCard
+        card={{
+          ...memeCard,
+          token_name: "NATURE OF THE BEAST",
+          token_id: 593,
+          seized_count: 20,
+          tdh: 10_623,
+          rank: 219,
+        }}
+        contractType={ContractType.ERC1155}
+        showDataRow
+        copiesMax={20}
+        onToggle={jest.fn()}
+        onIncQty={jest.fn()}
+        onDecQty={jest.fn()}
+      />
+    );
+    const title = screen.getByRole("heading", { name: "NATURE OF THE BEAST" });
+    const collection = title.nextElementSibling;
+    expect(collection).toContainElement(screen.getByText("The Memes"));
+    expect(collection).toContainElement(screen.getByText("#593"));
+    expect(collection).toContainElement(screen.getByText("20x"));
+    const metrics = collection?.nextElementSibling;
+    expect(metrics).toHaveTextContent("10,623 TDH");
+    expect(metrics).toHaveTextContent("Rank 219");
+  });
+
+  it("keeps the artist card's media badge and original caption order", () => {
+    render(
+      <UserPageCollectedCard
+        variant="artist"
+        mediaBadge={<span>Video</span>}
+        card={memeCard}
+        contractType={ContractType.ERC1155}
+        showDataRow
+        copiesMax={1}
+        onToggle={jest.fn()}
+        onIncQty={jest.fn()}
+        onDecQty={jest.fn()}
+      />
+    );
+    const nameRow = screen.getByRole("heading").parentElement;
+    expect(nameRow?.previousElementSibling).toHaveTextContent("The Memes");
+    expect(nameRow).toContainElement(screen.getByText("Video"));
+    expect(nameRow).toContainElement(screen.getByText("1x"));
+    expect(nameRow?.nextElementSibling).toHaveTextContent("#1");
+  });
+
   it("shows data row and seized count for memes", () => {
     render(
       <UserPageCollectedCard
@@ -40,7 +91,7 @@ describe("UserPageCollectedCard", () => {
     expect(screen.getByText("#1")).toBeInTheDocument();
     expect(screen.getByText("TDH")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("Rank 3")).toBeInTheDocument();
+    expect(screen.getByText("Rank")).toHaveTextContent("Rank 3");
     expect(
       screen.getByText((content, element) => {
         const text = element?.textContent?.replaceAll(" ", "").trim() || "";
@@ -62,8 +113,7 @@ describe("UserPageCollectedCard", () => {
       />
     );
 
-    expect(screen.getByText("Rank -")).toBeInTheDocument();
-    expect(screen.queryByText("Rank 0")).not.toBeInTheDocument();
+    expect(screen.getByText("Rank")).toHaveTextContent(/^Rank -$/);
   });
 
   it("hides seized count for zero balance by default", () => {
@@ -127,8 +177,31 @@ describe("UserPageCollectedCard", () => {
         copiesMax={0}
       />
     );
-    expect(screen.getByText("N/A")).toBeInTheDocument();
-    expect(screen.getByText("Rank N/A")).toBeInTheDocument();
+    expect(screen.getAllByText("N/A")).toHaveLength(2);
+    expect(screen.getByText("Rank")).toHaveTextContent("Rank N/A");
+  });
+
+  it("translates unavailable card values and the rank containing them", async () => {
+    const locale = "es-ES";
+    await loadLocaleMessages(locale);
+    render(
+      <UserPageCollectedCard
+        card={{ ...memeCard, collection: CollectedCollectionType.MEMELAB }}
+        contractType={ContractType.ERC1155}
+        showDataRow={true}
+        onToggle={jest.fn()}
+        onIncQty={jest.fn()}
+        onDecQty={jest.fn()}
+        copiesMax={0}
+        locale={locale}
+      />
+    );
+    const rank = t(locale, "theMemes.detail.art.values.notAvailable");
+    expect(rank).not.toBe("N/A");
+    expect(screen.getAllByText(rank)).toHaveLength(2);
+    expect(screen.getByRole("link")).toHaveTextContent(
+      t(locale, "transfer.card.rank", { rank })
+    );
   });
 
   it("calls onToggle when selection button is clicked in select mode", async () => {
@@ -148,10 +221,52 @@ describe("UserPageCollectedCard", () => {
       />
     );
 
-    const selectButton = screen.getByLabelText("Select");
+    const selectButton = screen.getByTitle("Select");
+    const control = screen.getByRole("button", {
+      name: "Select NFT for transfer",
+    });
+    expect(control).toContainElement(selectButton);
+    expect(control).toHaveAccessibleDescription("Card #1");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     await user.click(selectButton);
 
     expect(mockOnToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps keyboard focus on the same artwork when selection changes", async () => {
+    const user = userEvent.setup();
+    const props = {
+      card: memeCard,
+      contractType: ContractType.ERC1155,
+      showDataRow: true,
+      interactiveMode: "select" as const,
+      onToggle: jest.fn(),
+      onIncQty: jest.fn(),
+      onDecQty: jest.fn(),
+      copiesMax: 2,
+    };
+    const { rerender } = render(<UserPageCollectedCard {...props} />);
+    await user.tab();
+    expect(
+      screen.getByRole("button", {
+        name: "Select NFT for transfer",
+      })
+    ).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(props.onToggle).toHaveBeenCalledTimes(1);
+    rerender(<UserPageCollectedCard {...props} selected qtySelected={1} />);
+    const decrease = screen.getByRole("button", { name: "Decrease quantity" });
+    expect(decrease).toHaveFocus();
+    expect(decrease).toHaveAccessibleDescription("Card #1");
+    await user.keyboard(" ");
+    expect(props.onDecQty).toHaveBeenCalledTimes(1);
+    expect(props.onToggle).toHaveBeenCalledTimes(2);
+    rerender(<UserPageCollectedCard {...props} />);
+    expect(
+      screen.getByRole("button", {
+        name: "Select NFT for transfer",
+      })
+    ).toHaveFocus();
   });
 
   it("calls onToggle when card is clicked in select mode", async () => {

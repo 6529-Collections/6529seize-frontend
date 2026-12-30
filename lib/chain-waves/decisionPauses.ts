@@ -29,7 +29,7 @@ export const PAUSE_LEAD_MS = 120_000;
 const DRAFT_VALID_MS = 3_600_000;
 
 /** The least time a resume's draft is given before its expiry. */
-const RESUME_MIN_WINDOW_MS = 60_000;
+export const RESUME_MIN_WINDOW_MS = 60_000;
 
 /**
  * Whether the decision counts results, the only kind a pause can be added

@@ -7,6 +7,7 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiMarketOperationResult } from "@/generated/models/ApiMarketOperationResult";
 import { ApiMarketBatchOperationKindEnum } from "@/generated/models/ApiMarketBatchOperation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { fetchMarketHistoryWithBatches } from "@/services/api/market-batch-api";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -58,7 +59,14 @@ function ProfileOrders({ initialOperationId, initialBatch }: ReceiptLinkProps) {
     isAuthenticated === true &&
     Boolean(connectedProfile?.id) &&
     !activeProfileProxy;
-  const { seizeConnect, connectionState } = useSeizeConnectContext();
+  const {
+    seizeConnect,
+    connectionState,
+    seizeConnectOpen,
+    hasActiveWalletAddress,
+    isSigningOutAll,
+    isWalletConnectionPending,
+  } = useSeizeConnectContext();
   const [selection, setSelected] = useState<{
     operation: ApiMarketOperationResult;
     cancel: boolean;
@@ -187,6 +195,14 @@ function ProfileOrders({ initialOperationId, initialBatch }: ReceiptLinkProps) {
         resolvingAuth={isAuthResolving(connectionState, fetchingProfile)}
         error={
           operations.isError ? t(locale, "collect.error.orders") : undefined
+        }
+        connectOpen={seizeConnectOpen}
+        connectPending={isWalletConnectionPending}
+        restoreGuestFocus={
+          !isAuthenticated &&
+          !hasActiveWalletAddress &&
+          !isSigningOutAll &&
+          (connectionState === "disconnected" || connectionState === "error")
         }
         onConnect={seizeConnect}
         onRetry={() => {

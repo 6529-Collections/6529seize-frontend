@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import ProfileAvatar, {
   ProfileBadgeSize,
 } from "@/components/common/profile/ProfileAvatar";
@@ -51,6 +53,7 @@ function WaveLeaderboardIdentitySummary({
   supplementFullWidth: _supplementFullWidth = false,
   disableNavigation = false,
 }: WaveLeaderboardIdentitySummaryProps) {
+  const locale = useBrowserLocale();
   const displayLabel =
     profile?.handle ?? profile?.primary_address ?? fallbackValue;
 
@@ -107,12 +110,14 @@ function WaveLeaderboardIdentitySummary({
               prefetch={false}
               onClick={(event) => event.stopPropagation()}
               className="tw-block tw-flex-shrink-0 tw-self-start tw-no-underline"
-              aria-label={`View ${displayLabel}'s profile`}
+              aria-label={t(locale, "followers.profile.linkAriaLabel", {
+                handle: displayLabel,
+              })}
             >
               <ProfileAvatar
                 pfpUrl={profile?.pfp ?? null}
                 size={ProfileBadgeSize.SMALL}
-                alt={`${displayLabel} avatar`}
+                alt={t(locale, "common.avatar", { name: displayLabel })}
                 fallbackContent={avatarFallback}
               />
             </Link>
@@ -120,7 +125,7 @@ function WaveLeaderboardIdentitySummary({
             <ProfileAvatar
               pfpUrl={profile?.pfp ?? null}
               size={ProfileBadgeSize.SMALL}
-              alt={`${displayLabel} avatar`}
+              alt={t(locale, "common.avatar", { name: displayLabel })}
               fallbackContent={avatarFallback}
             />
           )}

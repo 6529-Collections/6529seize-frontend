@@ -1,5 +1,6 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
 import {
   PROFILE_ACTIVITY_BODY,
   PROFILE_ACTIVITY_EMPHASIS,
@@ -10,10 +11,9 @@ import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
 import CommonProfileLink from "@/components/user/utils/CommonProfileLink";
 import type { ProfileActivityLogRatingEdit } from "@/entities/IProfile";
 import { ProfileActivityLogRatingEditContentChangeReason } from "@/entities/IProfile";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import "@/i18n/namespaces/profile-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { RateMatter } from "@/types/enums";
 import Link from "next/link";
@@ -32,15 +32,14 @@ const ACTION: Record<ProfileActivityLogRateType, string> = {
   [ProfileActivityLogRateType.REMOVED]: "reduced",
 };
 
-const LOG_MATTER_STR: Record<RateMatter, string> = {
+const getMatterLabels = (
+  locale: SupportedLocale
+): Record<RateMatter, string> => ({
   [RateMatter.REP]: "Rep",
   [RateMatter.NIC]: "NIC",
-  [RateMatter.DROP_REP]: "Drop Rep",
-  [RateMatter.WAVE_REP]: t(
-    DEFAULT_LOCALE,
-    "profileActivity.rate.matter.waveRep"
-  ),
-};
+  [RateMatter.DROP_REP]: t(locale, "profileDisplay.activity.dropRep"),
+  [RateMatter.WAVE_REP]: t(locale, "profileActivity.rate.matter.waveRep"),
+});
 
 const TO_FROM: Record<ProfileActivityLogRateType, string> = {
   [ProfileActivityLogRateType.ADDED]: "to",
@@ -71,15 +70,11 @@ export default function ProfileActivityLogRate({
 
   const change = log.contents.new_rating - log.contents.old_rating;
   const isChangePositive = change > 0;
-  const changeStr = compact
-    ? formatInteger(locale, Math.abs(change))
-    : formatNumberWithCommas(Math.abs(change));
+  const changeStr = formatInteger(locale, Math.abs(change));
 
   const isNewRatingPositive = log.contents.new_rating > 0;
   const isNewRatingNegative = log.contents.new_rating < 0;
-  const newRatingStr = compact
-    ? formatInteger(locale, log.contents.new_rating)
-    : formatNumberWithCommas(log.contents.new_rating);
+  const newRatingStr = formatInteger(locale, log.contents.new_rating);
 
   const getTotalRatingClass = () => {
     if (isNewRatingPositive) {
@@ -92,10 +87,11 @@ export default function ProfileActivityLogRate({
   };
 
   // Historical activity payloads still name NIC as CIC.
+  const matterLabels = getMatterLabels(locale);
   const matterLabel =
-    compact && String(log.contents.rating_matter) === "CIC"
-      ? LOG_MATTER_STR[RateMatter.NIC]
-      : LOG_MATTER_STR[log.contents.rating_matter];
+    String(log.contents.rating_matter) === "CIC"
+      ? matterLabels[RateMatter.NIC]
+      : matterLabels[log.contents.rating_matter];
 
   const handleOrWallet = log.target_profile_handle ?? "";
 
@@ -124,7 +120,9 @@ export default function ProfileActivityLogRate({
           href={`/${proxyHandle}`}
           className={`tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500 tw-no-underline sm:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
         >
-          (Proxy for {proxyHandle})
+          {t(locale, "profileDisplay.activity.proxyFor", {
+            profile: proxyHandle,
+          })}
         </Link>
       )}
       <ProfileActivityLogItemAction action={ACTION[ratingType]} />
@@ -139,7 +137,7 @@ export default function ProfileActivityLogRate({
         <span
           className={`${getTotalRatingClass()} tw-whitespace-nowrap tw-text-sm tw-font-semibold sm:tw-text-base ${PROFILE_ACTIVITY_EMPHASIS}`}
         >
-          {t(DEFAULT_LOCALE, "profileActivity.rate.runningTotal", {
+          {t(locale, "profileActivity.rate.runningTotal", {
             total: newRatingStr,
           })}
         </span>
@@ -147,7 +145,7 @@ export default function ProfileActivityLogRate({
       {(log.contents.rating_matter === RateMatter.REP ||
         log.contents.rating_matter === RateMatter.WAVE_REP) && (
         <span
-          className={`${compact ? "tw-break-words" : "tw-whitespace-nowrap"} tw-text-sm tw-font-medium tw-text-iron-300 sm:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
+          className={`${compact ? "tw-min-w-0 tw-break-words" : "tw-whitespace-nowrap"} tw-text-sm tw-font-medium tw-text-iron-300 sm:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
         >
           {log.contents.rating_category}
         </span>
@@ -167,7 +165,7 @@ export default function ProfileActivityLogRate({
       />
 
       {compact && (
-        <span className="tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-400">
+        <span className="tw-text-sm tw-font-normal tw-text-iron-400">
           {t(locale, "profileActivity.rate.runningTotal", {
             total: newRatingStr,
           })}
@@ -179,7 +177,9 @@ export default function ProfileActivityLogRate({
           href={`/${proxyHandle}`}
           className={`tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500 tw-no-underline sm:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
         >
-          (Proxy: {proxyHandle})
+          {t(locale, "profileDisplay.activity.proxyLabel", {
+            profile: proxyHandle,
+          })}
         </Link>
       )}
 

@@ -91,6 +91,22 @@ const requestFor = (text: string) => {
   return parsed.value;
 };
 
+/** A shared 6529 Network vector as the connector hands it to the precheck. */
+const networkRequest = (name: string) => {
+  const vector = buildNetworkVectors().find((item) => item.name === name)!;
+  const parsed = parseWalletRequest(
+    {
+      method: vector.method,
+      params: [...vector.params],
+      address: NETWORK_VECTOR_WALLET,
+      chainId: 1,
+    },
+    [1]
+  );
+  if (!parsed.ok) throw new Error(parsed.problem);
+  return parsed.value;
+};
+
 describe("walletForwardingPrecheck", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -175,29 +191,51 @@ describe("walletForwardingPrecheck", () => {
     setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
     try {
       for (const name of ["vote-set", "fee-drip", "settlement-request"]) {
-        const vector = buildNetworkVectors().find(
-          (item) => item.name === name
-        )!;
-        const parsed = parseWalletRequest(
-          {
-            method: vector.method,
-            params: [...vector.params],
-            address: NETWORK_VECTOR_WALLET,
-            chainId: 1,
-          },
-          [1]
-        );
-        if (!parsed.ok) throw new Error(parsed.problem);
+        const request = networkRequest(name);
         jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
         jest.mocked(showDesktopWalletRefusal).mockClear();
-        expect(walletForwardingPrecheck(parsed.value)).toBeNull();
+        expect(walletForwardingPrecheck(request)).toBeNull();
         expect(showDesktopWalletRefusal).toHaveBeenCalledTimes(1);
         jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);
-        expect(walletForwardingPrecheck(parsed.value)).toEqual({
+        expect(walletForwardingPrecheck(request)).toEqual({
           fingerprint: null,
         });
       }
     } finally {
+      setTestPublicEnv({});
+      clock.mockRestore();
+    }
+  });
+
+  // The decision page sends these in 6529 Desktop as it does on the web:
+  // whether they go is decided here, before the shell is asked, so a 6529
+  // Desktop that doesn't sign this table's network changes signs nothing.
+  it("sends decision, group, moderation and wave changes only to a 6529 Desktop that signs this table", () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(NETWORK_VECTOR_NOW);
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
+    try {
+      for (const name of [
+        "wave-pause-set",
+        "wave-pause-remove",
+        "decision-archive",
+        "group-create",
+        "group-replace",
+        "moderation-decide",
+        "wave-create",
+      ]) {
+        const request = networkRequest(name);
+        jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);
+        jest.mocked(showDesktopWalletRefusal).mockClear();
+        expect(walletForwardingPrecheck(request)).toEqual({
+          fingerprint: null,
+        });
+        expect(showDesktopWalletRefusal).not.toHaveBeenCalled();
+        jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
+        expect(walletForwardingPrecheck(request)).toBeNull();
+        expect(showDesktopWalletRefusal).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
       setTestPublicEnv({});
       clock.mockRestore();
     }
@@ -213,21 +251,8 @@ describe("walletForwardingPrecheck", () => {
         "settlement-request-money-lane-0",
         "settlement-request-safety-lane-8",
       ]) {
-        const vector = buildNetworkVectors().find(
-          (item) => item.name === name
-        )!;
-        const parsed = parseWalletRequest(
-          {
-            method: vector.method,
-            params: [...vector.params],
-            address: NETWORK_VECTOR_WALLET,
-            chainId: 1,
-          },
-          [1]
-        );
-        if (!parsed.ok) throw new Error(parsed.problem);
         jest.mocked(showDesktopWalletRefusal).mockClear();
-        expect(walletForwardingPrecheck(parsed.value)).toBeNull();
+        expect(walletForwardingPrecheck(networkRequest(name))).toBeNull();
         expect(showDesktopWalletRefusal).toHaveBeenCalledTimes(1);
       }
     } finally {

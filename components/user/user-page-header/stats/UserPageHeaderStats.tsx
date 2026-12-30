@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import ProfileLevelScale from "../ProfileLevelScale";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
@@ -17,8 +18,8 @@ import UserStatsRow, {
 } from "../../utils/stats/UserStatsRow";
 import UserPageFollowersModal from "../../followers/UserPageFollowersModal";
 import UserPageFollowing from "../../following/UserPageFollowing";
-import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
+import type { MessageLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   readsChain,
@@ -39,13 +40,13 @@ const DAY_MS = 86_400_000;
  * the day named is the day of the figure shown; null otherwise, before
  * the page has hydrated, or without a chain identity.
  */
-function useTdhDay(profile: ApiIdentity): string | null {
-  const ready = useHasHydrated();
-  const locale = useBrowserLocale();
-  const identity = useChainIdentityOf(profile);
-  const level = identity.data?.level;
+function tdhDayOf(
+  profile: ApiIdentity,
+  locale: MessageLocale,
+  level: { readonly tdh?: string; readonly tdhDay?: number } | null | undefined
+): string | null {
   const day = level?.tdhDay;
-  if (!ready || typeof day !== "number") return null;
+  if (typeof day !== "number") return null;
   if (level?.tdh !== String(profile.tdh)) return null;
   return weekdayDate(locale, day * DAY_MS, false);
 }
@@ -56,9 +57,10 @@ function useTdhDay(profile: ApiIdentity): string | null {
  * the start, with room for the day the chain may name. The room stays
  * when the chain names none, so the row never moves.
  */
-function useTdhDayNames(profile: ApiIdentity): WeekdayDateNames | undefined {
-  const locale = useBrowserLocale();
-  const asks = readsChain() && walletsOf(profile).length > 0;
+function useTdhDayNames(
+  asks: boolean,
+  locale: MessageLocale
+): WeekdayDateNames | undefined {
   return useMemo(
     () => (asks ? weekdayDateNames(locale) : undefined),
     [asks, locale]
@@ -107,46 +109,80 @@ export default function UserPageHeaderStats({
   profile,
   handleOrWallet,
   followersCount,
+  compact = false,
 }: {
+  readonly compact?: boolean;
   readonly profile: ApiIdentity;
   readonly handleOrWallet: string;
   readonly followersCount: number | null;
 }) {
+  const locale = useBrowserLocale();
   const [isFollowersModalOpen, setIsFollowersModalOpen] = useState(false);
   const routeHandle = sanitizeRouteSegment(handleOrWallet);
   const raters = useRaters(routeHandle);
-  const tdhDay = useTdhDay(profile);
-  const tdhDayNames = useTdhDayNames(profile);
+  const outlet = useRef<HTMLDivElement>(null);
+  const ready = useHasHydrated();
+  const identity = useChainIdentityOf(profile);
+  const tdhDay = tdhDayOf(profile, locale, ready ? identity.data?.level : null);
+  const readsIdentity = readsChain() && walletsOf(profile).length > 0;
+  const tdhDayNames = useTdhDayNames(readsIdentity, locale);
 
-  if (!routeHandle) {
-    return null;
-  }
+  const level = (
+    <ProfileLevelScale
+      key={profile.id ?? handleOrWallet}
+      profile={profile}
+      observed={ready && readsIdentity ? (identity.data ?? null) : null}
+      outlet={outlet}
+      summary={compact ? { handle: routeHandle } : undefined}
+    />
+  );
+  if (!routeHandle) return level;
 
-  return (
-    <div className="tw-w-full">
-      <UserStatsRow
-        handle={routeHandle}
-        tdh={profile.tdh}
-        tdh_rate={profile.tdh_rate}
-        xtdh={profile.xtdh}
-        xtdh_rate={profile.xtdh_rate}
-        rep={profile.rep}
-        cic={profile.cic}
-        followersCount={followersCount}
-        followingStat={<UserPageFollowing profileId={profile.id} />}
-        onFollowersClick={() => setIsFollowersModalOpen(true)}
-        size={UserStatsRowSize.MEDIUM}
-        rateClassName="tw-text-meta tw-leading-4"
-        showXtdh={!isIdentityPageXtdhHidden()}
-        raters={raters}
-        tdhDay={tdhDay}
-        tdhDayNames={tdhDayNames}
-      />
-      <UserPageFollowersModal
-        profileId={profile.id}
-        isOpen={isFollowersModalOpen}
-        onClose={() => setIsFollowersModalOpen(false)}
-      />
+  const stats = (
+    <div
+      data-profile-stats={compact ? "" : "split"}
+      className={
+        compact
+          ? "tw-mt-4 tw-min-w-0 tw-@container"
+          : "tw-col-start-1 tw-mt-[34px] tw-min-w-0 tw-self-start"
+      }
+    >
+      <div className="tw-w-full">
+        <UserStatsRow
+          profileHeader
+          summary={compact}
+          locale={locale}
+          handle={routeHandle}
+          tdh={profile.tdh}
+          tdh_rate={profile.tdh_rate}
+          rep={profile.rep}
+          cic={profile.cic}
+          followersCount={followersCount}
+          followingStat={<UserPageFollowing profileId={profile.id} />}
+          onFollowersClick={() => setIsFollowersModalOpen(true)}
+          size={UserStatsRowSize.MEDIUM}
+          raters={raters}
+          tdhDay={tdhDay}
+          tdhDayNames={tdhDayNames}
+        />
+        <UserPageFollowersModal
+          profileId={profile.id}
+          isOpen={isFollowersModalOpen}
+          onClose={() => setIsFollowersModalOpen(false)}
+        />
+      </div>
     </div>
+  );
+  return (
+    <>
+      {stats}
+      {level}
+      {!compact && (
+        <div
+          className="tw-col-span-full tw-min-w-0 empty:tw-hidden"
+          ref={outlet}
+        />
+      )}
+    </>
   );
 }

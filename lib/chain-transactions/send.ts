@@ -5,7 +5,7 @@ import { addressWord } from "@/lib/chain-identity/state";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 
-import type { DraftAsk } from "./checkedDraft";
+import type { DraftAsk } from "./draftAsk";
 import type { Cover, HeldFacts, WalletRulesFacts } from "./reads";
 import type { TxState } from "./status";
 
@@ -46,7 +46,7 @@ export function plainAmount(units: bigint): string {
 }
 
 /** "1,234,567": groups of three after the first, which has one to three. */
-function groupsOk(text: string): boolean {
+export function groupsOk(text: string): boolean {
   const [head = "", ...tail] = text.split(",");
   return (
     /^\d{1,3}$/.test(head) &&

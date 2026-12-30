@@ -17,6 +17,7 @@ import UnifiedWavesListWaves from "./UnifiedWavesListWaves";
 import type { MinimalWave } from "@/contexts/wave/hooks/useEnhancedWavesListCore";
 import { useShowFollowingWaves } from "@/hooks/useShowFollowingWaves";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { useAuth } from "@/components/auth/Auth";
 import { isAuthResolving } from "@/components/auth/authResolution";
@@ -66,6 +67,9 @@ const UnifiedWavesList: React.FC<UnifiedWavesListProps> = ({
     isFetching ||
     isAuthResolving(connectionState, fetchingProfile) ||
     (collection === "pinned" && isPinnedWavesLoading);
+  const initialLoading =
+    !isSearching && collectionFetching && waves.length === 0;
+  const loadingMore = !isSearching && isFetchingNextPage;
   const [following] = useShowFollowingWaves();
   const isJoinedFilterActive =
     following && !!connectedProfile?.handle && !activeProfileProxy;
@@ -146,7 +150,7 @@ const UnifiedWavesList: React.FC<UnifiedWavesListProps> = ({
                 icon={faPlus}
                 className="tw-size-3.5 tw-flex-shrink-0"
               />
-              <span>Create Wave</span>
+              <span>{t(locale, "waves.create.dialog.waveTitle")}</span>
             </Button>
           </div>
         )}
@@ -156,6 +160,7 @@ const UnifiedWavesList: React.FC<UnifiedWavesListProps> = ({
           <UnifiedWavesListWaves
             ref={listRef}
             isLoading={collectionFetching || isFetchingNextPage}
+            announceListLoading={initialLoading || loadingMore}
             waves={waves}
             onHover={onHover}
             scrollContainerRef={scrollContainerRef}
@@ -163,10 +168,8 @@ const UnifiedWavesList: React.FC<UnifiedWavesListProps> = ({
 
           {/* Loading indicator and intersection trigger */}
           <UnifiedWavesListLoader
-            isFetching={
-              !isSearching && collectionFetching && waves.length === 0
-            }
-            isFetchingNextPage={!isSearching && isFetchingNextPage}
+            isFetching={initialLoading}
+            isFetchingNextPage={loadingMore}
           />
 
           {/* Empty state */}

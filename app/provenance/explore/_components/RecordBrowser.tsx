@@ -10,7 +10,9 @@ import {
 } from "react";
 import type { Hex, PublicClient } from "viem";
 import "@/i18n/namespaces/provenance-explorer";
-import type { MessageKey } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import {
   literalIndex,
   type SubjectSummary,
@@ -19,35 +21,28 @@ import {
 import {
   checkVersion,
   pageCount,
-  parseSubjectId,
   readHistory,
   readRecordById,
-  readRecordPage,
   type CheckOutcome,
   type RegistryView,
 } from "@/lib/provenance-site/explorer";
-import {
-  BUTTON,
-  CARD,
-  ERROR_TEXT,
-  H2,
-  H3,
-  HINT,
-  INPUT,
-  LABEL,
-  MONO,
-  NOTICE,
-  SMALL,
-} from "../../_components/ui";
+import { BUTTON, ERROR_TEXT, H2, H3, HINT, MONO, SMALL } from "../../_components/ui";
 import { CheckBadge, CheckDetail, type CheckState } from "./CheckResult";
 import {
   algorithmName,
   cidText,
   integer,
   shortHex,
-  tr,
   utcTime,
 } from "./explorerText";
+import { FindRecord, Pagination, RecordFilters } from "./RecordControls";
+import {
+  filteredRows,
+  NO_FILTER,
+  readMatchingPage,
+  type PageRequest,
+  type RecordPage,
+} from "./recordPages";
 import { useKeyedRead, type Load } from "./useKeyedRead";
 
 /** Checks run at once when a visitor checks a whole page. */
@@ -93,17 +88,18 @@ function CheckButton({
   state,
   onCheck,
 }: Readonly<{ version: number; state: CheckState; onCheck: () => void }>) {
+  const locale = useBrowserLocale();
   return (
     <button
       type="button"
       className={BUTTON}
       disabled={state.phase === "checking"}
-      aria-label={tr("provenance.explorer.check.buttonLabel", {
-        version: integer(version),
+      aria-label={t(locale, "provenance.explorer.check.buttonLabel", {
+        version: integer(locale, version),
       })}
       onClick={onCheck}
     >
-      {tr("provenance.explorer.check.button")}
+      {t(locale, "provenance.explorer.check.button")}
     </button>
   );
 }
@@ -112,42 +108,50 @@ function RetryRow({
   message,
   onRetry,
 }: Readonly<{ message: MessageKey; onRetry: () => void }>) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
       <p role="alert" className={ERROR_TEXT}>
-        {tr(message)}
+        {t(locale, message)}
       </p>
       <button type="button" className={BUTTON} onClick={onRetry}>
-        {tr("provenance.explorer.status.retry")}
+        {t(locale, "provenance.explorer.status.retry")}
       </button>
     </div>
   );
 }
 
 function VersionFields({ version }: Readonly<{ version: Version }>) {
+  const locale = useBrowserLocale();
   const label =
-    version.label === "" ? tr("provenance.explorer.none") : version.label;
+    version.label === ""
+      ? t(locale, "provenance.explorer.none")
+      : version.label;
   const rows: [string, string, boolean][] = [
     [
-      tr("provenance.explorer.history.release"),
-      integer(version.releaseId),
+      t(locale, "provenance.explorer.history.release"),
+      integer(locale, version.releaseId),
       false,
     ],
     [
-      tr("provenance.explorer.history.effective"),
-      utcTime(version.effectiveAt),
+      t(locale, "provenance.explorer.history.effective"),
+      utcTime(locale, version.effectiveAt),
       false,
     ],
     [
-      tr("provenance.explorer.history.published"),
-      utcTime(version.publishedAt),
+      t(locale, "provenance.explorer.history.published"),
+      utcTime(locale, version.publishedAt),
       false,
     ],
-    [tr("provenance.explorer.history.label"), label, false],
-    [tr("provenance.explorer.history.cid"), cidText(version.cid), true],
+    [t(locale, "provenance.explorer.history.label"), label, false],
     [
-      tr("provenance.explorer.history.digest", {
-        algorithm: algorithmName(version.contentHash.algorithm),
+      t(locale, "provenance.explorer.history.cid"),
+      cidText(locale, version.cid),
+      true,
+    ],
+    [
+      t(locale, "provenance.explorer.history.digest", {
+        algorithm: algorithmName(locale, version.contentHash.algorithm),
       }),
       version.contentHash.digest,
       true,
@@ -183,18 +187,19 @@ function VersionItem({
   checks: Checks;
   onCheck: (version: Version) => void;
 }>) {
+  const locale = useBrowserLocale();
   const state = stateOf(checks, subjectId, version.version);
   return (
     <li className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-bg-iron-900/60 tw-p-3">
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         <span className="tw-text-sm tw-font-semibold tw-text-iron-50">
-          {tr("provenance.explorer.history.version", {
-            version: integer(version.version),
+          {t(locale, "provenance.explorer.history.version", {
+            version: integer(locale, version.version),
           })}
         </span>
         {version.deleted ? (
           <span className="tw-text-red-200 tw-text-xs tw-font-semibold">
-            {tr("provenance.explorer.records.versionDeleted")}
+            {t(locale, "provenance.explorer.records.versionDeleted")}
           </span>
         ) : null}
         <CheckBadge state={state} />
@@ -228,6 +233,7 @@ function VersionHistory({
   checks: Checks;
   onCheck: (version: Version) => void;
 }>) {
+  const locale = useBrowserLocale();
   const [attempt, setAttempt] = useState(0);
   const headingId = useId();
   const read = useCallback(
@@ -253,12 +259,12 @@ function VersionHistory({
         id={headingId}
         className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100"
       >
-        {tr("provenance.explorer.history.heading")}
+        {t(locale, "provenance.explorer.history.heading")}
       </h4>
       {load.status === "loading" ? (
-        <p className={SMALL} role="status">
-          {tr("provenance.explorer.history.loading")}
-        </p>
+        <output className={`${SMALL} empty:tw-sr-only`}>
+          {t(locale, "provenance.explorer.history.loading")}
+        </output>
       ) : null}
       {load.status === "error" ? (
         <RetryRow
@@ -269,14 +275,14 @@ function VersionHistory({
       {load.status === "ready" &&
       load.value.length < summary.subject.versionCount ? (
         <p className={HINT}>
-          {tr("provenance.explorer.list.newest", {
-            shown: integer(load.value.length),
-            total: integer(summary.subject.versionCount),
+          {t(locale, "provenance.explorer.list.newest", {
+            shown: integer(locale, load.value.length),
+            total: integer(locale, summary.subject.versionCount),
           })}
         </p>
       ) : null}
       {load.status === "ready" ? (
-        <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+        <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
           {[...load.value].reverse().map((version) => (
             <VersionItem
               key={version.version}
@@ -303,9 +309,11 @@ function deletionKey(summary: SubjectSummary): MessageKey | null {
   return null;
 }
 
-function rowLabel(summary: SubjectSummary): string {
+function rowLabel(locale: SupportedLocale, summary: SubjectSummary): string {
   const label = summary.latest?.label ?? "";
-  return label === "" ? tr("provenance.explorer.records.noLabel") : label;
+  return label === ""
+    ? t(locale, "provenance.explorer.records.noLabel")
+    : label;
 }
 
 function RecordRow({
@@ -314,16 +322,20 @@ function RecordRow({
   summary,
   types,
   checks,
+  open,
   onCheck,
+  onToggleHistory,
 }: Readonly<{
   client: PublicClient;
   view: RegistryView;
   summary: SubjectSummary;
   types: ReadonlyMap<string, string>;
   checks: Checks;
+  open: boolean;
   onCheck: (subjectId: Hex, version: Version) => void;
+  onToggleHistory: (open: boolean) => void;
 }>) {
-  const [open, setOpen] = useState(false);
+  const locale = useBrowserLocale();
   const historyId = useId();
   const { subject, latest } = summary;
   const type =
@@ -332,28 +344,30 @@ function RecordRow({
     latest === undefined ? IDLE : stateOf(checks, summary.id, latest.version);
   const deletion = deletionKey(summary);
   return (
-    <li className="tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-p-3 sm:tw-p-4">
-      <div className="tw-flex tw-flex-col tw-gap-1">
-        <h3 className={`${H3} tw-break-words`}>{rowLabel(summary)}</h3>
+    <li className="tw-grid tw-min-w-0 tw-gap-x-4 tw-gap-y-2 tw-border-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4 lg:tw-grid-cols-[minmax(0,1fr)_auto]">
+      <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
+        <h3 className={`${H3} tw-[overflow-wrap:anywhere] tw-break-words`}>
+          {rowLabel(locale, summary)}
+        </h3>
         <p className={SMALL}>
           <span className="tw-text-iron-400">
-            {tr("provenance.explorer.records.type")}:{" "}
+            {t(locale, "provenance.explorer.records.type")}:{" "}
           </span>
-          {type}
-        </p>
-        <p className={SMALL}>
-          {tr("provenance.explorer.records.version", {
-            version: integer(latest?.version ?? subject.versionCount),
-            count: integer(subject.versionCount),
-          })}
+          <span className="tw-break-all tw-font-mono tw-text-xs">{type}</span>
+          <span className="tw-ms-2">
+            {t(locale, "provenance.explorer.records.version", {
+              version: integer(locale, latest?.version ?? subject.versionCount),
+              count: integer(locale, subject.versionCount),
+            })}
+          </span>
           {deletion === null ? null : (
             <span className="tw-text-red-200 tw-ml-2 tw-font-semibold">
-              {tr(deletion)}
+              {t(locale, deletion)}
             </span>
           )}
         </p>
         <p className={`${HINT} tw-break-all`}>
-          {tr("provenance.explorer.records.subjectId")}:{" "}
+          {t(locale, "provenance.explorer.records.subjectId")}:{" "}
           <span className="tw-font-mono">{summary.id}</span>
         </p>
       </div>
@@ -371,19 +385,23 @@ function RecordRow({
           className={BUTTON}
           aria-expanded={open}
           aria-controls={historyId}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => onToggleHistory(!open)}
         >
-          {tr(
+          {t(
+            locale,
             open
               ? "provenance.explorer.records.hideHistory"
               : "provenance.explorer.records.showHistory"
           )}
         </button>
       </div>
-      <div aria-live="polite">
+      <div aria-live="polite" className="tw-col-span-full empty:tw-sr-only">
         <CheckDetail state={state} />
       </div>
-      <div id={historyId}>
+      <div
+        id={historyId}
+        className="tw-col-span-full tw-min-w-0 empty:tw-hidden"
+      >
         {open ? (
           <VersionHistory
             client={client}
@@ -398,68 +416,6 @@ function RecordRow({
   );
 }
 
-function FindRecord({
-  finding,
-  onFind,
-  onClear,
-}: Readonly<{
-  finding: boolean;
-  onFind: (subjectId: Hex) => void;
-  onClear: () => void;
-}>) {
-  const id = useId();
-  const [text, setText] = useState("");
-  const [invalid, setInvalid] = useState(false);
-  return (
-    <form
-      className="tw-flex tw-flex-col tw-gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const subjectId = parseSubjectId(text);
-        setInvalid(subjectId === null);
-        if (subjectId !== null) onFind(subjectId);
-      }}
-    >
-      <label htmlFor={id} className={LABEL}>
-        {tr("provenance.explorer.records.find")}
-      </label>
-      <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row">
-        <input
-          id={id}
-          className={`${INPUT} tw-font-mono`}
-          value={text}
-          spellCheck={false}
-          autoComplete="off"
-          aria-invalid={invalid}
-          aria-describedby={`${id}-hint`}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <button type="submit" className={BUTTON} disabled={finding}>
-          {tr("provenance.explorer.records.findButton")}
-        </button>
-        <button
-          type="button"
-          className={BUTTON}
-          onClick={() => {
-            setText("");
-            setInvalid(false);
-            onClear();
-          }}
-        >
-          {tr("provenance.explorer.records.findBack")}
-        </button>
-      </div>
-      <p id={`${id}-hint`} className={invalid ? ERROR_TEXT : HINT}>
-        {tr(
-          invalid
-            ? "provenance.explorer.records.findInvalid"
-            : "provenance.explorer.records.findHint"
-        )}
-      </p>
-    </form>
-  );
-}
-
 interface BatchState {
   readonly done: number;
   readonly total: number;
@@ -467,19 +423,19 @@ interface BatchState {
   readonly mismatches: number;
 }
 
-function batchText(batch: BatchState | null): string {
+function batchText(locale: SupportedLocale, batch: BatchState | null): string {
   if (batch === null) return "";
   if (batch.done < batch.total) {
-    return tr("provenance.explorer.records.checkProgress", {
-      done: integer(batch.done),
-      total: integer(batch.total),
+    return t(locale, "provenance.explorer.records.checkProgress", {
+      done: integer(locale, batch.done),
+      total: integer(locale, batch.total),
     });
   }
-  return tr("provenance.explorer.records.checkSummary", {
-    total: integer(batch.total),
-    matches: integer(batch.matches),
-    mismatches: integer(batch.mismatches),
-    others: integer(batch.total - batch.matches - batch.mismatches),
+  return t(locale, "provenance.explorer.records.checkSummary", {
+    total: integer(locale, batch.total),
+    matches: integer(locale, batch.matches),
+    mismatches: integer(locale, batch.mismatches),
+    others: integer(locale, batch.total - batch.matches - batch.mismatches),
   });
 }
 
@@ -491,6 +447,7 @@ function PageCheck({
   summaries,
   run,
 }: Readonly<{ summaries: readonly SubjectSummary[]; run: RunCheck }>) {
+  const locale = useBrowserLocale();
   const [batch, setBatch] = useState<BatchState | null>(null);
   const mounted = useRef(true);
   useEffect(
@@ -536,54 +493,12 @@ function PageCheck({
           void checkAll();
         }}
       >
-        {tr("provenance.explorer.records.checkPage")}
+        {t(locale, "provenance.explorer.records.checkPage")}
       </button>
-      <p className={SMALL} role="status">
-        {batchText(batch)}
-      </p>
+      <output className={`${SMALL} empty:tw-sr-only`}>
+        {batchText(locale, batch)}
+      </output>
     </div>
-  );
-}
-
-function Pagination({
-  page,
-  pages,
-  busy,
-  onPage,
-}: Readonly<{
-  page: number;
-  pages: number;
-  busy: boolean;
-  onPage: (page: number) => void;
-}>) {
-  return (
-    <nav
-      aria-label={tr("provenance.explorer.records.pagination")}
-      className="tw-flex tw-flex-wrap tw-items-center tw-gap-3"
-    >
-      <button
-        type="button"
-        className={BUTTON}
-        disabled={page === 0 || busy}
-        onClick={() => onPage(page - 1)}
-      >
-        {tr("provenance.explorer.records.previous")}
-      </button>
-      <span className={SMALL} aria-live="polite">
-        {tr("provenance.explorer.records.page", {
-          page: integer(page + 1),
-          pages: integer(pages),
-        })}
-      </span>
-      <button
-        type="button"
-        className={BUTTON}
-        disabled={page >= pages - 1 || busy}
-        onClick={() => onPage(page + 1)}
-      >
-        {tr("provenance.explorer.records.next")}
-      </button>
-    </nav>
   );
 }
 
@@ -598,15 +513,16 @@ function ListStatus({
   searching,
   onRetry,
 }: Readonly<{
-  load: Load<readonly SubjectSummary[]>;
+  load: Load<RecordPage>;
   searching: boolean;
   onRetry: () => void;
 }>) {
+  const locale = useBrowserLocale();
   if (load.status === "loading") {
     return (
-      <p className={SMALL} role="status">
-        {tr("provenance.explorer.records.loading")}
-      </p>
+      <output className={`${SMALL} empty:tw-sr-only`}>
+        {t(locale, "provenance.explorer.records.loading")}
+      </output>
     );
   }
   if (load.status === "error") {
@@ -617,11 +533,11 @@ function ListStatus({
       />
     );
   }
-  if (searching && load.value.length === 0) {
+  if (searching && load.value.rows.length === 0) {
     return (
-      <p role="status" className={SMALL}>
-        {tr("provenance.explorer.records.findNone")}
-      </p>
+      <output className={SMALL}>
+        {t(locale, "provenance.explorer.records.findNone")}
+      </output>
     );
   }
   return null;
@@ -630,71 +546,150 @@ function ListStatus({
 function RecordPages({
   client,
   view,
-}: Readonly<{ client: PublicClient; view: RegistryView }>) {
+  subject,
+  onSubjectChange,
+}: Readonly<{
+  client: PublicClient;
+  view: RegistryView;
+  subject: Hex | null;
+  onSubjectChange: (subject: Hex | null) => void;
+}>) {
+  const locale = useBrowserLocale();
   const total = view.overview.subjectCount;
   const pages = pageCount(total);
   const block = view.block.number;
-  const [page, setPage] = useState(0);
+  const [filter, setFilter] = useState(NO_FILTER);
+  const [request, setRequest] = useState<PageRequest>({
+    start: 0,
+    step: 1,
+    filter: NO_FILTER,
+  });
   const [attempt, setAttempt] = useState(0);
-  const [search, setSearch] = useState<Search | null>(null);
+  const [search, setSearch] = useState<Search | null>(() =>
+    subject === null ? null : { subjectId: subject, attempt: 1 }
+  );
+  const [expanded, setExpanded] = useState<readonly Hex[]>(() =>
+    subject === null ? [] : [subject]
+  );
   const { checks, run } = useChecks(view);
   const types = useMemo(
     () => literalIndex(view.registrations),
     [view.registrations]
   );
 
-  // One read serves the list: a page of records, or the one record a search names.
-  const read = useCallback(async (): Promise<readonly SubjectSummary[]> => {
-    if (search === null) {
-      return readRecordPage(client, view.registry, page, total, block);
-    }
-    const found = await readRecordById(
-      client,
-      view.registry,
-      search.subjectId,
-      block
-    );
-    return found === null ? [] : [found];
-  }, [client, view.registry, page, total, block, search]);
+  const read = useCallback(
+    async (signal: AbortSignal): Promise<RecordPage> => {
+      if (search === null) {
+        return readMatchingPage(client, view, request, signal);
+      }
+      const found = await readRecordById(
+        client,
+        view.registry,
+        search.subjectId,
+        block
+      );
+      return { page: request.start, rows: found === null ? [] : [found] };
+    },
+    [client, view, block, request, search]
+  );
   const listKey =
     search === null
-      ? `page:${page}`
+      ? JSON.stringify(request)
       : `find:${search.subjectId}:${search.attempt}`;
   const load = useKeyedRead(`${listKey}:${attempt}`, read);
-  const shown = load.status === "ready" ? load.value : [];
+  const page = load.status === "ready" ? load.value.page : request.start;
+  const rows = load.status === "ready" ? load.value.rows : [];
+  const shown = search ? rows : filteredRows(rows, filter);
+
+  // List links point to the most recently opened visible history. An ID
+  // lookup still selects its one record when the visitor hides its versions.
+  function updateExpanded(next: readonly Hex[]) {
+    setExpanded(next);
+    const selected = search?.subjectId ?? next.at(-1) ?? null;
+    if (selected !== subject) onSubjectChange(selected);
+  }
 
   return (
     <>
-      <FindRecord
-        finding={search !== null && load.status === "loading"}
-        onFind={(subjectId) =>
-          setSearch((current) => ({
-            subjectId,
-            attempt: (current?.attempt ?? 0) + 1,
-          }))
-        }
-        onClear={() => setSearch(null)}
-      />
-      <p className={NOTICE}>{tr("provenance.explorer.records.checkLimit")}</p>
-      <PageCheck key={listKey} summaries={shown} run={run} />
+      <div className="tw-grid tw-min-w-0 tw-items-start tw-gap-3 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:tw-gap-8">
+        <FindRecord
+          initialText={search?.subjectId ?? ""}
+          searching={search !== null}
+          finding={search !== null && load.status === "loading"}
+          onFind={(subjectId) => {
+            setRequest({ start: page, step: 1, filter: NO_FILTER });
+            setFilter(NO_FILTER);
+            setExpanded([subjectId]);
+            setSearch((current) => ({
+              subjectId,
+              attempt: (current?.attempt ?? 0) + 1,
+            }));
+            onSubjectChange(subjectId);
+          }}
+          onClear={() => {
+            setSearch(null);
+            setExpanded([]);
+            onSubjectChange(null);
+          }}
+        />
+        <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center lg:tw-flex-col lg:tw-items-start lg:tw-pt-7">
+          <PageCheck
+            key={JSON.stringify([listKey, filter])}
+            summaries={shown}
+            run={run}
+          />
+          <p className={`${HINT} tw-max-w-xl`}>
+            {t(locale, "provenance.explorer.records.checkLimit")}
+          </p>
+        </div>
+      </div>
+      {search === null ? (
+        <RecordFilters
+          view={view}
+          value={filter}
+          busy={load.status === "loading"}
+          onChange={(next) => {
+            setFilter(next);
+            const visible = new Set(
+              filteredRows(rows, next).map((row) => row.id)
+            );
+            updateExpanded(expanded.filter((id) => visible.has(id)));
+          }}
+        />
+      ) : null}
+      {load.status === "ready" && search === null && shown.length === 0 ? (
+        <output className={SMALL}>{t(locale, "common.noResults")}</output>
+      ) : null}
       <ListStatus
         load={load}
         searching={search !== null}
         onRetry={() => setAttempt((n) => n + 1)}
       />
       {shown.length === 0 ? null : (
-        <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+        <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
           {shown.map((summary) => (
             <RecordRow
-              key={summary.id}
+              key={
+                search === null
+                  ? summary.id
+                  : `find:${summary.id}:${search.attempt}`
+              }
               client={client}
               view={view}
               summary={summary}
               types={types}
               checks={checks}
+              open={expanded.includes(summary.id)}
               onCheck={(subjectId, version) => {
                 void run(subjectId, version);
               }}
+              onToggleHistory={(isOpen) =>
+                updateExpanded(
+                  isOpen
+                    ? [...expanded, summary.id]
+                    : expanded.filter((id) => id !== summary.id)
+                )
+              }
             />
           ))}
         </ul>
@@ -704,7 +699,14 @@ function RecordPages({
           page={page}
           pages={pages}
           busy={load.status === "loading"}
-          onPage={(next) => setPage(Math.min(pages - 1, Math.max(0, next)))}
+          onPage={(next) => {
+            setRequest({
+              start: Math.min(pages - 1, Math.max(0, next)),
+              step: next > page ? 1 : -1,
+              filter,
+            });
+            updateExpanded([]);
+          }}
         />
       ) : null}
     </>
@@ -715,26 +717,43 @@ function RecordPages({
 export default function RecordBrowser({
   client,
   view,
-}: Readonly<{ client: PublicClient; view: RegistryView }>) {
+  subject,
+  onSubjectChange,
+}: Readonly<{
+  client: PublicClient;
+  view: RegistryView;
+  subject: Hex | null;
+  onSubjectChange: (subject: Hex | null) => void;
+}>) {
+  const locale = useBrowserLocale();
   const total = view.overview.subjectCount;
   return (
     <section
       aria-labelledby="explorer-records-heading"
-      className={`${CARD} tw-flex tw-flex-col tw-gap-4`}
+      className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-iron-700 tw-pt-5"
     >
-      <div className="tw-flex tw-flex-col tw-gap-1">
+      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1">
         <h2 id="explorer-records-heading" className={H2}>
-          {tr("provenance.explorer.records.heading")}{" "}
+          {t(locale, "provenance.explorer.records.heading")}{" "}
           <span className="tw-font-normal tw-tabular-nums tw-text-iron-400">
-            {integer(total)}
+            {integer(locale, total)}
           </span>
         </h2>
-        <p className={SMALL}>{tr("provenance.explorer.records.order")}</p>
+        <p className={SMALL}>
+          {t(locale, "provenance.explorer.records.order")}
+        </p>
       </div>
       {total === 0 ? (
-        <p className={SMALL}>{tr("provenance.explorer.records.empty")}</p>
+        <p className={SMALL}>
+          {t(locale, "provenance.explorer.records.empty")}
+        </p>
       ) : (
-        <RecordPages client={client} view={view} />
+        <RecordPages
+          client={client}
+          view={view}
+          subject={subject}
+          onSubjectChange={onSubjectChange}
+        />
       )}
     </section>
   );

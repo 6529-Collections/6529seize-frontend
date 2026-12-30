@@ -61,6 +61,7 @@ it("paces real transport calls, cancels queued work and preserves parent validat
       endpoint: "v3/waves/wave%2Fone/drops/drop%2Fthree/competition-context",
       signal: thirdSignal,
       errorMode: "structured",
+      onDisplaySource: expect.any(Function),
     });
 
     const wrongParent = fetchDropCompetitionContext("wave/one", "drop/three");
@@ -76,3 +77,38 @@ it("paces real transport calls, cancels queued work and preserves parent validat
     jest.useRealTimers();
   }
 });
+
+it.each([
+  { source: "completed", expected: 0 },
+  { source: "finalized", expected: null },
+  { source: null, expected: null },
+  { source: undefined, expected: null },
+])(
+  "requires completed provenance for the personal display with source $source",
+  async ({ source, expected }) => {
+    const reply = {
+      competition: { id: "competition", wave_id: "wave" },
+      entry: {
+        wave_id: "wave",
+        drop_id: "entry",
+        competition_id: "competition",
+      },
+      vote_summary: { user_vote: 10, completed_user_vote: 0 },
+    };
+    jest
+      .mocked(commonApiFetch)
+      .mockImplementationOnce(async ({ onDisplaySource }) => {
+        if (source !== undefined) onDisplaySource?.(source);
+        return reply;
+      });
+    await expect(
+      fetchDropCompetitionContext("wave", "entry")
+    ).resolves.toMatchObject({
+      vote_summary: { user_vote: 10, completed_user_vote: expected },
+    });
+    expect(reply.vote_summary).toEqual({
+      user_vote: 10,
+      completed_user_vote: 0,
+    });
+  }
+);

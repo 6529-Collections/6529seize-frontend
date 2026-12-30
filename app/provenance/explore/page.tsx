@@ -5,16 +5,24 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/provenance-explorer";
 import { initialFromSearchParams } from "@/lib/provenance-site/explorerParams";
 import ProvenanceNav from "../_components/ProvenanceNav";
-import { H1, LEAD, PAGE } from "../_components/ui";
+import ExplorerHeading from "./ExplorerHeading";
 import RegistryExplorer from "./_components/RegistryExplorer";
 
-export const metadata: Metadata = getAppMetadata(
+const explorerMetadata = getAppMetadata(
   {
     title: t(DEFAULT_LOCALE, "provenance.explorer.title"),
     description: t(DEFAULT_LOCALE, "provenance.explorer.description"),
   },
   { canonicalPath: "/provenance/explore" }
 );
+
+export const metadata: Metadata = {
+  ...explorerMetadata,
+  alternates: {
+    ...explorerMetadata.alternates,
+    types: { "application/json": "/provenance/registries.v1.json" },
+  },
+};
 
 interface ExplorePageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -29,14 +37,9 @@ export default async function ProvenanceExplorePage({
 }: ExplorePageProps) {
   const initial = initialFromSearchParams(await searchParams);
   return (
-    <div className={PAGE}>
+    <div className="tailwind-scope tw-mx-auto tw-flex tw-w-full tw-max-w-6xl tw-flex-col tw-gap-5 tw-px-4 tw-pb-16 tw-pt-4 sm:tw-px-6">
       <ProvenanceNav current="explore" />
-      <header className="tw-flex tw-flex-col tw-gap-3">
-        <h1 className={H1}>
-          {t(DEFAULT_LOCALE, "provenance.explorer.heading")}
-        </h1>
-        <p className={LEAD}>{t(DEFAULT_LOCALE, "provenance.explorer.intro")}</p>
-      </header>
+      <ExplorerHeading />
       <RegistryExplorer initial={initial} />
     </div>
   );

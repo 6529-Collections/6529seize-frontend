@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -27,6 +27,7 @@ import {
   blockFor,
   checkCount,
   isRevert,
+  MAX_VERSIONS_PER_CALL,
   multi,
   multiRange,
   MULTICALL_CHUNK,
@@ -499,7 +500,16 @@ export interface IndexedVersion extends Version {
 /** Versions per `getVersions` call. */
 const VERSIONS_PER_CALL = 50;
 
-export interface IterateAllVersionsOptions {
+export interface ReadAllVersionsOptions {
+  /**
+   * The most versions one eth_call reads, across the `getVersions` calls Multicall3 batches into it;
+   * 500 by default. Each `getVersions` call reads at most 50 versions, or this many when it is
+   * fewer. Lower it for an endpoint whose gas cap per call is below 50 million.
+   */
+  maxVersionsPerCall?: number | undefined;
+}
+
+export interface IterateAllVersionsOptions extends ReadAllVersionsOptions {
   blockNumber?: bigint | undefined;
   /** Subject IDs read per `subjects` call; 100 by default. */
   subjectsPerPage?: number | undefined;
@@ -518,9 +528,9 @@ export interface IterateAllVersionsOptions {
  * versions a subject has. Every call reads the same block, `blockNumber` or the finalized block when
  * the first page is read, so a publish during the read cannot mix two states. A chunk's versions
  * are in subject order, not sequence order. Each version carries the subject's current record type,
- * `subjectRecordType`, and the type it was published under, `recordType`, where state shows it.
- * `subjectCount` must be at least 0 and the sizes at least 1, or it throws a RangeError before any
- * read.
+ * `subjectRecordType`, and the type it was published under, `recordType`, where state shows it. No
+ * eth_call reads more than `maxVersionsPerCall` versions. `subjectCount` must be at least 0 and the
+ * sizes at least 1, or it throws a RangeError before any read.
  */
 export async function* iterateAllVersions(
   client: PublicClient,
@@ -531,10 +541,11 @@ export async function* iterateAllVersions(
   checkCount("subjectCount", subjectCount, 0);
   const perPage = checkCount("subjectsPerPage", o.subjectsPerPage ?? 100, 1);
   const maxPerYield = checkCount("maxVersionsPerYield", o.maxVersionsPerYield ?? 5000, 1);
+  const perCall = checkCount("maxVersionsPerCall", o.maxVersionsPerCall ?? MAX_VERSIONS_PER_CALL, 1);
   const block = await blockFor(client, o.blockNumber);
   let out: IndexedVersion[] = [];
   // getVersions calls not yet made, each sized so that together they fill `out` to `maxPerYield`
-  // at most.
+  // at most and read `perCall` versions at most.
   let calls: Call[] = [];
   let owners: { id: Hex; recordType: Hex }[] = [];
   let pending = 0;
@@ -583,12 +594,13 @@ export async function* iterateAllVersions(
       const { versionCount, recordType } = subjects[k]!;
       for (let from = 1; from <= versionCount;) {
         const room = maxPerYield - out.length - pending;
-        const limit = Math.min(VERSIONS_PER_CALL, versionCount - from + 1, room);
+        const limit = Math.min(VERSIONS_PER_CALL, versionCount - from + 1, room, perCall - pending);
         calls.push({ address, abi, functionName: "getVersions", args: [id, from, limit] });
         owners.push({ id, recordType });
         pending += limit;
         from += limit;
-        if (out.length + pending >= maxPerYield || calls.length === MULTICALL_CHUNK) await flush();
+        if (out.length + pending >= maxPerYield || calls.length === MULTICALL_CHUNK || pending >= perCall)
+          await flush();
         if (out.length >= maxPerYield) {
           yield out;
           out = [];
@@ -613,10 +625,11 @@ export async function readAllVersions(
   subjectCount: number,
   onProgress?: (done: number, total: number) => void,
   blockNumber?: bigint,
+  options: ReadAllVersionsOptions = {},
 ): Promise<IndexedVersion[]> {
   const out: IndexedVersion[] = [];
-  for await (const chunk of iterateAllVersions(client, address, subjectCount, { blockNumber, onProgress }))
-    append(out, chunk);
+  const o = { blockNumber, onProgress, maxVersionsPerCall: options.maxVersionsPerCall };
+  for await (const chunk of iterateAllVersions(client, address, subjectCount, o)) append(out, chunk);
   out.sort((a, b) => a.sequence - b.sequence);
   return out;
 }

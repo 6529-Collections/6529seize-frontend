@@ -1,22 +1,69 @@
 "use client";
 
-import StreamRouteLoadingShell from "@/components/brain/my-stream/layout/StreamRouteLoadingShell";
+import { usePathname } from "next/navigation";
+import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
+import {
+  getEncryptedConversationIdFromPathname,
+  getNewEncryptedChatRoute,
+  getMessageIdFromPathname,
+  isMessageComposePathname,
+} from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { InboxSkeleton, MessageDetailSkeleton } from "./MessagesSkeleton";
+
+function getDetail(pathname: string) {
+  if (
+    isMessageComposePathname(pathname) ||
+    pathname === getNewEncryptedChatRoute()
+  )
+    return "compose";
+  return getEncryptedConversationIdFromPathname(pathname) ||
+    getMessageIdFromPathname(pathname)
+    ? "chat"
+    : null;
+}
 
 export default function MessagesRouteLoading({
-  encrypted = false,
+  insideLayout = false,
+  native = false,
 }: {
-  readonly encrypted?: boolean;
+  readonly insideLayout?: boolean;
+  readonly native?: boolean;
 }) {
+  const currentPathname = usePathname();
+  const pathname = usePhoneNavigationScreen()?.pathname ?? currentPathname;
+  const detail = getDetail(pathname);
   const locale = useBrowserLocale();
+
+  // A segment fallback renders inside the persistent workspace's detail pane.
+  if (insideLayout && detail) return <MessageDetailSkeleton kind={detail} />;
+
   return (
-    <StreamRouteLoadingShell
-      ariaLabel={t(
-        locale,
-        encrypted ? "e2ee.list.loading" : "messages.loading"
+    <div
+      className="tailwind-scope tw-flex tw-w-full tw-min-w-0 tw-overflow-hidden tw-bg-black"
+      style={{
+        height:
+          "calc(100dvh - var(--stream-route-loading-header-reserve, 0px) - var(--stream-route-loading-bottom-reserve, 0px))",
+      }}
+    >
+      {detail ? (
+        <>
+          {!native && (
+            <div className="tw-hidden tw-w-80 tw-shrink-0 tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 lg:tw-block">
+              <InboxSkeleton />
+            </div>
+          )}
+          <MessageDetailSkeleton kind={detail} />
+        </>
+      ) : (
+        <>
+          <output className="tw-sr-only">
+            {t(locale, "messages.loading")}
+          </output>
+          <InboxSkeleton />
+        </>
       )}
-      variant="messages"
-    />
+    </div>
   );
 }

@@ -4,9 +4,6 @@ interface CommonSwitchProps {
   readonly setIsOn: (isOn: boolean) => void;
 }
 
-const generateDescriptionId = (label: string): string => 
-  `${label.toLowerCase().replace(/\s+/g, '-')}-description`;
-
 export default function CommonSwitch({
   label,
   isOn,
@@ -20,41 +17,23 @@ export default function CommonSwitch({
   const backGroundColor = isOn ? onBackground : offBackground;
   const togglePosition = isOn ? toggleOnPosition : toggleOffPosition;
 
-  const onToggle = () => setIsOn(!isOn);
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onToggle();
-    }
-  };
-
   return (
-    <div className="tw-flex tw-items-center">
+    <label className="tw-flex tw-cursor-pointer tw-items-center">
       <button
-        onClick={onToggle}
-        onKeyDown={handleKeyDown}
+        onClick={() => setIsOn(!isOn)}
         type="button"
-        className={`${backGroundColor} tw-p-0 tw-relative tw-flex tw-items-center tw-h-6 tw-w-11 tw-flex-shrink-0 tw-cursor-pointer tw-rounded-full tw-border-2 tw-border-transparent tw-transition-colors tw-duration-200 tw-ease-in-out focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-500 focus-visible:tw-ring-offset-2`}
+        className={`${backGroundColor} tw-relative tw-flex tw-h-6 tw-w-11 tw-flex-shrink-0 tw-cursor-pointer tw-items-center tw-rounded-full tw-border-2 tw-border-transparent tw-p-0 tw-transition-colors tw-duration-200 tw-ease-in-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none`}
         role="switch"
         aria-checked={isOn}
-        aria-label={`${label} toggle, currently ${isOn ? 'on' : 'off'}. Press Enter or Space to toggle.`}
-        aria-describedby={generateDescriptionId(label)}
       >
         <span
           aria-hidden="true"
-          className={`${togglePosition} tw-pointer-events-none tw-inline-block tw-h-5 tw-w-5 tw-transform tw-rounded-full tw-bg-iron-50 tw-shadow tw-ring-0 tw-transition tw-duration-200 tw-ease-in-out`}
+          className={`${togglePosition} tw-pointer-events-none tw-inline-block tw-h-5 tw-w-5 tw-rounded-full tw-bg-iron-50 tw-shadow tw-ring-0 tw-transition tw-duration-200 tw-ease-in-out motion-reduce:tw-transition-none`}
         ></span>
       </button>
-      <span className="tw-ml-3 tw-text-sm">
-        <span className="tw-font-medium tw-text-iron-300">{label}</span>
-        <span 
-          id={generateDescriptionId(label)}
-          className="tw-sr-only"
-        >
-          Toggle to {isOn ? 'disable' : 'enable'} {label.toLowerCase()} filtering
-        </span>
+      <span className="tw-ml-3 tw-text-sm tw-font-medium tw-text-iron-300">
+        {label}
       </span>
-    </div>
+    </label>
   );
 }

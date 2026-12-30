@@ -27,6 +27,10 @@ export class DistributionNormalized {
     'minted': number;
     'allowlist'?: Array<AllowlistNormalizedEntry> | null;
     'phases'?: Array<string> | null;
+    /**
+    * True while the card\'s name or mint date is not known: `card_name` is null or empty, or `mint_date` is null.
+    */
+    'is_missing_info': boolean;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -103,6 +107,12 @@ export class DistributionNormalized {
             "name": "phases",
             "baseName": "phases",
             "type": "Array<string>",
+            "format": ""
+        },
+        {
+            "name": "is_missing_info",
+            "baseName": "is_missing_info",
+            "type": "boolean",
             "format": ""
         }    ];
 

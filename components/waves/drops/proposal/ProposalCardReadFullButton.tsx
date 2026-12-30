@@ -3,6 +3,8 @@
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { getProposalCardViewModel } from "@/helpers/waves/proposal-card.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 

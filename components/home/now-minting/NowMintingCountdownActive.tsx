@@ -1,6 +1,9 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/latest-drop";
 import type { CountdownData } from "@/hooks/useMintCountdownState";
 import { usePageVisible } from "@/hooks/usePageVisibility";
-import { formatCountdownVerbose } from "@/utils/timeFormatters";
+import { getCountdownUnits } from "@/utils/timeFormatters";
 import {
   ArrowRightIcon,
   InformationCircleIcon,
@@ -9,6 +12,8 @@ import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Tooltip } from "react-tooltip";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { HOME_ACTION_ARROW_CLASSES } from "../homeInteractionStyles";
+
+const PHASE_TIMER_HINT = "latestDrop.dropPhaseTimerHint";
 
 interface NowMintingCountdownActiveProps {
   readonly countdown: CountdownData;
@@ -19,6 +24,8 @@ export default function NowMintingCountdownActive({
   countdown,
   variant = "default",
 }: NowMintingCountdownActiveProps) {
+  const locale = useBrowserLocale();
+
   if (variant === "home") {
     return (
       <HomeCountdown countdown={countdown}>
@@ -50,8 +57,12 @@ export default function NowMintingCountdownActive({
               {countdown.showAllowlistInfo && (
                 <InformationCircleIcon
                   data-tooltip-id="allowlist-info"
-                  data-tooltip-content="The timer displays the current time remaining for a specific phase of the drop. Please refer to the distribution plan to check if you are in the allowlist."
-                  className="tw-size-5 tw-cursor-help tw-text-iron-400 tw-transition-colors tw-duration-200 tw-ease-out desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none"
+                  data-tooltip-content={t(locale, PHASE_TIMER_HINT)}
+                  role="img"
+                  aria-hidden={false}
+                  aria-label={t(locale, PHASE_TIMER_HINT)}
+                  tabIndex={0}
+                  className="tw-size-5 tw-cursor-help tw-text-iron-400 tw-transition-colors tw-duration-200 tw-ease-out focus-visible:tw-rounded-full focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none"
                 />
               )}
               {countdown.isActive ? (
@@ -61,7 +72,7 @@ export default function NowMintingCountdownActive({
                     <span className="tw-relative tw-inline-flex tw-h-2 tw-w-2 tw-rounded-full tw-bg-success" />
                   </span>
                   <span className="tw-text-[10px] tw-font-semibold tw-text-success/80">
-                    Live
+                    {t(locale, "latestDrop.live")}
                   </span>
                 </div>
               ) : (
@@ -71,7 +82,7 @@ export default function NowMintingCountdownActive({
                     className="tw-size-1.5 tw-shrink-0 tw-rounded-full tw-bg-amber-400"
                   />
                   <span className="tw-text-[11px] tw-font-semibold tw-text-amber-400">
-                    Upcoming
+                    {t(locale, "latestDrop.upcoming")}
                   </span>
                 </div>
               )}
@@ -92,7 +103,7 @@ export default function NowMintingCountdownActive({
             fullWidth
             className="tw-group/action tw-mt-3 motion-reduce:tw-transition-none"
           >
-            Mint
+            {t(locale, "latestDrop.mint")}
             <ArrowRightIcon
               className={HOME_ACTION_ARROW_CLASSES}
               strokeWidth={2}
@@ -132,6 +143,8 @@ function HomeCountdown({
   readonly countdown: CountdownData;
   readonly children: ReactNode;
 }) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <div
       className={`tw-flex tw-flex-col tw-justify-start ${countdown.showMintBtn ? "lg:tw-min-h-[190px]" : "lg:tw-min-h-[134px]"}`}
@@ -152,10 +165,10 @@ function HomeCountdown({
             {countdown.showAllowlistInfo && (
               <InformationCircleIcon
                 data-tooltip-id="allowlist-info"
-                data-tooltip-content="The timer displays the current time remaining for a specific phase of the drop. Please refer to the distribution plan to check if you are in the allowlist."
+                data-tooltip-content={t(uiLocale, PHASE_TIMER_HINT)}
                 role="img"
                 aria-hidden={false}
-                aria-label="The timer displays the current time remaining for a specific phase of the drop. Please refer to the distribution plan to check if you are in the allowlist."
+                aria-label={t(uiLocale, PHASE_TIMER_HINT)}
                 tabIndex={0}
                 className="tw-size-4 tw-shrink-0 tw-cursor-help tw-text-iron-600 tw-transition-colors focus-visible:tw-rounded-full focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none"
               />
@@ -178,7 +191,9 @@ function HomeCountdown({
             <span
               className={`tw-text-[11px] tw-font-semibold tw-leading-none tw-tracking-[0.02em] ${countdown.isActive ? "tw-text-emerald-400" : "tw-text-amber-300"}`}
             >
-              {countdown.isActive ? "Live" : "Upcoming"}
+              {countdown.isActive
+                ? t(uiLocale, "latestDrop.live")
+                : t(uiLocale, "latestDrop.upcoming")}
             </span>
           </span>
         </div>
@@ -197,7 +212,7 @@ function HomeCountdown({
           fullWidth
           className="tw-group/action tw-mt-2.5 tw-rounded-lg motion-reduce:tw-transition-none"
         >
-          Mint
+          {t(uiLocale, "latestDrop.mint")}
           <ArrowRightIcon
             className={HOME_ACTION_ARROW_CLASSES}
             strokeWidth={2}
@@ -216,8 +231,9 @@ const LiveCountdown = memo(
     readonly targetTimestampSeconds: number;
     readonly segmented?: boolean;
   }) => {
-    const [display, setDisplay] = useState(() =>
-      formatCountdownVerbose(targetTimestampSeconds)
+    const locale = useBrowserLocale();
+    const [units, setUnits] = useState(() =>
+      getCountdownUnits(targetTimestampSeconds)
     );
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isPageVisible = usePageVisible();
@@ -231,7 +247,7 @@ const LiveCountdown = memo(
       const targetMs = targetTimestampSeconds * 1000;
 
       const tick = () => {
-        setDisplay(formatCountdownVerbose(targetTimestampSeconds));
+        setUnits(getCountdownUnits(targetTimestampSeconds));
 
         if (Date.now() >= targetMs) {
           return;
@@ -252,6 +268,27 @@ const LiveCountdown = memo(
       };
     }, [isPageVisible, targetTimestampSeconds]);
 
+    const parts = units.map(({ unit, value }) => {
+      const formatter = new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit,
+        unitDisplay:
+          locale === "en-US" || locale === "en-GB" ? "narrow" : "short",
+        useGrouping: false,
+      });
+      const tokens = formatter.formatToParts(value);
+      const digits =
+        tokens.find((token) => token.type === "integer")?.value ??
+        String(value);
+      const label = tokens.find((token) => token.type === "unit")?.value;
+      return {
+        unit,
+        digits,
+        label,
+        display: tokens.map((token) => token.value).join(""),
+      };
+    });
+    const display = parts.map((part) => part.display).join(" : ");
     if (!segmented) return <span role="timer">{display}</span>;
 
     return (
@@ -260,9 +297,9 @@ const LiveCountdown = memo(
         aria-label={display}
         className="tw-flex tw-w-fit tw-max-w-full tw-flex-wrap tw-items-baseline tw-justify-center tw-gap-y-2 tw-tabular-nums [&:has(>span:nth-child(4))>span:nth-child(3)>[aria-hidden]]:tw-hidden @[11rem]/countdown:[&:has(>span:nth-child(4))>span:nth-child(3)>[aria-hidden]]:tw-inline [&:has(>span:nth-child(4))]:tw-grid [&:has(>span:nth-child(4))]:tw-grid-cols-2 @[11rem]/countdown:[&:has(>span:nth-child(4))]:tw-flex"
       >
-        {display.split(" : ").map((part, index) => (
+        {parts.map((part, index) => (
           <span
-            key={part.slice(-1)}
+            key={part.unit}
             className="tw-inline-flex tw-items-baseline tw-whitespace-nowrap"
           >
             {index > 0 && (
@@ -278,10 +315,10 @@ const LiveCountdown = memo(
               data-countdown-value
               className="tw-text-xl tw-font-bold tw-tabular-nums tw-leading-none tw-tracking-[-0.02em] tw-text-iron-50 md:tw-text-2xl"
             >
-              {part.slice(0, -1).padStart(2, "0")}
+              {part.digits.padStart(2, "0")}
             </span>
             <span className="tw-ml-0.5 tw-text-[13px] tw-font-semibold tw-text-iron-400 md:tw-text-sm">
-              {part.slice(-1)}
+              {part.label}
             </span>
           </span>
         ))}

@@ -1,51 +1,64 @@
+import { t, tRich } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/legal-terms";
+import { Fragment } from "react";
 import Link from "next/link";
 
-export default function AboutTermsDefinitions() {
+export default function AboutTermsDefinitions({
+  locale,
+}: {
+  readonly locale: MessageLocale;
+}) {
   return (
     <li>
-      <b>Abbreviations Make Documents More Readable</b>
+      <b>{t(locale, "legal.terms.definitions.label1")}</b>
       <br />
       <br />
-      These are the abbreviations used in this document.
+      {t(locale, "legal.terms.definitions.clause2")}
       <br />
       <br />
-      &quot;Terms&quot;: Terms of Service
+      {t(locale, "legal.terms.definitions.clause3")}
       <br />
       <br />
-      &quot;We&quot;: 6529 Collection LLC
+      {t(locale, "legal.terms.definitions.clause4")}
       <br />
       <br />
-      &quot;6529 NFTs&quot;: The Memes, 6529 Gradient, Meme Lab, GenMemes, 6529
-      Intern and other NFTs that may be added from time to time.
+      {t(locale, "legal.terms.definitions.clause5")}
       <br />
       <br />
-      &quot;You&quot;: An adult, at least 18 years of age, who is not subject to
-      sanctions by the US government.
+      {t(locale, "legal.terms.definitions.clause6")}
       <br />
       <br />
-      &quot;Third Parties&quot;: Everyone else who is not &quot;We&quot; or
-      &quot;You&quot;
+      {t(locale, "legal.terms.definitions.clause7")}
       <br />
       <br />
-      &quot;Our Platform&quot;: the website located at{" "}
-      <Link href="https://6529.io" target="_blank" rel="noopener noreferrer">
-        6529.io
-      </Link>{" "}
-      , any websites hosted at sub-domains of{" "}
-      <Link href="https://6529.io" target="_blank" rel="noopener noreferrer">
-        6529.io
-      </Link>{" "}
-      , including hosted minting or primary sales pages, any primary mints or
-      sales directly from our smart contracts, any mobile or metaverse
-      applications we may make, and any content (data, descriptions or
-      otherwise) on our website or decentralized file storage platforms like
-      IPFS or Arweave.
+      {tRich(locale, "legal.terms.definitions.clause8", {
+        link1: (
+          <Fragment key="link1">
+            <Link
+              href="https://6529.io"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              6529.io
+            </Link>
+          </Fragment>
+        ),
+        link2: (
+          <Fragment key="link2">
+            <Link
+              href="https://6529.io"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              6529.io
+            </Link>
+          </Fragment>
+        ),
+      })}
       <br />
       <br />
-      &quot;Not Our Platform&quot;: Everything else that is not included in
-      &quot;Our Platform&quot; including your Ethereum wallet, NFT marketplaces,
-      and publicly accessible secondary functions on our smart contracts, such
-      as token transfers.
+      {t(locale, "legal.terms.definitions.clause9")}
     </li>
   );
 }

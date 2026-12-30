@@ -274,7 +274,9 @@ async function expectDesktopCollectorLayout(page: Page, section: Locator) {
   await expect(section.getByRole("status")).toHaveText(
     "Collectors CSV download ready."
   );
-  await page.getByRole("button", { name: "Clear all search wallets" }).click();
+  await page
+    .getByRole("button", { name: "Clear all wallet filters from search" })
+    .click();
   await expect(table.getByRole("row")).toHaveCount(27);
 }
 
@@ -565,7 +567,7 @@ export function defineCollectorsLeaderboardTests() {
       "Collectors CSV download ready."
     );
     await page
-      .getByRole("button", { name: "Clear all search wallets" })
+      .getByRole("button", { name: "Clear all wallet filters from search" })
       .click();
     await expect(list.getByRole("listitem")).toHaveCount(25);
   });

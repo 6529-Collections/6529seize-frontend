@@ -1,4 +1,8 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import type { MediaError } from "./artworkExternalMediaState";
+import "@/i18n/namespaces/artwork-feedback";
 import type { ApiMemeCollaboratorProfile } from "@/generated/models/ApiMemeCollaboratorProfile";
 
 import { useAuth } from "@/components/auth/Auth";
@@ -40,6 +44,9 @@ export function useArtworkSubmissionForm(
   /** Terms the artist accepted when submitting, for an edit of that submission. */
   initialAgreement?: SubmissionAgreement
 ) {
+  const locale = useBrowserLocale();
+  const mediaError = (error: MediaError) =>
+    error === null || typeof error === "string" ? error : t(locale, error.key);
   // Read once, like the rest of the initial state.
   const [submittedAgreement] = useState(initialAgreement);
   const { connectedProfile } = useAuth();
@@ -147,7 +154,7 @@ export function useArtworkSubmissionForm(
 
     artworkUploaded: state.artworkUploaded,
     artworkUrl: state.artworkUrl,
-    uploadError: state.uploadError,
+    uploadError: mediaError(state.uploadError),
     selectedFile: state.selectedFile,
     existingMedia: state.existingMedia,
     mediaSource: state.mediaSource,
@@ -156,7 +163,7 @@ export function useArtworkSubmissionForm(
     externalMediaHashInput: state.externalMedia.input,
     externalMediaProvider: state.externalMedia.provider,
     externalMediaMimeType: state.externalMedia.mimeType,
-    externalMediaError: state.externalMedia.error,
+    externalMediaError: mediaError(state.externalMedia.error),
     externalMediaValidationStatus: state.externalMedia.status,
     isExternalMediaValid: state.externalMedia.isValid,
     setArtworkUploaded: mediaControls.setArtworkUploaded,

@@ -1,3 +1,7 @@
+import {
+  isolatedArtworkDocument,
+  ISOLATED_ARTWORK_SANDBOX,
+} from "../../lib/media/isolated-artwork";
 import { getStagingVideoFixtures } from "./stagingVideoFixtures";
 import { mediaResolverUrlPattern } from "../support/mediaResolverHosts";
 import { defineMobileVideoBatteryTest } from "./mobileVideoBatteryCases";
@@ -285,7 +289,10 @@ async function expectNavigation(page: Page, name: string) {
 async function expectTableHasRows(page: Page, regionName: string) {
   const region = page.getByRole("region", { name: regionName });
   await expect(
-    region.getByRole("table", { name: "NFT activity" }).getByRole("row").first()
+    region
+      .getByRole("table", { name: "NFT-Aktivität" })
+      .getByRole("row")
+      .first()
   ).toBeVisible({ timeout: 20000 });
 }
 
@@ -308,6 +315,60 @@ function isProductionBaseURL(baseURL?: string) {
 }
 
 test.describe("Media, mint, and detail read-only coverage @surface @medium @large @readonly", () => {
+  test("isolates self-contained Ethereum HTML while keeping the artwork interactive", async ({
+    page,
+  }) => {
+    const html = isolatedArtworkDocument(
+      '<button onclick="this.textContent = 42">Play</button><script>document.body.dataset.ready = "yes"</script>'
+    );
+    await page.route("https://viewer.test/", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><main>Host</main>",
+      })
+    );
+    await page
+      .context()
+      .addCookies([
+        { name: "fixture", value: "only-parent", url: "https://viewer.test/" },
+      ]);
+    await page.goto("https://viewer.test/");
+    expect(
+      await page.evaluate(() => document.cookie.includes("fixture=only-parent"))
+    ).toBe(true);
+    await page.evaluate(
+      ({ html, policy }) => {
+        const frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", policy);
+        frame.referrerPolicy = "no-referrer";
+        frame.srcdoc = html;
+        document.body.append(frame);
+      },
+      { html, policy: ISOLATED_ARTWORK_SANDBOX }
+    );
+    const frame = page.frameLocator("iframe");
+    await expect(frame.locator("body")).toHaveAttribute("data-ready", "yes");
+    await frame.getByRole("button", { name: "Play" }).click();
+    await expect(frame.getByRole("button")).toHaveText("42");
+    expect(
+      await frame.locator("body").evaluate(() => {
+        const blocked = (read: () => unknown) => {
+          try {
+            read();
+            return false;
+          } catch {
+            return true;
+          }
+        };
+        return [
+          blocked(() => window.parent.document),
+          blocked(() => window.localStorage),
+          blocked(() => document.cookie) || document.cookie === "",
+        ];
+      })
+    ).toEqual([true, true, true]);
+    await expect(page.getByRole("main")).toHaveText("Host");
+  });
   test("mint geometry uses one layout snapshot and still exposes real overlap", async ({
     page,
   }) => {
@@ -1300,7 +1361,22 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
         width >= 768 ? "none" : "uppercase"
       );
       await expect(editionSize).toHaveCSS("font-size", "14px");
-      for (const name of ["Arweave links", "Properties", "TDH breakdown"]) {
+      const contractUri = page.getByText(
+        /^web3:\/\/0x[0-9a-f]{40}\/tokenJSON\/1$/
+      );
+      const archived = await contractUri.isVisible();
+      if (archived) {
+        const panel = page
+          .getByRole("group", { name: "JSON Metadata", exact: true })
+          .filter({ has: contractUri });
+        const summary = panel.getByText("JSON Metadata", { exact: true });
+        await summary.click();
+        await expect(panel.getByText(/onchain:image\/jpeg/)).toBeVisible();
+        await expectNoHorizontalOverflow(page);
+        await summary.click();
+      }
+      const source = archived ? "Metadata" : "Arweave links";
+      for (const name of [source, "Properties", "TDH breakdown"]) {
         await expect(
           page
             .getByRole("heading", { name, exact: true })
@@ -1637,38 +1713,38 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
   }) => {
     await gotoReady(page, "/the-memes/1?focus=activity&locale=de-DE");
 
-    await expectNavigation(page, "Meme history sections");
-    await expect(page.getByRole("button", { name: "History" })).toHaveAttribute(
+    await expectNavigation(page, "Abschnitte zur Meme-Historie");
+    await expect(page.getByRole("button", { name: "Verlauf" })).toHaveAttribute(
       "aria-current",
       "page"
     );
     await expect(
-      page.getByRole("tab", { name: "Card Activity" })
+      page.getByRole("tab", { name: "Kartenaktivität" })
     ).toBeVisible();
     await expect(
-      page.getByRole("tab", { name: "Card Activity" })
+      page.getByRole("tab", { name: "Kartenaktivität" })
     ).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "font-size",
       "13px"
     );
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "border-radius",
       "9999px"
     );
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "height",
       "32px"
     );
-    await expect(page.getByRole("tab", { name: "Timeline" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Zeitleiste" })).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "The Memes card activity" })
+      page.getByRole("region", { name: "The Memes Kartenaktivität" })
     ).toBeVisible();
     if (!isLocalBaseURL(baseURL)) {
-      await expectTableHasRows(page, "The Memes card activity");
+      await expectTableHasRows(page, "The Memes Kartenaktivität");
     }
     await expect(
-      page.getByRole("link", { name: "View SZN 1 cards" })
+      page.getByRole("link", { name: "SZN-1-Karten anzeigen" })
     ).toHaveAttribute(
       "href",
       "/the-memes?szn=1&sort=age&sort_dir=ASC&locale=de-DE"
@@ -1766,37 +1842,36 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Meme Lab Card 1 - Spread the Memes",
+        name: "Meme Lab Karte 1 - Spread the Memes",
       })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(page).toHaveTitle(
-      "Spread the Memes | Meme Lab #1 | Card Activity"
+      "Spread the Memes | Meme Lab #1 | Kartenaktivität"
     );
     await expect(
-      page.getByRole("link", { name: "Back to Meme Lab" })
+      page.getByRole("link", { name: "Zurück zu Meme Lab" })
     ).toHaveAttribute("href", "/meme-lab?locale=de-DE");
-    await expectNavigation(page, "Meme Lab page sections");
-    await expectNavigation(page, "Meme Lab history sections");
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expectNavigation(page, "Seitenbereiche von Meme Lab");
+    await expectNavigation(page, "Bereiche der Meme Lab-Historie");
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "font-size",
       "14px"
     );
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "height",
       "32px"
     );
-    await expect(page.getByRole("button", { name: "History" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
     await expect(
-      page.getByRole("region", { name: "Meme Lab activity" })
+      page.getByRole("button", { name: "Historie" })
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("region", { name: "Meme Lab-Aktivität" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Card Volumes" })
+      page.getByRole("heading", { name: "Handelsvolumen der Karte" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Card Activity" })
+      page.getByRole("heading", { name: "Kartenaktivität" })
     ).toBeVisible();
     if (!isLocalBaseURL(baseURL)) {
       await expect(

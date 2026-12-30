@@ -1,6 +1,8 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
+import { t } from "@/i18n/messages";
 import { useId } from "react";
 import type { WaveChatRepliesSettings } from "@/helpers/waves/wave-chat-replies.helpers";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import WaveSettingEditorActions from "./WaveSettingEditorActions";
 
 interface WaveChatRepliesEditorFormProps {
@@ -62,6 +64,8 @@ export default function WaveChatRepliesEditorForm({
   onSettingsChange,
   onSave,
 }: WaveChatRepliesEditorFormProps) {
+  const locale = useBrowserLocale();
+
   return (
     <form
       className="tw-flex tw-flex-col tw-gap-3"
@@ -73,10 +77,12 @@ export default function WaveChatRepliesEditorForm({
       <ReplySettingCheckbox
         checked={settings.open}
         disabled={disabled}
-        label={waveRightPanelText(
+        label={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.chat.replies.openLabel"
         )}
-        description={waveRightPanelText(
+        description={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.chat.replies.openDescription"
         )}
         onCheckedChange={(open) => onSettingsChange({ ...settings, open })}
@@ -84,10 +90,12 @@ export default function WaveChatRepliesEditorForm({
       <ReplySettingCheckbox
         checked={settings.collapsed}
         disabled={disabled}
-        label={waveRightPanelText(
+        label={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.chat.replies.collapsedLabel"
         )}
-        description={waveRightPanelText(
+        description={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.chat.replies.collapsedDescription"
         )}
         onCheckedChange={(collapsed) =>

@@ -42,7 +42,7 @@ describe("artwork record formatting", () => {
         }}
       />
     );
-    expect(container.textContent).toBe("Approximately avril 2026 – mai 2026");
+    expect(container.textContent).toBe("Environ avril 2026 – mai 2026");
   });
 
   it("formats declared pixel dimensions in the reader's locale", () => {
@@ -50,6 +50,6 @@ describe("artwork record formatting", () => {
     const { container } = render(
       <DocumentationRecordValue value={{ width: 1320, height: 880 }} />
     );
-    expect(container.textContent).toBe("1.320 × 880 pixels");
+    expect(container.textContent).toBe("1.320 × 880 Pixel");
   });
 });

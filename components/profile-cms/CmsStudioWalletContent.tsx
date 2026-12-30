@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { CmsInspectableArtwork } from "./CmsArtLightbox";
 import {
   formatCmsDate,
@@ -12,6 +13,7 @@ import { createPagePreviewCard } from "./site-renderer/nftHelpers";
 import type { PagePreviewCard, RendererContext } from "./site-renderer/types";
 import type { CmsBlockV1 } from "@/lib/profile-cms/protocol/v1";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 
 const LINK_CLASS =
@@ -41,9 +43,10 @@ export function CmsStudioWalletContent({
           <span>
             {t(
               context.locale,
-              wallets.length === 1
-                ? "profileCms.walletGallery.summary.one"
-                : "profileCms.walletGallery.summary.many",
+              selectCountKey(context.locale, wallets.length, {
+                one: "profileCms.walletGallery.summary.one",
+                other: "profileCms.walletGallery.summary.many",
+              }),
               { count: formatInteger(context.locale, wallets.length) }
             )}
           </span>

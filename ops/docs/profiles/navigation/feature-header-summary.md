@@ -1,32 +1,31 @@
-# Profile Header Summary
+# Profile header summary
 
-## Overview
+## What the header shows
 
 The profile header appears on profile routes under `/{user}` and shows:
 
 - identity and profile metadata
 - profile actions (edit, follow, direct message, artwork alerts)
 - a **Website** link when a published profile website is available
-- quick stats links (`TDH`, `xTDH`, `NIC`, `Rep`, `Followers`)
-- a `Following` count beside `Followers` on your own signed-in profile
+- the level, TDH, Rep, NIC and follower count
+- a `Following` count on your own signed-in profile
 - artist activity entry when available
 
-## Location in the Site
+## Where to find the header
 
 - `/{user}`
 - `/{user}/brain`
 - `/{user}/collected`
-- `/{user}/xtdh`
 - `/{user}/subscriptions`
 - `/{user}/proxy`
 
-## Entry Points
+## Open a profile
 
 - Open a profile URL directly.
 - Open a profile link from another area.
 - Switch profile tabs.
 
-## User Journey
+## Use the profile header
 
 1. Open a profile route.
 2. If needed, the route redirects to the canonical handle and keeps the tab and
@@ -38,16 +37,77 @@ The profile header appears on profile routes under `/{user}` and shows:
      metadata on the content surface below the banner
    - desktop name spacing follows the picture's displayed width, so narrow
      portrait pictures do not leave an empty square-sized gap
-   - title row (display name, CIC icon, level, optional artist and validator
-     badges)
-   - metadata row (classification and `Profile enabled: <Month Year>` when data
-     exists, then `Validator since <Month Day, Year>` for a 6529 Network
-     validator)
-   - About panel (when an About statement exists)
-   - stats row (`TDH`, `xTDH`, `NIC`, `Rep`, `Followers`)
-4. Use quick stats:
+   - display name, CIC icon and any artist and validator badges
+   - classification and the month the identity joined 6529.io, when available
+   - About text and a personal website link, when available. The website sits
+     with the wallet and validator counts below the bio. A social icon identifies the
+     website’s platform. Other websites show a globe.
+     Neither the icon nor a signed profile proves who owns a linked account.
+   - wallet and validator counts. Select a count to open **Wallets** or
+     **Validators**. Both counts sit beside **Network history**. The Validators tab identifies which wallet runs the validators.
+   - **Network history** opens the available onchain identity creation date and
+     the date shown under **Validator on record since**. The latter can be
+     earlier on the site than on a node that only sees currently named keys.
+   - TDH, Rep and NIC appear together below the profile details. The latest gain sits under
+     TDH, with its date when available. Rep and NIC each show how many people
+     rated the identity. On narrow phones, TDH and Rep sit above NIC and
+     Followers. Wider phones can fit all five figures in one row.
+     From 768 to 1099 pixels wide, TDH, Rep, NIC and Followers share a row.
+     On your profile, Following sits under Followers. The level and chart
+     appear in a panel below the figures. From 1100 pixels wide, the level
+     and chart sit beside the profile details.
+   - the assigned level with the total TDH + Rep score on the right.
+     The percentages above the bar show how much of that score comes
+     from TDH and Rep. The length of the filled part shows progress to the
+     next level. Mint and purple divide that part in the same proportions
+     as the full score.
+     Tap, hover over or focus the bar to see both amounts, their percentages
+     and the total. Negative Rep reduces the score. When the score has no
+     valid split, the progress bar uses a single neutral color and has no
+     percentages or breakdown.
+     Below the bar, the percentage complete sits beside the points needed
+     for the next level. Tap, hover over or focus the underlined percentage
+     to see the points earned and the full cost of the step.
+     **Per level** shows the points needed for each step. **Total** shows
+     the current score at the highlighted level and thresholds for other
+     levels. The white number above the selected column shows its value
+     in the active view.
+     On screens narrower than 768 pixels, tap **Compare levels** at the
+     bottom of the card or the level number to open the chart in a sheet.
+     The sheet shows the selected level and the total needed to reach it
+     above the chart. It starts at the next level. For example, a Level 134
+     profile opens the sheet at Level 135. Drag across the chart or use the
+     slider or plus and minus buttons to change the selection.
+     Open **Points per level** to compare nearby steps and read the rules
+     for level thresholds. **How levels work** opens separately.
+     **Back to Level** selects the profile’s current level and keeps the
+     chart view you chose. The button disappears at that level.
+     **Close** returns to the profile.
+     At 768 pixels and wider, the chart appears in the header. **Reset chart**
+     restores the next step in **Per level**. Select **Compare levels** above
+     the chart to start at the profile’s current level. Select the step below
+     the chart to start at that step. Choose a level with the slider, the
+     plus and minus buttons or a row. The information icon explains the chart view.
+     Each row in **Points per level** shows the points needed for one step.
+     Longer bars mean the step costs more. Mint marks the step from the
+     profile’s current level to the next. A grey background marks the selected row.
+     **Level thresholds** shows the total needed for the selected level,
+     the increase from the previous level and how far the profile’s score
+     is above or below the threshold. On phones these figures appear
+     above the graph. A check mark means the profile reached that level.
+     For the next level, the filled part of the bar shows progress.
+     Mint and purple show the TDH
+     and Rep shares when both are available.
+     Tap, hover over or focus a row to see how its cost compares with a nearby
+     step when available.
+     From 768 pixels wide, the list and rules stay visible in the comparison.
+     Open **How levels work** to learn how the two chart views differ.
+     Press Escape to return to the summary. The ruler is hidden
+     if the figures disagree or cannot be calculated exactly. The assigned
+     level stays visible. The level does not show voting power, a rating
+     allowance or time spent validating.
+4. Select a figure to open its details.
    - `TDH` -> `/{user}/collected`
-   - `xTDH` -> `/{user}/xtdh`
    - `NIC` and `Rep` -> `/{user}`
    - `Followers` -> opens the followers modal (no route change)
    - `Following` -> opens the identities you follow, on your own signed-in profile
@@ -60,19 +120,16 @@ The profile header appears on profile routes under `/{user}` and shows:
    - winners-only: opens `Winning Artworks`
    - both: opens `Active Submissions` first
 7. Actions depend on viewer context:
-   - own profile with a handle and a confirmed direct session: desktop layouts
-     show `Edit` beside `Preferences`, opening Profile cover, Profile picture,
-     Profile name, Classification, and About statement together
-   - smaller layouts keep the circular `Edit profile` action, opening a field
-     menu and then the selected editor; no active proxy can edit
-   - `Preferences` remains a distinct owner action for privacy, direct-message,
-     and notification settings; it sits in the right-side action area below the
-     banner on desktop, remains an icon-only action beside `Edit profile` in the
-     banner's top-right corner on smaller layouts, and sits to the
-     right of the identity on smaller fine-pointer layouts
-   - subscription coverage remains a separate status and navigation surface:
-     a subtle row beneath Preferences on desktop layouts, and a full-width
-     subtle row below the identity block on smaller layouts
+   - On the 6529 Network, open your **Identity** tab and select **Edit your
+     details**. The header editor stays hidden after the move to the network.
+   - Where site editing is still open, sign in directly to your profile with a
+     handle. Select **Edit** beside **Preferences** on desktop or **Edit profile**
+     next to the profile picture on smaller screens.
+   - To change your handle from any profile tab, select the pencil after
+     your name and badges. If you have no handle, select **Claim a handle**.
+   - Look for **Subscriptions** and the **Preferences** gear beside your
+     picture. A long subscription status can move to the next line.
+     **Preferences** opens privacy, direct message and notification settings.
    - Choose **Follow** to follow a profile. **Follow back** appears when that
      profile already follows you.
    - **Following** shows opposing arrows when you both follow each other.
@@ -100,13 +157,14 @@ After first profile setup, the Identity tab's
 [getting-started card](../tabs/feature-identity-tab.md#getting-started-after-profile-setup)
 also offers a direct shortcut to add or edit an optional About statement.
 
-## Common Scenarios
+## Common tasks
 
 - Display name fallback order: `handle` -> `display` -> primary wallet -> route
   value.
-- Owners use one `Edit` action beside `Preferences` on desktop. It opens a
+- Where site editing is open, **Edit** beside **Preferences** opens a
   dialog with Profile cover, Profile picture, Profile name, Classification,
-  and About statement together. Individual fields no longer have edit pencils.
+  and About statement together.
+  Save and Cancel stay below the scrolling fields on short screens.
   The dialog uses compact dark controls, with name and classification alongside
   each other when space allows. Classification options overlay the content
   without moving the About statement. Empty upload controls show their upload
@@ -116,7 +174,11 @@ also offers a direct shortcut to add or edit an optional About statement.
   The Profile picture section shows Meme search immediately, separated from
   file upload with `or`. You can type while Memes load; loading and retry states
   remain available.
-- Smaller layouts keep the circular `Edit profile` button in the banner.
+- Press `Escape` in the Classification options to close the list and return
+  focus to Classification. Your profile editor stays open.
+- If the profile name check fails, select `Retry` to check the same name
+  again. Your draft stays in the editor.
+- On smaller screens, the site editor opens from **Edit profile** below the banner.
   Choose a field in its icon menu to open that editor; use `Back` to return.
   These editors use the same compact field styling as desktop. The picture
   editor shows Meme search and file upload together, separated by `or`.
@@ -128,18 +190,28 @@ also offers a direct shortcut to add or edit an optional About statement.
 - The desktop editor keeps unsaved changes after a save error. If one field
   saves before another fails, retry saves only the remaining changes. Closing
   with unsaved desktop changes asks whether to discard them.
-- Mobile profile banners retain their existing full-strength artwork and
-  top-right owner controls. Desktop banners fade into the content surface at
-  the bottom; only the profile picture crosses that boundary.
+- Only the profile picture overlaps the banner. On phones, the actions
+  sit below the banner.
+- If you have an xTDH record, select **Download my xTDH record** above the
+  tabs. When both notices appear, **Anything that needs you** comes first.
 - In the app, the standard app header stays above the banner, retaining Search,
   Share page, and the usual Back or account-menu control. There is no separate
-  profile Back overlay. Owner Edit profile and Preferences stay at the banner's
-  top right, above the profile picture.
-- The subscription status can link directly to the relevant settings,
-  upcoming-drops, or top-up section. The complete status row is the link, with
-  its label, current state, and contextual action kept inline when space allows.
-  It remains a full-width contextual row on smaller layouts and can wrap when
-  translated or dynamic content cannot fit.
+  profile Back overlay.
+- On the web and Android, your **Subscriptions** button shows your status
+  or next action beside the title when space allows. It wraps under the title
+  on narrower screens. The iOS app hides the button and the
+  Subscriptions tab.
+  **Covered** means your subscription is funded. Select
+  anywhere on the button, including the checkmark, to go to the subscription
+  overview. It shows the last funded Meme and its date when available.
+  On desktop, hover over the button or focus it with the keyboard to preview
+  those details. On smaller screens, select **Minting settings** on the
+  Subscriptions page to open the settings sheet.
+- **Plan a top up**, **Running low · Top up** and **Action required · Top up**
+  all open **Top up**. If one drop is still funded, you see **Running low**
+  before **Action required**.
+- **Choose drops** opens `Upcoming Drops`. **Set up** and **No current
+  eligibility** open **Minting settings**.
 - `Followers` opens a modal list; it does not navigate to a followers tab.
 - `Following` shows the total number of identities you follow, including rows
   not yet loaded. The list loads when you open it and shows profile images,
@@ -152,7 +224,7 @@ also offers a direct shortcut to add or edit an optional About statement.
 - On non-touch desktop devices, the artist badge shows a tooltip with activity
   counts.
 
-## Edge Cases
+## Special cases
 
 - On a fresh page load, viewer-specific actions wait until the browser restores
   the signed-in session. The public profile summary remains available while
@@ -163,12 +235,12 @@ also offers a direct shortcut to add or edit an optional About statement.
 - If banner colors are missing, random fallback colors are used.
 - If both artist counts are `0` or missing, no artist badge is shown.
 - If the identity is not a 6529 Network validator today, the validator badge
-  and the `Validator since` line are hidden. See
+  and the `Validator on record since` line are hidden. See
   [Validator Badge](../../waves/drop-actions/feature-validator-badge.md).
 
-## Failure and Recovery
+## Troubleshooting
 
-- If header-side fetches fail (BIO statement, profile-enabled date, followers
+- If header-side fetches fail (About statement, profile-enabled date, followers
   count), the profile route still loads and missing header fields are omitted.
 - Followers count falls back to `0` if the count request fails.
 - The Followers dialog or mobile sheet says `No followers yet.` after a
@@ -185,19 +257,22 @@ also offers a direct shortcut to add or edit an optional About statement.
 - **New message** shows encrypted-message eligibility and any chat creation
   errors after you open it from a profile.
 - If profile header edits fail, users get a toast or inline error and can retry.
-- If subscription coverage cannot load, the header shows
-  `Coverage unavailable`; owners can still open Subscriptions and recover there.
+- A question mark means **Coverage unavailable**. If the service reports
+  unknown coverage, select the button to open **Minting settings**. If the
+  service fails to respond, the button opens the **Subscriptions** page.
 - If the profile cannot be resolved, users see the shared not-found screen:
   - [Route Error and Not-Found Screens](../../shared/feature-route-error-and-not-found.md).
 
-## Limitations / Notes
+## Limits
 
 - Followers count in the header is a load-time snapshot.
 - Following is private to your own authenticated profile. It is hidden when
   signed out, viewing another profile, or acting through a profile proxy.
 - Switching accounts or entering a proxy session closes the Following list.
-- New Following and empty Followers copy falls back to English in locales
-  without translations.
+- Some Following and empty Followers messages may appear in English.
+- When you change a profile name, the availability result can appear in
+  English even if you selected another language. If the check fails, use
+  the retry button to check again without losing your draft.
 - **Direct Message** requires a signed-in profile and a different recipient
   profile. Both profiles need a handle. The recipient also needs a primary
   wallet when encrypted messaging is disabled or you are acting through a
@@ -207,7 +282,7 @@ also offers a direct shortcut to add or edit an optional About statement.
 - `Edit profile`, `Preferences`, and owner subscription coverage are hidden
   while an active profile proxy is in use.
 
-## Related Pages
+## Related pages
 
 - [Profile Website Studio](../feature-profile-cms-builder.md)
 - [Profiles Index](../README.md)

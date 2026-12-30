@@ -10,7 +10,7 @@ export default function BlockFinderPage() {
 
 export async function generateMetadata(): Promise<Metadata> {
   return getAppMetadata({
-    title: "Block Finder | Tools",
+    title: t(DEFAULT_LOCALE, "pageMetadata.blockFinder.title"),
     description: t(DEFAULT_LOCALE, "pageMetadata.blockFinder.description"),
   });
 }

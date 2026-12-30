@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/user-collected-stats";
 import type { NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { Transaction } from "@/entities/ITransaction";

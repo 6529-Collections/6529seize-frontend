@@ -11,6 +11,8 @@ export default async function ProfileLayout({
 }) {
   const { user } = await params;
   const profile = await getUserPageProfile(user);
+  // No site profile means no account actions, statement reads or profile shell.
+  if (!profile) return children;
   return (
     <UserPageLayout profile={profile} handleOrWallet={user}>
       {children}

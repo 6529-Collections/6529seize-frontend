@@ -1,0 +1,8 @@
+{
+  "xtdh.record.label": "Your xTDH record",
+  "xtdh.record.text": "xTDH is retired.",
+  "xtdh.record.detail": "Your record lists your xTDH totals, the grants you made and the xTDH on each token you hold.",
+  "xtdh.record.downloadAction": "Download my xTDH record",
+  "xtdh.record.downloadPreparing": "Preparing your record…",
+  "xtdh.record.downloadError": "Your xTDH record couldn't be made. Try again."
+}

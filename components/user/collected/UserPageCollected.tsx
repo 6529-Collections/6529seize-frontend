@@ -22,7 +22,11 @@ import { areEqualAddresses } from "@/helpers/Helpers";
 import { buildProfileCollectedReturnPath } from "@/helpers/profile-collected-navigation";
 import type { Page } from "@/helpers/Types";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
-import { normalizeLocale } from "@/i18n/locales";
+import {
+  LocalizedRouteProvider,
+  usePageLanguage,
+} from "@/components/i18n/LocalizedRoute";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { fetchAllPages } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -67,23 +71,36 @@ export type { ProfileCollectedFilters } from "./userPageCollectedQueryState";
 
 type CollectedHistoryMode = "push" | "replace";
 
-export default function UserPageCollected({
-  profile,
-  initialStatsData = EMPTY_USER_PAGE_STATS_INITIAL_DATA,
-}: {
+type UserPageCollectedProps = {
   readonly profile: ApiIdentity;
   readonly initialStatsData?: UserPageStatsInitialData | undefined;
+};
+
+export default function UserPageCollected(props: UserPageCollectedProps) {
+  const searchParams = useSearchParams();
+  return (
+    <LocalizedRouteProvider requestedLocale={searchParams.get("locale")}>
+      <CollectedContent {...props} searchParams={searchParams} />
+    </LocalizedRouteProvider>
+  );
+}
+
+function CollectedContent({
+  profile,
+  initialStatsData = EMPTY_USER_PAGE_STATS_INITIAL_DATA,
+  searchParams,
+}: UserPageCollectedProps & {
+  readonly searchParams: ReturnType<typeof useSearchParams>;
 }) {
   const { address: connectedAddress } = useSeizeConnectContext();
   const isMobile = useIsMobileScreen();
 
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const params = useParams();
   const router = useRouter();
   const user = params?.["user"]?.toString().toLowerCase() ?? "";
   const { rootRef, onClickCapture, trackAction } = useCollectedTracking(user);
-  const locale = normalizeLocale(searchParams.get("locale"));
+  const locale = usePageLanguage(DEFAULT_LOCALE);
   const collectedReturnTo = buildProfileCollectedReturnPath({
     pathname,
     searchParams: searchParams.toString(),
@@ -199,7 +216,6 @@ export default function UserPageCollected({
 
     if (
       (nextCollection !== null &&
-        nextCollection !== CollectedCollectionType.NETWORK &&
         !COLLECTED_COLLECTIONS_META[nextCollection].filters.sort.includes(
           filters.sortBy
         )) ||
@@ -212,23 +228,6 @@ export default function UserPageCollected({
           {
             name: "sortBy",
             value: CollectionSort.TOKEN_ID,
-          },
-          {
-            name: "sortDirection",
-            value: SortDirection.DESC,
-          },
-        ],
-      };
-    }
-
-    if (nextCollection === CollectedCollectionType.NETWORK) {
-      return {
-        nextSortBy: CollectionSort.XTDH,
-        nextSortDirection: SortDirection.DESC,
-        updateItems: [
-          {
-            name: "sortBy",
-            value: CollectionSort.XTDH,
           },
           {
             name: "sortDirection",
@@ -564,8 +563,6 @@ export default function UserPageCollected({
     identity: filters.handleOrWallet,
     page: filters.page,
     pageSize: filters.pageSize,
-    sort: filters.sortBy,
-    order: filters.sortDirection,
     contract: filters.subcollection,
     enabled: isNetwork,
   });

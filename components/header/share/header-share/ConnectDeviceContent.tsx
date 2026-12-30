@@ -1,3 +1,4 @@
+import { useDialogLocale } from "./usePageShareLocale";
 import {
   isAppDeviceGrantsEnabled,
   isSignedMessagesEnabled,
@@ -5,7 +6,7 @@ import {
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { ModalMenu } from "./HeaderShareMenu";
 import { DesktopConnectionVersionNotice } from "./DesktopConnectionLink";
-import { HEADER_SHARE_LOCALE, SubMode } from "./constants";
+import { SubMode } from "./constants";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/utils/button/Button";
 import { t } from "@/i18n/messages";
@@ -76,14 +77,15 @@ export function ConnectDeviceFooter({
 }: {
   readonly onBack: () => void;
 }) {
+  const locale = useDialogLocale();
   return (
-    <div className="tw-flex tw-items-center tw-gap-2">
+    <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
       <Button variant="secondary" size="sm" onClick={onBack}>
         <ArrowLeftIcon aria-hidden="true" className="tw-size-4" />
-        {t(HEADER_SHARE_LOCALE, "headerShare.connectModal.back")}
+        {t(locale, "headerShare.connectModal.back")}
       </Button>
       <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-        {t(HEADER_SHARE_LOCALE, "headerShare.connectModal.oneTime")}
+        {t(locale, "headerShare.connectModal.oneTime")}
       </p>
     </div>
   );
@@ -103,12 +105,13 @@ export function ConnectDeviceChoices({
   readonly canSetUp: boolean;
   readonly setConnectionMode: (mode: "only" | "secure") => void;
 }) {
+  const locale = useDialogLocale();
   const minimumVersionId = useId();
   const isClassic = activeSubTab === SubMode.DESKTOP_CLASSIC;
   return (
     <>
       <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
-        {t(HEADER_SHARE_LOCALE, "headerShare.connectModal.chooseApp")}
+        {t(locale, "headerShare.connectModal.chooseApp")}
       </p>
       <ModalMenu
         activeSubTab={activeSubTab}
@@ -118,9 +121,10 @@ export function ConnectDeviceChoices({
       <Button
         variant="secondary"
         size="md"
+        className="!tw-h-auto tw-min-h-10 !tw-whitespace-normal tw-py-2"
         onClick={() => setConnectionMode("only")}
       >
-        {t(HEADER_SHARE_LOCALE, "headerShare.connectModal.only")}
+        {t(locale, "headerShare.connectModal.only")}
       </Button>
       {canSetUp &&
         isAppDeviceGrantsEnabled() &&
@@ -134,7 +138,7 @@ export function ConnectDeviceChoices({
               aria-describedby={isClassic ? minimumVersionId : undefined}
               onClick={() => setConnectionMode("secure")}
             >
-              {t(HEADER_SHARE_LOCALE, "headerShare.connectModal.secure")}
+              {t(locale, "headerShare.connectModal.secure")}
             </Button>
             {isClassic && (
               <DesktopConnectionVersionNotice compact id={minimumVersionId} />

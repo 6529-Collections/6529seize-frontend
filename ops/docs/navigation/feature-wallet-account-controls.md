@@ -179,7 +179,9 @@ action.
    the stored active wallet until the new selection settles. Other tabs in the
    same browser profile follow that selection. A stale tab or an older session
    validation cannot select the previous account again. Switching the active
-   profile does not switch the wallet connected to the browser.
+   profile does not switch the wallet connected to the browser. The connected
+   wallet is shown by the active profile in the web dropdown and app sidebar,
+   with a warning when it isn't one of that profile's wallets.
 8. Review unread indicators in account selectors:
    - web/account avatars can show a dot for unread activity on other connected
      accounts,
@@ -267,17 +269,21 @@ action.
 
 Wallet connection and device permissions are different states. The shared desktop
 account tooltip shows a green **Authorized and Connected** or amber **Authorized
-only (wallet not connected)** line, then **Signed Posts** and **Encrypted DMs**
-with bold on/off states and expiry detail when renewal is due. It uses the normal
-tooltip with a short hover delay and right-side placement, without a native title.
+only (wallet not connected)** line, then **Signed Posts**, **Encrypted DMs**
+and **Encrypted backup**. A check in progress reads **checking**. Backup
+shows **N/A** when encrypted DMs are unavailable in this browser, including
+when they’re open in another tab. A failed backup check reads **could not
+verify**. Permissions due for renewal show when they expire.
 
-Avatar shields show this device's permissions: green when both are ready without
-renewal due and encrypted backup is on, amber for partial setup, an approaching
-expiry, or encrypted DMs without backup (the status then adds **Encrypted
-backup: off**), and neutral for
-off, unavailable or unresolved states. Connected-profile avatars carry smaller
-shields for the same device. An inactive profile shows Signed Posts as verified
-only when this device's key matches a recent server check for that profile.
+A green shield means both permissions and encrypted backup are on for this
+device, with neither permission due for renewal. Amber means one permission
+is on without the other, renewal is due, or backup is **off** or **not
+restored here**. A gray shield can mean both permissions are off or the
+browser lacks enough information to confirm the status.
+
+When you switch profiles, the smaller shields use recent checks for each
+profile on this device. If a check expires, switch back to that profile to
+check again.
 
 The mobile sidepanel prints the status beneath identity and above TDH: the
 connection dot belongs to the first row and the shield belongs to the permission

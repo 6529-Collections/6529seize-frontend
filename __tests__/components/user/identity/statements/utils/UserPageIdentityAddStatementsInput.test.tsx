@@ -5,6 +5,21 @@ import UserPageIdentityAddStatementsContactInput from "@/components/user/identit
 import { STATEMENT_META, STATEMENT_TYPE } from "@/helpers/Types";
 
 describe("UserPageIdentityAddStatementsContactInput", () => {
+  it("exposes the platform label once without announcing its decorative image", () => {
+    render(
+      <UserPageIdentityAddStatementsContactInput
+        activeType={STATEMENT_TYPE.THE_LINE}
+        value=""
+        onChange={jest.fn()}
+      />
+    );
+    expect(
+      screen.getByRole("textbox", { name: "The Line" })
+    ).toBeInTheDocument();
+    expect(screen.getByAltText("OnCyber")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("focuses input and calls onChange when typing", async () => {
     const onChange = jest.fn();
     const { rerender } = render(

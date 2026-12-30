@@ -1,5 +1,6 @@
 "use client";
 
+import { useNetworkWavePicker } from "./networkWaveGroups";
 import GroupAssignmentPanel from "@/components/groups/assignment/GroupAssignmentPanel";
 import type { CreateWaveGroupInlinePanelProps } from "./useCreateWaveGroupInlinePanel";
 
@@ -18,7 +19,7 @@ export default function CreateWaveGroupInlinePanel(
       {...props}
       presentation="embedded"
       collapseOnClickAway={false}
-      showChooseGroup={false}
+      showChooseGroup={useNetworkWavePicker()}
       isWaveAccessEditor={true}
       mobileCriteriaNavigation
       simplifyCriteriaCopy

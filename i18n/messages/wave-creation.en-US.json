@@ -1,4 +1,6 @@
 {
+  "waves.create.outcomes.remove": "Remove",
+  "waves.create.outcomes.removeNamed": "Remove {title}",
   "waves.create.quick.title": "Start a chat wave",
   "waves.create.quick.nameRequired": "Name is required",
   "waves.create.quick.description": "Give your wave a name and write the first post. You can review everything before creating it.",

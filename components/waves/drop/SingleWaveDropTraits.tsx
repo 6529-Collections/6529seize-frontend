@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
 import type { ApiDropMetadata } from "@/generated/models/ApiDropMetadata";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -31,9 +35,11 @@ const MetadataItem: React.FC<{
   readonly isCompactLayout: boolean;
   readonly onCompactSelect: (trait: SelectedTrait) => void;
 }> = ({ label, value, isCompactLayout, onCompactSelect }) => {
-  // Format display value
-  const displayValue =
-    typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+  const locale = useBrowserLocale();
+  let displayValue = String(value);
+  if (typeof value === "boolean") {
+    displayValue = t(locale, value ? "common.yes" : "common.no");
+  }
   const tooltipId = `trait-${label}-${displayValue}`;
   const cardClassName =
     "tw-flex tw-min-h-11 tw-min-w-[100px] tw-flex-1 tw-flex-col tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-3 tw-py-2";
@@ -70,7 +76,10 @@ const MetadataItem: React.FC<{
     return (
       <button
         type="button"
-        aria-label={`View full ${label} trait: ${displayValue}`}
+        aria-label={t(locale, "waves.dropControls.expandTrait", {
+          label,
+          value: displayValue,
+        })}
         className={`${cardClassName} tw-cursor-pointer tw-appearance-none tw-text-left`}
         onClick={(e) => {
           e.stopPropagation();
@@ -319,6 +328,7 @@ const SingleWaveDropTraitsContent: React.FC<
     readonly isCompactLayout: boolean;
   }
 > = ({ drop, isCompactLayout }) => {
+  const locale = useBrowserLocale();
   const [showAllTraits, setShowAllTraits] = useState(false);
   const [selectedTrait, setSelectedTrait] = useState<SelectedTrait | null>(
     null
@@ -496,12 +506,12 @@ const SingleWaveDropTraitsContent: React.FC<
       item.label = formattedKey;
 
       if (isNumber(item.value)) {
-        item.value = item.value.toLocaleString();
+        item.value = formatNumber(locale, item.value);
       }
     });
 
     return items;
-  }, [traits]);
+  }, [traits, locale]);
 
   // If there are no meaningful traits to display, don't render the component
   if (traitItems.length === 0) {
@@ -543,7 +553,9 @@ const SingleWaveDropTraitsContent: React.FC<
             }`}
             aria-expanded={showAllTraits}
           >
-            {showAllTraits ? "Show less" : "Show all"}
+            {showAllTraits
+              ? t(locale, "waves.metadata.showLess")
+              : t(locale, "waves.metadata.showAll")}
           </Button>
         )}
       </div>

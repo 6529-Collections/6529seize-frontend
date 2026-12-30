@@ -1,0 +1,8 @@
+{
+  "accessActions.accountAddFailed": "Failed to add connected account. Please try again.",
+  "accessActions.walletDisconnectFailed": "Failed to disconnect wallet. Please try again.",
+  "accessActions.authenticationUpgradeFailed": "Failed to start authentication upgrade. Please try again.",
+  "accessActions.accountDisconnected": "Disconnected",
+  "accessActions.accountAuthorizedConnected": "Authorized and Connected",
+  "accessActions.accountAuthorizedOnly": "Authorized only (wallet not connected)"
+}

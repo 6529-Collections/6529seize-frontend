@@ -115,6 +115,8 @@ export const ZERO_ADDRESS = `0x${"00".repeat(20)}`;
 export interface NetworkGrant {
   readonly ops: readonly number[];
   readonly expiresAtMs: bigint;
+  readonly repBudget: bigint;
+  readonly nicBudget: bigint;
   readonly feeBudget: bigint;
   readonly feeAsset: Hex;
 }
@@ -139,6 +141,7 @@ export type NetworkTitle =
   | "PollBallotSet"
   | "SubmissionCreate"
   | "SubmissionWithdraw"
+  | "SubmissionEdit"
   | "SettlementRequest"
   | "SettlementRequest.one"
   | "BalanceTransfer"
@@ -146,7 +149,26 @@ export type NetworkTitle =
   | "IdentityJoin"
   | "DelegationSet.identity"
   | "DelegationSet.wallet"
-  | "DelegationRevoke";
+  | "DelegationRevoke"
+  | "WavePolicyReplace"
+  | "PolicyCancel"
+  | "WavePauseSet"
+  | "WavePauseRemove"
+  | "DecisionArchive"
+  | "GroupCreate"
+  | "GroupReplace"
+  | "ModerationDecide"
+  | "WaveCreate"
+  | "PtdhGrant.identity"
+  | "PtdhGrant.wallet"
+  | "PtdhGrant.many"
+  | "PtdhRevoke"
+  | "PtdhRevoke.one"
+  | "PtdhEndSet"
+  | "PtdhRate.rep"
+  | "PtdhRate.nic"
+  | "PtdhRate.waveRep"
+  | "PtdhRate.waveRepNoCategory";
 
 export interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
@@ -156,9 +178,13 @@ export interface BodyResult {
   readonly recipient?: Hex;
   readonly joining?: Hex;
   readonly delegation?: NetworkDelegation;
+  readonly wave?: NetworkWavePolicy;
+  readonly decisionAdmin?: NetworkDecisionAdmin;
+  readonly proxyTdh?: NetworkProxyTdh;
 }
 
 export interface NetworkHeader {
+  readonly ruleVersion: bigint;
   /** The identity the change is for; null for principal zero. */
   readonly principal: Hex | null;
   readonly nonceLane: bigint;
@@ -166,6 +192,47 @@ export interface NetworkHeader {
   readonly notBefore: bigint;
   readonly expiresAt: bigint;
 }
+
+/** A wave group reference: the group (zero for none) and a version (0 follows the group). */
+export interface NetworkGroupRef {
+  readonly groupId: Hex;
+  readonly version: number;
+}
+
+/** What a wave settings change signs, for the page's check against the wave. */
+export interface NetworkWavePolicy {
+  readonly waveId: Hex;
+  readonly expectedVersion: number;
+  readonly readGroup: NetworkGroupRef;
+  readonly postGroup: NetworkGroupRef;
+  readonly adminGroup: NetworkGroupRef;
+  /** The new wave document: a raw sha2-256 CIDv1. */
+  readonly metadataCid: Hex;
+}
+
+/**
+ * What a decision's pause, resume or archive signs, for the page's check
+ * against the decision: a pause's settings version and start (ms), the
+ * pause a resume removes and its version, an archive's settings version.
+ */
+export type NetworkDecisionAdmin =
+  | {
+      readonly action: "pause";
+      readonly decisionId: Hex;
+      readonly expectedConfigVersion: number;
+      readonly start: bigint;
+    }
+  | {
+      readonly action: "resume";
+      readonly decisionId: Hex;
+      readonly pauseId: number;
+      readonly pauseVersion: number;
+    }
+  | {
+      readonly action: "archive";
+      readonly decisionId: Hex;
+      readonly expectedConfigVersion: number;
+    };
 
 /** What a delegation change does, for the page's sentence and warnings. */
 export interface NetworkDelegation {
@@ -179,3 +246,48 @@ export interface NetworkDelegation {
   /** A use case the page warns about (`highImpactUseCases`). */
   readonly highImpact: boolean;
 }
+
+/** One holder of a proxy TDH grant: an identity, or a wallet on its own. */
+export interface NetworkProxyTdhHolder {
+  readonly kind: "identity" | "wallet";
+  /** The identity's id, or the wallet's address (lower case). */
+  readonly id: Hex;
+  /** The proxy TDH it holds, in whole TDH. */
+  readonly amount: bigint;
+}
+
+/** What a proxy TDH grant covers, as signed (`GrantScope`). */
+export interface NetworkProxyTdhScope {
+  readonly flags: number;
+  readonly categories: readonly Hex[];
+  readonly repWaves: readonly Hex[];
+  readonly waves: readonly Hex[];
+  readonly decisions: readonly Hex[];
+}
+
+/**
+ * A proxy TDH change, for the page's rows: a grant's holders, what it
+ * covers and its end day, or the grants an end names.
+ */
+export type NetworkProxyTdh =
+  | {
+      readonly kind: "grant";
+      readonly holders: readonly NetworkProxyTdhHolder[];
+      readonly scope: NetworkProxyTdhScope;
+      /** A TDH day: a UTC day number from 1 January 1970. */
+      readonly endDay: number;
+    }
+  | {
+      readonly kind: "expiry";
+      readonly grantId: Hex;
+      readonly endDay: number;
+    }
+  | {
+      readonly kind: "rate";
+      readonly grantId: Hex;
+      readonly target: Hex;
+    }
+  | {
+      readonly kind: "end";
+      readonly grantIds: readonly Hex[];
+    };

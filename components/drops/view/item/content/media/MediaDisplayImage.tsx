@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import {
   DropImagePreview,
   getDropImagePreviewSources,
@@ -28,6 +31,7 @@ function MediaDisplayImage({
   loadStrategy = "in-view",
   imageLoadingLayout = "inline",
 }: Props) {
+  const locale = useBrowserLocale();
   const [ref, inView] = useInView<HTMLDivElement>();
   const [isLoading, setIsLoading] = useState(true);
   const { hasTouchScreen } = useDeviceInfo();
@@ -71,7 +75,7 @@ function MediaDisplayImage({
         <DropImagePreview
           originalSrc={src}
           imageScale={imageScale}
-          alt="Media content"
+          alt={t(locale, "dropMedia.imagePreview.mediaContent")}
           fill
           loading={loadStrategy === "eager" ? "eager" : undefined}
           sizes="(max-width: 768px) 100vw, 600px"

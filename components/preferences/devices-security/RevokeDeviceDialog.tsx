@@ -7,8 +7,10 @@ import { isPqRevokeRefusal } from "@/components/e2ee/pq/e2eePqErrors";
 import { E2eeConfirmDialog } from "@/components/e2ee/ui/E2eeConfirmDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-pq";
+import "@/i18n/namespaces/devices-security";
 import type { SecurityDevice } from "./classifyDevices";
 import { DeviceMeta } from "./DeviceParts";
 import {

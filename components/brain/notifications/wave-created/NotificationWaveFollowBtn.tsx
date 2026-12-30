@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { WAVE_DEFAULT_SUBSCRIPTION_ACTIONS } from "@/components/react-query-wrapper/utils/query-utils";
 import {
   FOLLOW_BUTTON_SIZES,
@@ -8,7 +9,6 @@ import {
 import Button from "@/components/utils/button/Button";
 import type { ApiWaveOverview } from "@/generated/models/ApiWaveOverview";
 import { useWaveJoin } from "@/hooks/waves/useWaveJoin";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { useState } from "react";
 import {
@@ -19,14 +19,15 @@ import {
 export default function NotificationWaveFollowBtn({
   wave,
   size = UserFollowBtnSize.SMALL,
-  followLabel = t(DEFAULT_LOCALE, "notifications.waveFollowButton.join"),
-  followingLabel = t(DEFAULT_LOCALE, "notifications.waveFollowButton.joined"),
+  followLabel,
+  followingLabel,
 }: {
   readonly wave: ApiWaveOverview;
   readonly size?: UserFollowBtnSize | undefined;
   readonly followLabel?: string | undefined;
   readonly followingLabel?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   // Overview payloads carry membership as a flag; the local override keeps the
   // button current until the notification refetches.
   const [followingOverride, setFollowingOverride] = useState<boolean | null>(
@@ -51,7 +52,9 @@ export default function NotificationWaveFollowBtn({
     }
   };
 
-  const label = following ? followingLabel : followLabel;
+  const label = following
+    ? (followingLabel ?? t(locale, "notifications.waveFollowButton.joined"))
+    : (followLabel ?? t(locale, "notifications.waveFollowButton.join"));
   return (
     <div className="tw-flex tw-items-center tw-gap-x-2">
       <Button

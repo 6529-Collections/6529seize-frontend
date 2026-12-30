@@ -14,6 +14,7 @@ import {
 } from "../services/waveDecisionService";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, tRich } from "@/i18n/messages";
 import { CREATE_WAVE_FORM_STYLES } from "../utils/createWaveFormStyles";
 
@@ -304,7 +305,7 @@ export default function SubsequentDecisions({
           <div className="tw-mt-4">
             <div className="tw-flex tw-items-center">
               <div className="tw-text-xs tw-text-iron-400">
-                <span className="tw-text-primary-400/80">
+                <span className="tw-text-primary-400">
                   {t(locale, "waves.create.dates.rank.additional.previewLabel")}
                 </span>{" "}
                 {tRich(locale, previewMessageKey, {

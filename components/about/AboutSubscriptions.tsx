@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/about-collections";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faArrowRight,
@@ -21,7 +22,6 @@ import {
   ABOUT_FEATURE_CONTENT_GUTTER_CLASS_NAME,
   ABOUT_FRAMED_ICON_CLASS_NAME,
   ABOUT_FRAMED_ICON_WRAPPER_CLASS_NAME,
-  ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS,
 } from "./AboutLayout";
 import AboutSubscriptionsProfileButton from "./AboutSubscriptionsProfileButton";
 import AboutSubscriptionsReference from "./AboutSubscriptionsReference";
@@ -73,10 +73,10 @@ const m = (
 export default function AboutSubscriptions() {
   const locale = useBrowserLocale();
 
+  // Two nested About columns each reserve a 0.75rem gutter per side.
+  // Reclaim both on narrow screens and keep the inset relative to the viewport.
   return (
-    <article
-      className={`tw-w-full tw-pb-12 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
-    >
+    <article className="tw-w-full tw-min-w-0 tw-pb-12 [overflow-wrap:anywhere] max-sm:-tw-mx-6 max-sm:tw-w-[calc(100%+3rem)] max-sm:tw-px-[2vw]">
       <SubscriptionHeader locale={locale} />
       <Overview locale={locale} />
       <AboutSubscriptionsReference locale={locale} />
@@ -100,7 +100,7 @@ function SubscriptionHeader({ locale }: { readonly locale: SupportedLocale }) {
         </div>
         <div className="tw-mt-5">
           <Link
-            className="tw-group/report -tw-ml-1 tw-inline-flex tw-max-w-full tw-items-start tw-gap-2 tw-rounded-md tw-px-1 tw-py-1 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-400 tw-no-underline tw-transition-colors hover:tw-text-iron-300 hover:tw-no-underline focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[#00f0ff]/50 sm:tw-items-center"
+            className="tw-group/report -tw-ms-1 tw-inline-flex tw-max-w-full tw-flex-wrap tw-items-start tw-gap-2 tw-rounded-md tw-px-1 tw-py-1 tw-text-start tw-text-sm tw-leading-6 tw-text-iron-400 tw-no-underline tw-transition-colors hover:tw-text-iron-300 hover:tw-no-underline focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[#00f0ff]/50 sm:tw-flex-nowrap sm:tw-items-center"
             href="/tools/subscriptions-report"
           >
             <FontAwesomeIcon
@@ -148,7 +148,7 @@ function Overview({ locale }: { readonly locale: SupportedLocale }) {
         {OVERVIEW_BENEFITS.map((benefit) => {
           return (
             <li
-              className={`${SUBSCRIPTIONS_INTERACTIVE_PANEL_CLASS} tw-flex tw-flex-row tw-items-center tw-gap-4 tw-p-4 md:tw-flex-col md:tw-items-start md:tw-gap-0 md:tw-p-6`}
+              className={`${SUBSCRIPTIONS_INTERACTIVE_PANEL_CLASS} tw-flex tw-flex-col tw-items-start tw-gap-4 tw-px-2 tw-py-4 sm:tw-flex-row sm:tw-items-center sm:tw-p-4 md:tw-flex-col md:tw-items-start md:tw-gap-0 md:tw-p-6`}
               key={benefit.messageKey}
             >
               <span
@@ -175,7 +175,7 @@ function Overview({ locale }: { readonly locale: SupportedLocale }) {
             "about.subscriptions.overview.notMintpass.title"
           )}
         >
-          <ul className="tw-m-0 tw-space-y-3 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-[#00f0ff]">
+          <ul className="tw-m-0 tw-list-inside tw-space-y-3 tw-ps-0 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-[#00f0ff] sm:tw-list-outside sm:tw-ps-5">
             <li>
               {m(locale, "about.subscriptions.overview.notMintpass.choice")}
             </li>
@@ -200,7 +200,7 @@ function Overview({ locale }: { readonly locale: SupportedLocale }) {
             "about.subscriptions.overview.regularMinting.title"
           )}
         >
-          <ul className="tw-m-0 tw-space-y-3 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-[#8f5cff]">
+          <ul className="tw-m-0 tw-list-inside tw-space-y-3 tw-ps-0 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-[#8f5cff] sm:tw-list-outside sm:tw-ps-5">
             <li>
               {m(locale, "about.subscriptions.overview.regularMinting.normal")}
             </li>

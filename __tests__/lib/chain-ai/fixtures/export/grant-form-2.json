@@ -1,0 +1,27 @@
+{
+  "format": "6529-ai chain draft 1",
+  "op": "SERVING_GRANT",
+  "network": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+  "account": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf",
+  "postBefore": 1797416400000,
+  "draft": {
+    "opType": "0x1009",
+    "variantCase": 2,
+    "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "keyType": 1,
+    "signer": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf",
+    "body": {
+      "account": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf",
+      "authVersion": "1",
+      "keys": [
+        "0xd019d73cacf781fb70bd9a012dbe246f47e5df413895de12401da00ee82ab505"
+      ],
+      "keyProofs": [
+        "0x2ce435009c70b4509f8d283ca7178a50cac85890a9a98ded3c109dac4bf82e9d1d09364af6fe4efabbead5a06cf37dc3d3f32701ea9d91a557ce5a9a76ebc506"
+      ],
+      "keyCount": 1,
+      "postBefore": "1797416400000",
+      "postBeforeSeconds": "1797416400"
+    }
+  }
+}

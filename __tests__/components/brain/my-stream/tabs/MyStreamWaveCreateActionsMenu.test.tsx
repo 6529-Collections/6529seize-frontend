@@ -8,9 +8,11 @@ import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 
 const createWaveModalMock = jest.fn();
 let mockCreationPaused = false;
+let mockCreationOnChain = false;
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   ...jest.requireActual("@/hooks/useWavesMovePhase"),
   useWaveCreationPaused: () => mockCreationPaused,
+  useWaveCreationOnChain: () => mockCreationOnChain,
 }));
 jest.mock("@/hooks/useIsMobileLayoutViewport", () => ({
   __esModule: true,
@@ -105,6 +107,7 @@ describe("MyStreamWaveCreateActionsMenu", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCreationPaused = false;
+    mockCreationOnChain = false;
     jest.mocked(useIsMobileLayoutViewport).mockReturnValue(false);
     mockedUseAuth.mockReturnValue({
       connectedProfile: { handle: "alice" },
@@ -238,6 +241,40 @@ describe("MyStreamWaveCreateActionsMenu", () => {
     expect(
       screen.getByRole("button", { name: /^New curation/ })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["no reusable admin group", createWave({ adminGroupId: null })],
+    ["no admin-group payload", createWave({ includeAdminGroup: false })],
+  ])(
+    "offers a new subwave with %s once new waves are made on the 6529 Network, where the network checks who manages the parent",
+    async (_label, wave) => {
+      mockCreationOnChain = true;
+      // Moved waves pause 6529.io's own creation; the chain path doesn't.
+      mockCreationPaused = true;
+      const user = userEvent.setup();
+      render(
+        <MyStreamWaveCreateActionsMenu wave={wave} onCreated={jest.fn()} />
+      );
+
+      await user.click(screen.getByRole("button", { name: /^New subwave/ }));
+
+      await screen.findByTestId("subwave-modal");
+      expect(createWaveModalMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ isOpen: true, parentAdminGroupId: null })
+      );
+    }
+  );
+
+  it("offers no subwave of a subwave on the 6529 Network either", () => {
+    mockCreationOnChain = true;
+    render(
+      <MyStreamWaveCreateActionsMenu
+        wave={createWave({ parentWave: { id: "root" } })}
+        onCreated={jest.fn()}
+      />
+    );
+    expect(screen.queryByRole("button", { name: /^New subwave/ })).toBeNull();
   });
 
   it("renders no create control without admin eligibility", () => {

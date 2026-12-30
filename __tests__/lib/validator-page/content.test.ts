@@ -79,7 +79,7 @@ describe("validator page text", () => {
     );
     const back = knownIssue(11);
     expect(back).toMatch(
-      /^11\. Going back to rc\.8 or older doesn't help from Sunday 8 November, 00:00 UTC: their signatures don't count on the new chain\./
+      /^11\. Going back to rc\.8 or older doesn't help from Sunday 8 November, 00:00 UTC: their signatures don't count on the new 6529 Network\./
     );
     expect(back).toContain(
       "Going back to rc.7 or earlier also starts a validator you stopped"

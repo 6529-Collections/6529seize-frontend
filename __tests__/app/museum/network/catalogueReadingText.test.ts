@@ -102,6 +102,14 @@ describe("listSegments", () => {
     ).toEqual(["[A]", ", ", "[B]", ", and ", "[C]"]);
   });
 
+  it("chooses the conjunction from the actual following title", () => {
+    expect(listSegments(["Vista", "Iris"], "es-ES")).toEqual([
+      { kind: "item", item: "Vista", index: 0 },
+      { kind: "text", text: " e " },
+      { kind: "item", item: "Iris", index: 1 },
+    ]);
+  });
+
   it("returns the item alone for one item and nothing for none", () => {
     expect(listSegments(["Only"])).toEqual([
       { kind: "item", item: "Only", index: 0 },

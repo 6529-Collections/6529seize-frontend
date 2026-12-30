@@ -282,8 +282,9 @@
   i18n helpers. ReMeme names, collection names, token IDs, and source NFT
   metadata remain source-data copy.
 - The References disclosure and refresh action are keyboard reachable with semantic buttons.
-- Artist-gallery and References-disclosure labels use the selected locale's
-  messages, with `en-US` fallback until translations are supplied.
+- The artist gallery, References and mobile Collectors controls use the card
+  page language. Card links keep the selected locale. Counts and metrics
+  use local number formats. Missing labels appear in US English.
 - The header calendar period strip has message-backed period labels and
   accessible names, locale-aware number formatting, locale-preserving season
   links, a labelled group for the secondary period cluster, and a 24px minimum
@@ -295,42 +296,14 @@
 - Timeline metadata values render as plain text with preserved line breaks;
   event text remains source-data copy and deeper media semantics remain
   deferred shared-timeline debt.
-- Non-source locales fall back to `en-US` for this detail surface until
-  reviewed translations are added.
-- Mobile disclosure labels use the same progressive localization fallback.
-- Primary tabs expose selected state with `aria-pressed`; History tabs use the
-  shared tablist pattern with `aria-selected` and arrow-key navigation.
+- Primary tabs expose the selection with `aria-pressed`. History tabs use
+  `aria-selected` and support arrow-key navigation.
 - Deferred loading applies to artwork details, References, Collectors,
   Card Activity, and Timeline; first open can be slower than later switches.
 - Fallback panel is the compact card-route view and is fixed to local timezone.
 - Fallback panel includes the same subscription awareness widget used on home
   for the selected upcoming card.
 - Fallback panel does not expose full `/meme-calendar` controls: no timezone toggle, no `Next Mint` jump button, no `Meme #` input, and no upcoming-mints table.
-
-## Artist Gallery Translation Follow-up
-
-- Route/components: `/the-memes/{id}`, `MemePageArtistWorks`, and
-  `MemePageReferencesSection`.
-- Untranslated surface: `theMemes.detail.artistWorks.*` and
-  `theMemes.detail.references.sectionTitle`, including loading, error, retry,
-  disclosure, and artwork-preview messages.
-- Current fallback: `en-GB`, `fr-FR`, `es-ES`, and `de-DE` use `en-US` source
-  copy for these keys. Card links retain the selected locale and counts use
-  locale-aware formatting.
-- User impact: these labels remain in English when another supported locale is
-  selected; browsing and keyboard controls remain available.
-- Follow-up owner: frontend localization maintainers.
-- Remediation: add reviewed entries to the four locale dictionaries, then check
-  visible and accessible names, long-label wrapping, and expansion controls in
-  each locale.
-
-## Collectors Translation Follow-up
-
-- Collectors mobile labels use the `theMemes.detail.collectors.*` message keys.
-  New metric and sort labels currently use the `en-US` fallback in `en-GB`,
-  `fr-FR`, `es-ES` and `de-DE`; values use the selected locale's number formatting.
-  Frontend localization maintainers should add reviewed translations and check
-  longer labels at phone widths.
 
 ## Related Pages
 

@@ -4,7 +4,7 @@ import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { editionAuctionAbi } from "@/lib/stream/abis";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useMemo } from "react";
-import type { Hex } from "viem";
+import type { Address, Hex } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -23,7 +23,7 @@ import { encodeEditionOpenData } from "@/lib/stream/item";
 import { readStartItem, type EditionBidRow, type EditionDetail } from "@/lib/stream/reads";
 import { EDITION_STATUS, editionView, sameAddress, type EditionView } from "@/lib/stream/state";
 
-import { formatClock, formatCount, formatDuration, formatEth } from "./format";
+import { editionCountRule, formatClock, formatCount, formatDuration, formatEth } from "./format";
 import { StreamIdentity } from "./StreamIdentity";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { streamTx } from "@/lib/stream/streamTx";
@@ -286,12 +286,11 @@ function WhyThisMany({ detail }: { readonly detail: EditionDetail }) {
     [detail]
   );
   if (candidates.length < 2 || bestRevenue === 0n) return null;
-  const margin = Math.round(detail.sale.terms.marginShare / 1000);
   return (
     <section aria-labelledby="stream-ed-why" className={CARD}>
       <h3 id="stream-ed-why" className={LABEL}>{t(locale, "streamSepolia.ed.why")}</h3>
       <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-400">
-        {t(locale, "streamSepolia.ed.whyRule", { margin })}
+        {editionCountRule(detail.sale.terms.marginShare, locale)}
       </p>
       <ul className="tw-m-0 tw-mt-4 tw-flex tw-list-none tw-flex-col tw-gap-2 tw-p-0">
         {candidates.map((candidate, index) => {
@@ -514,11 +513,14 @@ function SettleAction({ detail, view }: { readonly detail: EditionDetail; readon
  */
 export function OpenEdition({
   detail,
+  token,
   tokenId,
   firstStartTx,
   curated,
 }: {
   readonly detail: EditionDetail;
+  /** The work's 1/1 contract. */
+  readonly token: Address;
   readonly tokenId: bigint;
   readonly firstStartTx: Hex | null;
   readonly curated: boolean;
@@ -541,7 +543,7 @@ export function OpenEdition({
             description={t(locale, "streamSepolia.ed.openHelp")}
             request={async () => {
               if (!firstStartTx) return null;
-              const started = await readStartItem(firstStartTx, curated);
+              const started = await readStartItem(firstStartTx, curated, { token, tokenId });
               if (!started) return null;
               return streamTx({
                 address: detail.auctionAddress,

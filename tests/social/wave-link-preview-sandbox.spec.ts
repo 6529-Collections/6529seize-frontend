@@ -132,6 +132,96 @@ async function expectReadablePreview(card: Locator) {
 }
 
 test.describe("Embedded wave preview sandbox @auth @local-only", () => {
+  test("keeps an X GIF still for reduced motion and plays inline on request", async ({
+    page,
+    baseURL,
+    isMobile,
+  }) => {
+    const url = "https://x.com/artist/status/42";
+    const videoUrl = "https://video.twimg.com/tweet_video/fixture.mp4";
+    const thumb = "https://pbs.twimg.com/tweet_video_thumb/fixture12345678";
+    const posterUrl = `${thumb}?format=webp&name=large`;
+    const smallPoster = `${thumb}?format=webp&name=small`;
+    const preview = {
+      tweetId: "42",
+      url,
+      text: "Animation fixture",
+      mediaVideoUrl: videoUrl,
+      mediaPosterUrl: posterUrl,
+      media: [{ type: "video", isAnimatedGif: true, posterUrl, videoUrl }],
+    };
+    if (isMobile) await page.setViewportSize({ width: 320, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await installPreview(page, baseURL, WAVE_NAME, true, url);
+    await page.route("**/api/twitter/preview", (route) =>
+      route.fulfill({ json: { results: { [url]: preview }, errors: {} } })
+    );
+    const posterRequests: string[] = [];
+    await page.route(`${thumb}*`, (route) => {
+      posterRequests.push(route.request().url());
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="96"><rect width="64" height="96" fill="gray"/></svg>',
+      });
+    });
+    await page.route(videoUrl, (route) =>
+      route.fulfill({
+        path: "tests/media/fixtures/portrait.mp4",
+        contentType: "video/mp4",
+      })
+    );
+    await page.goto(`/waves/${WAVE_ID}`, { waitUntil: "domcontentloaded" });
+    await waitForRouteReady(page);
+    const card = page
+      .getByRole("region", { name: "Wave chat file upload area" })
+      .getByTestId("twitter-post-preview");
+    const video = card.getByTestId("twitter-gif");
+    await card.scrollIntoViewIfNeeded();
+    const poster = card.getByRole("img", { name: preview.text });
+    await expect(poster).toBeVisible();
+    await expect(poster).toHaveJSProperty("naturalWidth", 64);
+    await expect(video).toHaveJSProperty("paused", true);
+    const frame = await video.boundingBox();
+    const mediaLink = card.getByRole("link", { name: preview.text });
+    expect((await mediaLink.boundingBox())?.width).toBeCloseTo(frame!.width, 0);
+    const play = card.getByRole("button", { name: "Play animation" });
+    await mediaLink.focus();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(
+      card.getByRole("button", { name: "Pause animation" })
+    ).toBeVisible();
+    await expect(mediaLink).toBeFocused();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(video).toHaveJSProperty("paused", true);
+    await expect(mediaLink).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(play).toBeFocused();
+    await expect(play).toHaveCSS("outline-style", "solid");
+    const target = await play.boundingBox();
+    expect(target?.width).toBeGreaterThanOrEqual(24);
+    expect(target?.height).toBeGreaterThanOrEqual(24);
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
+      .toBeGreaterThan(0);
+    await expect(video).toHaveCSS("object-fit", "contain");
+    await expect(video).toHaveJSProperty("muted", true);
+    await expect(video).toHaveJSProperty("loop", true);
+    expect((await video.boundingBox())?.height).toBeCloseTo(frame!.height, 0);
+    const pause = card.getByRole("button", { name: "Pause animation" });
+    await expect(pause).toBeFocused();
+    await expect(pause).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Shift+Tab");
+    await expect(mediaLink).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(pause).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(video).toHaveJSProperty("paused", true);
+    expect(posterRequests).toEqual([smallPoster]);
+    await expectNoHorizontalOverflow(page);
+    await expectNoUnsafeSandboxMutations(baseURL);
+  });
+
   test("keeps an unavailable Foundation NFT identifiable and openable without a large empty frame", async ({
     page,
     baseURL,

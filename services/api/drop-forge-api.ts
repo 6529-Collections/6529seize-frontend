@@ -1,3 +1,4 @@
+import { NETWORK_MUSEUM_AIRDROP_LABEL } from "@/constants/network-museum-airdrop";
 import {
   ApiDropForgePreparationModeEnum,
   type ApiDropForgePreparation,
@@ -153,6 +154,12 @@ export function getDropForgeManualAction(
     return ManualAction.PayArtist;
   if (text.includes("artist")) return ManualAction.ArtistAirdrop;
   if (text.includes("team")) return ManualAction.TeamAirdrop;
+  if (
+    text === "network_museum_airdrop" ||
+    text === "airdrop network museum" ||
+    text === NETWORK_MUSEUM_AIRDROP_LABEL.toLowerCase()
+  )
+    return ManualAction.NetworkMuseumAirdrop;
   if (text.includes("research")) return ManualAction.ResearchAirdrop;
   if (text.includes("public")) return ManualAction.PublicPhaseAirdrop;
   const phase = /phase\s*([012])/.exec(text)?.[1];
@@ -169,6 +176,17 @@ export function requestForgeRecovery(
 ): Promise<ApiDropForgeLaunch> {
   return commonApiPost<ApiDropForgeRecoveryRequest, ApiDropForgeLaunch>({
     endpoint: `drop-forge/launches/${contract}/${claimId}/recovery`,
+    body,
+  });
+}
+
+export function coordinateForgeAirdrop(
+  contract: string,
+  claim: number,
+  body: ApiDropForgeManualRequest
+) {
+  return commonApiPost<ApiDropForgeManualRequest, ApiDropForgeManualResponse>({
+    endpoint: `${claimPath(contract, claim)}/manual`,
     body,
   });
 }

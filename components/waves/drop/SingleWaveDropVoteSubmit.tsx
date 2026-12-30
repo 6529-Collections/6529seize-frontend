@@ -9,7 +9,15 @@ import {
   useRef,
   useId,
 } from "react";
-import mojs from "@mojs/core";
+import type { Mojs } from "@mojs/core";
+import {
+  loadVoteAnimation,
+  playVoteAnimation,
+  particleCount,
+  particlesDelay,
+  particlesDuration,
+  VOTE_BUTTON_TRANSITION_MS,
+} from "./voteAnimation";
 import styles from "./VoteButton.module.css";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { commonApiPost } from "@/services/api/common-api";
@@ -20,6 +28,9 @@ import {
   getVoteActionLabel,
 } from "@/components/voting/VoteActionButton";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
+import "@/i18n/namespaces/wave-interactions";
 import { useWavesPausedReason } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -37,38 +48,11 @@ import {
 } from "./SingleWaveDropVote.types";
 import { applyWaveDropVoteUpdate } from "@/hooks/waves/invalidateWaveApprovalStatusQueries";
 
-type ThemeColors = {
-  primary: string;
-  secondary: string;
-};
-
 export interface SingleWaveDropVoteSubmitHandles {
   handleClick: () => Promise<void>;
 }
 
-type VoteAnimationTimeline = {
-  replay: () => void;
-};
-
-const defaultTheme: ThemeColors = {
-  primary: "rgba(255, 255, 255, 0.9)",
-  secondary: "rgba(255, 255, 255, 0.3)",
-};
-
-const rankingThemes: { [key: number]: ThemeColors } = {
-  1: { primary: "rgba(255, 215, 0, 0.9)", secondary: "rgba(255, 215, 0, 0.3)" },
-  2: {
-    primary: "rgba(192, 192, 192, 0.9)",
-    secondary: "rgba(192, 192, 192, 0.3)",
-  },
-  3: {
-    primary: "rgba(205, 127, 50, 0.9)",
-    secondary: "rgba(205, 127, 50, 0.3)",
-  },
-};
-
 const DEFAULT_DROP_RATE_CATEGORY = "Rep";
-const VOTE_BUTTON_TRANSITION_MS = 300;
 const BACKGROUND_MODAL_CLOSE_BUFFER_MS = 150;
 
 interface Props {
@@ -108,7 +92,6 @@ const SingleWaveDropVoteSubmit = forwardRef<
     const locale = useBrowserLocale();
     const pausedReason = useWavesPausedReason("votes");
     const chainWriters = useChainWavesWriters();
-    const position = drop.rank;
     const auth = useContext(AuthContext);
     const { setToast, connectedProfile, activeProfileProxy } = auth;
     const { hasProfileSession, isSessionActive, requestAuth } =
@@ -121,9 +104,10 @@ const SingleWaveDropVoteSubmit = forwardRef<
     const [processingVote, setProcessingVote] = useState<{
       amount: number;
       label: string;
+      rank: ApiDrop["rank"];
+      animation: Promise<Mojs | null>;
     } | null>(null);
     const isProcessing = processingVote !== null;
-    const animationTimelineRef = useRef<VoteAnimationTimeline | null>(null);
     const timeoutsRef = useRef<NodeJS.Timeout[]>([]);
     const delayCancelersRef = useRef<(() => void)[]>([]);
     const isMountedRef = useRef(true);
@@ -131,10 +115,6 @@ const SingleWaveDropVoteSubmit = forwardRef<
     const backgroundSuccessTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const backgroundCloseFiredRef = useRef(false);
     const randomID = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-    const tlDuration = VOTE_BUTTON_TRANSITION_MS;
-    const particlesDuration = 800;
-    const particlesDelay = 50;
-    const particleCount = 12;
     const backgroundModalCloseDelay =
       particlesDuration +
       particlesDelay * (particleCount - 1) +
@@ -173,19 +153,18 @@ const SingleWaveDropVoteSubmit = forwardRef<
         }
         setToast({
           type: "error",
-          title: "Couldn't submit your vote.",
+          title: t(locale, "waves.dropControls.dropVoting.submitFailed"),
           description:
             chainIdentityPointer(locale, error) ??
-            chainWriteFailure(locale, error, "Please try again."),
+            chainWriteFailure(
+              locale,
+              error,
+              t(locale, "common.pleaseTryAgain")
+            ),
           details: chainWriteDetails(error),
         });
       },
     });
-
-    const theme =
-      position !== null && position > 0 && position <= 3
-        ? rankingThemes[position]
-        : defaultTheme;
 
     const getVoteError = () => {
       if (submitBlockReason) {
@@ -197,107 +176,32 @@ const SingleWaveDropVoteSubmit = forwardRef<
       }
 
       if (!Number.isFinite(newRating)) {
-        return "Enter a valid vote.";
+        return t(locale, "waves.interactions.vote.invalid");
       }
 
       if (drop.wave.forbid_negative_votes && newRating < 0) {
-        return "Negative votes are not allowed in this wave.";
+        return t(locale, "waves.interactions.vote.negativeForbidden");
       }
 
       return null;
     };
 
     useEffect(() => {
-      if (!hasProfileSession) return;
-
-      const triangleBurst = new mojs.Burst({
-        parent: `.vote-button-container-${randomID}`,
-        radius: { 50: 110 },
-        count: 8,
-        angle: 45,
-        children: {
-          shape: "polygon",
-          radius: { 8: 0 },
-          scale: 1,
-          stroke: theme?.primary,
-          strokeWidth: 2,
-          angle: 210,
-          delay: 30,
-          speed: 0.2,
-          easing: mojs.easing.bezier(0.1, 1, 0.3, 1),
-          duration: particlesDuration,
-          isShowEnd: false,
-        },
-      });
-
-      const circleBurst = new mojs.Burst({
-        parent: `.vote-button-container-${randomID}`,
-        radius: { 30: 90 },
-        count: 10,
-        angle: 0,
-        children: {
-          shape: "circle",
-          fill: [theme?.primary, theme?.secondary],
-          delay: "stagger(0, 50)",
-          speed: 0.2,
-          radius: { 4: 0 },
-          easing: mojs.easing.bezier(0.1, 1, 0.3, 1),
-          duration: particlesDuration,
-          isShowEnd: false,
-        },
-      });
-
-      const smallBurst = new mojs.Burst({
-        parent: `.vote-button-container-${randomID}`,
-        radius: { 20: 70 },
-        count: particleCount,
-        angle: 90,
-        children: {
-          shape: "circle",
-          fill: [theme?.secondary, theme?.primary],
-          delay: `stagger(0, ${particlesDelay})`,
-          speed: 0.3,
-          radius: { 3: 0 },
-          easing: mojs.easing.bezier(0.1, 1, 0.3, 1),
-          duration: particlesDuration,
-          isShowEnd: false,
-        },
-      });
-
-      const scaleButton = new mojs.Html({
-        el: `#vote-button-${randomID}`,
-        duration: tlDuration,
-        scale: { 1.3: 1 },
-        easing: mojs.easing.out,
-      });
-
-      const animationTimeline = new mojs.Timeline();
-      animationTimeline.add([
-        circleBurst,
-        triangleBurst,
-        smallBurst,
-        scaleButton,
-      ]);
-      animationTimelineRef.current = animationTimeline;
-
-      const button = document.getElementById(`vote-button-${randomID}`);
-      if (button) {
-        button.style.transform = "scale(1, 1)";
-      }
-
+      if (!showSuccess || !hasProfileSession || !processingVote) return;
+      let cancelled = false;
+      void processingVote.animation
+        .then((mojs) => {
+          if (mojs && !cancelled) {
+            playVoteAnimation(mojs, randomID, processingVote.rank);
+          }
+        })
+        .catch(() => {
+          // The vote has succeeded even if the optional animation cannot play.
+        });
       return () => {
-        animationTimelineRef.current = null;
+        cancelled = true;
       };
-    }, [
-      hasProfileSession,
-      particleCount,
-      particlesDelay,
-      particlesDuration,
-      randomID,
-      theme?.primary,
-      theme?.secondary,
-      tlDuration,
-    ]);
+    }, [showSuccess, hasProfileSession, processingVote, randomID]);
 
     // Cleanup timeouts on unmount
     useEffect(() => {
@@ -363,7 +267,6 @@ const SingleWaveDropVoteSubmit = forwardRef<
       setIsSpinnerExiting(false);
       setIsTextExiting(false);
       setShowSuccess(true);
-      animationTimelineRef.current?.replay();
     };
 
     const finishSuccessState = () => {
@@ -510,7 +413,12 @@ const SingleWaveDropVoteSubmit = forwardRef<
         return;
       }
 
-      setProcessingVote({ amount: newRating, label: idleButtonLabel });
+      setProcessingVote({
+        amount: newRating,
+        label: idleButtonLabel,
+        rank: drop.rank,
+        animation: loadVoteAnimation().catch(() => null),
+      });
       setIsTextExiting(true);
       setLoading(true);
 
@@ -577,7 +485,9 @@ const SingleWaveDropVoteSubmit = forwardRef<
                 isTextExiting ? (styles["exit"] ?? "") : (styles["enter"] ?? "")
               }`}
             >
-              {showSuccess ? "Voted" : displayedButtonLabel}
+              {showSuccess
+                ? t(locale, "waves.dropControls.dropVoting.votedStatus")
+                : displayedButtonLabel}
             </span>
           )}
           {loading && (
@@ -615,6 +525,13 @@ const SingleWaveDropVoteSubmit = forwardRef<
         >
           {getButtonContent()}
         </VoteActionButton>
+        {showSuccess && (
+          <span
+            className="tw-contents"
+            id={`vote-particles-${randomID}`}
+            aria-hidden="true"
+          />
+        )}
       </div>
     );
   }

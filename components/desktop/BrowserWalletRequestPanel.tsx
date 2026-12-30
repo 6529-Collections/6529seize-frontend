@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Hex } from "viem";
 import {
@@ -14,7 +14,6 @@ import { loadDesktopUrlInPlace } from "@/helpers/desktop-navigation";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/browser-wallet-network";
-import "@/i18n/namespaces/e2ee-pq";
 import { formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
@@ -23,11 +22,8 @@ import {
   walletRequestCode,
   type WalletResult,
 } from "@/lib/desktop/wallet-forwarding";
-import { shortWalletPayloadHash } from "@/lib/desktop/walletRequestContext";
-import {
-  type WalletRequestDescription,
-  type WalletRequestRefusal,
-} from "@/lib/desktop/walletRequestDescribe";
+import type { ChatChange } from "@/lib/desktop/wallet-network/adminChat";
+import type { WalletRequestRefusal } from "@/lib/desktop/walletRequestDescribe";
 import {
   BUTTON_CLASS,
   ContinueOnSite,
@@ -36,12 +32,21 @@ import {
   SECONDARY_BUTTON_CLASS,
   WalletGate,
 } from "./BrowserWalletGate";
+import { ALERT_BOX_CLASS } from "./BrowserWalletNetworkNotices";
 import BrowserWalletNetworkView, {
-  ALERT_BOX_CLASS,
   networkTitle,
 } from "./BrowserWalletNetworkView";
-import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
-import { useNetworkFeeCurrency, useTransferRecipient } from "./useNetworkNames";
+import BrowserWalletDetails from "./BrowserWalletDetails";
+import {
+  useArchiveGuard,
+  useDecisionAdminCheck,
+} from "./useDecisionAdminCheck";
+import {
+  useNetworkFeeCurrency,
+  useTransferRecipient,
+  useWaitingChangeCheck,
+  useWavePolicyCheck,
+} from "./useNetworkNames";
 import {
   useExpired,
   useVerifiedRequest,
@@ -75,6 +80,7 @@ type Step =
   | { readonly kind: "idle" }
   | { readonly kind: "signing" }
   | { readonly kind: "failed" }
+  | { readonly kind: "chatChanged" }
   /** The user closed or refused the wallet prompt; they can sign again. */
   | { readonly kind: "rejected" }
   | {
@@ -87,80 +93,6 @@ type Step =
 
 type Locale = ReturnType<typeof useBrowserLocale>;
 type Request = ParsedWalletRequestFragment["request"];
-
-function Details({
-  description,
-  locale,
-}: {
-  readonly description: Exclude<
-    WalletRequestDescription,
-    { readonly kind: "transaction" | "safeTx" | "network" }
-  >;
-  readonly locale: Locale;
-}) {
-  if (description.kind === "message") {
-    const { payloadHash } = description;
-    return (
-      <>
-        <p className="tw-m-0 tw-text-lg tw-font-semibold">
-          {t(locale, `browserConnector.wallet.format.${description.format}`)}
-        </p>
-        {payloadHash === null ? (
-          // A message with nothing behind it (the fee drip): its text is all.
-          <pre className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-font-mono tw-text-sm tw-text-iron-100">
-            {description.text}
-          </pre>
-        ) : (
-          <BrowserWalletRequestContent
-            text={description.text}
-            fingerprint={shortWalletPayloadHash(payloadHash)}
-            content={description.content}
-            locale={locale}
-          />
-        )}
-      </>
-    );
-  }
-  return (
-    <>
-      <p className="tw-m-0 tw-text-lg tw-font-semibold">
-        {t(
-          locale,
-          `browserConnector.wallet.schema.${description.schema}`,
-          description.summary
-        )}
-      </p>
-      {description.schema === "pqEnrolment" ? (
-        <p className="tw-m-0 tw-text-sm tw-text-iron-200">
-          {t(locale, "e2ee.pq.first.beforeWallet")}
-        </p>
-      ) : null}
-      {description.statement && (
-        <p className="tw-m-0 tw-text-sm tw-text-iron-200">
-          {description.statement}
-        </p>
-      )}
-      <details
-        open={description.schema.startsWith("pq")}
-        className="tw-rounded-lg tw-bg-iron-900 tw-p-3"
-      >
-        <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
-          {t(locale, "browserConnector.wallet.details")}
-        </summary>
-        <dl className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
-          {description.details.map((detail) => (
-            <div key={detail.label}>
-              <dt className="tw-font-mono tw-text-iron-400">{detail.label}</dt>
-              <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-                {detail.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-    </>
-  );
-}
 
 /** The sentence that introduces what a signature request asks for. */
 const signatureIntroKey = (kind: "message" | "typedData" | "network") => {
@@ -288,11 +220,15 @@ function activeStepMessages(
         : "browserConnector.wallet.walletRejected"
     );
   }
+  const chatAlert =
+    step.kind === "chatChanged"
+      ? t(locale, "browserConnector.network.wave.notReturned")
+      : null;
   const failedKey = isTransaction
     ? "browserConnector.tx.failed"
     : "browserConnector.wallet.failed";
   return {
-    alert: step.kind === "failed" ? t(locale, failedKey) : null,
+    alert: step.kind === "failed" ? t(locale, failedKey) : chatAlert,
     status,
   };
 }
@@ -356,6 +292,8 @@ function displayedRefusal(
     : verified.refusal;
 }
 
+const hasExpired = (endsAt: number) => endsAt <= Date.now();
+
 /**
  * Runs in the system browser, opened by 6529 Desktop with a wallet request
  * in the fragment. Shows what the request signs, asks the browser wallet to
@@ -392,13 +330,31 @@ export default function BrowserWalletRequestPanel({
   );
 
   // A 6529 Network change is offered only once the fee token is confirmed,
-  // a transfer only once its recipient is too, and a join only once the user
-  // ticks that they control the wallet. The Sign button is disabled while
-  // any of these holds, and sign() refuses as well.
+  // a transfer only once its recipient is too, a join only once the user
+  // ticks that they control the wallet, a wave settings change only once
+  // it is checked against the wave and shows what it changes, a cancel
+  // only once the change it names is found waiting and the cancel ends in
+  // time, and a decision's pause, resume or archive only once its check
+  // against the decision finds nothing the 6529 Network would refuse. The
+  // Sign button is disabled while any of these holds, and sign() refuses as
+  // well.
   const networkChange =
     verified.kind === "ready" && verified.description.kind === "network"
       ? verified.description.network
       : null;
+  const wavePolicy = useWavePolicyCheck(
+    networkChange,
+    verified.kind === "ready" ? verified.fragment.request.address : undefined
+  );
+  const review = useRef(0);
+  useLayoutEffect(
+    () => () => {
+      review.current += 1;
+    },
+    [hash, live.address, live.chainId]
+  );
+  const waitingChange = useWaitingChangeCheck(networkChange);
+  const decisionAdmin = useDecisionAdminCheck(networkChange);
   const feeBlocked =
     (networkChange?.maxFee ?? null) !== null && feeCurrency.state !== "same";
   const recipientBlocked = transferRecipient.state !== "same";
@@ -410,7 +366,19 @@ export default function BrowserWalletRequestPanel({
   const setJoinConfirmed = (confirmed: boolean) =>
     setJoinConfirmedFor(confirmed ? joinKey : null);
   const joinBlocked = joinKey !== null && !joinConfirmed;
-  const networkBlocked = feeBlocked || recipientBlocked || joinBlocked;
+  const waveBlocked =
+    wavePolicy.state !== "none" && wavePolicy.state !== "changes";
+  const cancelBlocked =
+    waitingChange.state !== "none" && waitingChange.state !== "waiting";
+  const decisionBlocked =
+    decisionAdmin.state !== "none" && decisionAdmin.state !== "ok";
+  const networkBlocked =
+    feeBlocked ||
+    recipientBlocked ||
+    joinBlocked ||
+    waveBlocked ||
+    cancelBlocked ||
+    decisionBlocked;
 
   const fragment =
     verified.kind === "refused" || verified.kind === "ready"
@@ -473,46 +441,87 @@ export default function BrowserWalletRequestPanel({
     alertRef.current?.scrollIntoView({ block: "center" });
   };
 
-  const sign = async () => {
-    if (verified.kind !== "ready" || expired || answered.current) return;
-    // A check that holds the change back holds the wallet prompt back too.
-    if (networkBlocked) return;
+  const archiveReady = useArchiveGuard(
+    decisionAdmin.recheckArchive,
+    hash,
+    live.address,
+    live.chainId
+  );
+
+  const currentRequest = () => {
+    if (verified.kind !== "ready" || expired || answered.current) return null;
+    if (networkBlocked) return null;
     const { request, envelope } = verified.fragment;
     // The gate shows the button only for this account; check again here.
     if (
       live.address?.toLowerCase() !== request.address.toLowerCase() ||
       needsNetwork(request, live.chainId)
     ) {
-      return;
+      return null;
     }
-    // Never open a wallet prompt for a request (or 6529 Network change)
-    // that has already run out.
     const endsAt = requestExpiresAt ?? envelope.expiresAt;
-    if (endsAt <= Date.now()) {
+    if (hasExpired(endsAt)) {
       setStep({ kind: "idle" });
-      return;
+      return null;
     }
+    return { request, envelope, endsAt };
+  };
+
+  const sign = async () => {
+    const ready = currentRequest();
+    if (!ready) return;
+    const { request, envelope, endsAt } = ready;
     attempt.current += 1;
     const current = attempt.current;
     const stillCurrent = () => current === attempt.current && !answered.current;
+    const revision = review.current;
+    const checkChat = wavePolicy.recheckChat;
+    const chatReady = (verifiedChat: ChatChange | null) => {
+      if (!stillCurrent()) return false;
+      if (
+        verifiedChat !== null &&
+        revision === review.current &&
+        !hasExpired(endsAt)
+      )
+        return true;
+      flushSync(() => {
+        wavePolicy.retry();
+        setStep({ kind: "chatChanged" });
+      });
+      alertRef.current?.focus({ preventScroll: true });
+      alertRef.current?.scrollIntoView({ block: "center" });
+      return false;
+    };
     setStep({ kind: "signing" });
     try {
+      const allowed = !archiveReady || (await archiveReady(endsAt));
+      if (!stillCurrent()) return;
+      if (!allowed) {
+        setStep({ kind: "idle" });
+        return;
+      }
+      const beforePrompt = checkChat ? await checkChat() : null;
+      if (checkChat && !chatReady(beforePrompt)) return;
       const value = await signRequest(request, {
         signMessage: signMessageAsync,
         signTypedData: signTypedDataAsync,
         sendTransaction: sendTransactionAsync,
       });
       const isTransaction = request.method === "eth_sendTransaction";
-      // A sent transaction is on its way whatever happens here: its hash
-      // always goes back (6529 Desktop checks late ones on chain). This page
-      // serves one request; the link carries its id, and the shell takes
-      // one answer per id and checks a later one as a late transaction.
+      // Always return the hash of a sent transaction. Desktop uses the
+      // request ID to check late transactions on chain.
       if (!isTransaction && !stillCurrent()) return;
       // A signature that ran out while the wallet waited is refused by the app.
-      if (!isTransaction && endsAt <= Date.now()) {
+      if (!isTransaction && hasExpired(endsAt)) {
         setStep({ kind: "idle" });
         return;
       }
+      if (
+        checkChat &&
+        beforePrompt &&
+        !chatReady(await checkChat(beforePrompt))
+      )
+        return;
       if (isTransaction) answered.current = false;
       returnToApp({ v: 1, id: envelope.id, ok: true, value }, false);
     } catch (error) {
@@ -652,7 +661,10 @@ export default function BrowserWalletRequestPanel({
     // Known to be wrong or not checkable: nothing to sign, so no Sign button.
     const feeRefused =
       (feeBlocked && feeCurrency.state !== "checking") ||
-      (recipientBlocked && transferRecipient.state !== "checking");
+      (recipientBlocked && transferRecipient.state !== "checking") ||
+      (waveBlocked && wavePolicy.state !== "checking") ||
+      (cancelBlocked && waitingChange.state !== "checking") ||
+      (decisionBlocked && decisionAdmin.state !== "checking");
     content = (
       <>
         <p className="tw-m-0 tw-text-sm [overflow-wrap:anywhere]">
@@ -671,10 +683,16 @@ export default function BrowserWalletRequestPanel({
             onRetryRecipient={transferRecipient.retry}
             joinConfirmed={joinConfirmed}
             onJoinConfirmedChange={setJoinConfirmed}
+            wavePolicy={wavePolicy}
+            onRetryWavePolicy={wavePolicy.retry}
+            waitingChange={waitingChange}
+            onRetryWaitingChange={waitingChange.retry}
+            decisionAdmin={decisionAdmin}
+            onRetryDecisionAdmin={decisionAdmin.retry}
           />
         ) : (
           <>
-            <Details description={description} locale={locale} />
+            <BrowserWalletDetails description={description} locale={locale} />
             <p className="tw-m-0 tw-text-sm tw-text-iron-300">
               {t(locale, "browserConnector.wallet.safety")}
             </p>
@@ -721,7 +739,7 @@ export default function BrowserWalletRequestPanel({
   }
 
   return (
-    <main className="tw-flex tw-min-h-screen tw-items-start tw-justify-center tw-bg-black tw-px-4 tw-py-8 tw-text-white">
+    <div className="tw-flex tw-min-h-screen tw-items-start tw-justify-center tw-bg-black tw-px-4 tw-py-8 tw-text-white">
       <section className="tw-flex tw-w-full tw-max-w-xl tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-6">
         <h1 className="tw-m-0 tw-text-xl tw-font-semibold">
           {t(locale, "browserConnector.wallet.title")}
@@ -735,6 +753,7 @@ export default function BrowserWalletRequestPanel({
         )}
         <div
           ref={alertRef}
+          tabIndex={-1}
           role="alert"
           className={`${ALERT_BOX_CLASS} empty:tw-hidden`}
         >
@@ -749,6 +768,6 @@ export default function BrowserWalletRequestPanel({
         </output>
         {content}
       </section>
-    </main>
+    </div>
   );
 }

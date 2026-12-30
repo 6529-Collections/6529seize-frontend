@@ -57,7 +57,7 @@ const nextConfigFactory = (phase: string): NextConfig => {
     logOnceConfig("ASSETS_FROM_S3", ASSETS_FROM_S3.toString());
 
     // Prepare and validate public runtime from process.env
-    const shape = publicEnvSchema._def.shape();
+    const shape = publicEnvSchema.shape;
     const publicRuntime: Record<string, string | undefined> = {};
     for (const key of Object.keys(shape)) publicRuntime[key] = process.env[key];
     publicRuntime["VERSION"] = VERSION;

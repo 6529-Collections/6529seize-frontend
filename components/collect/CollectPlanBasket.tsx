@@ -7,6 +7,7 @@ import type { ApiCollectPlan } from "@/generated/models/ApiCollectPlan";
 import type { ApiCollectPlanLeg } from "@/generated/models/ApiCollectPlanLeg";
 import { ApiCollectTdhRequestHorizonDaysEnum } from "@/generated/models/ApiCollectTdhRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDecimalString, formatNumber } from "@/i18n/format";
 import { isAddress, zeroAddress } from "viem";
@@ -83,7 +84,7 @@ function PlanBasket({
     total === null
       ? t(locale, "collect.plan.priceUnavailable")
       : t(locale, "collect.plan.selectionEstimate", {
-          price: marketAmount(total, MARKET_ZERO),
+          price: marketAmount(total, MARKET_ZERO, locale),
         });
   const all = chosen.length === availableLegs.length && chosen.length > 0;
   const fullPlanSelected = all && chosen.length === plan.result.legs.length;
@@ -222,7 +223,7 @@ function PlanBasket({
             const costLabel =
               cost === null
                 ? t(locale, "collect.plan.priceUnavailable")
-                : marketAmount(cost, MARKET_ZERO);
+                : marketAmount(cost, MARKET_ZERO, locale);
             return (
               <li
                 key={leg.candidate_id}

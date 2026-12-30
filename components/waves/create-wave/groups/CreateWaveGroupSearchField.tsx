@@ -67,13 +67,18 @@ export default function CreateWaveGroupSearchField({
           selectedGroup={selectedGroup}
           activeIndex={search.activeIndex}
           searchCriteria={search.searchCriteria}
-          showNoResults={search.showNoResults}
-          helperText={search.helperText}
+          showNoResults={search.showNoResults && !search.skippedReason}
+          helperText={search.skippedReason ?? search.helperText}
           onActiveIndexChange={search.setActiveIndex}
           onOptionSelect={search.onOptionSelect}
         />
       </div>
 
+      {search.skippedReason && !search.showNoResults && (
+        <output className="tw-block tw-text-sm tw-leading-6 tw-text-iron-300">
+          {search.skippedReason}
+        </output>
+      )}
       <p className="tw-m-0 tw-text-xs tw-font-medium tw-text-iron-400">
         {search.helperText}
       </p>

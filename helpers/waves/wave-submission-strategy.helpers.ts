@@ -1,10 +1,12 @@
+import "@/i18n/namespaces/wave-feedback";
+import type { MessageKey } from "@/i18n/messages";
 import { ApiWaveParticipationIdentitySubmissionAllowDuplicates } from "@/generated/models/ApiWaveParticipationIdentitySubmissionAllowDuplicates";
 import { ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted } from "@/generated/models/ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted";
 
 type WaveIdentitySubmissionOptionCopy = {
-  readonly label: string;
-  readonly summary: string;
-  readonly description: string;
+  readonly label: MessageKey;
+  readonly summary: MessageKey;
+  readonly description: MessageKey;
 };
 
 export const WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY: Record<
@@ -12,19 +14,19 @@ export const WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY: Record<
   WaveIdentitySubmissionOptionCopy
 > = {
   [ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.OnlyMyself]: {
-    label: "Own identity only",
-    summary: "Own only",
-    description: "A participant can submit only themselves.",
+    label: "waveFeedback.identity.onlyMyself.label",
+    summary: "waveFeedback.identity.onlyMyself.summary",
+    description: "waveFeedback.identity.onlyMyself.description",
   },
   [ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.OnlyOthers]: {
-    label: "Other identities only",
-    summary: "Others only",
-    description: "A participant can submit someone else, but not themselves.",
+    label: "waveFeedback.identity.onlyOthers.label",
+    summary: "waveFeedback.identity.onlyOthers.summary",
+    description: "waveFeedback.identity.onlyOthers.description",
   },
   [ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.Everyone]: {
-    label: "Own or other identities",
-    summary: "Own or others",
-    description: "A participant can submit themselves or someone else.",
+    label: "waveFeedback.identity.everyone.label",
+    summary: "waveFeedback.identity.everyone.summary",
+    description: "waveFeedback.identity.everyone.description",
   },
 };
 
@@ -33,21 +35,18 @@ export const WAVE_IDENTITY_DUPLICATES_COPY: Record<
   WaveIdentitySubmissionOptionCopy
 > = {
   [ApiWaveParticipationIdentitySubmissionAllowDuplicates.NeverAllow]: {
-    label: "Never again",
-    summary: "Never again",
-    description:
-      "The same identity can be submitted only once, even after a win.",
+    label: "waveFeedback.identity.neverAllow.label",
+    summary: "waveFeedback.identity.neverAllow.label",
+    description: "waveFeedback.identity.neverAllow.description",
   },
   [ApiWaveParticipationIdentitySubmissionAllowDuplicates.AllowAfterWin]: {
-    label: "After it wins",
-    summary: "After it wins",
-    description:
-      "The same identity can have only one active submission; it can be submitted again after that submission wins.",
+    label: "waveFeedback.identity.allowAfterWin.label",
+    summary: "waveFeedback.identity.allowAfterWin.label",
+    description: "waveFeedback.identity.allowAfterWin.description",
   },
   [ApiWaveParticipationIdentitySubmissionAllowDuplicates.AlwaysAllow]: {
-    label: "At any time",
-    summary: "At any time",
-    description:
-      "The same identity can be submitted repeatedly, even if another submission is already active.",
+    label: "waveFeedback.identity.alwaysAllow.label",
+    summary: "waveFeedback.identity.alwaysAllow.label",
+    description: "waveFeedback.identity.alwaysAllow.description",
   },
 };

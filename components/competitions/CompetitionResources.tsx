@@ -7,6 +7,7 @@ import { competitionSubmissionReceiptKey } from "@/helpers/competition-submissio
 import SubmissionConfirmation from "@/components/waves/leaderboard/SubmissionConfirmation";
 import CompetitionMySubmissions from "./CompetitionMySubmissions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 import { useCompetitionDropNavigation } from "@/hooks/competitions/useCompetitionDropNavigation";
 import { useSearchParams } from "next/navigation";

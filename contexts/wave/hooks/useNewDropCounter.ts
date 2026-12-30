@@ -8,7 +8,10 @@ import {
   isWsDropUpdateRefData,
   WsMessageType,
 } from "@/helpers/Types";
-import { getWebSocketMessageReason } from "@/services/websocket/WebSocketTypes";
+import {
+  type FrameMetadataCallback,
+  getWebSocketMessageReason,
+} from "@/services/websocket/WebSocketTypes";
 import { useWebSocketMessage } from "@/services/websocket/useWebSocketMessage";
 import type { SidebarWave } from "@/types/waves.types";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
@@ -25,6 +28,8 @@ export interface MinimalWaveNewDropsCount {
   readonly latestDropTimestamp: number | null;
   readonly firstUnreadSerialNo: number | null;
 }
+
+type FrameMetadata = Parameters<FrameMetadataCallback>[1];
 
 interface UseNewDropCounterOptions {
   readonly enabled?: boolean | undefined;
@@ -373,6 +378,13 @@ function useNewDropCounter(
     currentDropHandler.current = handleDropUpdate;
   }, [connectedProfile?.id, handleDropUpdate]);
   const resolveDropUpdateRef = useDropUpdateRefMessages({
+    // An unresolved ref can also be a boost or edit. Recover counts from
+    // the list, sharing one staggered refresh across simultaneous failures.
+    onRetriesExhausted: useCallback(() => {
+      if (currentProfileId.current === connectedProfile?.id) {
+        requestWaveListRefresh();
+      }
+    }, [connectedProfile?.id, requestWaveListRefresh]),
     processIncomingDrop: useCallback(
       (drop: ApiDrop) => {
         if (currentProfileId.current === connectedProfile?.id) {
@@ -386,13 +398,24 @@ function useNewDropCounter(
 
   useWebSocketMessage<WsDropUpdateMessage["data"]>(
     WsMessageType.DROP_UPDATE,
-    handleDropUpdate
+    (message, metadata?: FrameMetadata) => {
+      // Boosts and edits can replay a drop that predates this request.
+      const serverReceivedAt = metadata?.serverReceivedAt;
+      if (
+        serverReceivedAt !== undefined &&
+        message.created_at < serverReceivedAt
+      ) {
+        return;
+      }
+      handleDropUpdate(message);
+    },
+    { withMetadata: true }
   );
 
   useWebSocketMessage<unknown>(
     WsMessageType.DROP_UPDATE_REF,
-    useCallback(
-      (message) => {
+    useCallback<FrameMetadataCallback<unknown>>(
+      (message, metadata?: FrameMetadata) => {
         if (
           !enabled ||
           !isWsDropUpdateRefData(message) ||
@@ -404,16 +427,20 @@ function useNewDropCounter(
         }
 
         const { serial_no: serialNo, wave_id: waveId } = message;
-        const now = Date.now();
         const wave = waves.find((candidate) => candidate.id === waveId);
-        if (!wave || wave.repliesCollapsed) {
-          if (!otherListWaveIds.has(waveId)) resolveDropUpdateRef(message);
+        // Compact frames omit created_at. Only the canonical drop can tell
+        // whether it predates a timestamped request.
+        const serverReceivedAt = metadata?.serverReceivedAt;
+        if (!wave || wave.repliesCollapsed || serverReceivedAt !== undefined) {
+          if (!otherListWaveIds.has(waveId)) {
+            resolveDropUpdateRef(message, serverReceivedAt);
+          }
           return;
         }
         recordDropActivity(
           {
             waveId,
-            createdAt: now,
+            createdAt: Date.now(),
             serialNo,
             isOwnDrop: connectedProfile?.id === message.author_id,
           },
@@ -428,7 +455,8 @@ function useNewDropCounter(
         resolveDropUpdateRef,
         recordDropActivity,
       ]
-    )
+    ),
+    { withMetadata: true }
   );
 
   return {

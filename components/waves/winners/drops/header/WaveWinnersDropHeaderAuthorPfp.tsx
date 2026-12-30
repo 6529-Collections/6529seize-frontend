@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-results-panel";
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 
@@ -10,6 +13,8 @@ export default function WaveWinnersDropHeaderAuthorPfp({
   winner,
   size = "md",
 }: WaveWinnersDropHeaderAuthorPfpProps) {
+  const locale = useBrowserLocale();
+
   const sizeClasses = size === "sm" ? "tw-h-8 tw-w-8" : "tw-h-10 tw-w-10";
   return (
     <div
@@ -25,7 +30,7 @@ export default function WaveWinnersDropHeaderAuthorPfp({
                   winner.drop.author.pfp,
                   ImageScale.W_AUTO_H_50
                 )}
-                alt="Profile picture"
+                alt={t(locale, "waveResultsPanel.labelProfilePicture")}
                 className="tw-mx-auto tw-h-auto tw-max-h-full tw-w-auto tw-max-w-full tw-bg-transparent tw-object-contain"
               />
             </div>

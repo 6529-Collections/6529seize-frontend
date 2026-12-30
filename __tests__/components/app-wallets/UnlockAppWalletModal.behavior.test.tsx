@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { t } from "@/i18n/messages";
 import { UnlockAppWalletModal } from "@/components/app-wallets/AppWalletModal";
 
 const decryptData = jest.fn();
@@ -30,6 +31,42 @@ describe("UnlockAppWalletModal", () => {
   beforeEach(() => {
     decryptData.mockReset();
     areEqualAddresses.mockReset();
+  });
+
+  test("localizes the unlock prompt without changing its token", () => {
+    const languages = jest.spyOn(navigator, "languages", "get");
+    languages.mockReturnValue(["fr-FR"]);
+    try {
+      const action = {
+        label: t("fr-FR", "browserWalletNetwork.secretRevealAction"),
+        warning: t("fr-FR", "browserWalletNetwork.privateKeyWarning"),
+        confirmationText: "REVEAL",
+      };
+      render(
+        <UnlockAppWalletModal
+          show
+          address="0x1"
+          address_hashed=""
+          sensitiveAction={action}
+          onUnlock={jest.fn()}
+          onHide={jest.fn()}
+        />
+      );
+      expect(
+        screen.getByRole("dialog", {
+          name: t("fr-FR", "appWallet.modal.unlockTitle"),
+        })
+      ).toBeInTheDocument();
+      expect(screen.getByText(action.warning)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Saisissez REVEAL/)).toHaveValue("");
+      expect(
+        screen.getByRole("button", {
+          name: t("fr-FR", "appWallet.modal.unlock"),
+        })
+      ).toBeDisabled();
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   test("shows error when whitespace in password", async () => {

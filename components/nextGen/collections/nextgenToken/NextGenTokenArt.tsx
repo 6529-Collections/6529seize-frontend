@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import {
   faDownload,
   faExternalLink,
@@ -22,7 +23,10 @@ import { openUrlInNewTab } from "@/helpers/open-url.helpers";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
 import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import useCapacitor from "@/hooks/useCapacitor";
+import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/save-to-device";
 import { isShareCancelError } from "@/utils/error";
@@ -87,7 +91,12 @@ function NextGenTokenArtImage(
   );
 }
 
+function showArtworkDialog(panel: HTMLDialogElement | HTMLDivElement | null) {
+  if (panel instanceof HTMLDialogElement && !panel.open) panel.showModal();
+}
+
 export default function NextGenTokenArt(props: Readonly<Props>) {
+  const hasHydrated = useHasHydrated();
   const isMobileDevice = useIsMobileDevice();
   const locale = useBrowserLocale();
   const downloader = useDownloader();
@@ -113,6 +122,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
   };
   const [mode, setMode] = useState<Mode>(Mode.IMAGE);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
+  const [fullscreenFailed, setFullscreenFailed] = useState(false);
   const [showBlackbox, setShowBlackbox] = useState<boolean>(false);
   const [showLightbox, setShowLightbox] = useState<boolean>(false);
   const [openMenu, setOpenMenu] = useState<"download" | "share" | null>(null);
@@ -120,6 +130,9 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
   const [zoomScale, setZoomScale] = useState(1);
   const [showZoomControls, setShowZoomControls] = useState(false);
 
+  const blackTrigger = useRef<HTMLButtonElement>(null);
+  const lightTrigger = useRef<HTMLButtonElement>(null);
+  const returnTrigger = useRef<"black" | "light" | null>(null);
   const tokenImageRef = useRef<HTMLDivElement>(null);
   const downloadMenuRef = useRef<HTMLDivElement>(null);
 
@@ -145,6 +158,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
     window.addEventListener("mousedown", handleClick);
 
     const handleFullscreenChange = () => {
+      setFullscreenFailed(false);
       if (document.fullscreenElement === tokenImageRef.current) {
         setIsFullScreen(true);
       } else {
@@ -162,6 +176,13 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
 
   useEffect(() => {
     if (!showLightbox && !showBlackbox) {
+      // The inline controls remount when the viewer leaves the portal.
+      const target = returnTrigger.current;
+      returnTrigger.current = null;
+      if (target) {
+        const trigger = target === "black" ? blackTrigger : lightTrigger;
+        trigger.current?.focus({ preventScroll: true });
+      }
       return;
     }
 
@@ -251,7 +272,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
           </button>
           <button
             type="button"
-            aria-label="Live mode"
+            aria-label={t(locale, "nextgenGallery.token.liveMode")}
             aria-pressed={mode === Mode.LIVE}
             className={`${iconButtonClassName} ${
               mode === Mode.LIVE ? "tw-bg-white tw-text-iron-950" : ""
@@ -270,7 +291,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             place="bottom"
             className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
           >
-            Live
+            {t(locale, "nextgenGallery.token.liveTooltip")}
           </Tooltip>
         </div>
         {mode === Mode.HIGH_RES && (
@@ -279,7 +300,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
               <>
                 <button
                   type="button"
-                  aria-label="Zoom out"
+                  aria-label={t(locale, "profileCms.art.zoomOut")}
                   className={iconButtonClassName}
                   disabled={zoomScale === MIN_ZOOM_SCALE}
                   onClick={handleScaleDown}
@@ -291,11 +312,13 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
                   />
                 </button>
                 <span className="tw-select-none tw-text-sm tw-text-iron-300">
-                  Scale: {zoomScale}
+                  {t(locale, "nextgenGallery.collection.scale", {
+                    scale: formatNumber(locale, zoomScale),
+                  })}
                 </span>
                 <button
                   type="button"
-                  aria-label="Zoom in"
+                  aria-label={t(locale, "profileCms.art.zoomIn")}
                   className={iconButtonClassName}
                   disabled={zoomScale === MAX_ZOOM_SCALE}
                   onClick={handleScaleUp}
@@ -308,7 +331,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
                 </button>
                 <button
                   type="button"
-                  aria-label="Reset zoom"
+                  aria-label={t(locale, "profileCms.art.resetZoom")}
                   className={iconButtonClassName}
                   disabled={zoomScale === MIN_ZOOM_SCALE}
                   onClick={() => setZoomScale(MIN_ZOOM_SCALE)}
@@ -326,17 +349,27 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
         <div className="tw-ml-auto tw-flex tw-items-center tw-gap-0.5 tw-rounded-lg tw-bg-black/25 tw-p-1">
           <button
             type="button"
-            aria-label="Open blackbox"
+            aria-label={t(locale, "nextgenGallery.token.openBlackbox")}
+            disabled={!hasHydrated}
             className={iconButtonClassName}
-            onClick={() => setShowBlackbox(true)}
+            ref={blackTrigger}
+            onClick={() => {
+              returnTrigger.current = "black";
+              setShowBlackbox(true);
+            }}
           >
             <Lightbulb mode="black" className="tw-h-5 tw-w-5 tw-fill-current" />
           </button>
           <button
             type="button"
-            aria-label="Open lightbox"
+            aria-label={t(locale, "nextgenGallery.token.openLightbox")}
+            disabled={!hasHydrated}
             className={iconButtonClassName}
-            onClick={() => setShowLightbox(true)}
+            ref={lightTrigger}
+            onClick={() => {
+              returnTrigger.current = "light";
+              setShowLightbox(true);
+            }}
           >
             <Lightbulb mode="light" className="tw-h-5 tw-w-5 tw-fill-current" />
           </button>
@@ -430,7 +463,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
           </div>
           <button
             type="button"
-            aria-label="Open token image in new tab"
+            aria-label={t(locale, "nextgenGallery.token.openImageNewTab")}
             className={iconButtonClassName}
             onClick={() => {
               openUrlInNewTab(getCurrentHref());
@@ -448,13 +481,15 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             place="bottom"
             className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
           >
-            Open in new tab
+            {t(locale, "media.openInNewTab")}
           </Tooltip>
           <button
             type="button"
-            aria-label="Toggle fullscreen"
+            aria-label={t(locale, "nextgenGallery.token.toggleFullscreen")}
             className={iconButtonClassName}
-            onClick={toggleFullScreen}
+            onClick={() => {
+              void toggleFullScreen();
+            }}
             data-tooltip-id={`fullscreen-tooltip-${props.token.id}`}
           >
             <FontAwesomeIcon
@@ -468,10 +503,9 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             place="bottom"
             className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
           >
-            Fullscreen
+            {t(locale, "profileCms.art.fullscreen")}
           </Tooltip>
           <ArtworkShareButton
-            locale={locale}
             artwork={{
               kind: "nextgen",
               tokenId: props.token.id,
@@ -485,23 +519,29 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
     );
   }
 
-  const toggleFullScreen = () => {
-    if (tokenImageRef.current) {
-      if (!document.fullscreenElement) {
-        tokenImageRef.current.requestFullscreen().catch((err: unknown) => {
-          const error = err as { message?: unknown; name?: unknown };
-          alert(
-            `Error attempting to enable full-screen mode: ${error.message} (${error.name})`
-          );
-        });
+  const toggleFullScreen = async () => {
+    const panel = tokenImageRef.current;
+    if (!panel) return;
+    setFullscreenFailed(false);
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
       } else {
-        document.exitFullscreen?.();
+        await panel.requestFullscreen();
       }
+    } catch {
+      setFullscreenFailed(true);
     }
   };
 
   const isBoxOpen = showLightbox || showBlackbox;
-  const viewerName = showLightbox ? "lightbox" : "blackbox";
+  const viewerName = showLightbox
+    ? t(locale, "nextgenGallery.collection.lightbox", {
+        token: props.token.name,
+      })
+    : t(locale, "nextgenGallery.collection.blackbox", {
+        token: props.token.name,
+      });
   const viewerBackgroundClassName = showLightbox
     ? "tw-bg-iron-50"
     : "tw-bg-black";
@@ -511,9 +551,13 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
     : "tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80";
   const artworkPanelDialogProps = isBoxOpen
     ? {
-        open: true,
+        ref: showArtworkDialog,
+        onCancel: () => {
+          setShowLightbox(false);
+          setShowBlackbox(false);
+        },
         "aria-modal": true as const,
-        "aria-label": `${props.token.name} ${viewerName}`,
+        "aria-label": viewerName,
       }
     : {};
 
@@ -539,7 +583,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
         <button
           autoFocus
           type="button"
-          aria-label={`Close ${showLightbox ? "lightbox" : "blackbox"}`}
+          aria-label={
+            showLightbox
+              ? t(locale, "nextgenGallery.collection.closeLightbox")
+              : t(locale, "nextgenGallery.collection.closeBlackbox")
+          }
           onClick={() => {
             setShowLightbox(false);
             setShowBlackbox(false);
@@ -587,6 +635,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
   return (
     <div className="tw-w-full">
       {isBoxOpen ? createPortal(artworkPanel, document.body) : artworkPanel}
+      {fullscreenFailed && (
+        <p role="alert" className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-error">
+          {t(locale, "nextgenGallery.collection.fullscreenError")}
+        </p>
+      )}
       {downloader.error &&
         !isShareCancelError(downloader.error.errorMessage) && (
           <p role="alert" className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-error">
@@ -596,10 +649,9 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
 
       {mode === Mode.LIVE && (
         <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-400">
-          * Live view generates the image dynamically from scratch in your
-          browser. Pebbles have a computationally expensive script and the live
-          view may take several minutes to render on your computer or phone.
-          &quot;Image view&quot; will download faster.
+          {t(locale, "nextgenGallery.collection.liveHint", {
+            resolution: "2K",
+          })}
         </p>
       )}
     </div>

@@ -44,6 +44,7 @@ jest.mock("@/hooks/useIsMobileLayoutViewport", () => ({
 }));
 
 jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useWaveCreationOnChain: jest.fn(() => false),
   useWavesWritesPaused: jest.fn(() => false),
 }));
 

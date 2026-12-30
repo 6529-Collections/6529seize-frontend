@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useEffect, useState } from "react";
 import { FunctionSelectors } from "../nextgen_contracts";
 import NextGenContractWriteStatus from "../NextGenContractWriteStatus";
@@ -36,6 +39,15 @@ interface Props {
 }
 
 export default function NextGenAdminRegisterAdmin(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+  const adminTitles = {
+    [ADMIN_TYPE.GLOBAL]: t(locale, "nextgenActions.admin.form.globalTitle"),
+    [ADMIN_TYPE.FUNCTION]: t(locale, "nextgenActions.admin.form.functionTitle"),
+    [ADMIN_TYPE.COLLECTION]: t(
+      locale,
+      "nextgenActions.admin.form.collectionTitle"
+    ),
+  };
   const account = useSeizeConnectContext();
 
   const [collectionID, setCollectionID] = useState("");
@@ -94,16 +106,16 @@ export default function NextGenAdminRegisterAdmin(props: Readonly<Props>) {
     const errors = [];
 
     if (props.type === ADMIN_TYPE.COLLECTION && !collectionID) {
-      errors.push("Collection ID is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.collection"));
     }
     if (!address) {
-      errors.push("Address is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.admin"));
     }
     if (props.type === ADMIN_TYPE.FUNCTION && selectors.length === 0) {
-      errors.push("At least one Function Selector is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.selector"));
     }
     if (status === undefined) {
-      errors.push("Select Register or Revoke");
+      errors.push(t(locale, "nextgenActions.admin.form.required.action"));
     }
 
     if (errors.length > 0) {
@@ -135,7 +147,7 @@ export default function NextGenAdminRegisterAdmin(props: Readonly<Props>) {
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
         close={props.close}
-        title={`Register / Revoke ${props.type} Admin`}
+        title={adminTitles[props.type]}
       />
       <Row className="tw-pt-4">
         <Col>
@@ -150,13 +162,15 @@ export default function NextGenAdminRegisterAdmin(props: Readonly<Props>) {
               />
             )}
             <NextGenAdminTextFormGroup
-              title="Admin Address"
+              title={t(locale, "nextgenActions.admin.form.adminAddress")}
               value={address}
               setValue={setAddress}
             />
             {props.type === ADMIN_TYPE.FUNCTION && (
               <Form.Group className="tw-mb-4">
-                <Form.Label>Function Selector</Form.Label>
+                <Form.Label>
+                  {t(locale, "nextgenActions.admin.form.selector")}
+                </Form.Label>
                 <Form.Control
                   as="select"
                   multiple
@@ -185,12 +199,14 @@ export default function NextGenAdminRegisterAdmin(props: Readonly<Props>) {
               </Form.Group>
             )}
             <Form.Group className="tw-mb-4">
-              <Form.Label>REGISTER / REVOKE</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.registerRevoke")}
+              </Form.Label>
               <span className="tw-flex tw-items-center tw-gap-4">
                 <Form.Check
                   checked={status}
                   type="radio"
-                  label="Register"
+                  label={t(locale, "nextgenActions.admin.form.register")}
                   name="statusRadio"
                   onChange={() => {
                     setStatus(true);
@@ -199,7 +215,7 @@ export default function NextGenAdminRegisterAdmin(props: Readonly<Props>) {
                 <Form.Check
                   checked={status === false}
                   type="radio"
-                  label="Revoke"
+                  label={t(locale, "nextgenActions.admin.form.revoke")}
                   name="statusRadio"
                   onChange={() => {
                     setStatus(false);
@@ -213,7 +229,7 @@ export default function NextGenAdminRegisterAdmin(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

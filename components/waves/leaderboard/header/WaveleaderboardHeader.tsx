@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { AuthContext } from "@/components/auth/Auth";
@@ -115,6 +118,7 @@ const WaveLeaderboardPriceFilters: React.FC<
   onFiltersCleared,
   trailingActions,
 }) => {
+  const locale = useBrowserLocale();
   const [minPriceInput, setMinPriceInput] = useState(() =>
     toPriceInputValue(minPrice)
   );
@@ -224,9 +228,16 @@ const WaveLeaderboardPriceFilters: React.FC<
           min={0}
           step="any"
           inputMode="decimal"
-          aria-label="Minimum ETH"
-          title="Minimum ETH"
-          placeholder={useLongPlaceholders ? "Minimum ETH" : "Min"}
+          aria-label={t(
+            locale,
+            "waves.resultsPanel.leaderboard.minimumEthLabel"
+          )}
+          title={t(locale, "waves.resultsPanel.leaderboard.minimumEthLabel")}
+          placeholder={
+            useLongPlaceholders
+              ? t(locale, "waves.resultsPanel.leaderboard.minimumEthLabel")
+              : t(locale, "waves.resultsPanel.leaderboard.minPlaceholder")
+          }
           value={minPriceInput}
           onChange={(event) => {
             hasDraftInputEditsRef.current = true;
@@ -238,7 +249,7 @@ const WaveLeaderboardPriceFilters: React.FC<
               commitPriceRange();
             }
           }}
-          className="tw-form-input tw-block tw-h-9 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out [appearance:textfield] placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none"
+          className="tw-form-input tw-block tw-h-9 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none [appearance:textfield]"
         />
       </div>
       <div className="tw-min-w-[6.5rem] tw-flex-1 @[28rem]/price:tw-min-w-[8rem] @[36rem]/price:tw-min-w-[9.5rem]">
@@ -249,9 +260,16 @@ const WaveLeaderboardPriceFilters: React.FC<
           min={0}
           step="any"
           inputMode="decimal"
-          aria-label="Maximum ETH"
-          title="Maximum ETH"
-          placeholder={useLongPlaceholders ? "Maximum ETH" : "Max"}
+          aria-label={t(
+            locale,
+            "waves.resultsPanel.leaderboard.maximumEthLabel"
+          )}
+          title={t(locale, "waves.resultsPanel.leaderboard.maximumEthLabel")}
+          placeholder={
+            useLongPlaceholders
+              ? t(locale, "waves.resultsPanel.leaderboard.maximumEthLabel")
+              : t(locale, "waves.resultsPanel.leaderboard.maxPlaceholder")
+          }
           value={maxPriceInput}
           onChange={(event) => {
             hasDraftInputEditsRef.current = true;
@@ -263,15 +281,18 @@ const WaveLeaderboardPriceFilters: React.FC<
               commitPriceRange();
             }
           }}
-          className="tw-form-input tw-block tw-h-9 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out [appearance:textfield] placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none"
+          className="tw-form-input tw-block tw-h-9 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none [appearance:textfield]"
         />
       </div>
       {hasAnyPriceInput && (
         <IconButton
           type="button"
           data-testid="leaderboard-price-clear"
-          aria-label="Clear filters"
-          title="Clear filters"
+          aria-label={t(
+            locale,
+            "waves.resultsPanel.leaderboard.clearFiltersLabel"
+          )}
+          title={t(locale, "waves.resultsPanel.leaderboard.clearFiltersLabel")}
           onClick={() => {
             setMinPriceInput("");
             setMaxPriceInput("");
@@ -299,7 +320,8 @@ function useLeaderboardPriceFilterVisibility(
   const hasActivePriceFilters =
     typeof minPrice === "number" || typeof maxPrice === "number";
   const [isManualFiltersOpen, setIsManualFiltersOpen] = useState(false);
-  const [isActiveFiltersCollapsed, setIsActiveFiltersCollapsed] = useState(false);
+  const [isActiveFiltersCollapsed, setIsActiveFiltersCollapsed] =
+    useState(false);
   const isPriceFiltersOpen = hasActivePriceFilters
     ? !isActiveFiltersCollapsed
     : isManualFiltersOpen;
@@ -344,6 +366,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   additionalActionOnly = false,
   onAdditionalActionChange,
 }) => {
+  const locale = useBrowserLocale();
   const isLargeScreen = useMediaQuery("(min-width: 1024px)");
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const { isMemesWave, isCurationWave, isQuorumWave, participation } =
@@ -374,11 +397,12 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   const isApproveWave = wave.wave.type === ApiWaveType.Approve;
   const sortItems = useMemo(() => {
     return getWaveLeaderboardSortItems({
+      locale,
       isApproveWave,
       isCurationWave,
       timeLockMs: wave.wave.time_lock_ms,
     });
-  }, [isApproveWave, isCurationWave, wave.wave.time_lock_ms]);
+  }, [isApproveWave, isCurationWave, locale, wave.wave.time_lock_ms]);
   const viewModes = getLeaderboardViewModes(isMemesWave);
   const {
     hasActivePriceFilters,
@@ -393,7 +417,9 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     [sortItems]
   );
   const activeSortLabel =
-    sortLabelByValue.get(sort) ?? sortItems[0]?.label ?? "Current Vote";
+    sortLabelByValue.get(sort) ??
+    sortItems[0]?.label ??
+    t(locale, "waves.resultsPanel.leaderboard.currentVote");
 
   const showPriceActions = showPriceControls;
   const showCreateAction = Boolean(isLoggedIn && canCreateDrop && onCreateDrop);
@@ -407,7 +433,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     submissionExperience,
     waveId: wave.id,
   });
-  const remeasureKey = `${activeSortLabel}|actions:${actionsRemeasureVariant}|create:${createLabel}|personal:${showAdditionalActions}`;
+  const remeasureKey = `${locale}|${activeSortLabel}|actions:${actionsRemeasureVariant}|create:${createLabel}|personal:${showAdditionalActions}`;
 
   const {
     headerRowRef,
@@ -446,14 +472,17 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
 
   const isCompactActions = layout.actionMode === "icon";
   const useStackedPhoneLayout = !showAdditionalActionFilter;
-  const { headerClassName, shouldRenderActionsInPriceRow, controlsRowBasisClass } =
-    getHeaderRowLayout({
-      showPriceActions,
-      isPriceFiltersOpen,
-      wrapActions: layout.wrapActions,
-      showAdditionalActions,
-      useStackedPhoneLayout,
-    });
+  const {
+    headerClassName,
+    shouldRenderActionsInPriceRow,
+    controlsRowBasisClass,
+  } = getHeaderRowLayout({
+    showPriceActions,
+    isPriceFiltersOpen,
+    wrapActions: layout.wrapActions,
+    showAdditionalActions,
+    useStackedPhoneLayout,
+  });
   const {
     balanceSubmissionRows,
     compactSubmissionControls,

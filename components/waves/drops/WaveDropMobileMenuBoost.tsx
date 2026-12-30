@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import BoostIcon from "@/components/common/icons/BoostIcon";
 import { canShowDropBoostAction } from "@/helpers/waves/drop-boost.helpers";
@@ -20,6 +23,7 @@ const WaveDropMobileMenuBoost: FC<WaveDropMobileMenuBoostProps> = ({
   onBoostChange,
   onBoostAnimation,
 }) => {
+  const locale = useBrowserLocale();
   const auth = useAuth();
   const { connectedProfile } = auth;
   const { toggleBoost, isPending } = useDropBoostMutation();
@@ -71,7 +75,9 @@ const WaveDropMobileMenuBoost: FC<WaveDropMobileMenuBoostProps> = ({
           isBoosted ? "tw-text-orange-400" : "tw-text-iron-300"
         }`}
       >
-        {isBoosted ? "Remove Boost" : "Boost"}
+        {isBoosted
+          ? t(locale, "waves.dropControls.dropActions.removeBoost")
+          : t(locale, "waves.dropControls.dropActions.boost")}
       </span>
     </button>
   );

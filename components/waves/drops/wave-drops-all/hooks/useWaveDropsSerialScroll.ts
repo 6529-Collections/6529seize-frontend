@@ -48,28 +48,38 @@ const getContainerScrollBounds = (
   return { min: 0, max: scrollRange };
 };
 
-const scrollElementIntoContainerCenter = ({
+const scrollToTarget = ({
   behavior,
   container,
   target,
+  offset,
 }: {
   readonly behavior: ScrollBehavior;
   readonly container: HTMLDivElement;
   readonly target: HTMLDivElement;
+  readonly offset?: number | undefined;
 }) => {
   const containerRect = container.getBoundingClientRect();
   const targetRect = target.getBoundingClientRect();
-  const containerCenter = containerRect.top + containerRect.height / 2;
-  const targetCenter = targetRect.top + targetRect.height / 2;
+  const desiredOffset =
+    offset === undefined
+      ? (containerRect.height - targetRect.height) / 2
+      : clamp(offset, 0, Math.max(0, containerRect.height - 44));
   const bounds = getContainerScrollBounds(container);
   const top = clamp(
-    container.scrollTop + targetCenter - containerCenter,
+    container.scrollTop + targetRect.top - containerRect.top - desiredOffset,
     bounds.min,
     bounds.max
   );
+  if (offset !== undefined && Math.abs(container.scrollTop - top) < 1) return;
 
   if (typeof container.scrollTo === "function") {
-    container.scrollTo({ behavior, top });
+    // Both the initial return and later layout corrections must land instantly.
+    // Only ordinary serial links use the caller's scroll behavior.
+    container.scrollTo({
+      behavior: offset === undefined ? behavior : "instant",
+      top,
+    });
     return;
   }
 
@@ -105,6 +115,7 @@ interface UseWaveDropsSerialScrollParams {
   readonly waveId: string;
   readonly dropId: string | null;
   readonly initialDrop: number | null;
+  readonly initialOffset?: number | undefined;
   readonly replyThreadStore?: ExpandedReplyThreadsStore | undefined;
   readonly waveMessages: WaveMessagesResult;
   readonly fetchNextPage: FetchNextPage;
@@ -128,6 +139,7 @@ export const useWaveDropsSerialScroll = ({
   waveId,
   dropId,
   initialDrop,
+  initialOffset,
   replyThreadStore,
   waveMessages,
   fetchNextPage,
@@ -136,14 +148,18 @@ export const useWaveDropsSerialScroll = ({
   shouldPinToBottom,
   scrollToVisualBottom,
 }: UseWaveDropsSerialScrollParams): UseWaveDropsSerialScrollResult => {
-  const [serialTarget, setSerialTarget] = useState<number | null>(initialDrop);
+  const [request, setRequest] = useState({
+    serialNo: initialDrop,
+    offset: initialOffset,
+  });
+  const serialTarget = request.serialNo;
   const [previousInitialDrop, setPreviousInitialDrop] = useState(initialDrop);
 
   if (previousInitialDrop !== initialDrop) {
     setPreviousInitialDrop(initialDrop);
     // A new same-wave link is a new request; URL cleanup must not cancel it.
     if (initialDrop !== null) {
-      setSerialTarget(initialDrop);
+      setRequest({ serialNo: initialDrop, offset: initialOffset });
     }
   }
 
@@ -153,7 +169,7 @@ export const useWaveDropsSerialScroll = ({
   const [isHoldingTarget, setIsHoldingTarget] = useState(false);
 
   const holdScrollTarget = useCallback(
-    (container: HTMLDivElement, target: HTMLDivElement) => {
+    (container: HTMLDivElement, target: HTMLDivElement, offset?: number) => {
       if (scrollAnchorRef.current?.target === target)
         return scrollAnchorRef.current;
       scrollAnchorRef.current?.release();
@@ -164,10 +180,12 @@ export const useWaveDropsSerialScroll = ({
         target,
         onTarget: (currentTarget) => {
           if (
+            offset !== undefined ||
             !isElementVisibleInContainer({ container, target: currentTarget })
           ) {
-            scrollElementIntoContainerCenter({
+            scrollToTarget({
               behavior: "auto",
+              offset,
               container,
               target: currentTarget,
             });
@@ -199,12 +217,12 @@ export const useWaveDropsSerialScroll = ({
     scrollAnchorRef.current?.release();
     pendingScrollRef.current?.controller.abort();
     pendingScrollRef.current = null;
-    setSerialTarget(null);
+    setRequest({ serialNo: null, offset: undefined });
     setIsScrolling(false);
   }, []);
 
   const queueSerialTarget = useCallback((serialNo: number) => {
-    setSerialTarget(serialNo);
+    setRequest({ serialNo, offset: undefined });
   }, []);
 
   useEffect(() => {
@@ -300,7 +318,7 @@ export const useWaveDropsSerialScroll = ({
       // The reply may mount after the parent was already revealed.
       revealedLinkedReplyRef.current = linkedReply;
       holdScrollTarget(container, reply);
-      scrollElementIntoContainerCenter({
+      scrollToTarget({
         behavior: "auto",
         container,
         target: reply,
@@ -318,7 +336,7 @@ export const useWaveDropsSerialScroll = ({
   ]);
 
   const waitForVisibleDrop = useCallback(
-    async (serialNo: number, signal: AbortSignal) => {
+    async (serialNo: number, signal: AbortSignal, offset?: number) => {
       const deadline = Date.now() + TARGET_RENDER_TIMEOUT;
       let scrolledTarget: HTMLDivElement | null = null;
       let anchor: SerialScrollAnchor | null = null;
@@ -342,22 +360,27 @@ export const useWaveDropsSerialScroll = ({
           scrolledTarget = target;
           scrollStartedAt = Date.now();
           retriedInstantly = false;
-          anchor = holdScrollTarget(container, target);
-          scrollElementIntoContainerCenter({
+          anchor = holdScrollTarget(container, target, offset);
+          scrollToTarget({
             behavior: "smooth",
+            offset,
             container,
             target,
           });
         }
         // Reader input releases the anchor and cancels any remaining retries.
         if (!anchor?.isActive()) return;
-        if (isElementVisibleInContainer({ container, target })) return;
+        if (
+          offset !== undefined ||
+          isElementVisibleInContainer({ container, target })
+        )
+          return;
 
         const elapsed = Date.now() - scrollStartedAt;
         if (elapsed >= INSTANT_SCROLL_RETRY_MS && !retriedInstantly) {
           // Some engines do not finish smooth scrolling in reverse flex lists.
           retriedInstantly = true;
-          scrollElementIntoContainerCenter({
+          scrollToTarget({
             behavior: "instant",
             container,
             target,
@@ -407,7 +430,11 @@ export const useWaveDropsSerialScroll = ({
       clearTimers();
       if (pendingScrollRef.current !== requestedScroll) return;
       pendingScrollRef.current = null;
-      setSerialTarget((current) => (current === serialNo ? null : current));
+      setRequest((current) =>
+        current.serialNo === serialNo
+          ? { serialNo: null, offset: undefined }
+          : current
+      );
       setIsScrolling(false);
     };
     const timeoutId = globalThis.setTimeout(() => {
@@ -432,7 +459,7 @@ export const useWaveDropsSerialScroll = ({
           }
         }
         if (!signal.aborted) {
-          await waitForVisibleDrop(serialNo, signal);
+          await waitForVisibleDrop(serialNo, signal, request.offset);
         }
       } catch (error) {
         if (!signal.aborted) console.warn("Scroll operation failed:", error);
@@ -445,6 +472,22 @@ export const useWaveDropsSerialScroll = ({
   });
 
   const hasDrops = (waveMessages?.drops.length ?? 0) > 0;
+  useEffect(() => {
+    if (!hasDrops || request.offset === undefined) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    // A reader can move on while the older page is still loading.
+    const controller = new AbortController();
+    for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+      container.addEventListener(event, cancelSerialScroll, {
+        capture: true,
+        passive: true,
+        signal: controller.signal,
+      });
+    }
+    return () => controller.abort();
+  }, [cancelSerialScroll, hasDrops, request.offset, scrollContainerRef]);
+
   useEffect(() => {
     // The target request is synchronized with the committed chat DOM. The
     // scroll operation, progress state and refs all belong to this hook.

@@ -1,8 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import CreateDropMetadataItems from "@/components/drops/create/utils/metadata/CreateDropMetadataItems";
 import type { DropMetadata } from "@/entities/IDrop";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export default function CreateDropFullMobileMetadata({
   metadata,
@@ -15,6 +17,10 @@ export default function CreateDropFullMobileMetadata({
   readonly onMetadataRemove: (key: string) => void;
   readonly disabled?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
+  const headingId = useId();
+  const categoryLabel = t(locale, "waves.metadata.category");
+  const valueLabel = t(locale, "waves.metadata.value");
   const [key, setKey] = useState<string | null>(null);
   const [value, setValue] = useState<string | null>(null);
 
@@ -32,18 +38,26 @@ export default function CreateDropFullMobileMetadata({
 
   return (
     <div>
-      <p className="tw-mb-0 tw-block tw-text-sm tw-font-medium tw-text-iron-300">
-        Metadata
+      <p
+        id={headingId}
+        className="tw-mb-0 tw-block tw-text-sm tw-font-medium tw-text-iron-300"
+      >
+        {t(locale, "waves.metadata.title")}
       </p>
       <CreateDropMetadataItems
         items={metadata}
         onMetadataRemove={onMetadataRemove}
         disabled={disabled}
       />
-      <form onSubmit={onSubmit} className="tw-space-y-3 lg:tw-space-y-0">
+      <form
+        aria-labelledby={headingId}
+        onSubmit={onSubmit}
+        className="tw-space-y-3 lg:tw-space-y-0"
+      >
         <input
           type="text"
-          placeholder="Category"
+          placeholder={categoryLabel}
+          aria-label={categoryLabel}
           value={key ?? ""}
           onChange={(e) => {
             if (!disabled) {
@@ -56,7 +70,8 @@ export default function CreateDropFullMobileMetadata({
         />
         <input
           type="text"
-          placeholder="Value"
+          placeholder={valueLabel}
+          aria-label={valueLabel}
           value={value ?? ""}
           onChange={(e) => {
             if (!disabled) {
@@ -72,7 +87,7 @@ export default function CreateDropFullMobileMetadata({
           disabled={disabled}
           className="tw-inline-flex tw-items-center tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-700 focus:tw-z-10 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400"
         >
-          Add
+          {t(locale, "common.add")}
         </button>
       </form>
     </div>

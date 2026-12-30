@@ -3,16 +3,12 @@ import { LockClosedIcon } from "@heroicons/react/24/outline";
 import { ABOUT_CARD_CLASS_NAME } from "@/components/about/AboutLayout";
 import { VALIDATOR_UNLOCK_PATH } from "@/lib/validator-page/accessGate";
 import ValidatorPageFrame, { ValidatorPageHeader } from "./ValidatorPageFrame";
+import ValidatorAccessText from "./ValidatorAccessText";
 import ValidatorUnlockForm from "./ValidatorUnlockForm";
 
 type ValidatorGateNotice = "wrong" | "wait" | null;
 
 const FORM_ID = "validator-unlock";
-
-const NOTICES: Record<Exclude<ValidatorGateNotice, null>, string> = {
-  wrong: "That password is not right. Check it and try again.",
-  wait: "Too many tries from your network. Wait 15 minutes, then try again.",
-};
 
 export function readGateNotice(value: unknown): ValidatorGateNotice {
   return value === "wrong" || value === "wait" ? value : null;
@@ -28,10 +24,12 @@ export default function ValidatorPasswordForm({
   return (
     <ValidatorPageFrame>
       <div className="tw-mx-auto tw-max-w-md tw-pt-4 sm:tw-pt-12">
-        <ValidatorPageHeader eyebrow="Test release" title="6529 Validator">
+        <ValidatorPageHeader
+          eyebrow={<ValidatorAccessText label="eyebrow" />}
+          title="6529 Validator"
+        >
           <p className="tw-mb-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300">
-            The validator&apos;s test release is open to testers. Enter the
-            password 6529 gave you.
+            <ValidatorAccessText label="intro" />
           </p>
         </ValidatorPageHeader>
         <ValidatorUnlockForm
@@ -44,7 +42,7 @@ export default function ValidatorPasswordForm({
             htmlFor="validator-password"
             className="tw-mb-2 tw-block tw-text-sm tw-font-semibold tw-text-iron-100"
           >
-            Password
+            <ValidatorAccessText label="password" />
           </label>
           <input
             id="validator-password"
@@ -63,7 +61,7 @@ export default function ValidatorPasswordForm({
               role="alert"
               className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-error"
             >
-              {NOTICES[notice]}
+              <ValidatorAccessText label={notice} />
             </p>
           )}
           <button
@@ -71,11 +69,11 @@ export default function ValidatorPasswordForm({
             className="tw-mt-5 tw-inline-flex tw-min-h-11 tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-rounded-lg tw-border-0 tw-bg-primary-500 tw-px-4 tw-text-base tw-font-semibold tw-text-white tw-transition hover:tw-bg-primary-600 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950"
           >
             <LockClosedIcon aria-hidden="true" className="tw-size-5" />
-            Open
+            <ValidatorAccessText label="open" />
           </button>
         </ValidatorUnlockForm>
         <p className="tw-mt-5 tw-text-sm tw-leading-6 tw-text-iron-500">
-          After the password, this browser keeps access for 30 days.
+          <ValidatorAccessText label="duration" />
         </p>
       </div>
     </ValidatorPageFrame>

@@ -391,7 +391,10 @@ describe("DistributionPage", () => {
         ).toBeInTheDocument();
         expect(
           screen.getByRole("table", {
-            name: /Test Card #123 distribution wallet allocations/i,
+            name: t("de-DE", "distribution.table.caption", {
+              collection: "Test",
+              tokenId: "123",
+            }),
           })
         ).toBeInTheDocument();
         expect(screen.getByText("x2.000")).toBeInTheDocument();
@@ -421,6 +424,37 @@ describe("DistributionPage", () => {
       await waitFor(() => {
         expect(screen.getByText("TestUser1")).toBeInTheDocument();
       });
+    });
+
+    it("names the carousel and its previous and next controls in French", async () => {
+      const user = userEvent.setup();
+      mockFetchAllPages.mockResolvedValue(mockDistributionPhotos);
+      mockFetchUrl.mockResolvedValue({
+        count: 1,
+        data: mockDistributionData.slice(0, 1),
+      });
+      render(
+        <DistributionPage
+          header="The Memes"
+          contract="0x123"
+          nftId={123}
+          locale="fr-FR"
+        />
+      );
+      const carousel = await screen.findByRole("region", {
+        name: "Photos de distribution de la carte The Memes #123",
+      });
+      expect(carousel).toHaveAttribute("aria-roledescription", "carrousel");
+      const previous = screen.getByRole("button", {
+        name: "Afficher la photo de distribution précédente",
+      });
+      const next = screen.getByRole("button", {
+        name: "Afficher la photo de distribution suivante",
+      });
+      expect(previous).toBeDisabled();
+      await user.click(next);
+      expect(previous).toBeEnabled();
+      expect(next).toBeDisabled();
     });
 
     it("displays distribution photos in carousel", async () => {

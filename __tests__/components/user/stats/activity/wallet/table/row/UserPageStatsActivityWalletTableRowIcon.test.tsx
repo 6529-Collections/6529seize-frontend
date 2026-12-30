@@ -10,7 +10,12 @@ describe("UserPageStatsActivityWalletTableRowIcon", () => {
     const svg = container.querySelector("svg");
     expect(svg).toBeInTheDocument();
     expect(svg).toHaveAttribute("viewBox", "0 0 27 27");
-    expect(svg).toHaveClass("tw-h-4", "tw-w-4", "tw-text-iron-500");
+    expect(svg).toHaveClass(
+      "tw-h-4",
+      "tw-w-4",
+      "tw-text-iron-500",
+      "tw-me-1.5"
+    );
   });
 
   it("renders burn icon for burned transaction", () => {

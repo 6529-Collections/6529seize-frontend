@@ -61,7 +61,8 @@ export interface CreateDropPart extends Omit<CreateDropRequestPart, "media"> {
 
 export interface CreateDropConfig extends Omit<
   ApiCreateDropRequest,
-  "parts" | "wave_id"
+  "parts" | "wave_id" | "referenced_nfts"
 > {
   readonly parts: Array<CreateDropPart>;
+  readonly referenced_nfts: NonNullable<ApiCreateDropRequest["referenced_nfts"]>;
 }

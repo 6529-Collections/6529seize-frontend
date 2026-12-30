@@ -8,6 +8,7 @@ import { ApiE2eeReportCategory } from "@/generated/models/ApiE2eeReportCategory"
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
   E2eeEngine,

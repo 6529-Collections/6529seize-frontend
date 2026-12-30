@@ -7,6 +7,7 @@ import type { ApiUpdateWaveRequest } from "@/generated/models/ApiUpdateWaveReque
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getWaveUpdateGroupValidationRequest } from "@/helpers/waves/wave-group-validation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { updateWaveHub } from "@/services/api/wave-hub-api";
 import { validateWaveGroups } from "@/services/api/wave-group-validation-api";
@@ -100,8 +101,7 @@ export const useWaveGroupEditButtonsController = ({
         if (!success) {
           setToast({
             type: "error",
-            message:
-              "Couldn't authenticate. Reconnect your wallet and try again.",
+            message: t(locale, "auth.signIn.reconnectWallet"),
           });
           setMutating(false);
           return false;

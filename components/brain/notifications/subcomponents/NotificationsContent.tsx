@@ -1,5 +1,8 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import NotificationsLoading from "@/components/notifications/NotificationsLoading";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { NotificationDisplayItem } from "@/types/feed.types";
@@ -39,6 +42,7 @@ export default function NotificationsContent({
   setActiveDrop,
   markNotificationIdsAsRead,
 }: NotificationsContentProps): ReactNode {
+  const locale = useBrowserLocale();
   if (isLoadingProfile) {
     return <NotificationsLoading />;
   }
@@ -46,9 +50,12 @@ export default function NotificationsContent({
   if (showProxyDisabledState) {
     return (
       <NotificationsStateMessage
-        message="Notifications are not available while you are using a profile proxy."
+        message={t(
+          locale,
+          "profileDisplay.settings.proxyNotificationsUnavailable"
+        )}
         action={{
-          label: "Switch to primary profile",
+          label: t(locale, "profileDisplay.settings.switchToPrimary"),
           handler: handleProxyDisable,
         }}
       />
@@ -59,7 +66,7 @@ export default function NotificationsContent({
     return (
       <NotificationsStateMessage
         message={resolvedErrorMessage}
-        action={{ label: "Try again", handler: handleRetry }}
+        action={{ label: t(locale, "common.tryAgain"), handler: handleRetry }}
       />
     );
   }

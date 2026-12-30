@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n/messages";
 import { useMobileBatterySavings } from "@/hooks/useMobileAppActivity";
 import { useInView } from "@/hooks/useInView";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -75,7 +76,7 @@ function DropListItemContentMediaVideo({
     useMediaActions({
       url: src,
       fallbackFileName: "video",
-      dialogTitle: "Save video",
+      dialogTitle: t(locale, "drop.additionalInfo.saveVideo"),
       mimeType,
     });
 

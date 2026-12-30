@@ -1,3 +1,5 @@
+import { OPENSEA_STORE_FRONT_CONTRACT } from "@/constants/constants";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import RememeAddComponent from "@/components/rememes/RememeAddComponent";
 import type { NFT } from "@/entities/INFT";
 import * as api from "@/services/6529api";
@@ -34,42 +36,45 @@ jest.mock("next/image", () => ({
 }));
 
 describe("RememeAddComponent", () => {
-  const mockMemes: NFT[] = [
-    {
-      id: 1,
-      name: "The Memes #1",
-      description: "Test meme 1",
-      image: "test1.jpg",
-      animation_url: "",
-      animation_url_new: "",
-      contract: "0x123",
-      token_id: 1,
-      mint_date: "",
-      minted_by: "",
+  function makeMeme(id: number, contract: string): NFT {
+    return {
+      id,
+      name: `The Memes #${id}`,
+      description: `Test meme ${id}`,
+      image: `test${id}.jpg`,
+      contract,
+      created_at: new Date("2024-01-01T00:00:00Z"),
+      mint_price: 0,
+      supply: 1,
+      collection: "The Memes",
+      token_type: "ERC1155",
+      artist: "",
+      artist_seize_handle: "",
+      uri: "",
+      icon: "",
+      thumbnail: "",
+      scaled: "",
+      animation: "",
+      market_cap: 0,
+      floor_price: 0,
+      total_volume_last_24_hours: 0,
+      total_volume_last_7_days: 0,
+      total_volume_last_1_month: 0,
+      total_volume: 0,
+      highest_offer: 0,
       tdh: 0,
-    },
-    {
-      id: 2,
-      name: "The Memes #2",
-      description: "Test meme 2",
-      image: "test2.jpg",
-      animation_url: "",
-      animation_url_new: "",
-      contract: "0x456",
-      token_id: 2,
-      mint_date: "",
-      minted_by: "",
-      tdh: 0,
-    },
+      tdh__raw: 0,
+      boosted_tdh: 0,
+      tdh_rank: 0,
+      hodl_rate: 0,
+    };
+  }
+
+  const mockMemes = [
+    makeMeme(1, "0x123"),
+    makeMeme(2, "0x456"),
+    makeMeme(11, "0x789"),
   ];
-  mockMemes.push({
-    ...mockMemes[0]!,
-    id: 11,
-    name: "The Memes #11",
-    description: "Test meme 11",
-    image: "test11.jpg",
-    contract: "0x789",
-  });
 
   const mockVerifiedRememe = jest.fn();
 
@@ -160,6 +165,23 @@ describe("RememeAddComponent", () => {
     });
   });
 
+  it("links an invalid token range to its error and clears it on edit", async () => {
+    const user = userEvent.setup();
+    renderComponent();
+    await user.type(screen.getByRole("textbox", { name: "Contract" }), "0x123");
+    const input = screen.getByRole("textbox", { name: "Token IDs" });
+    await user.type(input, "1-1001");
+    await user.click(screen.getByRole("combobox", { name: "Meme References" }));
+    await user.click(screen.getByText("#1 - The Memes #1"));
+    await user.click(screen.getByRole("button", { name: "Validate" }));
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(/Invalid token ID/);
+    expect(mockPostData).not.toHaveBeenCalled();
+    await user.clear(input);
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("disables validate button when required fields are empty", () => {
     renderComponent();
 
@@ -236,7 +258,11 @@ describe("RememeAddComponent", () => {
         screen.getByRole("button", { name: "Clear reference #1" })
       ).toBeDisabled();
     });
-    expect(screen.getByRole("link", { name: "opensea" })).toHaveAttribute(
+    expect(
+      screen.getByRole("link", {
+        name: "View token #1 on OpenSea in a new tab",
+      })
+    ).toHaveAttribute(
       "href",
       "https://opensea.io/assets/ethereum/0x1234567890123456789012345678901234567890/1"
     );
@@ -267,7 +293,9 @@ describe("RememeAddComponent", () => {
     await user.click(screen.getByRole("button", { name: "Validate" }));
 
     expect(
-      await screen.findByRole("link", { name: "opensea" })
+      await screen.findByRole("link", {
+        name: "View token #1?foo#bar on OpenSea in a new tab",
+      })
     ).toHaveAttribute(
       "href",
       "https://opensea.io/assets/ethereum/x%2F%3Cy%3E/1%3Ffoo%23bar"
@@ -390,6 +418,46 @@ describe("RememeAddComponent", () => {
     });
   });
 
+  it.each([
+    ["0x1234567890123456789012345678901234567890", "Vérifié"],
+    [
+      OPENSEA_STORE_FRONT_CONTRACT,
+      "Vérifié (OpenSea Shared Storefront Contract)",
+    ],
+  ])(
+    "announces the verified contract in French for %s",
+    async (contract, expected) => {
+      const user = userEvent.setup();
+      mockPostData.mockResolvedValue({
+        status: 200,
+        response: {
+          valid: true,
+          contract: { name: "Test Contract", contractDeployer: "0xdeployer" },
+          nfts: [{ tokenId: "1", name: "Test NFT", raw: {} }],
+        },
+      });
+      render(
+        <RouteLanguageContext.Provider value="fr-FR">
+          <RememeAddComponent
+            memes={mockMemes}
+            verifiedRememe={mockVerifiedRememe}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      await user.type(screen.getByLabelText("Contrat"), contract);
+      await user.type(screen.getByLabelText("IDs de jetons"), "1");
+      await user.click(screen.getByRole("button", { name: "Références Meme" }));
+      await user.click(screen.getByText("#1 - The Memes #1"));
+      await user.click(screen.getByRole("button", { name: "Vérifier" }));
+      const status = await screen.findByText(expected);
+      expect(status).toHaveAttribute("role", "status");
+      expect(mockVerifiedRememe).toHaveBeenCalledWith(
+        expect.objectContaining({ valid: true }),
+        [1]
+      );
+    }
+  );
+
   it("displays verification success state", async () => {
     const user = userEvent.setup();
     renderComponent();
@@ -419,7 +487,7 @@ describe("RememeAddComponent", () => {
     await user.click(screen.getByRole("button", { name: /validate/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/verified/i)).toBeTruthy();
+      expect(screen.getByRole("status")).toHaveTextContent("Verified");
       expect(screen.getByText("Name: Test Contract")).toBeTruthy();
       expect(screen.getByText(/tokens/i)).toBeTruthy();
       expect(screen.getByText("#1 - Test NFT")).toBeTruthy();
@@ -522,7 +590,7 @@ describe("RememeAddComponent", () => {
     await user.click(screen.getByRole("button", { name: /validate/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/verified/i)).toBeTruthy();
+      expect(screen.getByRole("status")).toHaveTextContent("Verified");
     });
 
     // Click edit

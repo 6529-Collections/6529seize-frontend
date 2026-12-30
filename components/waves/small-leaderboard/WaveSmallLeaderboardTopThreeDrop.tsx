@@ -1,10 +1,13 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import React from "react";
 import { AnonymousAuthorName } from "@/components/waves/drops/AnonymousDropAuthor";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import Link from "next/link";
 import Image from "next/image";
 import type { DropContentPresentation } from "@/components/waves/drops/dropContentPresentation";
-import { cicToType, formatNumberWithCommas } from "@/helpers/Helpers";
+import { cicToType } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { CICType } from "@/entities/IProfile";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -29,6 +32,7 @@ export const WaveSmallLeaderboardTopThreeDrop: React.FC<
   contentPresentation = "default",
   outcomesVisible = true,
 }) => {
+  const locale = useBrowserLocale();
   const authorLabel = drop.author.handle ?? drop.author.primary_address;
 
   const getRankTextColor = (rank: number | null): string | null => {
@@ -132,7 +136,9 @@ export const WaveSmallLeaderboardTopThreeDrop: React.FC<
                             drop.author.pfp,
                             ImageScale.W_AUTO_H_50
                           )}
-                          alt={`${authorLabel}'s profile picture`}
+                          alt={t(locale, "common.profilePicture", {
+                            name: authorLabel,
+                          })}
                           width={24}
                           height={24}
                           unoptimized
@@ -151,7 +157,9 @@ export const WaveSmallLeaderboardTopThreeDrop: React.FC<
                         </span>
                       </UserProfileTooltipWrapper>
                       <div className="tw-relative">
-                        <div className="tw-flex tw-size-5 tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700">
+                        <div
+                          className={`tw-flex tw-h-5 ${drop.author.level >= 100 ? "tw-min-w-5 tw-px-1" : "tw-w-5"} tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700`}
+                        >
                           <span className="tw-text-[10px] tw-text-iron-200">
                             {drop.author.level}
                           </span>
@@ -184,7 +192,7 @@ export const WaveSmallLeaderboardTopThreeDrop: React.FC<
                     ></path>
                   </svg>
                   <span className="tw-text-xs tw-font-medium">
-                    {formatNumberWithCommas(drop.rating)}
+                    {formatVoteNumber(locale, drop.rating)}
                   </span>
                   <DropVoteProgressing
                     current={drop.rating}

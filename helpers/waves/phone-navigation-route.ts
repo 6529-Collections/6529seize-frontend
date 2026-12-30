@@ -1,18 +1,13 @@
 import {
   getEncryptedConversationIdFromPathname,
-  getEncryptedMessagesRoute,
   isEncryptedDevicesPhoneEntry,
 } from "@/helpers/navigation.helpers";
-import {
-  E2EE_CHAT_FROM_PARAM,
-  getE2eeChatReturnRoute,
-} from "@/components/e2ee/conversation/e2eeChatOrigin";
 import {
   isProfileWavesFeed,
   returnsToProfileWavesFeed,
 } from "./profile-feed-navigation";
 
-export type PhoneListScreen = "waves" | "feed" | "messages" | "encrypted";
+export type PhoneListScreen = "waves" | "feed" | "messages";
 type PhoneDetailScreen = "conversation" | "encrypted-devices";
 export type PhoneScreen = PhoneListScreen | PhoneDetailScreen;
 
@@ -39,23 +34,16 @@ export function getPhoneNavigationRoute(
   ) {
     return {
       screen: "encrypted-devices",
-      destination: "encrypted",
+      destination: "messages",
       family: "messages",
     };
   }
   if (getEncryptedConversationIdFromPathname(pathname))
     return {
       screen: "conversation",
-      // Reveal the same list the chat's Back returns to.
-      destination:
-        getE2eeChatReturnRoute(search.get(E2EE_CHAT_FROM_PARAM)) ===
-        getEncryptedMessagesRoute()
-          ? "encrypted"
-          : "messages",
+      destination: "messages",
       family: "messages",
     };
-  if (pathname === getEncryptedMessagesRoute())
-    return { screen: "encrypted", destination: "messages", family: "messages" };
   const isConversationFamily =
     pathname === "/waves" ||
     pathname.startsWith("/waves/") ||
@@ -82,5 +70,5 @@ export function getPhoneNavigationRoute(
 
 export function phoneScreenDepth(screen: PhoneScreen) {
   if (isPhoneDetailScreen(screen)) return 2;
-  return screen === "feed" || screen === "encrypted" ? 1 : 0;
+  return screen === "feed" ? 1 : 0;
 }

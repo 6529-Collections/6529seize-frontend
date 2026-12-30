@@ -260,7 +260,7 @@ function countRequest(counter: Counter, body: unknown): void {
   }
 }
 
-type RegistryClientFactory = (options: {
+export type RegistryClientFactory = (options: {
   readonly chain: typeof ONCHAIN_MUSEUM_NETWORK.chain;
   readonly rpcUrl: string;
   readonly retryCount: number;

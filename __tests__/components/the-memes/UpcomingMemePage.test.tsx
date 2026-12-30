@@ -1,6 +1,7 @@
 import UpcomingMemePage from "@/components/the-memes/UpcomingMemePage";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const mockGetCanonicalNextMintNumber = jest.fn();
 const mockUseNextMintDrop = jest.fn();
@@ -42,10 +43,15 @@ jest.mock("@/components/home/now-minting/LatestDropNextMintPanel", () => ({
       data-link-meme-card={String(linkMemeCard)}
     />
   ),
-  LatestDropNextMintPanelSkeleton: () => (
-    <div data-testid="revealed-next-mint-panel-skeleton" />
-  ),
 }));
+
+jest.mock(
+  "@/components/home/now-minting/LatestDropNextMintPanelSkeleton",
+  () => ({
+    __esModule: true,
+    default: () => <div data-testid="revealed-next-mint-panel-skeleton" />,
+  })
+);
 
 const createDrop = (memeCardId: number): ApiDropV2View =>
   ({
@@ -91,7 +97,19 @@ describe("UpcomingMemePage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the mapped canonical next meme independently of the active mint", () => {
+  it("renders the calendar and subscription on the server before the reveal", () => {
+    mockGetCanonicalNextMintNumber.mockReturnValue(519);
+    mockUseNextMintDrop.mockClear();
+    const markup = renderToStaticMarkup(<UpcomingMemePage id="519" />);
+
+    expect(mockUseNextMintDrop).not.toHaveBeenCalled();
+
+    expect(markup).toContain("upcoming-mint-calendar");
+    expect(markup).toContain("upcoming-subscription-widget");
+    expect(markup).not.toContain("revealed-next-mint-panel");
+  });
+
+  it("shows the mapped canonical next meme independently of the active mint", async () => {
     mockGetCanonicalNextMintNumber.mockReturnValue(519);
     mockUseNextMintDrop.mockReturnValue({
       nextMint: createDrop(519),
@@ -102,10 +120,12 @@ describe("UpcomingMemePage", () => {
 
     const { container } = render(<UpcomingMemePage id="519" />);
 
-    expect(screen.getByTestId("revealed-next-mint-panel")).toHaveAttribute(
-      "data-link-meme-card",
-      "false"
-    );
+    expect(
+      screen.getByTestId("revealed-next-mint-panel-skeleton")
+    ).toBeInTheDocument();
+    const panel = await screen.findByTestId("revealed-next-mint-panel");
+    expect(panel).toHaveAttribute("data-drop-id", "drop-1");
+    expect(panel).toHaveAttribute("data-link-meme-card", "false");
     expect(
       screen.queryByTestId("upcoming-subscription-widget")
     ).not.toBeInTheDocument();

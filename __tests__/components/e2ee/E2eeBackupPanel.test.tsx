@@ -31,6 +31,7 @@ function snapshot(patch: Partial<E2eeBackupSnapshot> = {}): E2eeBackupSnapshot {
   return {
     phase: "off",
     backupCreatedAt: null,
+    statusCheckedAt: null,
     backupUpdatedAt: null,
     usedBytes: 0,
     quotaBytes: 256 * 1024 * 1024,
@@ -160,7 +161,7 @@ describe("E2eeBackupPanel", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     );
-    expect(screen.getByText("Backup is on.")).toBeInTheDocument();
+    expect(screen.queryByText("Backup is on.")).not.toBeInTheDocument();
     expect(screen.getByText("On")).toBeInTheDocument();
     expect(screen.queryByText("PQRS")).not.toBeInTheDocument();
   });
@@ -525,19 +526,15 @@ describe("E2eeBackupPanel", () => {
     });
   });
 
-  it("turns backup off only through the More menu and its confirmation (F-09)", async () => {
+  it("asks for confirmation before turning backup off from the card", async () => {
     const user = userEvent.setup();
     const manager = fakeManager(snapshot({ phase: "on", lastBackupAt: 2000 }));
     renderPanel(manager);
     expect(
-      screen.queryByRole("button", { name: /Turn off backup/ })
-    ).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: "More backup options" })
-    );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Turn off backup…" })
-    );
+      screen.queryByRole("button", { name: "More backup options" })
+    ).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Turn off backup" }));
+    expect(manager.turnOff).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("dialog", {
       name: "Turn off backup?",
     });

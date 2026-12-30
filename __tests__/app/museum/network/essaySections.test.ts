@@ -1,7 +1,7 @@
 import {
   essaySectionOf,
   essaySections,
-  studyTitle,
+  studyInstitution,
   withinUnlessNamed,
 } from "@/app/museum/network/essays/essayList";
 import { isAcquisitionStory } from "@/lib/museum/catalogue/textHomes";
@@ -72,14 +72,14 @@ function series(slug: string, body: CatalogueText | null): CatalogueSeries {
 
 const PRACTICE = "records/institutional-practice";
 
-describe("studyTitle", () => {
+describe("studyInstitution", () => {
   it("names the institution before the dash", () => {
-    expect(studyTitle("ACMI — Collecting and Preserving Screen Culture")).toBe(
-      "Study: ACMI"
-    );
-    expect(studyTitle("Tate")).toBe("Study: Tate");
-    expect(studyTitle("ZKM | Center for Art and Media")).toBe(
-      "Study: ZKM | Center for Art and Media"
+    expect(
+      studyInstitution("ACMI — Collecting and Preserving Screen Culture")
+    ).toBe("ACMI");
+    expect(studyInstitution("Tate")).toBe("Tate");
+    expect(studyInstitution("ZKM | Center for Art and Media")).toBe(
+      "ZKM | Center for Art and Media"
     );
   });
 });
@@ -196,9 +196,11 @@ describe("essaySections", () => {
     ]);
     expect(sections.research.intro?.title).toBe("A field of practice");
     // The studies, and only the studies, are what the disclosure counts.
-    expect(sections.research.studies.map((entry) => entry.title)).toEqual([
-      "Study: ACMI",
-      "Study: Tate",
+    expect(
+      sections.research.studies.map(({ title, study }) => ({ title, study }))
+    ).toEqual([
+      { title: "ACMI", study: true },
+      { title: "Tate", study: true },
     ]);
     expect(sections.research.studies[0]?.href).toBe(
       "/museum/network/essays/acmi"

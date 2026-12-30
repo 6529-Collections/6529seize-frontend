@@ -1,9 +1,12 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import clsx from "clsx";
 import { useState } from "react";
 import styles from "./Leaderboard.module.css";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import { SortDirection } from "@/entities/ISort";
 import { LeaderboardCollector } from "./LeaderboardCollector";
 import type { MemeSeason } from "@/entities/ISeason";
@@ -14,6 +17,7 @@ import {
   LEADERBOARD_PAGE_SIZE,
   LeaderboardInteractionsSort,
   useFetchLeaderboard,
+  useLeaderboardPage,
 } from "./leaderboard_helpers";
 import LeaderboardFooter from "./LeaderboardDownload";
 import LeaderboardTableScrollShell from "./LeaderboardTableScrollShell";
@@ -46,7 +50,8 @@ interface Props {
 export default function LeaderboardInteractionsComponent(
   props: Readonly<Props>
 ) {
-  const [page, setPage] = useState(1);
+  const locale = useBrowserLocale();
+  const [page, setPage] = useLeaderboardPage(props);
   const [sort, setSort] = useState<{
     sort: LeaderboardInteractionsSort;
     sort_direction: SortDirection;
@@ -76,7 +81,7 @@ export default function LeaderboardInteractionsComponent(
   if (leaderboard.length === 0 && !props.isLoading) {
     return (
       <div className={styles["leaderboardEmpty"]}>
-        No results found. Change filters and try again.
+        {t(locale, "networkBrowse.leaderboard.noResults")}
       </div>
     );
   }
@@ -101,7 +106,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Primary Purchases
+                {t(locale, "networkBrowse.primaryPurchases")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -113,7 +118,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Secondary Purchases
+                {t(locale, "networkBrowse.secondaryPurchases")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -125,7 +130,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Sales
+                {t(locale, "networkBrowse.sales")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -137,14 +142,14 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={4}
               >
-                Transfers
+                {t(locale, "nftActivity.filters.transfers")}
               </th>
             </tr>
             <tr>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, RANK_CELL_CLASS_NAME)}
               >
-                Rank
+                {t(locale, "theMemes.detail.collectors.rank")}
               </th>
               <th
                 className={clsx(
@@ -152,11 +157,11 @@ export default function LeaderboardInteractionsComponent(
                   COLLECTOR_CELL_CLASS_NAME
                 )}
               >
-                <span>Collector</span>
+                <span>{t(locale, "theMemes.detail.collectors.collector")}</span>
                 <span className={styles["totalResults"]}>
                   {props.isLoading && totalResults === 0
                     ? "..."
-                    : `x${totalResults.toLocaleString()}`}
+                    : `x${formatInteger(locale, totalResults)}`}
                 </span>
               </th>
               {/* primary purchases */}
@@ -164,7 +169,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Count&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.count")}&nbsp;
                   {printHeader(
                     LeaderboardInteractionsSort.primary_purchases_count
                   )}
@@ -174,7 +179,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Value&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.value")}&nbsp;
                   {printHeader(
                     LeaderboardInteractionsSort.primary_purchases_value
                   )}
@@ -188,7 +193,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Count&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.count")}&nbsp;
                   {printHeader(
                     LeaderboardInteractionsSort.secondary_purchases_count
                   )}
@@ -198,7 +203,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Value&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.value")}&nbsp;
                   {printHeader(
                     LeaderboardInteractionsSort.secondary_purchases_value
                   )}
@@ -212,7 +217,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Count&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.count")}&nbsp;
                   {printHeader(LeaderboardInteractionsSort.sales_count)}
                 </span>
               </th>
@@ -220,7 +225,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Value&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.value")}&nbsp;
                   {printHeader(LeaderboardInteractionsSort.sales_value)}
                 </span>
               </th>
@@ -232,7 +237,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Airdrops&nbsp;
+                  {t(locale, "nftActivity.filters.airdrops")}&nbsp;
                   {printHeader(LeaderboardInteractionsSort.airdrops)}
                 </span>
               </th>
@@ -240,7 +245,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  In&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.transfersIn")}&nbsp;
                   {printHeader(LeaderboardInteractionsSort.transfers_in)}
                 </span>
               </th>
@@ -248,7 +253,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Out&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.transfersOut")}&nbsp;
                   {printHeader(LeaderboardInteractionsSort.transfers_out)}
                 </span>
               </th>
@@ -256,7 +261,7 @@ export default function LeaderboardInteractionsComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Burns&nbsp;
+                  {t(locale, "nftActivity.filters.burns")}&nbsp;
                   {printHeader(LeaderboardInteractionsSort.burns)}
                 </span>
               </th>
@@ -269,7 +274,8 @@ export default function LeaderboardInteractionsComponent(
                   <td
                     className={clsx(BODY_CELL_CLASS_NAME, RANK_CELL_CLASS_NAME)}
                   >
-                    {numberWithCommas(
+                    {formatInteger(
+                      locale,
                       index + 1 + (page - 1) * LEADERBOARD_PAGE_SIZE
                     )}
                   </td>
@@ -293,7 +299,7 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.primary_purchases_count)}
+                    {formatInteger(locale, lead.primary_purchases_count)}
                   </td>
                   <td
                     className={clsx(
@@ -301,7 +307,8 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(
+                    {formatNumber(
+                      locale,
                       Math.round(lead.primary_purchases_value * 100) / 100
                     )}
                   </td>
@@ -314,7 +321,7 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.secondary_purchases_count)}
+                    {formatInteger(locale, lead.secondary_purchases_count)}
                   </td>
                   <td
                     className={clsx(
@@ -322,7 +329,8 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(
+                    {formatNumber(
+                      locale,
                       Math.round(lead.secondary_purchases_value * 100) / 100
                     )}
                   </td>
@@ -335,7 +343,7 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.sales_count)}
+                    {formatInteger(locale, lead.sales_count)}
                   </td>
                   <td
                     className={clsx(
@@ -343,7 +351,10 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(Math.round(lead.sales_value * 100) / 100)}
+                    {formatNumber(
+                      locale,
+                      Math.round(lead.sales_value * 100) / 100
+                    )}
                   </td>
                   <td
                     className={clsx(BODY_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -354,7 +365,7 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.airdrops)}
+                    {formatInteger(locale, lead.airdrops)}
                   </td>
                   <td
                     className={clsx(
@@ -362,7 +373,7 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.transfers_in)}
+                    {formatInteger(locale, lead.transfers_in)}
                   </td>
                   <td
                     className={clsx(
@@ -370,7 +381,7 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.transfers_out)}
+                    {formatInteger(locale, lead.transfers_out)}
                   </td>
                   <td
                     className={clsx(
@@ -378,7 +389,7 @@ export default function LeaderboardInteractionsComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.burns)}
+                    {formatInteger(locale, lead.burns)}
                   </td>
                 </tr>
               );

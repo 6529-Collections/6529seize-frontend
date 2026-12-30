@@ -1,5 +1,6 @@
 import type { ApiProfileRepCategorySummary } from "@/generated/models/ApiProfileRepCategorySummary";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatNumber } from "@/i18n/format";
 
 type IdentityProfileSupplementProfile = {
   readonly bio?: string | null | undefined;
@@ -27,25 +28,12 @@ const getRepCategories = (
 ): ApiProfileRepCategorySummary[] =>
   (categories ?? []).filter((category) => category.category.trim().length > 0);
 
-const formatSignedRep = (rep: number): string => {
-  const formattedValue = formatNumberWithCommas(Math.abs(rep));
-
-  if (rep > 0) {
-    return `+${formattedValue}`;
-  }
-
-  if (rep < 0) {
-    return `-${formattedValue}`;
-  }
-
-  return formattedValue;
-};
-
 export default function IdentityProfileSupplement({
   profile,
   variant,
   maxRepCategories,
 }: IdentityProfileSupplementProps) {
+  const locale = useBrowserLocale();
   const bio = normalizeBio(profile.bio);
   const repCategories = getRepCategories(profile.top_rep_categories);
   const visibleRepCategories =
@@ -80,7 +68,10 @@ export default function IdentityProfileSupplement({
             >
               <span> {category.category}</span>
               <span className="tw-text-iron-400">
-                {formatSignedRep(category.rep)}
+                {formatNumber(locale, category.rep, {
+                  maximumFractionDigits: 20,
+                  signDisplay: "exceptZero",
+                })}
               </span>
             </span>
           ))}

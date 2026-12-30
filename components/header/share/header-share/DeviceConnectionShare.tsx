@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogLocale } from "./usePageShareLocale";
 import {
   useCallback,
   useEffect,
@@ -19,11 +20,7 @@ import { useEnableSignedMessages } from "@/hooks/device-signing/useEnableSignedM
 import { createConnectionShare } from "@/services/auth/session-v2.utils";
 import { publicEnv } from "@/config/env";
 import { t } from "@/i18n/messages";
-import {
-  HEADER_SHARE_LOCALE,
-  isDesktopConnectionTarget,
-  SubMode,
-} from "./constants";
+import { isDesktopConnectionTarget, SubMode } from "./constants";
 import { DesktopConnectionVersionNotice } from "./DesktopConnectionLink";
 import { getDesktopConnectionShareScheme } from "./shareUtils";
 
@@ -41,6 +38,7 @@ export default function DeviceConnectionShare({
   ) => ReactNode;
   readonly footer: ReactNode;
 }) {
+  const locale = useDialogLocale();
   const target = isDesktopConnectionTarget(subMode) ? "desktop" : "native";
   const { connectedProfile, activeProfileProxy } = useAuth();
   const { address } = useSeizeConnectContext();
@@ -174,8 +172,13 @@ export default function DeviceConnectionShare({
         <DesktopConnectionVersionNotice />
       )}
       {!activeLink && !flow.isEnabling && (
-        <Button variant="primary" size="md" onClick={refresh}>
-          {t(HEADER_SHARE_LOCALE, "headerShare.connectionRefresh.action")}
+        <Button
+          variant="primary"
+          size="md"
+          className="!tw-h-auto tw-min-h-10 !tw-whitespace-normal tw-py-2"
+          onClick={refresh}
+        >
+          {t(locale, "headerShare.connectionRefresh.action")}
         </Button>
       )}
       {footer}

@@ -1,13 +1,17 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ProfileHeaderMetaItem } from "@/components/user/user-page-header/name/UserPageHeaderName";
 import { formatUserProfileHeaderValidatorSince } from "@/components/user/user-page-header/user-page-header.messages";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
-import IdentityRing from "./IdentityRing";
+import Link from "next/link";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { toProfileIdentitySegment } from "@/helpers/profile-identity-segment";
+import { shortWallet } from "./shortWallet";
 import {
   primaryWalletOf,
   readsChain,
@@ -30,12 +34,17 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
   const ready = useHasHydrated();
   const identity = useChainIdentityOf(profile);
   const chainIdentity = ready ? (identity.data ?? null) : null;
-  const validators = useIdentityValidators(chainIdentity);
-  const validatorRead = ready ? validators.data : undefined;
   const wallets =
     chainIdentity && chainIdentity.wallets.length > 0
       ? chainIdentity.wallets.map((wallet) => wallet.toLowerCase())
       : walletsOf(profile);
+  const canRead = ready && (!identity.isPending || !wallets.length);
+  const validators = useIdentityValidators(
+    chainIdentity,
+    canRead ? profile.chain_id : null
+  );
+  const validatorRead =
+    canRead && !validators.isError ? validators.data : undefined;
   const primary =
     chainIdentity?.primary.toLowerCase() ?? primaryWalletOf(profile);
   const count = validatorRead?.validators.length ?? 0;
@@ -52,33 +61,11 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
   };
 }
 
-/**
- * The chain date's width, the same for the line and its placeholder, so the
- * item keeps its width whatever the date. The line's digits are tabular,
- * 0.7em each, so only the month changes the line's width. Measured in a
- * render of the page, in the header's 13px Montserrat, the widest date is
- * "On the chain since September 10, 2026" at 20.18em, and every two-digit
- * September day and every year to 2030 is as wide. 20.5em keeps about 4px
- * over it, for fonts that draw a little wider on other systems. A narrower
- * month leaves a little space after the date: about 8.5px after a
- * two-digit November date. The width gives way where the row is narrower,
- * on the narrowest phones: there the item shrinks and its words wrap, as
- * the row's other items do.
- */
-const DATE_WIDTH = "tw-w-[20.5em] tw-max-w-full";
+// Reserve the date's footprint while the creation block is loading.
+const DATE_WIDTH = "tw-w-[19em] tw-max-w-full";
 
-/**
- * "On the chain since {date}", once the chain says when: an item of the
- * header's meta row, between the 6529.io date and "Validator since", dated
- * the way "Validator since" is, as a UTC day.
- *
- * The chain answers after the page is drawn. Until then, where it can still
- * answer, a placeholder of the line's width holds its place, so nothing in
- * the row moves when the date comes. The placeholder has no words: only its
- * dot and a plain bar show, and screen readers skip it. For an identity the
- * chain doesn't hold, it goes once the read says so, and the row closes up.
- */
 export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
+  const locale = useBrowserLocale();
   const { ready, identity, chainIdentity } = useIdentityChainSummary(profile);
   const since = useChainSince(chainIdentity);
   if (typeof since.data === "number") {
@@ -86,9 +73,9 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
       // The wrapper draws no box, so the item sits in the row as the others do.
       <div className="tw-contents" data-chain-since="">
         <ProfileHeaderMetaItem>
-          <span className={`tw-inline-block tw-tabular-nums ${DATE_WIDTH}`}>
-            {t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
-              date: formatUserProfileHeaderValidatorSince(since.data),
+          <span className={`tw-inline-block ${DATE_WIDTH}`}>
+            {t(locale, "identityPage.header.onChainSince", {
+              date: formatUserProfileHeaderValidatorSince(locale, since.data),
             })}
           </span>
         </ProfileHeaderMetaItem>
@@ -120,27 +107,82 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
   );
 }
 
-/** The identity ring for the header, with its caption. */
-export function IdentityHeaderRing({
+/** A count links to the full list, including wallets beyond the first eight. */
+export function IdentityNetworkLinks({
   profile,
-  name,
+  handle,
+  compact = false,
 }: {
   readonly profile: ApiIdentity;
-  readonly name: string;
+  readonly handle: string;
+  readonly compact?: boolean;
 }) {
-  const summary = useIdentityChainSummary(profile);
-  if (!summary.wallets.length) {
-    return null;
-  }
+  const locale = useBrowserLocale();
+  const { ready, identity, validators, wallets, validatorCount, standsFor } =
+    useIdentityChainSummary(profile);
+  const segment = toProfileIdentitySegment(handle);
+  if (!segment || (!wallets.length && !validatorCount)) return null;
+  const loadingValidators =
+    readsChain() && (!ready || identity.isLoading || validators.isLoading);
+  const linkStyle =
+    "tw-text-iron-400 tw-no-underline desktop-hover:hover:tw-text-iron-200 hover:tw-underline";
+  const walletsLabel = t(
+    locale,
+    selectCountKey(locale, wallets.length, {
+      one: "identityPage.ring.wallets.one",
+      other: "identityPage.ring.wallets.other",
+      few: "identityPage.ring.wallets.few",
+    }),
+    { count: formatInteger(locale, wallets.length) }
+  );
+  const count = formatInteger(locale, validatorCount);
+  const validatorsLabel = t(
+    locale,
+    selectCountKey(locale, validatorCount, {
+      one: "identityPage.ring.validators.one",
+      other: "identityPage.ring.validators.other",
+      few: "identityPage.ring.validators.few",
+    }),
+    { count }
+  );
+  const runnerLabel = selectCountKey(locale, validatorCount, {
+    one: "identityPage.ring.runner.one",
+    other: "identityPage.ring.runner.other",
+    few: "identityPage.ring.runner.few",
+  });
+  const runner = standsFor
+    ? t(locale, runnerLabel, { wallet: shortWallet(standsFor), count })
+    : undefined;
   return (
-    <IdentityRing
-      name={name}
-      level={summary.chainIdentity?.level?.level ?? profile.level}
-      wallets={summary.wallets}
-      primary={summary.primary}
-      standsFor={summary.standsFor}
-      validators={summary.validatorCount}
-      roomForValidators={readsChain() && walletsOf(profile).length > 0}
-    />
+    <div
+      data-network-links=""
+      className={`tw-flex tw-min-w-0 tw-flex-wrap tw-gap-x-4 tw-font-normal tw-tabular-nums ${compact ? "tw-text-[13px] tw-leading-[21px]" : "tw-text-sm tw-leading-6"}`}
+    >
+      {wallets.length > 0 && (
+        <Link className={linkStyle} href={`/${segment}/wallets`}>
+          {walletsLabel}
+          <span aria-hidden="true"> ›</span>
+        </Link>
+      )}
+      {/* Measure the localized label while loading without announcing a count. */}
+      {loadingValidators && validatorCount === 0 && (
+        <span
+          aria-hidden="true"
+          className="tw-invisible [&::before]:tw-static [&::before]:[content:attr(data-word)]"
+          data-word={`${validatorsLabel} ›`}
+        />
+      )}
+      {validatorCount > 0 && (
+        <Link
+          className={linkStyle}
+          title={runner}
+          aria-description={runner}
+          href={`/${segment}/validators`}
+        >
+          {validatorsLabel}
+          <span aria-hidden="true"> ›</span>
+        </Link>
+      )}
+    </div>
   );
 }

@@ -15,6 +15,7 @@ export default function CreateWaveLayout({
   quickChat = false,
   setStep,
   onComplete,
+  footerNote = null,
 }: {
   readonly children: ReactNode;
   readonly config: CreateWaveConfig;
@@ -28,6 +29,8 @@ export default function CreateWaveLayout({
     direction: "forward" | "backward"
   ) => Promise<void>;
   readonly onComplete: () => Promise<void>;
+  /** A line above the actions, such as where a submit stands. */
+  readonly footerNote?: ReactNode;
 }) {
   const { canScrollDown } = useCreateWaveScrollHint();
 
@@ -82,6 +85,7 @@ export default function CreateWaveLayout({
                 canScrollDown ? "tw-border-white/25" : "tw-border-white/[0.08]"
               }`}
             >
+              {footerNote}
               <CreateWaveActions
                 setStep={setStep}
                 step={step}

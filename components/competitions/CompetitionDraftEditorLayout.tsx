@@ -6,7 +6,13 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { CreateWaveStep } from "@/types/waves.types";
+import type { ApiWaveType } from "@/generated/models/ApiWaveType";
+import { getCreateWaveStepLabel } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
+import "@/i18n/namespaces/wave-creation";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
 
@@ -120,7 +126,7 @@ function StepProgress({
     <div
       aria-hidden="true"
       data-testid="competition-step-progress"
-      className="tw-mt-3 tw-flex tw-gap-1 md:tw-hidden"
+      className="tw-mt-2 tw-flex tw-gap-1"
     >
       {steps.map((step, stepIndex) => (
         <span
@@ -136,6 +142,7 @@ function StepProgress({
 export default function CompetitionDraftEditorLayout({
   title,
   saveStatus,
+  waveType,
   steps,
   index,
   busy,
@@ -148,6 +155,7 @@ export default function CompetitionDraftEditorLayout({
 }: {
   readonly title: string;
   readonly saveStatus: string;
+  readonly waveType: ApiWaveType;
   readonly steps: readonly CreateWaveStep[];
   readonly index: number;
   readonly busy: boolean;
@@ -159,75 +167,94 @@ export default function CompetitionDraftEditorLayout({
   readonly footer: ReactNode;
 }) {
   const isPhone = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
-  const progress = <StepProgress steps={steps} index={index} />;
+  const locale = useBrowserLocale();
+  const labels = steps.map((step) =>
+    getCreateWaveStepLabel({ step, waveType, locale })
+  );
+  const stepCount = t(locale, "waves.create.progress.step", {
+    current: index + 1,
+    total: steps.length,
+  });
+  const progress = (
+    <div className="tw-w-full">
+      <div className="tw-flex tw-items-baseline tw-justify-between tw-gap-2">
+        <span className="tw-text-sm tw-font-medium tw-text-iron-50">
+          {labels[index]}
+        </span>
+        <span className="tw-text-end tw-text-xs tw-tabular-nums tw-text-iron-400">
+          {stepCount}
+        </span>
+      </div>
+      <StepProgress steps={steps} index={index} />
+    </div>
+  );
+  const status = (
+    <output className="tw-text-xs tw-leading-[18px] tw-text-iron-400 empty:tw-hidden">
+      {saveStatus}
+    </output>
+  );
 
-  if (isPhone) {
-    return (
-      <MobileWrapperDialog
-        isOpen
-        className="[--mobile-wrapper-dialog-viewport-reserve:env(safe-area-inset-top,0px)]"
-        title={title}
-        onClose={onClose}
-        busy={busy}
-        noPadding
-        tall
-        fixedHeight
-        scrollableContent={false}
-        headerClassName="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-py-4"
-        headerActions={
-          <div className="tw-w-full">
-            <output className="tw-text-meta tw-leading-[18px] tw-text-iron-500">
-              {saveStatus}
-            </output>
-            {progress}
-          </div>
-        }
-      >
+  return (
+    <MobileWrapperDialog
+      isOpen
+      className="max-md:[--mobile-wrapper-dialog-viewport-reserve:env(safe-area-inset-top,0px)] md:[--mobile-wrapper-dialog-resting-height:calc(100svh-3rem)] md:[--mobile-wrapper-dialog-viewport-reserve:3rem]"
+      title={title}
+      onClose={onClose}
+      busy={busy}
+      noPadding
+      tall
+      fixedHeight
+      tabletModal
+      maxWidthClass="md:tw-mt-6 md:tw-max-w-4xl"
+      surfaceClassName="tw-bg-iron-950 md:tw-max-h-[780px] md:tw-border md:tw-border-solid md:tw-border-white/10"
+      enableDragToClose={isPhone}
+      closeOnBackdropClick={!isPhone}
+      preserveFocusOnEscape
+      scrollableContent={false}
+      headerClassName="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-py-4 lg:[&>div+div]:tw-hidden"
+      titleClassName="md:tw-flex-1"
+      titleActions={isPhone ? null : status}
+      headerActions={
+        <div className="tw-flex tw-w-full tw-flex-col tw-gap-2">
+          {isPhone && status}
+          {progress}
+        </div>
+      }
+    >
+      <div className="tw-flex tw-min-h-0 tw-flex-1">
+        <ol
+          aria-label={stepCount}
+          className="tw-m-0 tw-hidden tw-w-48 tw-shrink-0 tw-list-none tw-overflow-y-auto tw-border-y-0 tw-border-e tw-border-s-0 tw-border-solid tw-border-white/[0.06] tw-bg-black/30 tw-px-5 tw-py-6 lg:tw-block"
+        >
+          {steps.map((step, position) => (
+            <li
+              key={step}
+              aria-current={position === index ? "step" : undefined}
+              className="tw-relative tw-flex tw-items-baseline tw-gap-3 tw-pb-6 tw-text-sm tw-text-iron-500 after:tw-absolute after:tw-bottom-0 after:tw-start-[3px] after:tw-top-4 after:tw-w-px after:tw-bg-iron-800 after:tw-content-[''] last:tw-pb-0 last:after:tw-hidden aria-[current=step]:tw-font-medium aria-[current=step]:tw-text-iron-50"
+            >
+              <span className="tw-size-[7px] tw-shrink-0 tw-rounded-full tw-bg-current" />
+              <span className="tw-min-w-0 tw-break-words">
+                {labels[position]}
+              </span>
+            </li>
+          ))}
+        </ol>
         <section
           ref={contentRef}
           data-decision-editor="true"
           aria-label={title}
           aria-describedby={describedBy}
-          className={`tw-group/decision-editor tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-overflow-y-auto ${MOBILE_TEXT_STYLES}`}
+          className={`tw-group/decision-editor tw-flex tw-min-h-0 tw-min-w-0 tw-flex-1 tw-flex-col tw-overflow-y-auto ${MOBILE_TEXT_STYLES}`}
         >
-          <div className="tw-min-h-0 tw-flex-1 tw-scroll-py-3 tw-overflow-y-auto">
-            <div className="tw-flex tw-flex-col tw-gap-6 tw-px-4 tw-pb-6 tw-pt-5 sm:tw-px-6">
+          <div className="tw-min-h-0 tw-flex-1 tw-scroll-py-3 tw-overflow-y-auto md:tw-scrollbar-thin md:tw-scrollbar-track-transparent md:tw-scrollbar-thumb-white/10">
+            <div className="tw-flex tw-flex-col tw-gap-6 tw-px-4 tw-pb-6 tw-pt-5 sm:tw-px-6 md:tw-gap-5 md:tw-pt-6">
               {actions}
               {children}
             </div>
           </div>
           {footer}
         </section>
-      </MobileWrapperDialog>
-    );
-  }
-
-  return (
-    <>
-      {actions}
-      <section
-        ref={contentRef}
-        aria-labelledby="competition-draft-title"
-        aria-describedby={describedBy}
-        className={`tw-mx-auto tw-flex tw-w-full tw-max-w-[680px] tw-flex-1 tw-flex-col tw-gap-6 ${MOBILE_TEXT_STYLES}`}
-      >
-        <div>
-          <div className="tw-flex tw-flex-col tw-gap-1 md:tw-flex-row md:tw-flex-wrap md:tw-items-center md:tw-justify-between md:tw-gap-3">
-            <h1
-              id="competition-draft-title"
-              className="tw-m-0 tw-text-2xl tw-font-semibold tw-tracking-title tw-text-iron-50 sm:tw-text-[28px] sm:tw-leading-[34px]"
-            >
-              {title}
-            </h1>
-            <output className="tw-text-meta tw-leading-[18px] tw-text-iron-500 md:tw-text-xs md:tw-text-iron-400">
-              {saveStatus}
-            </output>
-          </div>
-          {progress}
-        </div>
-        {children}
-        {footer}
-      </section>
-    </>
+      </div>
+    </MobileWrapperDialog>
   );
 }

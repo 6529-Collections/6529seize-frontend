@@ -1,5 +1,10 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { render, screen, fireEvent } from "@testing-library/react";
 import CommonCalendar from "@/components/utils/calendar/CommonCalendar";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(),
+}));
 
 jest.mock("@/helpers/calendar/calendar.helpers", () => ({
   __esModule: true,
@@ -14,6 +19,28 @@ jest.mock("@/components/utils/calendar/CommonCalendarDay", () => ({
 }));
 
 describe("CommonCalendar", () => {
+  beforeEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+  });
+
+  it("keeps localized weekday headings in Monday-first order", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("ja-JP");
+    render(
+      <CommonCalendar
+        initialMonth={0}
+        initialYear={2024}
+        minTimestamp={null}
+        maxTimestamp={null}
+        selectedTimestamp={null}
+        setSelectedTimestamp={jest.fn()}
+      />
+    );
+    const headings = screen.getAllByText(/^[月火水木金土日]$/);
+    expect(headings.map((heading) => heading.textContent).join("")).toBe(
+      "月火水木金土日"
+    );
+  });
+
   it("initializes from selected timestamp and navigates months", () => {
     const setSelected = jest.fn();
     const ts = new Date("2025-03-15T00:00:00Z").getTime();

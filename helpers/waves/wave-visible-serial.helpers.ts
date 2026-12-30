@@ -59,6 +59,39 @@ const parseRowSerial = (row: Element): number | null => {
   return /^\d+$/.test(raw) ? Number.parseInt(raw, 10) : null;
 };
 
+export interface WaveReadingPosition {
+  readonly waveId: string;
+  readonly serialNo: number;
+  readonly offset: number;
+}
+
+export function captureWaveAuthorPosition(
+  waveId: string,
+  target: EventTarget | null
+): WaveReadingPosition | null {
+  if (!(target instanceof Element)) return null;
+  const author = target.closest("a[data-wave-author-link]");
+  // Expanded replies belong to the parent list row. Only that row has a
+  // drop-<serial> target when the chat reopens with threads collapsed.
+  const row = author?.closest(`[id^="drop-"][${DROP_SERIAL_ATTRIBUTE}]`);
+  const container = row?.closest(`[${WAVE_DROPS_SCROLL_CONTAINER_ATTRIBUTE}]`);
+  if (
+    !row ||
+    !container ||
+    Math.abs(container.scrollTop) <= AT_BOTTOM_EPSILON_PX
+  )
+    return null;
+  const serialNo = parseRowSerial(row);
+  if (serialNo === null || serialNo <= 0 || !Number.isSafeInteger(serialNo))
+    return null;
+  return {
+    waveId,
+    serialNo,
+    offset:
+      row.getBoundingClientRect().top - container.getBoundingClientRect().top,
+  };
+}
+
 /**
  * Serial of the drop nearest the scroll container's vertical center, or null
  * when there is nothing to preserve: no wave chat on screen, the reader is
@@ -82,9 +115,7 @@ export const captureVisibleWaveDropSerial = (): number | null => {
 
   let bestSerial: number | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
-  for (const row of container.querySelectorAll(
-    `[${DROP_SERIAL_ATTRIBUTE}]`
-  )) {
+  for (const row of container.querySelectorAll(`[${DROP_SERIAL_ATTRIBUTE}]`)) {
     const serial = parseRowSerial(row);
     if (serial === null) {
       continue;

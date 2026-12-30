@@ -21,10 +21,25 @@ export function isChainWavesEnabled(): boolean {
 }
 
 /**
+ * Whether this build makes new polls on the 6529 Network in a wave that
+ * moved there: the waves flows above, and NEXT_PUBLIC_FEATURE_CHAIN_POLLS
+ * exactly "true". 6529.io shows such a poll once its message names it, which
+ * its API takes only with FEATURE_WAVES_CHAIN_POLLS on, so this goes on
+ * after that.
+ */
+export function isChainPollsEnabled(): boolean {
+  return (
+    isChainWavesEnabled() &&
+    publicEnv.NEXT_PUBLIC_FEATURE_CHAIN_POLLS === "true"
+  );
+}
+
+/**
  * The writes that go through the 6529 Network once waves have moved, each
  * opened by the change that sends it there: votes, poll ballots and wave REP;
- * entries and their withdrawal; and wave, group, role and decision settings
- * with pauses and moderation.
+ * entries and their withdrawal; wave, group, role and decision settings
+ * with pauses and moderation; new waves and subwaves; and new polls, with
+ * their own flag.
  */
 export type WavesChainWrite =
   | "votes"
@@ -32,12 +47,14 @@ export type WavesChainWrite =
   | "waveRep"
   | "entries"
   | "settings"
-  | "decisions";
+  | "decisions"
+  | "newWaves"
+  | "newPolls";
 
 /**
  * Whether a write is closed in `phase`: paused for the move, with no chain
- * path for it. Without `kind` (a write not yet sent to the 6529 Network,
- * such as new polls) every paused phase closes it.
+ * path for it. Without `kind` (a write not yet sent to the 6529 Network)
+ * every paused phase closes it.
  */
 export function isWavesWriteClosed(
   phase: WavesMovePhase,
@@ -45,6 +62,9 @@ export function isWavesWriteClosed(
 ): boolean {
   if (!isWavesWritePausedPhase(phase)) {
     return false;
+  }
+  if (kind === "newPolls") {
+    return !(phase === "moved" && isChainPollsEnabled());
   }
   return !(kind !== undefined && phase === "moved" && isChainWavesEnabled());
 }

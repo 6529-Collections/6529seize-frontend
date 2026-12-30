@@ -1,7 +1,9 @@
 import { defineMobileVideoBatteryTest } from "../media/mobileVideoBatteryCases";
 import type { Locator, Page } from "@playwright/test";
 
+import { LANGUAGE_FLAGS_URL } from "../../i18n/languageFlags";
 import { expect, test } from "../testHelpers";
+import { hideNextDevOverlay } from "../support/localSandbox";
 import { gotoReady, RESPONSE_TIMEOUT_MS } from "../support/routeReadiness";
 import {
   expectPersonalCollectedActionsAbsent,
@@ -243,6 +245,68 @@ async function readNotificationHistoryPushCount(page: Page) {
 }
 
 test.describe("Native and Electron simulated shell read-only coverage @surface @medium @readonly", () => {
+  test("the app drawer changes language and keeps the choice after reload", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !isCapacitorSimulationProject(testInfo.project.name),
+      "Native app drawer"
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+    await gotoReady(page, "/about");
+    await page.getByRole("button", { name: "Open menu", exact: true }).tap();
+    const drawer = page.getByRole("dialog");
+    const picker = drawer.getByRole("button", {
+      name: "Language English (US) Beta",
+      exact: true,
+    });
+    await picker.scrollIntoViewIfNeeded();
+    await picker.tap();
+    const list = page.getByRole("listbox");
+    await expect(list.getByRole("option")).toHaveCount(77);
+    for (const [name, locale, label, title] of [
+      ["Euskara", "eu-ES", "Hizkuntza Euskara Beta", "6529ri buruz"],
+      ["Lietuvių", "lt-LT", "Kalba Lietuvių Beta", "Apie 6529"],
+    ] as const) {
+      const option = list.getByRole("option", { name, exact: true });
+      await expect(
+        list.getByRole("option", { name, exact: true }).locator("svg use")
+      ).toHaveAttribute("href", `${LANGUAGE_FLAGS_URL}#${locale}`);
+      await option.tap();
+      await expect(list).toBeHidden();
+      const selected = drawer.getByRole("button", { name: label, exact: true });
+      await expect(selected).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(
+        drawer
+          .getByRole("button", { name: label, exact: true })
+          .locator("svg use")
+      ).toHaveAttribute("href", `${LANGUAGE_FLAGS_URL}#${locale}`);
+      await selected.tap();
+      await expect(option).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Escape");
+      await expect(list).toBeHidden();
+      await expect(selected).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(drawer).toBeHidden();
+      await expect(
+        page.getByRole("heading", { level: 1, name: title })
+      ).toBeVisible();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(
+        page.getByRole("heading", { level: 1, name: title })
+      ).toBeVisible({
+        timeout: RESPONSE_TIMEOUT_MS,
+      });
+      if (locale === "eu-ES") {
+        await page
+          .getByRole("button", { name: "Ireki menua", exact: true })
+          .tap();
+        await selected.tap();
+      }
+    }
+  });
+
   test("Waves directory keeps secondary actions reachable through More", async ({
     page,
   }, testInfo) => {
@@ -420,6 +484,82 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
       await expect(listedPrice).toHaveCount(0);
     } else {
       await expect(listedPrice).toBeVisible();
+    }
+  });
+
+  test("Wallet Checker returns to Wallets from the app header", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !isCapacitorSimulationProject(testInfo.project.name),
+      "Native app Back contract"
+    );
+    const wallets = `/${PROFILE_HANDLE}/wallets`;
+    await gotoReady(page, wallets);
+    const tab = page.getByRole("region", { name: "Wallets", exact: true });
+    const checker = tab.getByRole("link", {
+      name: "Wallet Checker",
+      exact: true,
+    });
+    await expect(checker).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await checker.tap();
+    await expectUrlState(
+      page,
+      (url) =>
+        url.pathname === "/safe-collecting/wallet-checker" &&
+        url.searchParams.has("address")
+    );
+    await page.getByRole("button", { name: "Back", exact: true }).tap();
+    await expectUrlState(page, (url) => url.pathname === wallets);
+    await expect(tab).toBeVisible();
+  });
+
+  test("wallet explorer links follow the layout and the app purchasing rules", async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoReady(page, `/${PROFILE_HANDLE}/wallets`);
+    const row = page
+      .getByRole("region", { name: "Wallets", exact: true })
+      .getByRole("listitem")
+      .first();
+    const etherscan = row.getByRole("link", { name: "Open on Etherscan" });
+    const openSea = row.getByRole("link", { name: "Open on OpenSea" });
+    const isIos = testInfo.project.name === "capacitor-ios-sim";
+    const allOpenSea = row.getByRole("link", {
+      name: "Open on OpenSea",
+      includeHidden: true,
+    });
+    await expect(allOpenSea).toHaveCount(isIos ? 0 : 1);
+    await expect(etherscan).toHaveCount(0);
+    await expect(openSea).toHaveCount(0);
+    const chevron = row.getByRole("button", {
+      name: "Show wallet details",
+      exact: true,
+    });
+    if (isCapacitorSimulationProject(testInfo.project.name)) {
+      await chevron.tap();
+    } else {
+      await chevron.click();
+    }
+    await expect(
+      row.getByRole("button", { name: "Copy full address" })
+    ).toBeVisible();
+    for (const { width, height, inline } of [
+      { width: 390, height: 844, inline: false },
+      { width: 820, height: 1180, inline: true },
+      { width: 1180, height: 820, inline: true },
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(
+        row.getByRole("button", { name: "Hide wallet details", exact: true })
+      ).toHaveCount(1);
+      await expect(etherscan).toHaveText(inline ? "" : "Etherscan");
+      if (isIos) {
+        await expect(allOpenSea).toHaveCount(0);
+      } else {
+        await expect(openSea).toHaveText(inline ? "" : "OpenSea");
+      }
     }
   });
 
@@ -1201,6 +1341,41 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
       "href",
       "/open-data/meme-subscriptions"
     );
+  });
+
+  test("the Discover dock link shows its outline only for keyboard navigation", async ({
+    page,
+  }, testInfo) => {
+    // Only the iOS and Android simulations render the floating dock.
+    test.skip(
+      !isCapacitorSimulationProject(testInfo.project.name),
+      "The floating dock belongs to native app layouts"
+    );
+    await hideNextDevOverlay(page.context());
+    await mockCountryCheck(page, "US");
+    await gotoReady(page, "/network");
+    const dock = page.getByRole("navigation", {
+      name: "Primary navigation",
+      exact: true,
+    });
+    const discovery = dock.getByRole("link", {
+      name: "Discovery",
+      exact: true,
+    });
+    await discovery.tap();
+    await expect(
+      page.getByRole("button", { name: "Wave discovery sort: Balanced" })
+    ).toBeVisible();
+    await expect(discovery).toHaveAttribute("aria-current", "page");
+    await expect(discovery).toHaveCSS("outline-style", "none");
+    const isIos = testInfo.project.name === "capacitor-ios-sim";
+    if (isIos) await expect(discovery).not.toBeFocused();
+
+    await dock.getByRole("link", { name: "Waves", exact: true }).focus();
+    // WebKit uses Option+Tab to include links in keyboard navigation.
+    await page.keyboard.press(isIos ? "Shift+Alt+Tab" : "Shift+Tab");
+    await expect(discovery).toBeFocused();
+    await expect(discovery).toHaveCSS("outline-style", "solid");
   });
 
   test("selected dock highlight stays horizontal across phone widths", async ({

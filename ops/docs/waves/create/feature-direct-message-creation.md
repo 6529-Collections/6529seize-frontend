@@ -124,14 +124,9 @@ identities.
 - Recipient search ranks exact, prefix, and substring handle matches before ENS
   or auto-wallet matches, then orders each match group from highest to lowest
   profile level.
-- New message copy uses the app message dictionary. Locales without translated
-  messages currently fall back to English; levels, counts, and TDH use the
-  browser locale. Translation coverage for this screen remains incomplete.
-- Translation follow-up: frontend maintainers own the new `quickDm.*` creation
-  and recipient-search messages for **New message**.
-  `en-GB`, `fr-FR`, `es-ES`, and `de-DE` currently show the English fallback for
-  this surface. Complete those dictionaries and repeat layout and accessible-name
-  checks in each locale; no localized routes are required for this follow-up.
+- **New message** and recipient search use the browser language for
+  translated controls. Missing messages appear in US English. Levels, counts
+  and TDH use local number formats.
 - This page owns direct-message creation form behavior.
 - Route-shell behavior for `/messages/new` (header and back rules) is
   documented in Navigation docs.

@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
 import { MobileVotingModal, VotingModal } from "@/components/voting";
 import VotingModalButton from "@/components/voting/VotingModalButton";
@@ -96,6 +99,7 @@ export default function MemeParticipationDrop({
     close: closeVotingModal,
   } = useVotingModalState(isVotingActionLocked);
   const isActiveDrop = activeDrop?.drop.id === drop.id;
+  const locale = useBrowserLocale();
   const { canUseDesktopHoverActions } = useDropActionInteractionMode();
   const isMobileScreen = useIsMobileScreen();
 
@@ -103,11 +107,11 @@ export default function MemeParticipationDrop({
   const title =
     getNonEmptyText(drop.title) ??
     getMetadataValue(drop, "title") ??
-    "Artwork Title";
+    t(locale, "waves.artSubmission.card.fallbackTitle");
   const description =
     getNonEmptyText(firstPart?.content) ??
     getMetadataValue(drop, "description") ??
-    "This is an artwork submission for The Memes collection.";
+    t(locale, "waves.artSubmission.card.fallbackDescription");
 
   // Get artwork media URL if available
   const artworkMedia = firstPart?.media.at(0);

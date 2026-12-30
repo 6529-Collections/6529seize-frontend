@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import type { QueryStatus } from "@tanstack/react-query";
 import type React from "react";
 import { useCallback } from "react";
@@ -42,6 +46,7 @@ export function useWaveCreatorPreviewWaves({
   identity,
   enabled,
 }: UseWaveCreatorPreviewWavesParams): WaveCreatorPreviewWavesState {
+  const locale = useBrowserLocale();
   const {
     waves,
     isFetching,
@@ -89,10 +94,13 @@ export function useWaveCreatorPreviewWaves({
   const isInitialLoading = status === "pending" && waves.length === 0;
   const showEmptyState =
     !isInitialLoading && !isFetching && waves.length === 0 && !error;
-  const wavePlural = waves.length === 1 ? "" : "s";
   const waveCountLabel = isInitialLoading
-    ? "Loading waves..."
-    : `Showing ${waves.length} wave${wavePlural}`;
+    ? t(locale, "waves.loadingWaves")
+    : formatWaveCount(
+        locale,
+        "waves.dropControls.waveActivity.showing",
+        waves.length
+      );
 
   return {
     waves,
@@ -112,6 +120,7 @@ export const WaveCreatorPreviewList: React.FC<WaveCreatorPreviewListProps> = ({
   onWaveSelect,
   variant = "modal",
 }) => {
+  const locale = useBrowserLocale();
   const isCompact = variant !== "modal";
   const hasError = state.error !== null && state.error !== undefined;
   const showPaginationLoader =
@@ -140,7 +149,7 @@ export const WaveCreatorPreviewList: React.FC<WaveCreatorPreviewListProps> = ({
                 : "tw-text-sm tw-text-iron-400"
             }
           >
-            Loading waves...
+            {t(locale, "waves.loadingWaves")}
           </span>
         </div>
       </div>
@@ -157,7 +166,7 @@ export const WaveCreatorPreviewList: React.FC<WaveCreatorPreviewListProps> = ({
               : "tw-px-4 tw-py-3 tw-text-sm"
           }`}
         >
-          Unable to load waves right now. Please try again.
+          {t(locale, "waves.dropControls.waveActivity.loadWavesError")}
         </div>
       )}
       {state.showEmptyState && (
@@ -168,7 +177,7 @@ export const WaveCreatorPreviewList: React.FC<WaveCreatorPreviewListProps> = ({
               : "tw-px-4 tw-py-3 tw-text-sm"
           }`}
         >
-          No waves created yet.
+          {t(locale, "waves.dropControls.waveActivity.noWavesMessage")}
         </div>
       )}
       {state.waves.length > 0 && (

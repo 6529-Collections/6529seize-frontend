@@ -1,6 +1,7 @@
 "use client";
 
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatNumber } from "@/i18n/format";
 
 enum VALUE_STATE {
   POSITIVE = "POSITIVE",
@@ -31,6 +32,7 @@ export default function UserRateAdjustmentHelperValue({
   readonly layout?: "stacked" | "inline";
   readonly variant?: "default" | "current" | "adjustment";
 }) {
+  const locale = useBrowserLocale();
   const getValueState = (n: number) => {
     if (n > 0) {
       return VALUE_STATE.POSITIVE;
@@ -41,11 +43,11 @@ export default function UserRateAdjustmentHelperValue({
     }
   };
 
-  const getValueString = (n: number) =>
-    n > 0 ? `+${formatNumberWithCommas(n)}` : `${formatNumberWithCommas(n)}`;
-
   const valueState = getValueState(value);
-  const valueString = getValueString(value);
+  const valueString = formatNumber(locale, value, {
+    maximumFractionDigits: 20,
+    signDisplay: "exceptZero",
+  });
   const isSummary = variant !== "default";
   let valueClassName = CLASSES[valueState];
   if (variant === "current") valueClassName = "tw-text-iron-100";

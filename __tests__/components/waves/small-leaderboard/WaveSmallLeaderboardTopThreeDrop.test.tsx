@@ -368,4 +368,37 @@ describe("WaveSmallLeaderboardTopThreeDrop", () => {
       "Winner Badge - Rank: 1"
     );
   });
+
+  it("draws a two-digit level in the 20px circle", () => {
+    const drop = createMockDrop();
+    render(
+      <WaveSmallLeaderboardTopThreeDrop
+        drop={{ ...drop, author: { ...drop.author, level: 99 } }}
+        onDropClick={mockOnDropClick}
+      />
+    );
+
+    const badge = screen.getByText("99").parentElement;
+    expect(badge).toHaveClass("tw-h-5", "tw-w-5", "tw-rounded-full");
+    expect(badge).not.toHaveClass("tw-min-w-5");
+  });
+
+  it("draws a three-digit level in a pill of the same height", () => {
+    const drop = createMockDrop();
+    render(
+      <WaveSmallLeaderboardTopThreeDrop
+        drop={{ ...drop, author: { ...drop.author, level: 134 } }}
+        onDropClick={mockOnDropClick}
+      />
+    );
+
+    const badge = screen.getByText("134").parentElement;
+    expect(badge).toHaveClass(
+      "tw-h-5",
+      "tw-min-w-5",
+      "tw-px-1",
+      "tw-rounded-full"
+    );
+    expect(badge).not.toHaveClass("tw-w-5");
+  });
 });

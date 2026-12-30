@@ -26,6 +26,20 @@ const BEFORE = Date.UTC(2026, 11, 4, 18, 0);
 const AFTER = Date.UTC(2026, 11, 4, 19, 0);
 
 describe("what the sender is told as a write a block took moves on", () => {
+  it("reports expiry without saying a never-included rating lost a block", () => {
+    const pending = record("lapsed", {
+      primaryType: "RatingSet",
+      height: 0,
+      write: null,
+      scope: "rating:a",
+    });
+    expect(inBlockNotice("en-US", pending, "waiting", AFTER)).toMatchObject({
+      type: "warning",
+      description:
+        "The change expired before the 6529 Network took it. Try again.",
+    });
+  });
+
   it("names the write, and waits for a block until its expiry, then without the time", async () => {
     const before = await inBlockNotice(
       "en-US",
@@ -155,6 +169,140 @@ describe("what the sender is told as a write a block took moves on", () => {
     expect(String(notice?.description)).toContain(
       "You already have as many entries in this decision as it allows."
     );
+  });
+
+  it("names a settings change, and words its refusal as settings do", async () => {
+    const notice = await inBlockNotice(
+      "en-US",
+      record("failed", {
+        primaryType: "WavePolicyReplace",
+        resultName: "NOT_AUTHORIZED_FOR_OBJECT",
+      }),
+      "waiting",
+      BEFORE
+    );
+    expect(notice).toMatchObject({
+      type: "error",
+      title: "Your settings change: Failed",
+    });
+    expect(String(notice?.description)).toContain(
+      "The 6529 Network didn't take this change from you."
+    );
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("final", { primaryType: "WavePolicyReplace" }),
+        "waiting",
+        BEFORE
+      )
+    ).toEqual({ type: "success", title: "Your settings change: Done" });
+  });
+
+  it("names a disqualification, and gives its refusals in its own words", async () => {
+    const disqualify = { primaryType: "ModerationDecide" } as const;
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("waiting", disqualify),
+        "in_block",
+        AFTER
+      )
+    ).toMatchObject({ title: "Your disqualification: Waiting for a block" });
+    const notActive = await inBlockNotice(
+      "en-US",
+      record("failed", { ...disqualify, resultName: "ENTRY_NOT_ACTIVE" }),
+      "in_block",
+      AFTER
+    );
+    expect(notActive).toMatchObject({
+      type: "error",
+      title: "Your disqualification: Failed",
+    });
+    expect(String(notActive?.description)).toContain(
+      "This entry is no longer in the running, so it can't be disqualified."
+    );
+    expect(String(notActive?.description)).not.toContain("takes votes");
+    const notModerator = await inBlockNotice(
+      "en-US",
+      record("failed", {
+        ...disqualify,
+        resultName: "NOT_AUTHORIZED_FOR_OBJECT",
+      }),
+      "in_block",
+      AFTER
+    );
+    expect(String(notModerator?.description)).toContain(
+      "Only a wave manager or moderator can disqualify an entry here."
+    );
+  });
+
+  it("names a new poll, and gives its refusals in a poll's own words", async () => {
+    const poll = { primaryType: "PollCreate" } as const;
+    expect(
+      await inBlockNotice("en-US", record("final", poll), "waiting", BEFORE)
+    ).toEqual({ type: "success", title: "Your poll: Done" });
+    for (const [resultName, sentence] of [
+      [
+        "POLL_LIMIT",
+        "This wave already has 16 open polls. Wait for one to close.",
+      ],
+      ["NOT_FOUND", "This wave isn't on the 6529 Network."],
+      ["WAVE_CLOSED", "This wave is closed, so it can't take new polls."],
+      [
+        "NOT_AUTHORIZED_FOR_OBJECT",
+        "Only the wave's creator and admins can make polls here.",
+      ],
+      [
+        "STALE_VERSION",
+        "The daily TDH update ran while you were signing, so the poll wasn't made. Send it again.",
+      ],
+    ] as const) {
+      const notice = await inBlockNotice(
+        "en-US",
+        record("failed", { ...poll, resultName }),
+        "in_block",
+        AFTER
+      );
+      expect(notice).toMatchObject({
+        type: "error",
+        title: "Your poll: Failed",
+      });
+      expect(String(notice?.description)).toContain(sentence);
+    }
+  });
+
+  it("names a count of a result, and gives its refusals in the count's words", async () => {
+    const count = { primaryType: "SettlementRequest" } as const;
+    expect(
+      await inBlockNotice("en-US", record("waiting", count), "in_block", AFTER)
+    ).toMatchObject({ title: "Your result count: Waiting for a block" });
+    const late = await inBlockNotice(
+      "en-US",
+      record("failed", { ...count, resultName: "RESULT_NOT_DUE" }),
+      "in_block",
+      AFTER
+    );
+    expect(late).toMatchObject({
+      type: "error",
+      title: "Your result count: Failed",
+    });
+    expect(String(late?.description)).toContain(
+      "Someone else counted this result first."
+    );
+    const closed = await inBlockNotice(
+      "en-US",
+      record("failed", { ...count, resultName: "DECISION_NOT_OPEN" }),
+      "in_block",
+      AFTER
+    );
+    // An archived decision whose waiting result someone else closed is
+    // refused this way too.
+    expect(String(closed?.description)).toContain(
+      "This decision has no result waiting any more. It was counted or closed before your count arrived."
+    );
+    expect(
+      await inBlockNotice("en-US", record("final", count), "waiting", BEFORE)
+    ).toEqual({ type: "success", title: "Your result count: Done" });
   });
 
   it("names an identity change or a REP or NIC rating as a change, in identity words", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-cms-builder";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";

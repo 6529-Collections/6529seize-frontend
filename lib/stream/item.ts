@@ -23,7 +23,7 @@ import {
   type PackageItem,
   type Payee,
 } from "@6529-collections/stream-sdk";
-import type { Address, Hex } from "viem";
+import { decodeFunctionData, multicall3Abi, type Address, type Hex } from "viem";
 
 import { streamProtocol } from "./instances";
 
@@ -182,6 +182,15 @@ export interface StartedWork {
   readonly proof?: readonly Hex[] | undefined;
 }
 
+/** Match a decoded start to the token's stored item and its committed media. */
+export function matchingStart(starts: readonly StartedWork[], stored: Hex, curated: boolean): StartedWork | null {
+  return starts.find(({ item, media }) => {
+    if (itemHashOf(item) !== stored) return false;
+    // Direct curated auction starts omit the media list.
+    return media.length === 0 ? curated : mediaMatchesItem(item, media);
+  }) ?? null;
+}
+
 /**
  * Edition `open` data: the item alone for Independent Stream; for 6529 Stream
  * the item with the root and proof of the package it was minted from. In a
@@ -206,4 +215,26 @@ export function itemFromStartCalldata(input: Hex, curated: boolean): StartedWork
   if (!start || (start.packageRoot !== null) !== curated) return null;
   if (!curated) return { item: start.item, media: start.media ?? [] };
   return { item: start.item, media: start.media ?? [], packageRoot: start.packageRoot ?? undefined, proof: start.proof ?? [] };
+}
+
+/**
+ * Every start a transaction made: the one of a direct start, or each start
+ * inside a Multicall3 `aggregate3` batch (the create pages send a run's calls
+ * that way, and a package of several works starts several sales at once).
+ */
+export function startsFromCalldata(input: Hex, curated: boolean): StartedWork[] {
+  const direct = itemFromStartCalldata(input, curated);
+  if (direct) return [direct];
+  let calls: readonly { readonly callData: Hex }[];
+  try {
+    const decoded = decodeFunctionData({ abi: multicall3Abi, data: input });
+    if (decoded.functionName !== "aggregate3") return [];
+    calls = decoded.args[0];
+  } catch {
+    return [];
+  }
+  return calls.flatMap((call) => {
+    const started = itemFromStartCalldata(call.callData, curated);
+    return started ? [started] : [];
+  });
 }

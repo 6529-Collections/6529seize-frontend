@@ -1,5 +1,6 @@
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import { isWalletConnectSessionError } from "@/helpers/wallet-error.helpers";
+import { getBrowserLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { AuthLoadingState } from "./authTypes";
 import type { AuthRequestGuard } from "./authRequestGuard";
@@ -15,7 +16,6 @@ import {
   createAuthRequestSignIn,
   type LoginE2eeGrantResult,
 } from "./authRequestSignIn";
-import { AUTH_MODAL_LOCALE } from "./authSessionUpgrade";
 
 type SignInDependencies = Parameters<typeof createAuthRequestSignIn>[0];
 type GetNonce = SignInDependencies["getNonce"];
@@ -223,7 +223,7 @@ export const createSignedMessagesGrantRequest =
     // chain either, and that must not read as an unsupported network.
     if (!canSignActiveWallet) {
       showToast({
-        message: t(AUTH_MODAL_LOCALE, "signedMessages.enable.reconnectWallet"),
+        message: t(getBrowserLocale(), "signedMessages.enable.reconnectWallet"),
         type: "error",
       });
       return failed("wallet-disconnected");
@@ -250,7 +250,10 @@ export const createSignedMessagesGrantRequest =
           ? undefined
           : APP_GRANT_ERROR_KEYS[result.reason];
         if (errorKey) {
-          showToast({ message: t(AUTH_MODAL_LOCALE, errorKey), type: "error" });
+          showToast({
+            message: t(getBrowserLocale(), errorKey),
+            type: "error",
+          });
         }
         return result;
       } finally {

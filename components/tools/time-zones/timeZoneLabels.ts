@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/world-time-zones";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 

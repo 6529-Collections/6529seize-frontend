@@ -1,5 +1,5 @@
 import MessagesRouteLoading from "@/components/messages/MessagesRouteLoading";
 
 export default function Loading() {
-  return <MessagesRouteLoading />;
+  return <MessagesRouteLoading insideLayout />;
 }

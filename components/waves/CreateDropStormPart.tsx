@@ -10,6 +10,7 @@ import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import { useObjectUrls } from "@/hooks/useObjectUrl";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type React from "react";
 import { useId } from "react";
@@ -188,7 +189,7 @@ const CreateDropStormPart: React.FC<CreateDropStormPartProps> = ({
                   onQuoteClick={() => {}}
                 />
               ) : (
-                <p className="tw-m-0 tw-text-sm tw-italic tw-text-iron-500">
+                <p className="tw-m-0 tw-text-sm tw-italic tw-text-iron-400">
                   {t(locale, "waves.stormComposer.mediaOnlyPart")}
                 </p>
               )}

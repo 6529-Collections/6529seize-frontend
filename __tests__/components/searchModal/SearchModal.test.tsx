@@ -1,10 +1,14 @@
+import DocumentLanguage from "@/components/providers/DocumentLanguage";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-
-jest.mock("@/helpers/Helpers", () => ({
-  formatAddress: (address: string) =>
-    `${address.slice(0, 6)}...${address.slice(-4)}`,
-}));
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 
 jest.mock("@fortawesome/free-solid-svg-icons", () => ({
   faSearch: "fa-search",
@@ -17,6 +21,37 @@ import {
 } from "@/components/searchModal/SearchModal";
 
 describe("SearchWalletsDisplay", () => {
+  it("removes the named search filter without translating its value", () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      const identity = "Name-{token}";
+      const setSearchWallets = jest.fn();
+      render(
+        <SearchWalletsDisplay
+          searchWallets={[identity, "other.eth"]}
+          setSearchWallets={setSearchWallets}
+          setShowSearchModal={jest.fn()}
+        />
+      );
+      const remove = t("es-ES", "identityFilter.removeFromSearch", {
+        identity,
+      });
+      expect(remove).toContain(identity);
+      expect(remove).not.toBe(`Remove ${identity} from search`);
+      fireEvent.click(screen.getByRole("button", { name: remove }));
+      expect(setSearchWallets).toHaveBeenCalledWith(["other.eth"]);
+      expect(
+        screen.getByRole("button", {
+          name: t("es-ES", "identityFilter.clearSearch"),
+        })
+      ).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("formats addresses", () => {
     function Wrapper() {
       const [wallets, setWallets] = React.useState([
@@ -32,9 +67,11 @@ describe("SearchWalletsDisplay", () => {
       );
     }
     render(<Wrapper />);
-    expect(screen.getByText("0x1234...5678")).toBeInTheDocument();
-    expect(screen.getByText("bob.eth")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByText("x")[0]);
+    expect(screen.getByText("0x1234...5678")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("bob.eth")).toHaveAttribute("dir", "auto");
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Remove 0x[a-f0-9]+ from search$/i })
+    );
     expect(screen.queryByText("0x1234...5678")).not.toBeInTheDocument();
   });
 });
@@ -51,6 +88,54 @@ describe("SearchModalDisplay", () => {
       />
     );
   }
+
+  it.each(["ar", "fa-IR", "he-IL", "ur-PK"] as const)(
+    "isolates wallet addresses and user text in the %s filter dialog",
+    async (locale) => {
+      await loadLocaleMessages(locale);
+      const wallet = "0x1234567890abcdef1234567890abcdef12345678";
+      const identity = "فن-6529.eth";
+      setLanguagePreference(locale);
+      try {
+        render(
+          <>
+            <DocumentLanguage />
+            <Wrapper initial={[wallet]} />
+          </>
+        );
+        const input = screen.getByRole("textbox", {
+          name: t(locale, "identityFilter.inputLabel"),
+        });
+        expect(input).toHaveAttribute("dir", "auto");
+        expect(screen.getByText(wallet)).toHaveAttribute("dir", "ltr");
+        fireEvent.change(input, { target: { value: identity } });
+        fireEvent.click(
+          screen.getByRole("button", {
+            name: t(locale, "identityFilter.addAriaLabel"),
+          })
+        );
+        expect(screen.getByText(identity)).toHaveAttribute("dir", "auto");
+        expect(input).toHaveValue("");
+        const remove = screen.getByRole("button", {
+          name: t(locale, "identityFilter.remove", { identity }),
+        });
+        remove.focus();
+        act(() => setLanguagePreference("en-US"));
+        expect(document.documentElement.dir).toBe("ltr");
+        expect(remove).toHaveFocus();
+        expect(remove).toHaveAccessibleName(
+          t("en-US", "identityFilter.remove", { identity })
+        );
+        fireEvent.click(remove);
+        expect(screen.queryByText(identity)).not.toBeInTheDocument();
+        expect(screen.getByText(wallet)).toHaveAttribute("dir", "ltr");
+      } finally {
+        act(() => setLanguagePreference(null));
+        document.documentElement.removeAttribute("lang");
+        document.documentElement.removeAttribute("dir");
+      }
+    }
+  );
 
   it("adds new wallet from input", () => {
     render(<Wrapper initial={[]} />);

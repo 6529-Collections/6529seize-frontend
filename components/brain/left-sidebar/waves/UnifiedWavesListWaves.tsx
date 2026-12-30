@@ -57,7 +57,6 @@ import {
   validateSidebarWaveDetailed,
 } from "./sidebarWaveListUtils";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 // Height for empty waves placeholder to maintain consistent layout (matches UnifiedWavesListEmpty)
@@ -68,7 +67,6 @@ const WAVE_ROW_HEIGHT = 62 as const; // Height of each wave row in pixels
 const SUBWAVE_ROW_HEIGHT = 48 as const;
 const COLLAPSING_SUBWAVE_ROW_HEIGHT = 1 as const;
 const VIRTUALIZATION_OVERSCAN = 5 as const; // Number of extra items to render outside viewport
-const SIDEBAR_LOCALE = DEFAULT_LOCALE;
 
 const APP_SECTION_DIVIDER_STYLES = {
   colorClass: "tw-border-iron-800",
@@ -126,6 +124,7 @@ const isVisibleStaticRow = ({
 interface UnifiedWavesListWavesProps {
   /** Array of waves to display in the list */
   readonly isLoading?: boolean;
+  readonly announceListLoading?: boolean;
   readonly waves: MinimalWave[];
   /** Callback function called when a wave is hovered */
   readonly onHover: (waveId: string) => void;
@@ -160,6 +159,7 @@ const UnifiedWavesListWaves = forwardRef<
   (
     {
       isLoading = false,
+      announceListLoading = false,
       waves,
       onHover,
       scrollContainerRef,
@@ -248,6 +248,10 @@ const UnifiedWavesListWaves = forwardRef<
       isLoading ||
       (navigation.collection === "pinned" &&
         streamWaves.isPinnedWavesLoading === true);
+    const loadingEmptyCollection =
+      collectionLoading && navigation.visibleWaves.length === 0;
+    const hasNavigationStatus =
+      !hideToggle && navigation.canUseCollections && loadingEmptyCollection;
     const announcementRows = useMemo(
       () => getRows(announcementWaves),
       [announcementWaves, getRows]
@@ -283,20 +287,14 @@ const UnifiedWavesListWaves = forwardRef<
     );
     const virtualizedRows = animatedAllRows;
     let virtualizedAriaLabel = t(
-      SIDEBAR_LOCALE,
+      locale,
       "waves.sidebar.allRecentActivityAriaLabel"
     );
     if (isJoinedFilterActive) {
-      virtualizedAriaLabel = t(
-        SIDEBAR_LOCALE,
-        "waves.sidebar.followingListAriaLabel"
-      );
+      virtualizedAriaLabel = t(locale, "waves.sidebar.followingListAriaLabel");
     }
     if (isDirectMessage) {
-      virtualizedAriaLabel = t(
-        SIDEBAR_LOCALE,
-        "waves.sidebar.directMessagesAriaLabel"
-      );
+      virtualizedAriaLabel = t(locale, "waves.sidebar.directMessagesAriaLabel");
     }
     const shouldShowBottomHeader = !hideHeaders;
     const virtualizedKey = isDirectMessage
@@ -315,7 +313,7 @@ const UnifiedWavesListWaves = forwardRef<
     );
     const getHighlyRatedPreviewHref = useCallback(
       (wave: MinimalWave) => {
-        if (activeWaveId === wave.id) {
+        if (isDirectMessage && activeWaveId === wave.id) {
           return getWaveHomeRoute({ isDirectMessage, isApp });
         }
 
@@ -477,7 +475,7 @@ const UnifiedWavesListWaves = forwardRef<
         )}
         {!hideHeaders && isDirectMessage && (
           <SectionHeader
-            label={t(SIDEBAR_LOCALE, "waves.sidebar.allWaves")}
+            label={t(locale, "waves.sidebar.allWaves")}
             paddingClassName="tw-px-4"
           />
         )}
@@ -489,10 +487,7 @@ const UnifiedWavesListWaves = forwardRef<
 
         {announcementRows.length > 0 && (
           <SidebarWaveRowsSection
-            ariaLabel={t(
-              SIDEBAR_LOCALE,
-              "waves.sidebar.announcementWavesAriaLabel"
-            )}
+            ariaLabel={t(locale, "waves.sidebar.announcementWavesAriaLabel")}
             className="tw-flex tw-flex-col"
             getRowHeight={getSidebarRowHeight}
             isRowVisible={(row) =>
@@ -537,10 +532,13 @@ const UnifiedWavesListWaves = forwardRef<
         {!isDirectMessage && !hideToggle && (
           <SidebarWaveNavigationControls
             navigation={navigation}
-            isCollectionLoading={
-              collectionLoading && navigation.visibleWaves.length === 0
-            }
+            isCollectionLoading={loadingEmptyCollection}
           />
+        )}
+        {announceListLoading && !hasNavigationStatus && (
+          <output className="tw-sr-only">
+            {t(locale, "waves.discovery.loading")}
+          </output>
         )}
         {navigation.searching ? (
           <SidebarWaveSearchResults navigation={navigation} />

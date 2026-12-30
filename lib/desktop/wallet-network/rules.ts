@@ -19,6 +19,10 @@ import {
 export const isNetworkHandle = (value: string): boolean =>
   /^[a-z0-9_]{3,15}$/.test(value);
 
+export const isNetworkClaimName = (value: string, version: bigint): boolean =>
+  isNetworkHandle(value) ||
+  (version >= 21n && /^t-[a-z0-9_]{8,13}$/.test(value));
+
 /**
  * A REP category name: 1-100 ASCII letters, digits, spaces and
  * `& ' . - _ , ! ? ( )`, starting with a letter or digit, with no trailing
@@ -30,16 +34,21 @@ export const isNetworkCategoryName = (value: string): boolean =>
   /^[A-Za-z0-9][A-Za-z0-9 &'._,!?()-]*$/.test(value) &&
   !value.endsWith(" ");
 
-/** A binary CIDv1 with a one- or two-byte codec and a sha2-256 multihash. */
+/**
+ * A binary CIDv1 with a one- or two-byte codec and a sha2-256 multihash. A
+ * two-byte codec varint is minimal: its last byte is never zero, as the
+ * chain's `ids::is_cid` and the website's codec (`isPhase1Cid`) require.
+ */
 export function isNetworkCid(value: Hex): boolean {
   const raw = hexToBytes(value);
   const n = raw.length;
   if ((n !== 36 && n !== 37) || raw[0] !== 0x01) return false;
   if (raw[n - 34] !== 0x12 || raw[n - 33] !== 0x20) return false;
   const first = raw[1] ?? 0;
+  const last = raw[2] ?? 0;
   return n === 36
     ? (first & 0x80) === 0
-    : (first & 0x80) !== 0 && ((raw[2] ?? 0) & 0x80) === 0;
+    : (first & 0x80) !== 0 && (last & 0x80) === 0 && last !== 0;
 }
 
 /** `H(name, words)`: keccak256 of the name's keccak256 and 32-byte words. */

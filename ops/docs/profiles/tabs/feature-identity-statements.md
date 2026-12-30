@@ -2,33 +2,30 @@
 
 ## Overview
 
-Identity statements are managed inside the combined `Identity` tab on `/{user}`.
-This surface includes:
+Open the `Identity` tab on a profile to see its `ID Statements`. On desktop,
+look on the right. On mobile, select `ID Statements`.
 
-- The profile’s `Wallet` section, followed by its `ID Statements` heading
-- `Social Media Accounts`
-- `NFT Accounts`
-- `Contact`
-- `Social Media Verification Posts`
+When a profile has both kinds of statements, you’ll see two sections.
 
-On mobile, selecting the `ID Statements` score card opens the addresses and
-statements card. Desktop shows the same content in the right side of the
-combined Identity layout. The profile’s personalized `Wallet` heading comes
-first, with its wallet rows and actions directly below. A divider introduces the
-profile’s `ID Statements` heading, information button, and compact owner-only
-`Add` action. Both section headings use the same compact 18px type on desktop
-and mobile, with natural wrapping for longer names. There is no separate
-`Consolidated Addresses` label.
+- `Signed on the 6529 Network` shows statements the profile owner signed.
+- `Earlier profile statements` shows entries saved in the original profile editor.
 
-The information button beside `ID Statements` opens a tooltip on hover, keyboard
-focus, or tap. It explains that statements are optional and permanently public,
-that social accounts are self-declared and unverified by 6529, and that the
-community rates statement accuracy. Escape, clicking outside, or a page-scrolling
-gesture dismisses it. Automatic page adjustments keep the tooltip open and
-aligned with its information button; scrolling inside the tooltip also keeps it
-open.
-While the page is initially loading, the information button stays disabled until
-it can respond to hover, focus, and taps.
+Both sections show icons for supported platforms. If the same link appears
+in both, select `Show` to see the earlier copy. Other earlier links stay visible.
+
+If the signed classification differs from the classification in the profile
+header, the signed section shows the difference even without signed statements.
+Otherwise, a profile with only earlier entries lists them directly under
+`ID Statements`.
+
+Tap, hover over or focus the info icon beside `Signed on the 6529 Network` to
+read the notice.
+
+> The holder signed these details. Signing does not verify ownership of a linked account.
+
+Use [Edit your details](../feature-identity-on-6529-network.md) to sign new
+links on the 6529 Network. Updating a signed link leaves the earlier entry
+unchanged.
 
 ## Location in the Site
 
@@ -48,9 +45,9 @@ it can respond to hover, focus, and taps.
 ## User Journey
 
 1. Open `/{user}` and show the `ID Statements` surface.
-2. Review the profile’s `Wallet`, then its `ID Statements` sections.
-3. If `Add` is visible, open the add-statements sheet on mobile or dialog on
-   desktop.
+2. Review the profile’s statements. Select `Show` to expand any matches.
+3. Where 6529.io editing is still available, select `Add` to open the
+   add-statements sheet on mobile or dialog on desktop.
 4. Choose one of the four statement groups from the list. Each row has a circular
    icon, a description, and a chevron. The information footer explains that
    statements are optional and fully and permanently public, and that 6529 does
@@ -122,11 +119,10 @@ URLs, and contact details are not rewritten by mobile keyboards.
   profile addresses. A failed settings refresh retains the last loaded limits;
   without known limits, the heading and wallet rows remain visible without a
   bare or guessed count.
-- Wallet actions use compact buttons sized to their labels and wrap onto another
-  row when needed. `Wallet Checker` and `Safe Collecting` are grouped together
-  as secondary tools. The owner's `Add another wallet` button follows this group,
-  wrapping below it when needed, followed by the wallet helper sentence.
-- `Add another wallet` is shown with `Wallet Checker` only when the connected
+- On the Wallets tab, look beside the heading for `Safe Collecting` and
+  `Wallet Checker`. In the app, use `Back` in the header to return from
+  either page. The owner's `Add another wallet` button stays below the list.
+- `Add another wallet` appears only when the connected
   wallet belongs to the viewed profile, no proxy profile is active, a primary
   or consolidated wallet address is available, and the profile has fewer than
   4 wallets. It opens the guided `Build a Consolidation` setup at
@@ -163,8 +159,8 @@ URLs, and contact details are not rewritten by mobile keyboards.
   at common phone heights, keeps its close action in the sheet header, and
   supports swipe-down dismissal without a decorative drag-handle stripe.
   Tablet and desktop use a centered modal.
-- Empty statement groups are omitted after loading without showing a separate
-  overall placeholder.
+- Empty groups stay hidden. If neither the 6529 Network nor 6529.io has any
+  statements, the card shows `No ID statements yet.`
 
 ## Common Scenarios
 
@@ -197,8 +193,9 @@ URLs, and contact details are not rewritten by mobile keyboards.
 ## Loading, Errors, and Recovery
 
 - Statement sections show skeleton loaders while data is loading.
-- If statement fetch fails, a dedicated error panel replaces statement groups.
-  Select `Retry` to request them again; consolidated addresses remain visible.
+- If 6529.io cannot load its statements, the card keeps any signed statements
+  visible. If the network read fails, the card labels any available 6529.io
+  entries. Select `Try again` to retry the failed source or both if both failed.
 - Save and delete require auth confirmation before the API request.
 - Save success: success toast, sheet or dialog closes and returns to the group
   choices for its next opening.
@@ -213,12 +210,11 @@ in your wallet...`, then confirmation or error). On success, a success toast
 
 ## Limitations / Notes
 
-- All statements are optional.
-- All statements are fully and permanently public.
-- Social accounts are self-declared. The information tooltip beside the
-  `ID Statements` heading explains that 6529 does not connect to social media
+- The 6529.io statement form explains that statements are optional and
+  permanently public.
+- Social accounts are self-declared. 6529 does not connect to social media
   accounts or verify account ownership or posts.
-- The community rates statement accuracy.
+- Saved copies of signed details can remain public after you remove them.
 - The statements interface uses canonical `en-US` messages. Locales without
   translated statement keys currently show English fallback copy while the
   complete workflow remains functional.

@@ -10,7 +10,9 @@ import {
 import { parseDelegationFormPresets } from "@/components/delegation/delegation-options";
 import type { DelegationWriteParams } from "@/components/delegation/delegation-shared";
 import { MEMES_CONTRACT, NEVER_DATE } from "@/constants/constants";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 const DELEGATOR = "0x1111111111111111111111111111111111111111";
 const DELEGATE = "0x2222222222222222222222222222222222222222";
@@ -92,6 +94,38 @@ function summary() {
 describe("NewDelegation link presets", () => {
   beforeEach(() => {
     delete submitProps.current;
+  });
+
+  it("switches labels and signing summary together without changing the write", () => {
+    renderForm({ collection: "MEMES", use_case: "2" });
+    enterDelegate(DELEGATE);
+    const original = latestSubmit().writeParams;
+    expect(original.functionName).toBe("registerDelegationAddress");
+    expect(original.args.slice(0, 4)).toEqual([
+      MEMES_CONTRACT,
+      DELEGATE,
+      NEVER_DATE,
+      2,
+    ]);
+
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      const name = t("de-DE", "delegation.register.useCase.label");
+      const option = t("de-DE", "delegation.register.useCase.option", {
+        number: 2,
+        name: t("de-DE", "delegationForms.useCase.minting"),
+      });
+      expect(screen.getByRole("combobox", { name })).toHaveValue("2");
+      expect(selectedOptionText(name)).toBe(option);
+      const review = screen.getByRole("region", {
+        name: t("de-DE", "delegation.summary.title"),
+      });
+      expect(within(review).getByText(option)).toBeInTheDocument();
+      expect(latestSubmit().validate()).toEqual([]);
+      expect(latestSubmit().writeParams).toEqual(original);
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("pre-selects The Memes contract from the MEMES link", () => {

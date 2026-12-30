@@ -5,6 +5,7 @@ import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { useRef, type KeyboardEvent } from "react";
 import {

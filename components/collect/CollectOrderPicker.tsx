@@ -3,6 +3,7 @@
 import CommonBorderedRadioButton from "@/components/utils/radio/CommonBorderedRadioButton";
 import type { ApiMarketTradeOrder } from "@/generated/models/ApiMarketTradeOrder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId } from "react";
 import { marketAmount } from "./market.adapters";
@@ -36,7 +37,7 @@ function CollectOrderPicker({
         >
           <span className="tw-min-w-0 tw-space-y-1">
             <span className="tw-block tw-text-sm tw-font-semibold tw-text-iron-100">
-              {marketAmount(order.total_wei, order.currency)}
+              {marketAmount(order.total_wei, order.currency, locale)}
             </span>
             <span className="tw-block tw-text-xs tw-text-iron-400">
               {t(locale, "collect.trade.orderQuantity", {
@@ -67,7 +68,9 @@ export function CollectOrderBook({
   readonly onChange: (order: ApiMarketTradeOrder) => void;
 }) {
   const locale = useBrowserLocale();
-  if (loading) return <p role="status">{t(locale, "collect.loading")}</p>;
+  if (loading) {
+    return <p role="status">{t(locale, "collect.orders.loading")}</p>;
+  }
   if (failed) return <p role="alert">{t(locale, "collect.error.orders")}</p>;
   if (orders.length === 0) return <p>{t(locale, "collect.trade.noOrders")}</p>;
   return (

@@ -13,6 +13,7 @@ import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import UserLevel from "../user/utils/level/UserLevel";
 import AppSidebarConnectedAccounts from "./AppSidebarConnectedAccounts";
 import AppSidebarUserStats from "./AppSidebarUserStats";
+import ActiveProfileWallet from "./user/connected/ActiveProfileWallet";
 
 interface AppSidebarUserInfoProps {
   readonly onNavigate?: (() => void) | undefined;
@@ -34,6 +35,7 @@ export default function AppSidebarUserInfo({
     initialProfile: null,
   });
   const connectionIndicator = getConnectionProfileIndicator({
+    locale,
     isAuthenticated,
     isConnected,
   });
@@ -83,8 +85,8 @@ export default function AppSidebarUserInfo({
     (shouldShowFallbackPfp ? DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP : null);
   const trimmedHandleOrWallet = handleOrWallet.trim();
   const avatarAltText = trimmedHandleOrWallet
-    ? `${trimmedHandleOrWallet}'s profile picture`
-    : "User's profile picture";
+    ? t(locale, "common.profilePicture", { name: trimmedHandleOrWallet })
+    : t(locale, "interface.userPicture");
 
   const source = activeProfileProxy?.created_by ?? profile;
   const unreadNotificationsCount = address
@@ -99,15 +101,15 @@ export default function AppSidebarUserInfo({
     : "/profile";
   const trimmedProfileLinkLabel = label?.trim() ?? "";
   const profileLinkLabel =
-    trimmedProfileLinkLabel.length > 0 ? trimmedProfileLinkLabel : "user";
+    trimmedProfileLinkLabel.length > 0
+      ? trimmedProfileLinkLabel
+      : t(locale, "interface.sidebarUser");
   const profileLinkClickProps = onNavigate ? { onClick: onNavigate } : {};
 
   const level = source?.level ?? 0;
   const tdh = source?.tdh ?? 0;
   const tdh_rate = source?.tdh_rate ?? 0;
   const rep = source?.rep ?? 0;
-  const xtdh = source?.xtdh ?? 0;
-  const xtdh_rate = source?.xtdh_rate ?? 0;
   const cic = source?.cic ?? 0;
 
   return (
@@ -168,7 +170,7 @@ export default function AppSidebarUserInfo({
               {...profileLinkClickProps}
               className="tw-truncate tw-rounded-sm tw-text-base tw-font-semibold tw-text-iron-50 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 sm:tw-text-lg"
             >
-              {label}
+              <bdi dir="auto">{label}</bdi>
             </Link>
             <UserLevel level={level} size="xxs" showLabel={false} circle />
           </div>
@@ -179,9 +181,10 @@ export default function AppSidebarUserInfo({
               aria-label={t(locale, "appSidebar.copyAddress")}
               className="tw-self-start tw-rounded-md tw-border-0 tw-bg-transparent tw-px-0 tw-py-1 tw-font-mono tw-text-xs tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
             >
-              {shortenAddress(address)}
+              <bdi dir="ltr">{shortenAddress(address)}</bdi>
             </button>
           )}
+          {address && <ActiveProfileWallet profile={profile} />}
         </div>
         <AppSidebarConnectedAccounts onNavigate={onNavigate} />
       </div>
@@ -195,8 +198,6 @@ export default function AppSidebarUserInfo({
         handle={handleOrWallet}
         tdh={tdh}
         tdh_rate={tdh_rate}
-        xtdh={xtdh}
-        xtdh_rate={xtdh_rate}
         rep={rep}
         cic={cic}
         profileId={profile?.id ?? null}

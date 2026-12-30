@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+jest.mock("@/hooks/useBrowserLocale", () => ({ useBrowserLocale: jest.fn() }));
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import { mockDefaultTimeZone } from "../../../utils/timeZoneHydration";
@@ -52,25 +54,35 @@ describe("MyStreamWaveFAQ", () => {
   });
 
   beforeEach(() => {
-    jest
-      .mocked(useNftPurchasingVisibility)
-      .mockReturnValue({
-        hideNftPurchasing: false,
-        shouldRedirect: false,
-        reservesNftPurchasingSpace: false,
-      });
+    jest.mocked(useNftPurchasingVisibility).mockReturnValue({
+      hideNftPurchasing: false,
+      shouldRedirect: false,
+      reservesNftPurchasingSpace: false,
+    });
     setActiveContentTab.mockClear();
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     useLayoutMock.mockReturnValue({ faqViewStyle: { height: "21px" } });
   });
 
+  it("uses the selected locale for the opening answers and the new tab announcement", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    render(<MyStreamWaveFAQ wave={MEMES_WAVE} />);
+    expect(screen.getByText("Que faisons-nous ici ?")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Quels sont les objectifs du vote ?" })
+    );
+    const link = screen.getByRole("link", {
+      name: "Lire le brief destiné aux artistes (s’ouvre dans un nouvel onglet)",
+    });
+    expect(link).toHaveTextContent("Lire le brief destiné aux artistes");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
   it("hides the first-party minting section on restricted iOS", () => {
-    jest
-      .mocked(useNftPurchasingVisibility)
-      .mockReturnValue({
-        hideNftPurchasing: true,
-        shouldRedirect: true,
-        reservesNftPurchasingSpace: false,
-      });
+    jest.mocked(useNftPurchasingVisibility).mockReturnValue({
+      hideNftPurchasing: true,
+      shouldRedirect: true,
+      reservesNftPurchasingSpace: false,
+    });
     render(<MyStreamWaveFAQ wave={{} as any} />);
     expect(
       screen.queryByRole("button", { name: "Minting a Meme Card" })

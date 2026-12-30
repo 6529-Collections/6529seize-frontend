@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { getScaledResolvedImageUri, ImageScale } from "@/helpers/image.helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
@@ -50,6 +52,7 @@ function AvatarContent({
   readonly fallback?: string | undefined;
   readonly avatarRing: string;
 }) {
+  const locale = useBrowserLocale();
   const { activeSrc, isPlaceholder, unoptimized, handleError } =
     useGatewayImageLoadState(pfpUrl);
 
@@ -57,7 +60,7 @@ function AvatarContent({
     return (
       <span
         role="img"
-        aria-label={ariaLabel ?? "Profile"}
+        aria-label={ariaLabel ?? t(locale, "common.controls.profileLabel")}
         className={`tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center ${avatarRing}`}
       >
         <span className="tw-text-[0.625rem] tw-font-semibold tw-text-iron-300">
@@ -71,7 +74,7 @@ function AvatarContent({
     <Image
       key={`${activeSrc}-${unoptimized ? "unoptimized" : "optimized"}`}
       src={getScaledResolvedImageUri(activeSrc, ImageScale.W_AUTO_H_50)}
-      alt={ariaLabel ?? "Profile"}
+      alt={ariaLabel ?? t(locale, "common.controls.profileLabel")}
       fill
       sizes="28px"
       unoptimized={unoptimized}

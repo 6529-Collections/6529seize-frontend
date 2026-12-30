@@ -6,10 +6,11 @@ import type { AiScore } from "@/lib/ai-page/models";
 export function formatAiScore(locale: SupportedLocale, score: AiScore): string {
   switch (score.kind) {
     case "percent":
-      return `${formatNumber(locale, score.value, {
+      return formatNumber(locale, score.value / 100, {
+        style: "percent",
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,
-      })}%`;
+      });
     case "outOf":
       return `${formatNumber(locale, score.value, {
         maximumFractionDigits: 2,

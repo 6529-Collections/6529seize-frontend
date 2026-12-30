@@ -1,4 +1,10 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { formatDecimalString } from "@/i18n/format";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
+import { LocalizedNextgenGalleryAllowlistNotFound } from "@/components/localized-static/sitewide-ui/nextgen-gallery";
 
 import { DELEGATION_ABI } from "@/abis/abis";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -43,15 +49,19 @@ interface Props {
 }
 
 export function Spinner() {
+  const locale = useBrowserLocale();
+
   return (
     <output
-      aria-label="Processing"
+      aria-label={t(locale, "nextgenGallery.statusProcessing")}
       className="tw-inline-block tw-h-4 tw-w-4 tw-animate-spin tw-rounded-full tw-border-2 tw-border-solid tw-border-current tw-border-r-transparent tw-align-[-0.125em] motion-reduce:tw-animate-none"
     />
   );
 }
 
 export default function NextGenMint(props: Readonly<Props>) {
+  const uiLocale = useBrowserLocale();
+
   const account = useSeizeConnectContext();
 
   const [collection, setCollection] = useState<CollectionWithMerkle>();
@@ -272,15 +282,15 @@ export default function NextGenMint(props: Readonly<Props>) {
 
     switch (mintingDetails.sales_option) {
       case 1:
-        return "Fixed Price";
+        return t(uiLocale, "nextgenActions.sale.fixed");
       case 2:
         if (mintingDetails.rate === 0) {
-          return "Exponential Descending";
+          return t(uiLocale, "nextgenActions.sale.exponential");
         } else {
-          return "Linear Descending";
+          return t(uiLocale, "nextgenActions.sale.linear");
         }
       case 3:
-        return "Periodic Sale";
+        return t(uiLocale, "nextgenActions.sale.periodic");
       default:
         return `${mintingDetails.sales_option}`;
     }
@@ -368,7 +378,9 @@ export default function NextGenMint(props: Readonly<Props>) {
             src="/SummerGlasses.svg"
             alt=""
           />
-          <b className="tw-font-semibold tw-text-white">Allowlist not found</b>
+          <b className="tw-font-semibold tw-text-white">
+            <LocalizedNextgenGalleryAllowlistNotFound />
+          </b>
         </span>
       );
     }
@@ -385,10 +397,10 @@ export default function NextGenMint(props: Readonly<Props>) {
     }
     return (
       <output
-        aria-label="Loading mint options"
+        aria-label={t(uiLocale, "nextgenActions.loadingMintOptions")}
         className="tw-text-sm tw-text-iron-400"
       >
-        Loading mint options <DotLoader />
+        {t(uiLocale, "nextgenActions.loadingMintOptions")} <DotLoader />
       </output>
     );
   }
@@ -397,7 +409,10 @@ export default function NextGenMint(props: Readonly<Props>) {
     <section className="tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80 tw-p-4 sm:tw-p-5">
       <div className="tw-grid tw-gap-5 lg:tw-grid-cols-[minmax(0,0.95fr)_minmax(22rem,1.05fr)]">
         <div
-          aria-label={`${props.collection.name} artwork`}
+          role="group"
+          aria-label={t(uiLocale, "nextgenActions.artwork", {
+            collection: props.collection.name,
+          })}
           className="tw-flex tw-min-h-[18rem] tw-items-center tw-justify-center"
         >
           <Image
@@ -420,19 +435,19 @@ export default function NextGenMint(props: Readonly<Props>) {
             <dl className="tw-m-0 tw-grid tw-gap-4 tw-border-0 tw-border-b tw-border-solid tw-border-white/10 tw-pb-4 sm:tw-grid-cols-2">
               <div className="tw-grid tw-gap-1">
                 <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-                  Mint Cost
+                  {t(uiLocale, "nextgenGallery.labelMintCost")}
                 </dt>
-                <dd className="tw-m-0 tw-text-base tw-font-semibold tw-text-white">
+                <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-base tw-font-semibold tw-text-white">
                   {props.mint_price > 0n
-                    ? `${formatEther(props.mint_price)} ETH`
-                    : "Free"}
+                    ? `${formatDecimalString(uiLocale, formatEther(props.mint_price))} ETH`
+                    : t(uiLocale, "nextgenGallery.labelFree")}
                 </dd>
               </div>
               <div className="tw-grid tw-gap-1">
                 <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-                  Sales Model
+                  {t(uiLocale, "nextgenGallery.labelSalesModel")}
                 </dt>
-                <dd className="tw-m-0 tw-text-base tw-font-semibold tw-text-white">
+                <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-base tw-font-semibold tw-text-white">
                   {getSalesModel()}
                 </dd>
               </div>

@@ -1,21 +1,15 @@
+import interfaceControlsMessages from "@/i18n/messages/interfaceControls.en-US.json";
+import searchMessages from "@/i18n/catalogs/header-search/en-US.json";
 import { BOOKMARK_MESSAGES } from "@/i18n/messages/bookmarks";
 import { NOTIFICATIONS_INBOX_MESSAGES } from "@/i18n/messages/notifications-inbox";
 import { VOTING_CREDIT_RETURN_MESSAGES } from "@/i18n/messages/voting-credit-returns";
-import { MEME_COLLABORATION_MESSAGES } from "@/i18n/messages/meme-collaborations";
 import additionalActionMessages from "@/i18n/messages/additionalAction.en-US.json";
-import { EN_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
-import waveCreationMessages from "@/i18n/messages/wave-creation.en-US.json";
-import { COMPETITION_MESSAGES } from "@/i18n/messages/competitions";
 import { EN_US_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { EN_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.en-US.json";
-import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.en-US.json";
-import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.en-US.json";
-import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.en-US.json";
-import studioWalletImportMessages from "@/i18n/messages/studioWalletImport.en-US.json";
+import { EN_US_ARTWORK_SHARE_MESSAGES as artworkShareMessages } from "@/i18n/messages/artwork-share";
+import pageShareMessages from "@/i18n/catalogs/page-share/en-US.json";
 import appWalletRecoveryFilesMessages from "@/i18n/messages/appWalletRecoveryFiles.en-US.json";
 /* eslint max-lines: "off" */
-import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-US.json";
 
 import {
   DISTRIBUTION_MESSAGES,
@@ -35,79 +29,34 @@ import {
 import emmaSnapshotsMessages from "@/i18n/messages/emmaSnapshots.en-US.json";
 import aboutMessages from "@/i18n/messages/about.en-US.json";
 import homeNewcomerMessages from "@/i18n/messages/homeNewcomer.en-US.json";
-import join6529Messages from "@/i18n/messages/join6529.en-US.json";
 import identityGettingStartedMessages from "@/i18n/messages/identityGettingStarted.en-US.json";
-import safeCollectingMessages from "@/i18n/messages/safeCollecting.en-US.json";
-import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.en-US.json";
 import pageMetadataMessages from "@/i18n/messages/pageMetadata.en-US.json";
-import toolsMessages from "@/i18n/messages/tools.en-US.json";
 import utcScheduleMessages from "@/i18n/messages/utcSchedule.en-US.json";
 import identityMoveMessages from "@/i18n/messages/identityMove.en-US.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.en-US.json";
-import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.en-US.json";
-import worldTimeZonesMessages from "@/i18n/messages/worldTimeZones.en-US.json";
-import wavesRightPanelMessages from "@/i18n/messages/wavesRightPanel.en-US.json";
 import wavesMoveMessages from "@/i18n/messages/wavesMove.en-US.json";
 import { QR_SCANNER_MESSAGES } from "@/i18n/messages/qr-scanner";
 import { CAPACITOR_CONNECT_MESSAGES } from "@/i18n/messages/capacitor-connect";
-import { DEVICES_SECURITY_MESSAGES } from "@/i18n/messages/devices-security";
-import { E2EE_MESSAGES } from "@/i18n/messages/e2ee";
+import { E2EE_SHARED_MESSAGES } from "@/i18n/messages/e2ee-shared";
 import { LEGACY_BROWSER_MESSAGES } from "@/i18n/messages/legacy-browser";
 import { EN_US_PAGINATION_MESSAGES } from "@/i18n/messages/pagination";
 import { EN_US_DATE_COUNTDOWN_MESSAGES } from "@/i18n/messages/date-countdown";
-import profileCmsArtDisplayMessages from "@/i18n/messages/profileCmsArtDisplay.en-US.json";
 import { EN_US_THE_MEMES_COLLECTORS_MESSAGES } from "@/i18n/messages/the-memes-collectors";
-import { TRANSFER_MESSAGES } from "@/i18n/messages/transfer";
 import { THE_MEMES_MINT_SUCCESS_MESSAGES } from "@/i18n/messages/the-memes-mint-success";
 import { THE_MEMES_MINT_PROGRESS_MESSAGES } from "@/i18n/messages/the-memes-mint-progress";
-import { EN_US_RECEIPT_MESSAGES } from "@/i18n/messages/collect-receipts";
+import { EN_US_RECEIPT_SHARED_MESSAGES } from "@/i18n/messages/collect-receipts-shared";
 import { CONTENT_MODERATION_MESSAGES } from "@/i18n/messages/content-moderation";
 import { SIGNED_MESSAGES_MESSAGES } from "@/i18n/messages/signed-messages";
-import { MODERATION_CHECK_MESSAGES } from "@/i18n/messages/moderation-checks";
 import { EULA_MESSAGES } from "@/i18n/messages/eula";
 import { GLOBAL_ERROR_MESSAGES } from "@/i18n/messages/global-error";
 import { MAPPING_TOOL_MESSAGES } from "@/i18n/messages/mapping-tools";
-import { PROFILE_CURATION_MESSAGES } from "@/i18n/messages/profile-curation";
 import { ARTWORK_DOCUMENTATION_INTEGRATION_MESSAGES } from "@/i18n/messages/artwork-documentation-integration";
-import { COLLECT_MESSAGES } from "@/i18n/messages/collect";
-import { COLLECT_TDH_TARGET_MESSAGES } from "@/i18n/messages/collect-tdh-target";
-import { DROP_FORGE_ADMIN_MESSAGES } from "@/i18n/messages/drop-forge-admins";
-import { DELEGATION_CONSOLIDATION_BUILDER_MESSAGES } from "@/i18n/messages/delegation-consolidation-builder";
-
-type MessageEntry = readonly [key: string, value: string];
-
-type NamespacedMessages<
-  Prefix extends string,
-  Entries extends readonly MessageEntry[],
-> = {
-  readonly [Entry in Entries[number] as `${Prefix}.${Entry[0]}`]: Entry[1];
-};
-
-function namespaceMessages<
-  Prefix extends string,
-  Entries extends readonly MessageEntry[],
->(prefix: Prefix, entries: Entries): NamespacedMessages<Prefix, Entries> {
-  return Object.fromEntries(
-    entries.map(([key, value]) => [`${prefix}.${key}`, value])
-  ) as NamespacedMessages<Prefix, Entries>;
-}
-
-type MessageMap = Record<string, string>;
-
-const PLEASE_TRY_AGAIN = "Please try again.";
-
-type ObjectMessages<Prefix extends string, Entries extends MessageMap> = {
-  readonly [Entry in keyof Entries as `${Prefix}.${Entry & string}`]: Entries[Entry];
-};
-
-function objectMessages<Prefix extends string, Entries extends MessageMap>(
-  prefix: Prefix,
-  entries: Entries
-): ObjectMessages<Prefix, Entries> {
-  return Object.fromEntries(
-    Object.entries(entries).map(([key, value]) => [`${prefix}.${key}`, value])
-  ) as ObjectMessages<Prefix, Entries>;
-}
+import { COLLECT_SHARED_MESSAGES } from "@/i18n/messages/collect-shared";
+import {
+  namespaceMessages,
+  objectMessages,
+  PLEASE_TRY_AGAIN,
+} from "@/i18n/messages/message-groups";
 
 const REMEMES_DETAIL_MESSAGES = namespaceMessages("rememes.detail", [
   ["documentTitle", "{name} | ReMemes"],
@@ -139,35 +88,6 @@ const REMEMES_DETAIL_MESSAGES = namespaceMessages("rememes.detail", [
   ["references.artistName", "Artist Name: {artist}"],
   ["references.artistProfile", "Artist Profile:"],
 ] as const);
-
-const USER_COLLECTED_STATS_MESSAGES = namespaceMessages(
-  "user.collected.stats",
-  [
-    ["metrics.nextGen", "NextGen"],
-    ["metrics.memeSets", "Meme Sets"],
-    ["metrics.memes", "Memes"],
-    ["metrics.gradients", "Gradients"],
-    ["metrics.boost", "Boost"],
-    ["metrics.unique", "unique x{value}"],
-    ["metric.value", "x{value}"],
-    ["details.show", "Details"],
-    ["details.hide", "Hide Details"],
-    ["details.unavailable", "Stats are unavailable for this profile."],
-    ["details.loading", "Loading collection details…"],
-    ["seasons.title", "Seasons"],
-    ["seasons.startedCount", "{started}/{total} started"],
-    ["seasons.showLess", "Show less"],
-    ["seasons.showMore", "+{count} more"],
-    ["seasons.showMoreAriaLabel", "Show {count} more started seasons"],
-    ["seasons.unseized", "Unseized"],
-    ["seasonTile.sets.zero", "0 sets"],
-    ["seasonTile.sets.one", "{count} set"],
-    ["seasonTile.sets.many", "{count} sets"],
-    ["seasonTile.label", "SZN{seasonNumber}"],
-    ["seasonTile.toNextSet", "{held}/{total} to set {setNumber}"],
-    ["seasonTile.setComplete", "Set {count} complete"],
-  ] as const
-);
 
 const USER_BRAIN_SIDEBAR_MESSAGES = objectMessages("user.brain.sidebar", {
   createdHeading: "Created Waves",
@@ -202,282 +122,6 @@ const USER_BRAIN_SIDEBAR_MESSAGES = objectMessages("user.brain.sidebar", {
   "createdCount.one": "{count} created wave",
   "createdCount.other": "{count} created waves",
   closeCreatedWaves: "Close created waves",
-} as const);
-
-const USER_COLLECTED_STATS_DETAILS_MESSAGES = objectMessages(
-  "user.collected.stats.details",
-  {
-    "collected.title": "Collected",
-    overview: "Overview",
-    "tables.overviewCaption": "Collected holdings summary by collection",
-    "tables.column.metric": "Metric",
-    "tables.column.total": "Total",
-    "tables.column.memes": "Memes",
-    "tables.column.nextGen": "NextGen",
-    "tables.column.gradient": "Gradient",
-    "tables.column.memeLab": "Meme Lab",
-    "tables.column.season": "Season",
-    "rows.cards": "Cards",
-    "rows.rank": "Rank",
-    "rows.tdh": "TDH",
-    "rows.noTdh": "* No TDH",
-    memesBySeason: "Memes Breakdown By Season",
-    "tables.memesBySeasonCaption": "Collected Memes breakdown by season",
-    "tables.memesBySeasonEmpty": "No Meme holdings by season yet.",
-    "tables.column.unique": "Unique",
-    "tables.column.sets": "Sets",
-    seasonLabel: "Season {seasonNumber}",
-    uniqueProgress: "{held} / {total}",
-    uniqueProgressPercent: "({percent})",
-  } as const
-);
-
-const USER_COLLECTED_STATS_BOOST_MESSAGES = objectMessages(
-  "user.collected.stats.boostBreakdown",
-  {
-    title: "Boost Breakdown",
-    versionLink: "TDH Version: {version}",
-    tableCaption: "TDH boost breakdown by source",
-    "columns.type": "Type",
-    "columns.potential": "Potential Boost",
-    "columns.actual": "Actual Boost",
-    "groups.memes": "Memes",
-    "rows.fullCollectionSet": "Full Collection Set",
-    "rows.genesisSet": "Genesis Set",
-    "rows.nakamoto": "Nakamoto",
-    "rows.gradients": "Gradients",
-    "rows.total": "TOTAL BOOST",
-    seasonLabel: "SZN{seasonNumber}",
-    "info.totalPotential": "Total Potential Boost",
-    "info.totalActual": "Total Actual Boost",
-    "info.ariaLabel": "Show boost detail",
-  } as const
-);
-
-const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
-  "panel.open": "Open REP category {category}",
-  "panel.contributors": "View {count} for {category}",
-  "panel.panel": "{category} REP details",
-  "panel.you": "You",
-  "panel.amountFor": "REP for {name}",
-  "panel.invalidNumber":
-    "Enter a whole number, including a minus sign for negative REP.",
-  "panel.loadingAmount": "Loading…",
-  "panel.openGlobal": "Open category",
-  "panel.yourRep": "Your REP",
-  "panel.total": "Total",
-  "panel.creditLimit":
-    "Available REP: {amount}. Reduce the amount to stay within your credit limit.",
-  "panel.saveRecovery":
-    "Saved changes are kept. Review the remaining values and try again.",
-  "loading.details": "Loading REP category details",
-  "pill.openGlobalAriaLabel": "Open category {category}",
-  "pill.editAriaLabel": "Edit REP category {category}",
-  "sidebar.otherTools": "Other Tools",
-  "sidebar.repCategories": "REP Categories",
-  "sidebar.api": "API",
-  "search.minChars": "Type at least 3 characters to search.",
-  "search.loading": "Searching REP categories",
-  "search.error": "Could not search REP categories.",
-  "search.empty": "No matching categories found.",
-  "search.view": "View",
-  "search.label": "Search REP categories",
-  "search.placeholder": "Type a category name",
-  "search.resultsLabel": "REP category search results",
-  "edit.loading": "Loading your Rep allowance…",
-  "edit.loadError": "Couldn't load your Rep allowance.",
-  "edit.retry": "Try again",
-  "edit.title": "Add Rep to {name}",
-  "edit.totalLabel": "Your total Rep for {category}:",
-  "edit.save": "Save",
-  "edit.saved": "Saved",
-  "edit.cancel": "Cancel",
-  "edit.availableRep": "Your available Rep:",
-  "edit.ratingLimit": "Your max/min Rep Rating to {category}:",
-  "edit.proxy": "You are acting as proxy for: {name}",
-  "edit.updated": "Rep updated.",
-  "edit.updateError": "Couldn't update this Rep rating.",
-  "edit.tryAgain": "Please try again.",
-  "edit.loginRequired": "Log in to continue.",
-  "grant.searchPlaceholder": "Category to grant REP for",
-  "panel.yourAmount": "Your REP in {category}",
-  "grant.minimumCharacters": "Type at least {min} characters.",
-  "grant.maximumCharacters": "Type at most {max} characters.",
-  "grant.searching": "Finding existing categories...",
-  "grant.submissionBadge": "Counts for submissions",
-  "grant.submissionHint":
-    "Memes submissions require {amount} REP in {category}.",
-  "grant.submissionLookalikeInfo":
-    '"{category}" is a separate category. Only {submissionCategory} counts for submissions.',
-  "grant.amountLabel": "Your total REP for this category",
-  "grant.availableRepLabel": "Your available REP:",
-  "grant.youAssigned": "You assigned",
-  "grant.noMatchingChoices": "No matching categories.",
-  "grant.changeCategory": "Change category",
-  "grant.assignedRepLabel": "Your REP assigned to {name}:",
-  "grant.availableRep": "Your available REP: {amount}",
-  "grant.assignedRep": "Your REP assigned to {name}: {amount}",
-  "grant.actions.grant": "Grant Rep",
-  "grant.actions.cancel": "Cancel",
-  "grant.toast.updated": "REP updated.",
-  "grant.toast.updateFailed": "Couldn't update this REP rating.",
-  "grant.toast.tryAgain": PLEASE_TRY_AGAIN,
-  "grant.toast.loginRequired": "Log in to continue.",
-  "grant.errors.generic": "Couldn't complete this request. Please try again.",
-  "suggested.loading": "Loading active REP categories",
-  "suggested.error": "Could not load active REP categories.",
-  "suggested.empty": "No active REP categories found yet.",
-  "suggested.rep": "REP",
-  "suggested.ratings": "Ratings",
-  "suggested.title": "Active REP categories",
-  "suggested.description": "Categories with the most profile REP activity.",
-  "activity.direction": "gave REP to",
-  "activity.value": "{value} REP",
-  "wave.tabs.waves": "Waves",
-  "wave.tabs.contributors": "Contributors",
-  "wave.sort.repDesc": "REP impact high",
-  "wave.sort.repAsc": "REP impact low",
-  "wave.sort.recent": "Recent",
-  "wave.metrics.rep": "Wave REP",
-  "wave.metrics.waves": "Waves",
-  "wave.metrics.contributors": "Contributors",
-  "wave.preview.waves": "Waves preview",
-  "wave.preview.contributors": "Contributors preview",
-  "wave.table.wavesCaption": "Waves using REP category {category}",
-  "wave.table.contributorsCaption":
-    "Wave REP contributors for category {category}",
-  "wave.table.rank": "Rank",
-  "wave.table.wave": "Wave",
-  "wave.table.rep": "REP",
-  "wave.table.contributors": "Contributors",
-  "wave.table.leadingContributors": "Leading contributors",
-  "wave.table.lastModified": "Last modified",
-  "wave.table.contributor": "Contributor",
-  "wave.sort.label": "Sort Wave REP rows",
-  "wave.sections.label": "Wave REP category sections",
-  "wave.loading.overview": "Loading Wave REP category overview",
-  "wave.loading.rows": "Loading Wave REP {tab}",
-  "wave.error.overviewTitle": "Could not load Wave REP",
-  "wave.error.overviewMessage": "Wave REP for this category failed to load.",
-  "wave.error.rowsTitle": "Could not load Wave REP rows",
-  "wave.error.rowsMessage": "Wave REP rows failed to load.",
-  "wave.empty.title": "No Wave REP found",
-  "wave.empty.message": "This category has not been used for Wave REP yet.",
-  "wave.empty.contributors": "None yet",
-  "wave.loadMore": "Load more",
-  "wave.loadingMore": "Loading...",
-} as const);
-
-const USER_PROFILE_REP_MESSAGES = objectMessages("user.profile.rep", {
-  "contributors.raters.one": "{count} rater",
-  "contributors.raters.other": "{count} raters",
-  "contributors.receivers.one": "{count} receiver",
-  "contributors.receivers.other": "{count} receivers",
-  "contributors.viewRaters.one": "View {count} rater",
-  "contributors.viewRaters.other": "View {count} raters",
-  "contributors.viewReceivers.one": "View {count} receiver",
-  "contributors.viewReceivers.other": "View {count} receivers",
-  "nic.yourRating": "Your rating: {value}",
-  "nic.rateAction": "Rate NIC",
-  "rep.assignedToYou": "Assigned to you: {value}",
-  "rep.youAssigned": "You assigned: {value}",
-  "rep.grantAction": "Grant Rep",
-  "categories.loadMore": "Load more",
-  "categories.loadingMore": "Loading...",
-  "categories.more": "+{count} more",
-  "empty.given": "No rep given yet.",
-  "empty.received": "No rep received yet.",
-} as const);
-
-// Rep-category validation copy. Kept as its own group with unquoted keys
-// (not merged into the big REP block above) so its lines don't extend that
-// block's quoted-key run — which the duplication detector matches against
-// the parallel key blocks in the locale dictionaries.
-const REP_CATEGORY_VALIDATION_MESSAGES = objectMessages(
-  "rep.categories.validation",
-  {
-    errorTitle: "That category name won't work",
-    unavailable: "This category name is unavailable. Try a different name.",
-    required: "Rep category is required.",
-    tooShort: "Use at least {min} characters.",
-    tooLong: "It's {length} characters long — the maximum is {max}.",
-    disallowedChars:
-      "These characters can't be used: {chars}. Stick to letters A to Z, numbers, spaces and & ' . - _ , ! ? ( )",
-    newNameChars:
-      "These characters can't be used in a new category name: {chars}. Stick to letters A to Z, numbers, spaces and , . ? ! ' ( )",
-    plainLetters:
-      "These letters or numbers can't be used: {chars}. Use plain letters A to Z and numbers 0 to 9, for example n for ñ.",
-    startWith: "Start with a letter or a number.",
-    endsWithSpace: "Remove the space at the end.",
-    aiFilterDetails:
-      "Rep isn't meant for insults or doxxing, so proposed categories run through an AI filter. If you think it got yours wrong, hop into Brain on 6529.io and let us know — or try rephrasing what you want to say.",
-    closeErrorLabel: "Dismiss error",
-  } as const
-);
-
-const CREATE_WAVE_DRAFTS_MESSAGES = objectMessages("wave.create.drafts", {
-  heading: "Saved Drafts",
-  description:
-    "Saved on this device as you work. Tap one to pick up where you left off — the wave picture and description aren't kept, everything else is.",
-  savedAt: "Saved {timeAgo}",
-  untitled: "Untitled wave",
-  deleteLabel: 'Delete draft "{name}"',
-  newWave: "Create a Wave",
-  count: "{count} saved drafts",
-} as const);
-
-const USER_COLLECTED_STATS_ACTIVITY_MESSAGES = objectMessages(
-  "user.collected.stats.activityOverview",
-  {
-    title: "Activity Overview",
-    overview: "Overview",
-    memesBySeason: "Memes Breakdown By Season",
-    "tables.overviewCaption": "Collected activity summary by collection",
-    "tables.memesBySeasonCaption":
-      "Collected Meme activity breakdown by season",
-    "tables.memesBySeasonEmpty": "No Meme activity by season yet.",
-    "rows.airdrops": "Airdrops",
-    "rows.transfersIn": "Transfers In",
-    "rows.mints": "Mints",
-    "rows.mintsEth": "Mints (ETH)",
-    "rows.purchases": "Purchases",
-    "rows.purchasesEth": "Purchases (ETH)",
-    "rows.transfersOut": "Transfers Out",
-    "rows.burns": "Burns",
-    "rows.sales": "Sales",
-    "rows.salesEth": "Sales (ETH)",
-    seasonLabel: "Season {seasonNumber}",
-  } as const
-);
-
-const USER_COLLECTED_STATS_ACTIVITY_TABS_MESSAGES = objectMessages(
-  "user.collected.stats.activityTabs",
-  {
-    listLabel: "Activity details sections",
-    walletActivity: "Wallet Activity",
-    distributions: "Distributions",
-    tdhHistory: "TDH History",
-  } as const
-);
-
-const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
-  "labels.tdh": "TDH",
-  "labels.xtdh": "xTDH",
-  "labels.nic": "NIC",
-  "labels.rep": "Rep",
-  "labels.followers.one": "Follower",
-  "labels.followers.other": "Followers",
-  "raters.one": "from {count} rater",
-  "raters.other": "from {count} raters",
-  rateOnDay: "+{rate} on {day}",
-  "links.tdh": "View {handle}'s collected TDH: {value}",
-  "links.tdhWithRate": "View {handle}'s collected TDH: {value}, +{rate}",
-  "links.xtdh": "View {handle}'s xTDH: {value}",
-  "links.xtdhWithRate": "View {handle}'s xTDH: {value}, +{rate}",
-  "links.nic": "View {handle}'s NIC: {value}",
-  "links.rep": "View {handle}'s Rep: {value}",
-  "links.followers": "View {handle}'s followers: {value} {followersLabel}",
-  "buttons.followers": "Open {handle}'s followers: {value} {followersLabel}",
 } as const);
 
 const NEW_VERSION_TOAST_MESSAGES = objectMessages("newVersionToast", {
@@ -535,40 +179,12 @@ const TITLE_CONTEXT_MESSAGES = objectMessages("titleContext", {
   "notifications.other": "({count} notifications) {title}",
 } as const);
 
-const WAVE_NAVIGATION_MESSAGES = objectMessages("wave.navigation", {
-  chat: "Chat",
-  "unreadMessages.one": "{count} unread message",
-  "unreadMessages.other": "{count} unread messages",
-  sales: "Sales",
-  myStream: "My Stream",
-  polls: "Polls",
-  loadingSection: "Loading section…",
-  about: "About",
-  waveSections: "Wave sections",
-  more: "More",
-  appSections: "App sections",
-  loadingSections: "Loading wave sections",
-  fallbackCuration: "Curation",
-  myVotes: "My Votes",
-  outcome: "Outcome",
-  faq: "FAQ",
-} as const);
-
 const MY_STREAM_CURATION_MESSAGES = objectMessages("waves.myStream.curation", {
   remove: "Remove",
   removing: "Removing",
   removeAriaLabel: "Remove drop from this curation",
   removingAriaLabel: "Removing drop from this curation",
   removeTitle: "Remove from curation",
-} as const);
-
-const WAVE_SCORE_NAVIGATION_MESSAGES = objectMessages("waveScore.navigation", {
-  "back.wave": "Back to wave",
-  "back.previous": "Back to previous page",
-  "back.about": "Back to About",
-  breadcrumb: "About / Network & Reputation / Wave Score",
-  description:
-    "This Network page explains the score shown on waves across discovery, the sidebar, home, and wave pages. Find it in About under Network & Reputation whenever you want the formula or a live wave calculation.",
 } as const);
 
 const MEMES_QUICK_VOTE_MESSAGES = objectMessages("memes.quickVote", {
@@ -596,124 +212,6 @@ const MEMES_QUICK_VOTE_MESSAGES = objectMessages("memes.quickVote", {
   swipeHint: "Swipe left to skip · right to vote {amount} {unit}",
 } as const);
 
-const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
-  "draft.discardMessage":
-    "Your unfinished Meme Card submission will be deleted from this device.",
-  "draft.storageFailed":
-    "This device couldn’t save your draft. Keep this window open to continue editing.",
-  "draft.removeFailed":
-    "This device couldn’t remove the saved draft. Reopening the form will retry the cleanup.",
-  "draft.readFailed":
-    "This device couldn’t load your saved draft. Try again to continue without replacing it.",
-  "agreement.changed":
-    "The submission destination or terms changed. Review and agree again to continue. Your artwork draft has been kept.",
-  "agreement.reviewRequired":
-    "Review and agree to the current submission terms before submitting. Your artwork draft has been kept.",
-  "signing.notice": "Wallet signature · No gas fee",
-  "signing.explain": "What to expect",
-  "signing.title": "What will my wallet show?",
-  "signing.review":
-    "Look for “Submit a Meme Card to The Memes” and check your artwork title and submission terms.",
-  "signing.metamask": "MetaMask",
-  "signing.metamaskDescription": "Shows the message as labeled fields.",
-  "signing.rabby": "Rabby",
-  "signing.rabbyDescription":
-    "May show the message as raw data with “Unknown Signature Type”. Review the message details before signing.",
-  "signing.mismatch": "Cancel if the details do not match your submission.",
-  "signing.cancelled": "Signing was cancelled. Nothing was submitted.",
-  "signing.failed":
-    "We couldn’t sign your submission. Nothing was submitted and no fee was charged. Try again.",
-  "traits.useNo": "Leave blank to use No",
-  "traits.checking": "Checking traits…",
-  "traits.checkFailed": "Couldn’t check artwork traits. Try again.",
-  "traits.required": "This field is required.",
-  "traits.duplicate": "Use a single value for this field.",
-  "traits.invalidChoice": "Select one of the available choices.",
-  "traits.invalidPoints": "Enter a nonzero number from {min} to {max}.",
-  "traits.invalidBoolean": "Choose Yes or No.",
-  "media.add": "Add",
-  "media.addLimit": "Add (Max {max})",
-  "media.addSection": "Add {section}",
-  "media.previewTitle": "Preview *",
-  "media.promoVideoTitle": "Promo Video",
-  "media.supportingTitle": "Supporting Media",
-  "media.preview": "Media preview",
-  "media.remove": "Remove media",
-  "media.previewItem": "{section} item {number} preview",
-  "media.removeItem": "Remove {section} item {number}",
-  "media.missingUpload": "Select artwork or choose Interactive HTML.",
-  "media.missingInteractive": "Enter a valid hash or choose Upload File.",
-  "media.uploadFailed": "Upload failed",
-  "media.uploadFailedRetry": "{name} didn’t upload. Remove it and try again.",
-  "media.uploadFailedWithReason": "{name} didn’t upload. {reason}",
-  "media.gifPreview.guide":
-    "GIFs get an animated preview in Waves and the leaderboard when each frame has at most {pixels} pixels (for example {exampleWidth} × {exampleHeight}), at most {frames} frames, and at most {totalPixels} pixels across all frames.",
-  "media.gifPreview.framePixels":
-    "This GIF is {width} × {height} ({pixels} pixels per frame). Animated previews need at most {limit} pixels per frame, so in Waves and the leaderboard it will show as a still image until someone opens it in HD. You can still submit it, or reduce its dimensions to keep the preview animated.",
-  "media.gifPreview.frames":
-    "This GIF has {frames} frames. Animated previews need at most {limit} frames, so in Waves and the leaderboard it will show as a still image until someone opens it in HD. You can still submit it, or reduce the number of frames to keep the preview animated.",
-  "media.gifPreview.totalPixels":
-    "This GIF has {frames} frames of {width} × {height}, {pixels} pixels in total. Animated previews need at most {limit} pixels across all frames, so in Waves and the leaderboard it will show as a still image until someone opens it in HD. You can still submit it, or reduce its dimensions or frames to keep the preview animated.",
-  "identity.connectPrompt":
-    "Connect a wallet to confirm the profile submitting this artwork.",
-  "identity.unknownProfile": "Unknown profile",
-  "identity.submittingAs": "Submitting as",
-  "identity.wallet": "Wallet",
-  "identity.walletConnected": "Wallet connected",
-  "identity.walletNotConnected": "Connect a wallet to submit",
-  "identity.eligible": "Eligible to submit",
-  "identity.loadingProfile": "Loading the connected profile…",
-  "identity.needsProfile":
-    "This wallet does not have a profile that can submit artwork.",
-  "identity.needsAuth": "Verify this profile before checking eligibility.",
-  "identity.verifyingProfile": "Verifying the connected profile…",
-  "identity.checking": "Checking this profile's eligibility…",
-  "identity.checkError":
-    "We couldn't verify this profile's eligibility. Try again before submitting.",
-  "identity.ineligible":
-    "This profile is not eligible to submit to this collection.",
-  "identity.limitReached":
-    "This profile has reached its submission limit for this collection.",
-  "identity.notStarted": "Submissions are not open yet.",
-  "identity.ended": "Submissions are closed.",
-  "identity.changedBeforeSubmit":
-    "The active wallet changed. Check that you're using the right identity, then try again.",
-  "identity.connectErrorTitle": "Couldn't open wallet connection.",
-  "identity.connectErrorDescription": "Please try again.",
-  "action.connectWallet": "Connect Wallet",
-  "action.submitArtwork": "Submit Artwork",
-  "action.submitNewVersion": "Submit New Version",
-  "action.back": "Back",
-  "action.backToEdit": "Back to Edit",
-  "action.preview": "Preview",
-  "action.connecting": "Connecting…",
-  "action.loadingProfile": "Loading Profile…",
-  "action.verifyProfile": "Verify Profile",
-  "action.verifyingProfile": "Verifying Profile…",
-  "action.checkingEligibility": "Checking Eligibility…",
-  "action.retryEligibility": "Retry Eligibility Check",
-  "action.switchWallet": "Switch Wallet",
-  "action.submissionsNotOpen": "Submissions Not Open",
-  "action.submissionsClosed": "Submissions Closed",
-  "action.uploading": "Uploading {progress}%",
-  "action.signing": "Check Wallet to Sign…",
-  "action.submitting": "Submitting…",
-  "action.submitted": "Submitted",
-  "shell.submitTitle": "Submit Work to The Memes",
-  "shell.resubmitTitle": "Resubmit Work to The Memes",
-  "shell.resubmissionDescription":
-    "Resubmitting creates a new submission with this data, then asks you to confirm deleting the original.",
-  "preview.title": "Submission Preview",
-  "preview.description":
-    "Read-only preview of how your submission may appear in different views.",
-  "additionalInfo.description":
-    "Complete the following details for distribution and storytelling purposes.",
-  "additionalInfo.uploadsInProgress":
-    "Wait for media uploads to finish before you preview or submit.",
-  "documentation.notLinked":
-    "Your notes aren't linked to this entry. Find them under My artwork documentation.",
-} as const);
-
 const MEMES_WAVE_FOOTER_MESSAGES = objectMessages("memes.waveFooter", {
   "quickVote.label": "Quick vote",
   "quickVote.open": "Open quick vote",
@@ -738,10 +236,14 @@ const DROP_REACTION_MESSAGES = objectMessages("drops.reactions", {
     "You are reacting too quickly. Try again in a moment.",
   "rateLimit.retryAfter.seconds.one":
     "You are reacting too quickly. Try again in {count} second.",
+  "rateLimit.retryAfter.seconds.few":
+    "You are reacting too quickly. Try again in {count} seconds.",
   "rateLimit.retryAfter.seconds.other":
     "You are reacting too quickly. Try again in {count} seconds.",
   "rateLimit.retryAfter.minutes.one":
     "You are reacting too quickly. Try again in {count} minute.",
+  "rateLimit.retryAfter.minutes.few":
+    "You are reacting too quickly. Try again in {count} minutes.",
   "rateLimit.retryAfter.minutes.other":
     "You are reacting too quickly. Try again in {count} minutes.",
 } as const);
@@ -760,452 +262,6 @@ const PROFILE_WAVE_FEED_MESSAGES = objectMessages("waves.profileFeed", {
   emptyDescription: "New posts from members’ Profile Waves will appear here.",
 } as const);
 
-const WAVE_LEADERBOARD_MESSAGES = objectMessages("waves.leaderboard", {
-  "voteSummary.total": "{creditType} total",
-  "voteSummary.yourVote": "Your vote: {vote}",
-  listLabel: "Leaderboard drops",
-  loadingEarlier: "Loading earlier drops",
-  previousLoadError:
-    "Earlier drops could not be loaded. Use the retry button to try again.",
-  retryEarlier: "Retry loading earlier drops",
-  loadingMore: "Loading more drops",
-  nextLoadError:
-    "More drops could not be loaded. Use the retry button to try again.",
-  retryMore: "Retry loading more drops",
-  loadMore: "Load more drops",
-  loadingMoreButton: "Loading more…",
-  "grid.untitled": "Untitled drop",
-  "grid.readFull": "Read full",
-  "grid.open": "Open",
-  "grid.openNamed": "Open {title}",
-  "grid.authorProfile": "View {author}'s profile",
-  "grid.voters.one": "{count} voter",
-  "grid.voters.other": "{count} voters",
-  "podium.place.first": "1st",
-  "podium.place.second": "2nd",
-  "podium.place.third": "3rd",
-  "podium.open.first": "Open 1st {name}",
-  "podium.open.second": "Open 2nd {name}",
-  "podium.open.third": "Open 3rd {name}",
-  "podium.avatar": "{name} avatar",
-  "podium.selfNominated": "self-nominated",
-  "podium.nominatedBy": "nominated by {nominator}",
-  "podium.outcome": "Outcome",
-  "podium.empty.title": "No Winners to Display",
-  "podium.empty.description": "This wave ended without any submissions",
-  "grid.you": "You",
-  "grid.votesNow": "Votes now",
-  "grid.status.approved": "Approved",
-  "grid.status.approvingIn": "Approving in {time}",
-  "grid.status.reachedThreshold": "Reached threshold",
-  "grid.status.closed": "Closed",
-  "grid.status.needs": "Needs {amount}",
-  "grid.voteSummary.approval":
-    "Reached {reached} of {required} {unit}. Status: {status}.",
-  "grid.voteSummary.approvalWithRealtime":
-    "Reached {reached} of {required} {unit}. Votes now: {votesNow} {unit}. Status: {status}.",
-  "grid.voteSummary.standard":
-    "Current vote: {current} {unit}. Projected: {projected} {unit}.",
-  "timeline.toggle": "Toggle results timeline",
-  "timeline.decisionTimeline": "Results timeline",
-  "timeline.announcementHistory": "Announcement history",
-  "timeline.paused": "Paused",
-  "timeline.nextDecisionAfter": "Next result after {date}",
-  "timeline.noDecisionScheduled": "No result scheduled",
-  "timeline.noUpcomingEvents": "No upcoming events",
-  "timeline.nextWinner": "Next winner",
-  "timeline.nextWinnerIn": "Next winner in {countdown}",
-  "timeline.unit.day.one": "{count} day",
-  "timeline.unit.day.other": "{count} days",
-  "timeline.unit.hour.one": "{count} hour",
-  "timeline.unit.hour.other": "{count} hours",
-  "timeline.unit.minute.one": "{count} minute",
-  "timeline.unit.minute.other": "{count} minutes",
-  "timeline.unit.second.one": "{count} second",
-  "timeline.unit.second.other": "{count} seconds",
-  "timeline.status.next": "Next",
-  "timeline.status.done": "Done",
-  "timeline.status.completed": "Completed",
-} as const);
-
-const WAVE_VOTE_DETAILS_MESSAGES = objectMessages("waves.voteDetails", {
-  title: "Votes",
-  "trigger.one": "View voters and vote log for {count} voter",
-  "trigger.other": "View voters and vote log for {count} voters",
-  "trigger.unavailable":
-    "View vote history; historical voter count unavailable",
-  "voters.unavailable": "Voters unavailable",
-  "voters.unavailableExplanation":
-    "The voter list at the time this winner was decided was not saved. The final score is available. Open {voteLogTab} to view any recorded changes.",
-  "voters.one": "{count} voter",
-  "voters.other": "{count} voters",
-  "voters.tab": "Voters",
-  "logs.tab": "Vote log",
-  "voters.empty": "No voters yet.",
-  "voters.loading": "Loading voters...",
-  "voters.error": "Could not load voters.",
-  "logs.empty": "No vote changes yet.",
-  "logs.loading": "Loading vote log...",
-  "logs.error": "Could not load vote log.",
-  retry: "Try again",
-  close: "Close votes",
-  tabsLabel: "Vote details",
-  total: "{value} {unit} total",
-} as const);
-
-const WAVE_DROP_ACTIONS_MESSAGES = objectMessages("waves.drop.actions", {
-  menuLabel: "Drop actions",
-  scrollForMore: "More actions, scroll down",
-  scrollUp: "Scroll up",
-  reply: "Reply",
-  replyToDrop: "Reply to drop",
-  replyUnavailable: "You are not eligible to chat in this wave",
-  reactionPickerLabel: "Add reaction to drop",
-  copyText: "Copy text",
-  copyLink: "Copy link",
-  copied: "Copied!",
-  copyFailed: "Copy failed",
-  showMore: "Show more",
-  showLess: "Show less",
-  deleteDrop: "Delete Drop",
-  deletePost: "Delete Post",
-  withdrawEntry: "Withdraw Entry",
-  "delete.dropConfirm": "Are you sure you want to delete this drop?",
-  "delete.postConfirm": "Are you sure you want to delete this post?",
-  "delete.withdrawConfirm":
-    "Withdraw this entry from the decision? You can't undo this.",
-  "delete.delete": "Delete",
-  "delete.withdraw": "Withdraw",
-  "delete.areYouSure": "Are you sure?",
-  "delete.deleting": "Deleting...",
-  "delete.withdrawing": "Withdrawing...",
-  "delete.dropDeleted": "Drop deleted.",
-  "delete.postDeleted": "Post deleted.",
-  "delete.entryWithdrawn": "Entry withdrawn.",
-  "delete.dropFailed": "Couldn't delete this drop.",
-  "delete.postFailed": "Couldn't delete this post.",
-  "delete.withdrawFailed": "Couldn't withdraw this entry.",
-} as const);
-
-const WAVE_PROPOSAL_CARD_MESSAGES = objectMessages("waves.proposalCard", {
-  contextLabel: "Proposal",
-  summaryLabel: "Summary",
-  showDetails: "Show details ({count})",
-  hideDetails: "Hide details",
-  readFull: "Read full",
-  readFullNamed: "Read full: {title}",
-  untitledProposal: "Untitled proposal",
-  previewAlt: "Media preview for {title}",
-  "part.one": "{count} part",
-  "part.other": "{count} parts",
-  "media.one": "{count} media item",
-  "media.other": "{count} media items",
-  "attachment.one": "{count} attachment",
-  "attachment.other": "{count} attachments",
-  appearanceLabel: "Proposal card appearance",
-  "mode.standard.label": "Full proposal",
-  "mode.standard.description": "Show original content directly in the feed.",
-  "mode.custom.label": "Summary card",
-  "mode.custom.description":
-    "Show a title, shortened text, and an optional image.",
-  excerptLabel: "Text preview limit",
-  excerptInputAriaLabel: "Maximum proposal preview characters",
-  characters: "characters",
-  excerptRangeError: "Enter a whole number from {min} to {max}.",
-  mediaLabel: "Image on summary card",
-  "settings.editLabel": "Edit proposal card settings",
-  "settings.layoutLabel": "Proposal layout",
-  "settings.rowLabel": "Proposal cards",
-  "settings.toastAuthFailed":
-    "Couldn't authenticate. Reconnect your wallet and try again.",
-  "settings.toastSaveFailedTitle":
-    "Couldn't save these proposal card settings.",
-  "settings.toastRetry": PLEASE_TRY_AGAIN,
-  tabLabelsLabel: "Tab labels",
-  tabLabelsDescription: "Names shown on this wave's tabs.",
-  approvalsTabLabel: "Approvals tab label",
-  approvedTabLabel: "Approved tab label",
-  "tabLabels.errorTooLong": "Labels must be {max} characters or fewer.",
-  "tabLabels.errorDuplicate": "Use two different tab labels.",
-  "tabLabels.errorReserved": "Labels cannot match existing tabs.",
-} as const);
-
-const WAVE_COMPETITION_BADGE_MESSAGES = objectMessages(
-  "waves.competitionBadges",
-  {
-    participantTooltip: "View this participant’s decision entries in {wave}",
-    winnerTooltip: "View this winner’s decision entries in {wave}",
-    title: "{profile}'s decision entries",
-    profileFallback: "This member",
-    "tabs.active": "Active entries",
-    "tabs.winners": "Winning entries",
-    loading: "Loading decision entries…",
-    error: "Couldn’t load decision entries.",
-    emptyActive: "No active entries are available.",
-    emptyWinners: "No winning entries are available.",
-    retry: "Retry",
-    loadMore: "Load more entries",
-    loadingMore: "Loading more entries…",
-    close: "Close decision entries",
-    openEntry: "Open decision entry {title}",
-    untitled: "Untitled entry",
-    winner: "Winner",
-    rating: "{rating} total",
-  } as const
-);
-
-const WAVE_VOTE_RATIONALE_MESSAGES = objectMessages("waves.voteRationale", {
-  explain: "Explain vote",
-  explainAriaLabel: "Explain vote",
-  savedDescription: "Post a public reply in the wave about your saved vote.",
-  publicReplyDescription:
-    "Posts a public reply in the wave after your vote is saved.",
-  fieldLabel: "Optional rationale reply",
-  fieldPlaceholder: "Why this vote? (optional)",
-  fieldDescription:
-    "Posts a public reply in the wave after your vote is saved. Editing this text turns on Explain vote until you choose the switch setting yourself.",
-  switchLabel: "Explain vote",
-  stateOn: "On",
-  stateOff: "Off",
-  emptyBlockReason: "Add rationale text or turn Explain vote off.",
-  submitLabel: "Vote + reply",
-  postErrorTitle: "Vote saved, but couldn't post your rationale reply.",
-  postErrorRetry: "Please try posting the reply again.",
-  postErrorEmpty: "Add rationale text and try posting the reply again.",
-  postErrorNoTarget: "The voted drop has no reply target.",
-  prefixTotal: "Vote rationale ({voteTotal} at time of posting):\n\n",
-  prefixTotalAndChange:
-    "Vote rationale ({voteTotal} total, {voteChange} change at time of posting):\n\n",
-} as const);
-
-const WAVE_VOTE_MODE_MESSAGES = objectMessages("waves.voteMode", {
-  groupLabel: "Vote input mode",
-  slider: "Slider",
-  numeric: "Numeric",
-  switchTitle: "Switch mode",
-  switchToNumeric: "Switch to numeric",
-  switchToSlider: "Switch to slider",
-  switchToNumericAriaLabel: "Switch to numeric input",
-  switchToSliderAriaLabel: "Switch to slider input",
-} as const);
-
-const WAVE_VOTE_MESSAGES = objectMessages("waves.vote", {
-  controlsLegend: "Vote controls",
-  modalTitle: "Vote for this artwork",
-  decreaseLabel: "Decrease vote",
-  increaseLabel: "Increase vote",
-} as const);
-
-const WAVE_VOTE_INSIGHTS_MESSAGES = objectMessages("waves.voteInsights", {
-  topVoters: "Top voters",
-  activityLog: "Activity log",
-  votePlaced: "voted",
-  voteChanged: "changed from",
-  viewVoters: "View voters",
-  hideVoters: "Hide voters",
-  emptyVotersTitle: "Be the First to Make a Vote",
-  emptyVotersDescription:
-    "Vote on this drop to see voter rankings appear here.",
-  emptyActivityTitle: "Be the First to Make a Vote",
-  emptyActivityDescription:
-    "Vote on this drop to see activity updates appear here in real-time.",
-  downloadAll: "Download All",
-  downloading: "Downloading",
-  downloadAllVoters: "Download all voters as CSV",
-  saveOrShareAllVoters: "Save or share all voters as CSV",
-  downloadError: "Couldn't download voters.",
-  downloadErrorDescription: "Please try again.",
-  largestVote: "Largest vote",
-  largestVotes: "Largest votes",
-  currentVotes: "Current votes",
-  loadingCurrentVotes: "Loading current votes…",
-  loadError: "Current votes couldn’t be loaded.",
-  retry: "Retry",
-  viewBreakdown: "View vote breakdown",
-  largestPositive: "Largest supporting vote",
-  largestNegative: "Largest opposing vote",
-  others: "Others",
-  otherPositiveVotes: "Other positive voters combined: {vote} {unit}",
-  otherNegativeVotes: "Other negative voters combined: {vote} {unit}",
-  positiveTotal: "Positive total",
-  negativeTotal: "Negative total",
-  allocationExplanation:
-    "Current individual vote allocations, not vote changes or the time-weighted score.",
-  voteByName: "{name}: {vote} {unit}",
-  largestVoteByName: "Largest vote by {name}: {vote} {unit}",
-} as const);
-
-const WAVE_MY_VOTES_MESSAGES = objectMessages("waves.myVotes", {
-  sort: "Sort by",
-  "sort.voteAmount": "Your vote amount",
-  "sort.leaderboard": "Leaderboard position",
-  "sort.lastVoted": "Last voted",
-  total: "Total",
-  votesGivenNow: "Votes given now",
-  projectedAtDecision: "Projected vote count at result time",
-  yourVotes: "Your votes",
-  yourVotesInCredit: "Your votes in {credit}",
-  maxRating: "{label} {value}",
-  inCredit: "in {credit}",
-  vote: "Vote",
-  submitVote: "Submit vote",
-  voteUpdated: "Vote updated.",
-  voteUpdateError: "Couldn't update your vote.",
-  authError: "Couldn't authenticate. Reconnect your wallet and try again.",
-  tryAgain: "Please try again.",
-  "limit.maximum": "{label} is {value} {credit}.",
-  "limit.minimum": "Minimum is {value} {credit}.",
-  selectAll: "Select all",
-  select: "Select",
-  doneSelecting: "Done",
-  deselectAll: "Deselect all",
-  resetVotes: "Reset votes",
-  resetting: "Resetting…",
-  resetError: "Couldn't reset this vote.",
-  availableInWave: "Available in wave",
-  "selected.one": "{count} selected",
-  "selected.other": "{count} selected",
-  "resetSelected.one": "Reset {count} vote",
-  "resetSelected.other": "Reset {count} votes",
-  "resetTitle.one": "Reset {count} vote?",
-  "resetTitle.other": "Reset {count} votes?",
-  "resetMessage.one":
-    "This will set your vote to 0 on the selected submission.",
-  "resetMessage.other":
-    "This will set your votes to 0 on the {count} selected submissions.",
-  "confirmReset.one": "Reset vote",
-  "confirmReset.other": "Reset {count} votes",
-  cancelReset: "Cancel",
-  selectForReset: "Select {title} for vote reset",
-  deselectForReset: "Deselect {title} from vote reset",
-  voterAvatar: "Voter {profile}",
-  "voter.one": "voter",
-  "voter.other": "voters",
-  empty: "You haven't voted on any submissions in this wave yet.",
-} as const);
-
-const WAVE_POLL_MESSAGES = objectMessages("waves.poll", {
-  "actions.viewResults": "View results",
-  "actions.vote": "Vote",
-  "actions.changeVote": "Change vote",
-  "status.voted": "Voted",
-  "status.updated": "Updated",
-  "composer.title": "Create poll",
-  "composer.questionPlaceholder": "Ask a poll question",
-  "composer.questionRequired": "Add a poll question.",
-  "composer.mode.groupLabel": "Poll response type",
-  "composer.mode.single": "Single",
-  "composer.mode.multiple": "Multiple",
-  "composer.mode.singleDescription": "Voters can select one option.",
-  "composer.mode.multipleDescription":
-    "Voters can select more than one option.",
-  "composer.optionLabel": "Poll option {number}",
-  "composer.optionPlaceholder": "Option {number}",
-  "composer.removeOption": "Remove option {number}",
-  "composer.add": "Add poll",
-  "composer.addOption": "Add option",
-  "composer.remove": "Remove poll",
-  "composer.closingTime": "Closing time",
-  "composer.onlyDroppersCanRespond": "Only people who can chat can respond",
-  "composer.anonymous": "Anonymous poll",
-  "composer.validation.minimumOptions": "Enter at least {count} options.",
-  "composer.validation.optionLength": "Options can be up to {max} characters.",
-  "composer.validation.uniqueOptions": "Poll options must be unique.",
-  "composer.validation.futureClosingTime": "Choose a future closing time.",
-} as const);
-
-const WAVE_SUBMISSION_BUTTON_LABEL_MESSAGES = objectMessages(
-  "waves.submissionButtonLabel",
-  {
-    counter: "{count}/{max}",
-    defaultCreateProposal: "Create Proposal",
-    defaultDrop: "Drop",
-    defaultDropArt: "Drop Art",
-    defaultSubmitDrop: "Submit drop",
-    editLabel: "Edit submission button label",
-    errorTooLong: "Label must be {max} characters or fewer.",
-    label: "Submission button label",
-    rowLabel: "Submission button",
-    toastAuthFailed:
-      "Couldn't authenticate. Reconnect your wallet and try again.",
-    toastRetry: PLEASE_TRY_AGAIN,
-    toastSaveFailedTitle: "Couldn't save this submission button label.",
-    useDefault: "Use default",
-  } as const
-);
-
-const USER_COLLECTED_STATS_WALLET_ACTIVITY_MESSAGES = objectMessages(
-  "user.collected.stats.walletActivity",
-  {
-    title: "Wallet Activity",
-    filterButtonLabel: "Wallet activity filter: {filter}",
-    filterOptionsLabel: "Wallet activity filter options",
-    optionAriaLabel: "Show {filter} wallet activity",
-    tableCaption: "Wallet activity transactions",
-    etherscanLinkLabel: "Go to Etherscan",
-    gasLabel: "Gas",
-    gasGweiLabel: "GWEI",
-    gasInformationLabel: "Gas Information",
-    gasPriceLabel: "Gas Price",
-    royaltiesInformationLabel: "Royalties information",
-    royaltiesValue: "Royalties: {amount}ETH ({percentage}%)",
-    "filters.all": "All",
-    "filters.airdrops": "Airdrops",
-    "filters.mints": "Mints",
-    "filters.sales": "Sales",
-    "filters.purchases": "Purchases",
-    "filters.transfers": "Transfers",
-    "filters.burns": "Burns",
-    "empty.all": "No transactions",
-    "empty.airdrops": "No airdrops",
-    "empty.mints": "No mints",
-    "empty.sales": "No sales",
-    "empty.purchases": "No purchases",
-    "empty.transfers": "No transfers",
-    "empty.burns": "No burns",
-  } as const
-);
-
-const USER_COLLECTED_STATS_DISTRIBUTIONS_MESSAGES = objectMessages(
-  "user.collected.stats.distributions",
-  {
-    title: "Distributions",
-    empty: "No distributions found",
-    loading: "Loading distributions",
-    tableCaption: "Profile distribution claims",
-    tokenLinkAriaLabel: "View {collection} token #{tokenId}",
-    "columns.collection": "Collection",
-    "columns.token": "Token",
-    "columns.name": "Name",
-    "columns.wallet": "Wallet",
-    "columns.minted": "Minted",
-    "columns.total": "Total",
-    "collections.memes": "The Memes",
-    "collections.gradients": "6529Gradient",
-    "collections.memeLab": "Meme Lab",
-    "phases.airdrop": "Airdrop",
-  } as const
-);
-
-const USER_COLLECTED_STATS_TDH_HISTORY_MESSAGES = objectMessages(
-  "user.collected.stats.tdhHistory",
-  {
-    title: "TDH History",
-    empty: "No TDH history found",
-    loading: "Loading TDH history",
-    chartListLabel: "TDH history charts",
-    chartAriaLabel: "{title} chart",
-    "charts.totalTdh.title": "Total TDH",
-    "charts.totalTdh.totalBoosted": "Total Boosted TDH",
-    "charts.netDailyChange.title": "Net TDH Daily Change",
-    "charts.netDailyChange.netBoosted": "Net Boosted TDH",
-    "charts.createdDailyChange.title": "Created TDH Daily Change",
-    "charts.createdDailyChange.createdBoosted": "Created Boosted TDH",
-    "charts.destroyedDailyChange.title": "Destroyed TDH Daily Change",
-    "charts.destroyedDailyChange.destroyedBoosted": "Destroyed Boosted TDH",
-  } as const
-);
-
 const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
   navigationLabel: "Identity sections",
   loading: "Loading identity section…",
@@ -1217,7 +273,6 @@ const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
   wallets: "Wallets",
   validators: "Validators",
   collected: "Collected",
-  xtdh: "xTDH",
   subscriptions: "Subscriptions",
   proxy: "Proxy",
   control: "Control",
@@ -1235,140 +290,6 @@ const USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES = objectMessages(
     "statementCount.other": "{count} statements",
     nic: "NIC",
     idStatements: "ID Statements",
-  } as const
-);
-
-const USER_PROFILE_IDENTITY_STATEMENT_MESSAGES = objectMessages(
-  "user.profile.identity.statements.add",
-  {
-    triggerLabel: "Add",
-    dialogTitle: "Add identity statement",
-    contactDialogTitle: "Add contact",
-    nftDialogTitle: "Add NFT account",
-    socialDialogTitle: "Add social media account",
-    verificationDialogTitle: "Add verification post",
-    desktopTitle: "Add Statements About Your Identity",
-    mobileDescription: "Choose a type to add to your public profile.",
-    privacyNotice: "Statements are optional and fully and permanently public.",
-    desktopDescription:
-      "6529 users can make statements asserting their identity (eponymous, pseudonymous or organizational).",
-    socialTitle: "Social Media Accounts",
-    socialDescription: "Your handle on social media platforms.",
-    nftTitle: "NFT Accounts",
-    nftDescription: "Your handle on NFT platforms.",
-    contactTitle: "Contact",
-    contactDescription: "Your handle on messaging platforms.",
-    verificationTitle: "Social Media Verification Posts",
-    verificationDescription: "Your posts verifying your profile here.",
-    aboutStatements: "About identity statements",
-    caveatOptional: "All statements are optional.",
-    caveatPublic: "All statements are fully and permanently public.",
-    caveatNoVerification:
-      "6529 does not connect to social media accounts or verify posts.",
-    caveatCommunityRates: "The community will rate the accuracy of statements.",
-  } as const
-);
-
-const USER_PROFILE_IDENTITY_STATEMENTS_MESSAGES = objectMessages(
-  "user.profile.identity.statements",
-  {
-    heading: "{name} ID Statements",
-    walletHeading: "{name} Wallet",
-    description: "Public identity links and consolidated wallet addresses.",
-    consolidatedAddresses: "Consolidated addresses",
-    help: "About identity statements",
-    loading: "Loading ID statements",
-    loadError: "ID statements couldn’t be loaded.",
-    retry: "Try again",
-    add: "Add",
-    walletChecker: "Wallet Checker",
-    addWallet: "Add another wallet",
-    addWalletDescription:
-      "Link another wallet you control. Your NFTs stay in their wallets.",
-    walletCount: "{count} of {limit} addresses",
-    walletLimitReached:
-      "This consolidation has the maximum of {limit} wallets.",
-    delegationCenter: "Safe Collecting",
-    primary: "Primary",
-    setPrimary: "Set primary",
-    settingPrimary: "Setting primary",
-    expandAddress: "Show wallet details",
-    collapseAddress: "Hide wallet details",
-    fullAddress: "Full address",
-    ensName: "ENS name",
-    copyAddress: "Copy address",
-    copyFullAddress: "Copy full address",
-    copyEnsName: "Copy ENS name",
-    addressCopied: "Address copied",
-    ensCopied: "ENS name copied",
-    openEtherscan: "Open on Etherscan",
-    openOpenSea: "Open on OpenSea",
-    openOpenSeaAccount: "Open in OpenSea",
-    etherscan: "Etherscan",
-    openSea: "OpenSea",
-    confirmWallet: "Confirm in your wallet…",
-    waitingConfirmation: "Waiting for confirmation…",
-    primaryConfirmed:
-      "Confirmed. Check back in a few minutes to see the change.",
-    viewTransaction: "View transaction",
-    primarySuccess: "Primary address set.",
-    primaryErrorTitle: "Couldn’t set the primary address.",
-    primaryErrorDescription: PLEASE_TRY_AGAIN,
-    openStatement: "Open",
-    copyStatement: "Copy",
-    deleteStatement: "Delete",
-    copied: "Copied!",
-    socialMediaAccounts: "Social media accounts",
-    socialAccountsDisclaimer:
-      "Social accounts are self-declared. 6529 does not connect to social media accounts or verify account ownership or posts.",
-    nftAccounts: "NFT accounts",
-    contact: "Contact",
-    verificationPosts: "Social media verification posts",
-    noSocialMediaAccounts: "No social media accounts added yet.",
-    noNftAccounts: "No NFT accounts added yet.",
-    noContact: "No contact details added yet.",
-    noVerificationPosts: "No verification posts added yet.",
-    addTitle: "Add an ID statement",
-    addDescription:
-      "Choose what you want to add. Statements are optional and fully and permanently public.",
-    addSocialTitle: "Social media account",
-    addSocialDescription: "Share your profile on a social platform.",
-    addNftTitle: "NFT account",
-    addNftDescription: "Share your profile on an NFT platform.",
-    addContactTitle: "Contact",
-    addContactDescription: "Share a messaging or contact detail.",
-    addVerificationTitle: "Verification post",
-    addVerificationDescription: "Link to a post that verifies this profile.",
-    addSocialDialogTitle: "Add social media account",
-    addNftDialogTitle: "Add NFT account",
-    addContactDialogTitle: "Add contact",
-    addVerificationDialogTitle: "Add verification post",
-    backToTypes: "Back to statement types",
-    selectPlatform: "Choose a platform",
-    otherPlatform: "Other",
-    customLinkLabel: "Display name",
-    customLinkLabelPlaceholder: "For example, AOTM",
-    customLinkLabelRequired: "Enter a display name that is not only spaces.",
-    customLinkUrl: "Art link URL",
-    customLinkUrlPlaceholder: "https://example.art/artist",
-    customLinkHint:
-      "Use a secure HTTPS link. The display name and link will be public.",
-    externalArtLink: "External art link",
-    save: "Save",
-    cancel: "Cancel",
-    optional: "All statements are optional.",
-    permanentlyPublic: "All statements are fully and permanently public.",
-    noVerification:
-      "6529 does not connect to social media accounts or verify posts.",
-    communityRates: "The community will rate statement accuracy.",
-    addSuccess: "ID statement added.",
-    addErrorTitle: "Couldn’t add this ID statement.",
-    addErrorDescription: "Check the link or statement details and try again.",
-    deleteTitle: "Delete statement?",
-    deleteDescription:
-      "This removes the statement from the profile. You can’t undo this action.",
-    deleteSuccess: "ID statement deleted.",
-    deleteErrorTitle: "Couldn’t delete this ID statement.",
   } as const
 );
 
@@ -1449,10 +370,12 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "classification.edit": "Edit {name}'s classification",
   "dm.createFailed.title": "Couldn't create this direct message.",
   "dm.createFailed.description": PLEASE_TRY_AGAIN,
-  "name.validatorSince": "Validator since {date}",
+  "name.validatorSince": "Validator on record since {date}",
   "pfp.alt": "{name}'s profile picture",
+  "pfp.notShown": "This picture isn't shown.",
   "pfp.edit": "Edit {name}'s profile picture",
   "banner.edit": "Edit {name}'s profile banner",
+  "banner.notShown": "This banner isn't shown.",
   "about.add": "Add About statement",
   "about.edit": "Edit About statement",
   "about.expand": "See more",
@@ -1498,7 +421,7 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "edit.upload": "Click to upload",
   "edit.uploadPictureFile": "Upload image",
   "edit.dragDrop": "or drag and drop",
-  "edit.coverFormats": "JPEG, JPG, PNG, GIF — max 2MB",
+  "edit.coverFormats": "JPEG, JPG, PNG, GIF, WebP — max 2MB",
   "edit.pictureFormats": "JPEG, JPG, PNG, GIF, WEBP",
   "edit.coverPreview": "Banner preview",
   "edit.picturePreview": "Profile image",
@@ -1639,740 +562,6 @@ const NOTIFICATIONS_WAVE_FOLLOW_BUTTON_MESSAGES = objectMessages(
   } as const
 );
 
-const WAVE_HEADER_MESSAGES = objectMessages("waves.header", {
-  createdLabel: "Created {relativeTime} · {date}",
-  deleteCancel: "Cancel",
-  deleteDescription: "Are you sure you want to delete this wave?",
-  deleteErrorDescription: PLEASE_TRY_AGAIN,
-  deleteErrorTitle: "Couldn't delete this wave.",
-  deleteSuccess: "Wave deleted.",
-  deleteTitle: "Delete wave",
-  nameEditLabel: "Edit wave name",
-  nameEditSave: "Save",
-  nameEditTitle: "Rename wave",
-  ownerOptionsDelete: "Delete",
-  ownerOptionsOpenLabel: "Open options",
-  ownerOptionsTitle: "Wave options",
-  "parentNavigation.linkAriaLabel": "Subwave of {parentWaveName}",
-  "parentNavigation.linkTitle": "Open parent wave: {parentWaveName}",
-  "parentNavigation.regionLabel": "Wave hierarchy",
-  "parentNavigation.relationshipLabel": "Subwave of",
-  pictureEditCancel: "Cancel",
-  pictureEditDescription: "Choose a new image up to 10 MB.",
-  pictureEditLabel: "Edit wave picture",
-  pictureEditSave: "Save",
-  pictureEditTitle: "Update wave picture",
-  "postLabel.inProgress": "Posting",
-  "postLabel.one": "Post",
-  "postLabel.other": "Posts",
-} as const);
-
-const WAVE_JOIN_MESSAGES = objectMessages("waves.join", {
-  action: "Join",
-  actionAriaLabel: "Join {waveName}",
-  actionTooltip: "Add this wave to your Joined list",
-  joined: "Joined",
-  joinedAnnouncement: "You joined {waveName}.",
-  listFollow: "Follow",
-  listFollowing: "Following",
-  signInTooltip: "Connect a wallet to join this wave",
-  joinErrorTitle: "Couldn't join this wave.",
-  leaveErrorTitle: "Couldn't leave this wave.",
-  allMessagesErrorTitle:
-    "Joined, but notifications for every message couldn't be turned on.",
-  allMessagesErrorDescription:
-    "Turn them on from the bell menu in the wave's About panel.",
-  errorDescription: PLEASE_TRY_AGAIN,
-} as const);
-
-const WAVE_DROP_ELIGIBILITY_MESSAGES = objectMessages("waves.dropEligibility", {
-  howToSubmit: "How to Submit",
-  closed: "Submissions Closed",
-  openSoon: "Submissions Open Soon",
-  limitReached: "Submission Limit Reached",
-  unavailable: "Submission Unavailable",
-  closedAt: "Submissions closed on {date}",
-  closedReason: "Submissions are closed",
-  opensAt: "Submissions open on {date}",
-  opensSoonReason: "Submissions will open soon",
-  limitOneReason:
-    "You have already submitted the maximum allowed (1 submission)",
-  limitManyReason:
-    "You have already submitted the maximum allowed ({count} submissions)",
-  unavailableReason: "You cannot submit at this time",
-  submitMeme: "Submit Meme",
-  submitMemeClosingSoon: "Submit Meme (Closes Soon!)",
-  submitWorkToMemes: "Submit Work to The Memes",
-  submitWork: "Submit Work",
-  approvalLocked: "Approval controls are locked",
-  loginRequired: "Please log in to make submissions",
-  ended: "Submission period has ended",
-} as const);
-
-const WAVE_NOTIFICATION_SETTINGS_MESSAGES = namespaceMessages(
-  "waves.notificationSettings",
-  [
-    ["trigger.tooltip", "Notification settings"],
-    ["trigger.ariaLabel", "Open notification settings"],
-    ["levels.ariaLabel", "Notification level"],
-    ["broadcastMentions.label", "Mentions and @all"],
-    ["mentionsOnly.label", "Mentions only"],
-    ["mentionsOnly.ariaLabel", "Mentions only"],
-    ["broadcastMentions.ariaLabel", "Mentions and @all"],
-    ["allMessages.label", "All messages"],
-    ["allMessages.ariaLabel", "All messages"],
-    ["mute.label", "Mute"],
-    ["mute.activeLabel", "Muted"],
-    ["mute.unmuteLabel", "Unmute"],
-    ["mute.ariaLabel", "Mute wave"],
-    ["mute.unmuteAriaLabel", "Unmute wave"],
-    ["mute.error.muteTitle", "Couldn't mute this wave."],
-    ["mute.error.unmuteTitle", "Couldn't unmute this wave."],
-    ["mute.error.description", PLEASE_TRY_AGAIN],
-    ["mute.error.fallbackMute", "Unable to mute wave"],
-    ["mute.error.fallbackUnmute", "Unable to unmute wave"],
-    ["preferences.error.updateTitle", "Couldn't update notification settings."],
-    ["preferences.error.description", PLEASE_TRY_AGAIN],
-    [
-      "preferences.error.enableBroadcastMentions",
-      "Unable to enable broadcast mention notifications",
-    ],
-    [
-      "preferences.error.disableBroadcastMentions",
-      "Unable to disable broadcast mention notifications",
-    ],
-    [
-      "preferences.error.enableAllMessages",
-      "Unable to enable all-message notifications",
-    ],
-    [
-      "preferences.error.disableAllMessages",
-      "Unable to disable all-message notifications",
-    ],
-    ["retry.label", "Retry"],
-    ["retry.ariaLabel", "Retry notification settings"],
-  ] as const
-);
-
-const WAVE_ACCESS_MESSAGES = objectMessages("waves.access", {
-  loading: "Loading submission access…",
-  unavailable: "Submission access details are unavailable.",
-  submissionScope: "Submission group",
-  publicGroup: "Public",
-  closedOn: "Closed {date}",
-  otherRules: "Other submission rules still apply.",
-  independent: "Chat access is separate from submission access.",
-  signature: "Submissions require a wallet signature.",
-  viewRules: "View submission rules",
-  "preview.chatPublic": "People with wave access can chat.",
-  "preview.chatGroup": "Chat is limited to its selected group.",
-  "preview.chatDisabledSubmitPublic":
-    "Chat is disabled. Submission group access is public. Voting access is separate.",
-  "preview.chatDisabledSubmitGroup":
-    "Chat is disabled. Only the submission group can submit. Voting access is separate.",
-  "preview.bothPublic":
-    "People with wave access can chat and submit. Voting access is separate.",
-  "preview.chatPublicSubmitGroup":
-    "People with wave access can chat, but only the submission group can submit. Voting access is separate.",
-  "preview.chatGroupSubmitPublic":
-    "Chat is limited to its selected group. Submission group access is public. Voting access is separate.",
-  "preview.chatGroupSubmitGroup":
-    "Chat is limited to its selected group. Only the submission group can submit. Voting access is separate.",
-  "preview.sameGroup":
-    "Chat and submissions use the same selected group. Voting access is separate.",
-  "preview.differentGroups":
-    "Chat and submissions use different access groups. Permission for one does not grant the other. Voting access is separate.",
-} as const);
-
-const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
-  title: "Access",
-  description: "Choose who can access, participate in, and manage this wave.",
-  viewGroupName: "Who can access this wave",
-  adminGroupName: "Admins",
-  accessHelper:
-    "By default, everyone with access can participate. Only you can administer the wave.",
-  customizePermissions: "Customize other permissions",
-  selectedGroup: "Selected group",
-  currentGroup: "Before editing",
-  currentGroupWithName: "Current group: {name}",
-  unsavedGroup: "Unsaved group",
-  groupSource: "Group source",
-  existingGroup: "Existing group",
-  newGroup: "New group",
-  "dialog.addTitle": "Add group",
-  "dialog.changeTitle": "Change group",
-  "dialog.addDescription": "Create a new group or choose an existing group.",
-  "dialog.changeDescription":
-    "Create a new group or choose a different existing group.",
-  identities: "Identities",
-  addRule: "Add rule",
-  "xtdhGrant.change": "Change grant",
-  "xtdhGrant.cancelChange": "Cancel change",
-  "xtdhGrant.remove": "Remove grant",
-  "xtdhGrant.clearFilters": "Clear filters",
-  done: "Done",
-  enableChat: "Enable chat",
-  allowAdminsToDeletePosts: "Allow admins to delete posts",
-  defaultGroupName: "Wave Group",
-  notAppliedYet: "Not applied yet.",
-  hideCriteriaAndMembers: "Hide criteria and members",
-  hideCriteriaAndMembersTooltip:
-    "The criteria and member list are visible to members of this group, but hidden from everyone else.",
-  hideCriteriaAndMembersInfoLabel: "About criteria and member visibility",
-  "editAccess.title": "Edit {groupLabel} access",
-  "editAccess.triggerLabel": "Edit {groupLabel} access",
-  "editAccess.chatLabel": "Chat",
-  "editAccess.description":
-    "The current criteria are prefilled. Saving creates a new group and changes only {groupLabel} access.",
-  "editAccess.validationDescription":
-    "Everyone with chat or admin access must also be able to view the wave.",
-  "editAccess.loading": "Loading current criteria…",
-  "editAccess.loadErrorTitle": "Couldn't load the current criteria.",
-  "editAccess.loadErrorDescription":
-    "Nothing has been changed. Try loading the group again.",
-  "editAccess.retry": "Try again",
-  "editAccess.makePublic": "Make wave public",
-  "editAccess.makePublicDescription":
-    "Remove the Visibility restriction so everyone can access this wave.",
-  "editAccess.useVisibility": "Use visibility criteria",
-  "editAccess.useVisibilityDescription":
-    "Set {groupLabel} access to the same criteria as Visibility.",
-  "editAccess.useVisibilityPublicDescription":
-    "Visibility is public. Set {groupLabel} access to public too.",
-  "editAccess.makePublicConfirmTitle": "Make wave public?",
-  "editAccess.makePublicConfirmMessage":
-    "Everyone will be able to find and view this wave. Only Visibility access will change.",
-  "editAccess.useVisibilityConfirmTitle": "Use visibility criteria?",
-  "editAccess.useVisibilityConfirmMessage":
-    "{groupLabel} access will use the same group as Visibility. Only this access setting will change.",
-  "editAccess.useVisibilityPublicConfirmMessage":
-    "Visibility is public, so {groupLabel} access will become public too. Only this access setting will change.",
-  "editAccess.confirmMakePublic": "Make public",
-  "editAccess.confirmUseVisibility": "Use visibility criteria",
-  "actions.editCriteria": "Edit criteria",
-  "actions.edit": "Edit",
-  "actions.matchWaveAccess": "Match wave access",
-  "actions.chooseGroup": "Choose group",
-  "draft.notReadyTitle": "Not ready yet.",
-  "draft.notReadyDescription":
-    "Finish the missing group rules before you create this group.",
-  "draft.createTitle": "Create this new group",
-  "draft.discard": "Discard draft",
-  "draft.creating": "Creating group...",
-  "draft.createAndUse": "Create and use new group",
-  "draft.saveChanges": "Save changes",
-  "draft.afterEditing": "After editing",
-  "rules.configured": "Configured",
-  "validation.checking": "Checking group access…",
-  "validation.unavailableTitle": "Couldn't verify group access.",
-  "validation.unavailable":
-    "Group access could not be verified. Try again before continuing.",
-  "validation.outsideView":
-    'The "{groupName}" group includes people who are not in "{viewGroupName}".',
-  "validation.invalidTitle": "Some access groups need attention.",
-  "validation.invalidDescription":
-    "Every Drop, Vote, Chat, and Admins group member must also belong to the Visibility group.",
-  criteriaLabel: "Group criteria",
-  "inlineIdentities.loadingProfiles": "Loading profiles…",
-  "inlineIdentities.profileError":
-    "Some profiles could not be loaded. You can still edit their wallets.",
-  "inlineIdentities.retryProfiles": "Retry profile lookup",
-  "inlineIdentities.walletLabel": "Wallet {wallet}",
-  "inlineIdentities.removeWallet": "Remove {name}, wallet {wallet}",
-  "inlineIdentities.page": "Wallets {start}–{end} of {total}",
-  "inlineIdentities.previous": "Previous wallets",
-  "inlineIdentities.next": "Next wallets",
-  "inlineIdentities.modeLabel": "Identity treatment",
-  "inlineIdentities.included.label": "Included",
-  "inlineIdentities.included.searchLabel": "Find an identity to include",
-  "inlineIdentities.included.searchPlaceholder":
-    "Search identities to include...",
-  "inlineIdentities.included.emptyHelper":
-    "No identities are explicitly included.",
-  "inlineIdentities.excluded.label": "Excluded",
-  "inlineIdentities.excluded.searchLabel": "Find an identity to exclude",
-  "inlineIdentities.excluded.searchPlaceholder":
-    "Search identities to exclude...",
-  "inlineIdentities.excluded.emptyHelper":
-    "No identities are explicitly excluded.",
-  "inlineIdentities.includeMe": "Include me",
-  "inlineIdentities.sources.emma.title": "EMMA",
-  "inlineIdentities.sources.emma.description":
-    "Add every wallet from one of your EMMA allowlists.",
-  "inlineIdentities.sources.emma.searchLabel": "Search allowlists",
-  "inlineIdentities.sources.emma.searchLoading": "Loading allowlists...",
-  "inlineIdentities.sources.emma.searchEmpty": "No allowlists found",
-  "inlineIdentities.sources.emma.empty": "No allowlist added.",
-  "inlineIdentities.sources.emma.loading": "Adding allowlist identities...",
-  "inlineIdentities.sources.emma.load": "Load allowlist",
-  "inlineIdentities.sources.emma.error":
-    "Couldn't load this allowlist. Try again.",
-  "inlineIdentities.sources.emma.authenticationRequired":
-    "Connect your wallet to load this allowlist.",
-  "inlineIdentities.sources.emma.remove": "Remove EMMA allowlist",
-  "inlineIdentities.sources.csv.title": "CSV file",
-  "inlineIdentities.sources.csv.description":
-    "Import Ethereum wallets from a CSV file.",
-  "inlineIdentities.sources.csv.dropLabel":
-    "Drop a CSV file here, or choose a file",
-  "inlineIdentities.sources.csv.includeInputLabel":
-    "Choose a CSV file of identities to include",
-  "inlineIdentities.sources.csv.excludeInputLabel":
-    "Choose a CSV file of identities to exclude",
-  "inlineIdentities.sources.csv.invalidFile": "Choose a CSV file.",
-  "inlineIdentities.sources.csv.readError":
-    "Couldn't read this file. Try another CSV file.",
-  "inlineIdentities.sources.csv.noWallets":
-    "No valid Ethereum wallet addresses were found.",
-  "inlineIdentities.sources.csv.empty": "No CSV file added.",
-  "inlineIdentities.sources.csv.remove": "Remove CSV file",
-  "inlineIdentities.sources.count.one": "{count} identity added",
-  "inlineIdentities.sources.count.other": "{count} identities added",
-  "inlineIdentities.sources.total.included.one":
-    "{count} unique identity included",
-  "inlineIdentities.sources.total.included.other":
-    "{count} unique identities included",
-  "inlineIdentities.sources.total.excluded.one":
-    "{count} unique identity excluded",
-  "inlineIdentities.sources.total.excluded.other":
-    "{count} unique identities excluded",
-  "inlineIdentities.sources.includeLimit":
-    "A group can include at most {limit} identities.",
-  "inlineIdentities.sources.excludeLimit":
-    "A group can exclude at most {limit} identities.",
-  "inlineIdentities.sources.retry": "Try again",
-  "inlineIdentities.creatorExcludedWarning":
-    "Warning: You are not included in this group. If it controls who can view the wave, you may not be able to access the wave after creating it.",
-  "members.currentCount.one": "{count} user",
-  "members.currentCount.other": "{count} users",
-  "members.countLoading": "Checking current audience…",
-  "members.countUnavailable": "Current audience unavailable",
-  "members.view": "View members",
-  "members.previewDraft": "Preview matches",
-  "members.dynamicDescription":
-    "This is a live preview based on current profile, reputation, and ownership data. Membership can change over time.",
-  "members.criteriaSummary": "Why these identities qualify",
-  "members.criteriaUnavailable":
-    "Group criteria aren't available, but you can still inspect the current members below.",
-  "members.searchLabel": "Find an identity",
-  "members.searchPlaceholder": "Search by handle or wallet",
-  "members.clearSearch": "Clear identity search",
-  "members.loadingStatus": "Loading current members",
-  "members.empty": "No identities currently match this group.",
-  "members.searchEmpty": "No matching identities found.",
-  "members.errorTitle": "Couldn't load current members.",
-  "members.errorDescription": "Check your connection and try again.",
-  "members.retry": "Try again",
-  "members.listLabel": "Current group members",
-  "members.openProfile": "Open {identity}'s profile in a new tab",
-  "members.noCriteria": "No criteria selected",
-  "members.criteria.loading": "Loading group criteria…",
-  "members.criteria.unavailable": "Group criteria unavailable",
-  "members.criteria.metric.tdh": "TDH",
-  "members.criteria.metric.xtdh": "xTDH",
-  "members.criteria.metric.tdhAndXtdh": "TDH + xTDH",
-  "members.criteria.metric.rep": "REP",
-  "members.criteria.metric.nic": "NIC",
-  "members.criteria.metric.level": "Level",
-  "members.criteria.range.atMost": "{metric} at most {max}",
-  "members.criteria.range.atLeast": "{metric} at least {min}",
-  "members.criteria.range.between": "{metric} between {min} and {max}",
-  "members.criteria.identityRange.atMost":
-    "{metric} {direction} {identity} at most {max}",
-  "members.criteria.identityRange.atLeast":
-    "{metric} {direction} {identity} at least {min}",
-  "members.criteria.identityRange.between":
-    "{metric} {direction} {identity} between {min} and {max}",
-  "members.criteria.identity": "{metric} {direction} {identity}",
-  "members.criteria.categoryRange.atMost":
-    "{metric} in {category} at most {max}",
-  "members.criteria.categoryRange.atLeast":
-    "{metric} in {category} at least {min}",
-  "members.criteria.categoryRange.between":
-    "{metric} in {category} between {min} and {max}",
-  "members.criteria.category": "{metric} in {category}",
-  "members.criteria.categoryIdentityRange.atMost":
-    "{metric} in {category} {direction} {identity} at most {max}",
-  "members.criteria.categoryIdentityRange.atLeast":
-    "{metric} in {category} {direction} {identity} at least {min}",
-  "members.criteria.categoryIdentityRange.between":
-    "{metric} in {category} {direction} {identity} between {min} and {max}",
-  "members.criteria.categoryIdentity":
-    "{metric} in {category} {direction} {identity}",
-  "members.criteria.from": "from",
-  "members.criteria.to": "to",
-  "members.criteria.included.one": "{count} explicitly included user",
-  "members.criteria.included.other": "{count} explicitly included users",
-  "members.criteria.excluded.one": "{count} explicitly excluded user",
-  "members.criteria.excluded.other": "{count} explicitly excluded users",
-  "members.criteria.grant": "xTDH grant {grantId}",
-  "members.criteria.grant.collection": "xTDH grant for {collectionName}",
-  "members.criteria.grant.selected": "Selected xTDH grant",
-  "restore.loading": "Restoring the selected group…",
-  "restore.error":
-    "This selected group could not be loaded. Retry, replace its criteria, or choose another group before continuing.",
-  "restore.retry": "Retry group",
-  "error.missingWallet.title": "Add a primary wallet first.",
-  "error.missingWallet.description":
-    "A primary wallet is required to create this wave's admin group.",
-  "error.createAdmin.title": "Couldn't create the admin group.",
-  "error.createAdmin.description":
-    "Choose an existing admin group, or try again.",
-  "error.publishAdmin.title": "Couldn't make the admin group visible.",
-  "error.publishAdmin.description":
-    "Choose an existing admin group, or try again later.",
-  "error.fallbackDetails": "The group service did not complete the request.",
-} as const);
-
-const WAVE_CREATE_DATES_MESSAGES = objectMessages("waves.create.dates", {
-  title: "Schedule",
-  description:
-    "Review when this wave opens, voting begins, and winners are announced.",
-  "approve.noEndSummary": "Starts {start}. No end date.",
-  "approve.endSummary": "Starts {start}. Ends {end}.",
-  "approve.advancedSummary": "Wave end",
-  "approve.endInfoLabel": "About wave end",
-  "approve.start.title": "Wave Start",
-  "approve.start.tooltip":
-    "Choose when the approve wave opens. Approvals and submissions start at the same moment.",
-  "approve.start.infoLabel": "About wave start",
-  "approve.start.description":
-    "This is when the approve wave opens for submissions and approvals.",
-  "approve.start.summaryLabel": "Wave Starts",
-  "approve.end.title": "Wave End",
-  "approve.end.tooltip":
-    "Choose when the approve wave closes. Leave it blank to keep the wave open until max winners is reached, or indefinitely if max winners is blank.",
-  "approve.end.description": "Optional. Leave blank for no end date.",
-  "approve.end.summaryLabel": "Wave Ends",
-  "approve.end.noEndDate": "No end date",
-  "approve.end.clearAriaLabel": "Clear end date",
-  "approve.end.error": "Wave end must be after wave start.",
-  "approve.end.dateLabel": "Select End Date:",
-  "approve.end.timeLabel": "Select End Time:",
-  "approve.end.disabledTimeGuidance":
-    "Pick an end date first. The earliest allowed end time is {earliest}.",
-  "rank.ongoingSummary":
-    "Submissions start {submission}. Voting starts {voting}. Ranking stays open.",
-  "rank.scheduledSummary":
-    "Submissions start {submission}. Voting starts {voting}. First winners: {announcement}.",
-  "rank.advancedSummary": "Winner schedule",
-  "rank.timeline.title": "Opening dates",
-  "rank.timeline.submissionLabel": "Submissions Open",
-  "rank.timeline.votingLabel": "Voting Opens",
-  "rank.timeline.submissionDescription":
-    "Creators begin submitting work to your wave",
-  "rank.timeline.votingDescription":
-    "Community voting on wave submissions begins",
-  "rank.announcements.title": "Winners Announcements",
-  "rank.announcements.summaryLabel": "Winners",
-  "rank.announcements.summarySingular": "{count} announcement",
-  "rank.announcements.summaryPlural": "{count} announcements",
-  "rank.announcements.recurringBadge": "Recurring",
-  "rank.announcements.futureError":
-    "First winners announcement and wave end must be in the future.",
-  "rank.announcements.endBeforeVotingError":
-    "Last winners announcement cannot be before voting begins. Move voting start earlier or move winner announcements later.",
-  "rank.announcements.firstBeforeVotingError":
-    "First winners announcement cannot be before voting begins. Move voting start earlier or move first winners announcement later.",
-  "rank.announcements.description":
-    "{emphasis} for showcasing selected creators. Set your first date, then add more if needed.",
-  "rank.announcements.descriptionEmphasis": "Winner announcements",
-  "rank.announcements.fixedEndNote":
-    "With a fixed schedule, the last announcement marks your wave's end date.",
-  "rank.announcements.examples":
-    "Examples: Weekly, monthly, or quarterly announcements.",
-  "rank.recurring.title": "Repeating Announcement Cycles",
-  "rank.recurring.description":
-    "Repeat this pattern until an optional end date",
-  "rank.recurring.switchLabel": "Enable recurring cycles",
-  "rank.recurring.enabledTitle": "Recurring cycles enabled.",
-  "rank.recurring.enabledDescription":
-    "Announcements will repeat until an optional end date, or keep going with no end date.",
-  "rank.additional.title": "Additional Announcements",
-  "rank.additional.timelineLabel": "Timeline:",
-  "rank.additional.timelineDescription":
-    "Define when winners will be selected throughout your wave.",
-  "rank.additional.firstTitle": "First Winners Announcement",
-  "rank.additional.announcementTitle": "Winners Announcement #{number}",
-  "rank.additional.removeAriaLabel": "Remove announcement #{number}",
-  "rank.additional.scheduleTitle": "Schedule Next Winners Announcement",
-  "rank.additional.scheduleDescription": "Set time between announcements",
-  "rank.additional.timeValueAriaLabel": "Time value",
-  "rank.additional.addButton": "Add to Timeline",
-  "rank.additional.previewLabel": "Preview:",
-  "rank.additional.previewNext": "Next announcement #{number} on {date}",
-  "rank.additional.previewFirst": "First additional announcement on {date}",
-  "rank.additional.intervalWeeks": "{count}w",
-  "rank.additional.intervalDays": "{count}d",
-  "rank.additional.intervalHours": "{count}h",
-  "rank.additional.intervalMinutes": "{count}m",
-  "rank.end.collapsedLabel": "Wave End Date",
-  "rank.end.noEndDate": "No end date",
-  "rank.end.optionalTitle": "Optional Wave End Date",
-  "rank.end.setTitle": "Set Optional End Date",
-  "rank.end.description": "Leave blank for no end date.",
-  "rank.end.summaryLabel": "Wave Ends",
-  "rank.end.clearAriaLabel": "Clear end date",
-  "rank.end.futureError": "Wave end date must be in the future.",
-  "rank.end.beforeVotingError": "Wave end date cannot be before voting begins.",
-  "rank.end.dateLabel": "Select Official End Date:",
-  "rank.end.timeLabel": "Select Time:",
-  "rank.end.disabledTimeGuidance":
-    "Pick an end date first. Recurring announcements currently have no end date.",
-  "rank.end.lastAnnouncementLabel": "Last winner announcement will be at:",
-  "rank.end.aboutRecurringTitle": "About Recurring Winners",
-  "rank.end.aboutFixedTitle": "About Wave End Date",
-  "rank.end.recurringDescription":
-    "In recurring mode, your wave continues announcing winners in regular intervals until an optional end date.",
-  "rank.end.recurringOpenEndedDescription":
-    "Leave the end date blank to keep recurring announcements open-ended.",
-  "rank.end.fixedDescription":
-    "Your wave will end immediately after the final winner announcement.",
-  "rank.end.totalAnnouncementsLabel": "Total winner announcements:",
-} as const);
-
-const WAVE_CREATE_ACTIONS_MESSAGES = objectMessages("waves.create.actions", {
-  backToCriteria: "Back to criteria",
-  cancel: "Cancel",
-  complete: "Complete",
-  create: "Create",
-  createMenuHeader: "Create",
-  curation: "Curation",
-  curationDescription: "Collect drops in a custom view",
-  subwaveDescription: "Start a separate space within this wave",
-  next: "Next",
-  newCuration: "New curation",
-  newSubwave: "New subwave",
-  openCreateMenu: "Open create menu",
-  previous: "Previous",
-  save: "Save",
-} as const);
-
-const WAVE_CREATE_DIALOG_MESSAGES = objectMessages("waves.create.dialog", {
-  discardTitle: "Discard your changes?",
-  discardMessage:
-    "Unsaved changes will be lost. Existing saved drafts will remain.",
-  discardConfirm: "Discard changes",
-  keepEditing: "Keep editing",
-  subwaveOfTitle: 'Create subwave of "{parentWaveName}"',
-  profileRequiredConfirm: "Go to Identity",
-  profileRequiredDescription: "Set up your profile before creating a Wave.",
-  profileRequiredTitle: "Create your profile first",
-  subwaveTitle: "Create subwave",
-  waveTitle: "Create Wave",
-} as const);
-
-const WAVE_CREATE_ADVANCED_MESSAGES = objectMessages("waves.create.advanced", {
-  title: "Advanced settings",
-  customized: "Customized",
-  needsAttention: "Needs attention",
-  errorSummary: "Review the highlighted settings before continuing.",
-} as const);
-
-const WAVE_CREATE_OVERVIEW_MESSAGES = objectMessages("waves.create.overview", {
-  typeRequired: "Please choose a wave type to continue.",
-  subwaveTypeRequired: "Please choose a subwave type to continue.",
-  type: "Wave Type",
-  subwaveType: "Subwave Type",
-  subwavePicture: "Subwave Profile Picture",
-  subwaveName: "Subwave Name",
-  title: "Create Wave",
-  name: "Wave Name",
-  picture: "Wave Profile Picture",
-  advancedTitle: "Appearance and labels",
-  displaySettings: "Display settings",
-} as const);
-
-const WAVE_CREATE_RANK_MODE_MESSAGES = objectMessages(
-  "waves.create.rank.mode",
-  {
-    legend: "Ranking mode",
-    "announceWinners.title": "Announce Winners",
-    "announceWinners.description":
-      "Winners are announced on a schedule you'll set on the Schedule step — a fixed timeline that ends the wave, or repeating cycles.",
-    "perpetualRanking.title": "Perpetual Ranking",
-    "perpetualRanking.description":
-      "Rankings update continuously with no winners and no end date — a live, always-on leaderboard.",
-  } as const
-);
-
-const WAVE_CREATE_DROPS_MESSAGES = objectMessages("waves.create.drops", {
-  title: "Drops",
-  description: "Choose what participants can submit to this wave.",
-  requirementsTitle: "Submission requirements",
-  requiredTypesLegend: "Required Types",
-  "requiredType.none": "None",
-  "requiredType.image": "Image",
-  "requiredType.audio": "Audio",
-  "requiredType.video": "Video",
-  "advanced.defaultSummary": "No additional submission requirements.",
-  "advanced.customSummary": "Submission requirements customized.",
-  "maxSimultaneousSubmissions.label": "Max simultaneous submissions",
-  "maxSimultaneousSubmissions.description":
-    "Maximum number of simultaneous submissions per participant. Optional. Unlimited if left blank.",
-  identityDuplicatesRequireWinners:
-    "Perpetual ranking waves never announce winners, so identities can't be resubmitted “after a win”. Choose a different re-submission rule.",
-} as const);
-
-const WAVE_CREATE_OUTCOMES_MESSAGES = objectMessages("waves.create.outcomes", {
-  title: "Outcomes",
-  rankAdvancedSummary: "Outcome visibility",
-  approveAdvancedSummary: "Winner limits",
-  chooseType: "Choose outcome type",
-  addOutcome: "Add outcome",
-  optionalDescription:
-    "Optionally describe what winners receive or what happens after approval. The organizer fulfills these outcomes manually. A scheduled Rank decision without outcomes selects one winner.",
-  showOutcomes: "Show outcomes menu section",
-  showOutcomesDescription:
-    "Shows the Outcomes tab and reward details on leaderboard and winner cards. Rewards still apply when hidden.",
-  nicPositiveError: "NIC must be a positive number",
-  repPositiveError: "Rep must be a positive number",
-  "perpetual.title": "Outcome is leaderboard position",
-  "perpetual.description":
-    "This wave ranks continuously — no winners are announced and the wave never ends, so there are no outcome awards to configure or show. The live leaderboard is the outcome.",
-  "empty.title": "No outcomes added",
-  "empty.description":
-    "Continue without an outcome, or add a reward or action that the organizer will fulfill.",
-  "warning.unlimited.title": "Warning: Unlimited Awards",
-  "warning.unlimited.description":
-    "You have not set a maximum number of winners for this challenge. Everyone who meets the threshold will be awarded.",
-  "warning.indefinite.title": "Warning: Challenge Will Run Indefinitely",
-  "warning.indefinite.description":
-    "You have not set an end date or a maximum number of winners for this challenge. It will run indefinitely, and everyone who meets the threshold will be awarded.",
-} as const);
-
-const WAVE_CREATE_RULES_MESSAGES = objectMessages("waves.create.rules", {
-  title: "Guidelines",
-  advancedSummary: "Wave guidelines and acceptance",
-  chatAdvancedSummary: "Wave guidelines",
-  guidelinesFieldLabel: "Chat guidelines",
-  guidelinesDescription:
-    "These guidelines will be shown to user when they send their first chat message",
-  guidelinesPlaceholder: "Add chat guidelines...",
-  guidelinesSettingsLabel: "Guidelines",
-  guidelinesSettingsEditLabel: "Edit guidelines",
-  guidelinesSettingsAdded: "Added",
-  guidelinesSettingsNone: "None",
-  guidelinesAuthError:
-    "Couldn't authenticate. Reconnect your wallet and try again.",
-  guidelinesSaveError: "Couldn't save these guidelines. Please try again.",
-  guidelinesSaveErrorTitle: "Couldn't save these guidelines.",
-  guidelinesSaveErrorDescription: PLEASE_TRY_AGAIN,
-  acceptanceTitle: "Rules that require acceptance",
-  acceptanceDescription:
-    "Participants must accept these rules and sign with their wallet before submitting.",
-  acceptancePlaceholder:
-    "Enter rules participants must accept before submitting...",
-  acceptanceHelper: "Leave empty if no rules require signing.",
-  acceptanceCharacterCount: "Characters: {count}",
-} as const);
-
-const WAVE_CREATE_VOTING_MESSAGES = objectMessages("waves.create.voting", {
-  title: "How Drops are Voted",
-  ratingTitle: "How Drops are Rated",
-  creditsLocked:
-    "This decision already has votes, so its voting credit, scope and negative-vote settings can no longer change.",
-  rankAdvancedSummary: "Vote limits and behavior",
-  approveAdvancedSummary: "Vote limits, behavior, and timing",
-  "timeUnit.minutes": "Minutes",
-  "timeUnit.hours": "Hours",
-  "averaging.label": "Averaging Interval",
-  "averaging.description":
-    "The time period over which votes are averaged. Must be between {minMinutes} minutes and {maxHours} hours. Longer intervals are more resistant to manipulation.",
-  "averaging.unitAriaLabel": "Averaging interval time unit",
-  "scope.legend": "Voting power scope",
-  "scope.wave.label": "Whole wave",
-  "scope.wave.description":
-    "Each identity has one voting budget across the wave.",
-  "scope.drop.label": "Each drop",
-  "scope.drop.description": "Voting power applies separately to every drop.",
-  "negative.title": "Allow Negative Votes",
-  "negative.enabledDescription":
-    "Users can submit negative votes for drops. This allows for more nuanced voting but may lead to more contentious results.",
-  "negative.disabledDescription":
-    "Only positive votes are allowed. This encourages constructive voting and simplifies the voting dynamics.",
-  "negative.enabledLockedDescription":
-    "Users can submit negative votes for drops. This allows for more nuanced voting but may lead to more contentious results. This setting cannot be changed.",
-  "negative.disabledLockedDescription":
-    "Only positive votes are allowed. This encourages constructive voting and simplifies the voting dynamics. This setting cannot be changed.",
-  "timeWeighted.title": "Time-Weighted Voting",
-  "timeWeighted.description":
-    "Protects against last-minute vote manipulation by using a time-averaged vote count instead of the final tally. When enabled, votes are weighted based on when they were cast, making it harder to manipulate results at the end of voting.",
-  "approvalHold.legend": "Approval hold",
-  "approvalHold.none.label": "No hold",
-  "approvalHold.none.description":
-    "Approve as soon as the score reaches the threshold.",
-  "approvalHold.required.label": "Require hold time",
-  "approvalHold.required.description":
-    "Require the score to stay at or above the threshold.",
-} as const);
-
-const WAVE_CREATE_DROPDOWN_MESSAGES = objectMessages("waves.create.dropdown", {
-  currentValue: "Current value: {value}",
-} as const);
-
-const WAVE_CREATE_REVIEW_MESSAGES = objectMessages("waves.create.review", {
-  title: "Overview",
-  description:
-    "Review your wave before creating it. Use Previous or the completed steps to make changes.",
-  submit: "Confirm and create",
-  uploadsPending: "Wait for image uploads to finish.",
-  setup: "Setup",
-  name: "Name",
-  parent: "Parent wave",
-  picture: "Wave profile picture",
-  manual: "Manual",
-  outcomeType: "Outcome type",
-  reward: "Reward",
-  category: "Category",
-  total: "Total",
-  winner: "Winner {position}",
-  perApprovedDrop: "Per approved drop",
-  outcome: "Outcome {number}",
-} as const);
-
-const WAVE_CREATE_PROGRESS_MESSAGES = objectMessages("waves.create.progress", {
-  step: "Step {current} of {total}",
-  label: "Wave setup progress",
-} as const);
-
-const WAVE_CREATE_DESCRIPTION_MESSAGES = objectMessages(
-  "waves.create.description",
-  {
-    title: "Description",
-    description:
-      "Give a good description of your wave so participants know what you expect in this wave. More information, including any content moderation parameters, is better than less.",
-    missingProfile:
-      "A profile handle is required to create a wave. Set up your profile, then come back to finish this step.",
-    placeholder: "Describe your wave",
-  } as const
-);
-
-const WAVE_LEADERBOARD_PHASE_MESSAGES = objectMessages(
-  "waves.leaderboard.phase",
-  {
-    votingOngoing: "Voting open",
-    droppingOngoing: "Submissions open",
-    submissionsClosed: "Submissions closed",
-    submissionsOpenIn: "Submissions open in",
-    submissionsCloseIn: "Submissions close in",
-    votingClosed: "Voting closed",
-    votingOpensIn: "Voting opens in",
-    votingClosesIn: "Voting closes in",
-    noEndDate: "No end date",
-    nextWinnersIn: "Next winners announced in",
-    countdown: "{hours}h {minutes}m",
-    countdownWithDays: "{days}d {hours}h {minutes}m",
-  } as const
-);
-
-const WAVE_RULES_SCHEDULE_MESSAGES = objectMessages("waves.rules.schedule", {
-  perpetualRankType: "Rank — Perpetual Ranking",
-  outcomesNotAvailable: "Not available (perpetual wave)",
-  "winnerAnnouncements.label": "Winner announcements",
-  "winnerAnnouncements.none": "None (ongoing ranking, no end date)",
-} as const);
-
 const GROUP_NFT_OWNERSHIP_MESSAGES = objectMessages("groups.nftOwnership", {
   "collection.gradients": "Gradients",
   "collection.memelab": "Meme Lab",
@@ -2388,168 +577,6 @@ const GROUP_NFT_OWNERSHIP_MESSAGES = objectMessages("groups.nftOwnership", {
   "card.anyCollectionToken": "{collection}: any collection token",
   "card.anySelected": "{collection}: any selected ({count})",
   "card.allSelected": "{collection}: all selected ({count})",
-} as const);
-
-const WAVE_CHAT_MESSAGES = objectMessages("waves.chat", {
-  fileUploadAreaAriaLabel: "Wave chat file upload area",
-  "allMention.title": "Notify people with @all?",
-  "allMention.description":
-    "The @all tag will notify {count} people. Do you want to send this message?",
-  "allMention.descriptionOne":
-    "The @all tag will notify {count} person. Do you want to send this message?",
-  "allMention.snapshot":
-    "This count reflects current notification settings and wave access. It may change before the message is sent.",
-  "allMention.loading": "Counting people who will be notified…",
-  "allMention.error":
-    "Couldn't count the people who will be notified. Try again before sending.",
-  "allMention.cancel": "Keep editing",
-  "allMention.confirm": "Send with @all",
-  "allMention.retry": "Try again",
-  "guidelinesDialog.title": "Wave guidelines",
-  "guidelinesDialog.description":
-    "Review this wave's guidelines before sending your first message.",
-  "guidelinesDialog.guidelinesLabel": "Guidelines",
-  "guidelinesDialog.actionHint":
-    "Agree sends your message. Decline keeps it as a draft.",
-  "guidelinesDialog.agree": "Agree",
-  "guidelinesDialog.decline": "Decline",
-  "guidelinesDialog.loadErrorTitle": "Couldn't load the wave guidelines.",
-  "guidelinesDialog.loadErrorDescription":
-    "Please try again before sending your message.",
-  "replyTargetDeletedToast.title": "Reply removed.",
-  "replyTargetDeletedToast.description":
-    "The message you were replying to was deleted. Your draft is still here.",
-  "replyTargetUnavailableToast.title": "Reply not sent.",
-  "replyTargetUnavailableToast.descriptionRestored":
-    "The message you replied to is no longer available. Your draft was restored.",
-  "replyTargetUnavailableToast.descriptionKept":
-    "The message you replied to is no longer available. Your current draft was kept.",
-  "replyTargetUnavailableToast.detailsRestored":
-    "You can send it as a new message instead.",
-  "replyTargetUnavailableToast.detailsKept":
-    "Your current draft was not changed.",
-  "replyTargetUnavailableToast.actionReviewDraft": "Review draft",
-  "savedDropToast.title": "Your drop was posted.",
-  "savedDropToast.description":
-    "It will appear in a moment. If it doesn't, refresh the page.",
-  repliesOnlyPlaceholder:
-    "Only chat members can start new drops here. You can reply to any drop.",
-  proxySessionPlaceholder:
-    "You're signed in as a proxy for another profile, so you can't post here. To post as yourself, switch back to your own profile, or sign out and connect again.",
-  "restriction.slowMode":
-    "Slow mode is active. Please wait before posting again",
-  "restriction.noChatPermission":
-    "You don't have permission to chat in this wave",
-  "restriction.chatDisabled": "Chat is currently disabled for this wave",
-  "restriction.noSubmitPermission":
-    "You don't have permission to submit in this wave",
-  "restriction.submissionsNotStarted": "Submissions haven't started yet",
-  "restriction.submissionsEnded": "Submission period has ended",
-  "restriction.maxDropsReached":
-    "You have reached the maximum number of drops allowed",
-  "restriction.cannotParticipate":
-    "You cannot participate in this wave at the moment",
-  "restriction.unavailable": "Action not available",
-  "profileSetup.link": "Create a profile",
-  "profileSetup.chat": "{link} to participate in chat",
-  "profileSetup.submission": "{link} to submit in this wave",
-  "profileSetup.wave": "{link} to participate in this wave",
-  "replyThread.showOne": "Show 1 reply",
-  "replyThread.showMany": "Show {count} replies",
-  "replyThread.hide": "Hide replies",
-  "replyThread.collapse": "Collapse replies",
-  "replyThread.inline": "Show replies inline",
-  "replyThread.placementError":
-    "Couldn't change where replies appear. Try again.",
-  "replyThread.regionLabel": "Replies to this drop",
-  "replyThread.loading": "Loading replies…",
-  "replyThread.loadEarlier": "Show earlier replies",
-  "replyThread.loadNewer": "Show newer replies",
-  "replyThread.empty": "No replies to show.",
-  "replyThread.error": "Couldn't load replies.",
-  "replyThread.retry": "Retry",
-} as const);
-
-const WAVE_COMPOSER_ACTION_MESSAGES = objectMessages("waves.composer.actions", {
-  show: "Show composer actions",
-  hide: "Hide composer actions",
-  label: "Composer actions",
-  metadata: "Metadata",
-  upload: "Upload",
-  gif: "GIF",
-  poll: "Poll",
-  closePoll: "Close poll",
-  storm: "Storm",
-} as const);
-
-const WAVE_COMPOSER_PLACEHOLDER_MESSAGES = objectMessages(
-  "waves.composer.placeholder",
-  {
-    createDrop: "Create a drop",
-    writeChatMessage: "Write a message",
-    dropReply: "Drop a reply",
-    postReply: "Post a reply",
-    quoteDrop: "Quote a drop",
-    postQuote: "Post a quote",
-  } as const
-);
-
-const WAVE_DROP_EDITOR_MESSAGES = objectMessages("waves.dropEditor", {
-  label: "Edit message",
-  placeholder: "Edit message...",
-} as const);
-
-const WAVE_STORM_COMPOSER_MESSAGES = objectMessages("waves.stormComposer", {
-  draftTitle: "Storm draft",
-  emptyDraft: "Your storm parts will appear here.",
-  closeDraft: "Close",
-  privateDraftHint: "Only you can see this until you post it.",
-  partsCountOne: "{count} part",
-  partsCountOther: "{count} parts",
-  discard: "Discard",
-  discardConfirmation: "Discard every saved part and the part you are writing?",
-  keepDraft: "Keep draft",
-  discardDraft: "Discard draft",
-  part: "Part {number}",
-  mediaOnlyPart: "Media-only part",
-  edit: "Edit",
-  editPart: "Edit part {number}",
-  finishCurrentPartBeforeEditing:
-    "Add or clear the current part before editing another part",
-  editing: "Editing",
-  movePartEarlier: "Move part {number} earlier",
-  movePartLater: "Move part {number} later",
-  moveEarlier: "Move earlier",
-  moveLater: "Move later",
-  remove: "Remove",
-  removePart: "Remove part {number}",
-  nextPart: "Next: Part {number}",
-  editingPart: "Editing Part {number}",
-  cancelEdit: "Cancel edit",
-  writePart: "Write part {number}",
-  breakIntoStorm: "Break into storm",
-  continueStorm: "Continue storm",
-  addPart: "Add part",
-  saveChanges: "Save changes",
-  postStorm: "Post storm",
-} as const);
-
-const WAVE_CHAT_SETTINGS_MESSAGES = objectMessages("waves.chatSettings", {
-  "access.public": "Public",
-  "access.label": "Chat access",
-  "access.privateGroup": "Private group",
-  "access.unavailableGroup": "Group unavailable",
-  "groups.admin": "Admins",
-  "groups.drop": "Drop",
-  "groups.view": "Visibility",
-  "groups.vote": "Vote",
-  "status.disabled": "Disabled",
-  "status.editLabel": "Edit chat status",
-  "status.enabled": "Enabled",
-  "status.enableHelp":
-    "The chat access group still controls who can chat when chat is enabled.",
-  "status.enableLabel": "Enable chat",
-  "status.label": "Chat status",
 } as const);
 
 const NETWORK_GROUP_INSPECTION_MESSAGES = objectMessages(
@@ -2600,6 +627,20 @@ const NETWORK_GROUP_FILTER_MESSAGES = objectMessages("network.groupFilter", {
   nfts: "Required NFTs",
   collections: "Collection Access",
   xtdhGrant: "xTDH Grant",
+  retiredRules:
+    "xTDH is retired. To save this draft, remove any xTDH grant rule and switch any xTDH limit to TDH.",
+  tdhDescription: "Set the minimum TDH for group members.",
+  xtdhLimit:
+    "This saved limit counts xTDH only. Switching to TDH may change who qualifies.",
+  combinedLimit:
+    "This saved limit counts TDH and xTDH. Switching to TDH alone may change who qualifies.",
+  countTdh: "Count TDH alone",
+  minimumTdh: "TDH at least",
+  grantId: "Grant ID",
+  grantRemoved: "You removed the xTDH grant rule from this draft.",
+  allTokens: "Members must hold every token in this xTDH grant.",
+  anyToken: "Members must hold at least one token in this xTDH grant.",
+  removeGrantRule: "Remove grant rule",
   title: "Filter Network",
   suggestedName: "Network filter",
   defaultLabel: "All Network members",
@@ -2607,18 +648,6 @@ const NETWORK_GROUP_FILTER_MESSAGES = objectMessages("network.groupFilter", {
   createErrorTitle: "Couldn't create this group.",
   createErrorDescription: "Please check the group setup and try again.",
   createSuccess: "Group created and applied as the Network filter.",
-} as const);
-
-const WAVE_LOADING_MESSAGES = objectMessages("waves", {
-  loadingWave: "Loading {name}…",
-  loadingWaveUnknown: "Loading wave…",
-  loadingError: "This wave could not be loaded.",
-  threadLoadError: "This thread could not be loaded.",
-  loadingRetry: "Try again",
-  loadingBack: "Back to wave list",
-  loadingBackMessages: "Back to messages",
-  loadingStatus: "Loading waves",
-  "drops.editorLoadingStatus": "Loading editor",
 } as const);
 
 const WAVE_DROPS_SEARCH_MODAL_MESSAGES = objectMessages(
@@ -2669,9 +698,11 @@ const WAVE_DROPS_SEARCH_MODAL_MESSAGES = objectMessages(
     "result.unavailable": "Message by {author} cannot be opened",
     "result.unchecked": "Unchecked task",
     "results.count.one": "{count} result",
+    "results.count.few": "{count} results",
     "results.count.other": "{count} results",
     "results.queryPrefix": "for",
     "results.status.one": '{count} result for "{query}"',
+    "results.status.few": '{count} results for "{query}"',
     "results.status.other": '{count} results for "{query}"',
     searchAll: "Search all 6529",
     "filters.after": "After",
@@ -2695,30 +726,6 @@ const WAVE_DROPS_SEARCH_MODAL_MESSAGES = objectMessages(
   } as const
 );
 
-const WAVE_GIF_PICKER_MESSAGES = objectMessages("waves.gifPicker", {
-  open: "Add GIF",
-  dialogTitle: "GIF search",
-  searchPlaceholder: "Search GIFs",
-  noResults: "No GIFs found.",
-  poweredBy: "Powered by {brandName}",
-  poweredByPrefix: "Powered by",
-  "status.checking": "Checking GIF search...",
-  "status.ready": "GIF search is ready.",
-  "unavailable.title": "GIF search is temporarily unavailable.",
-  "unavailable.hint": "You can upload a GIF file instead.",
-} as const);
-
-const WAVE_EXPLORE_CARD_MESSAGES = objectMessages("waves.explore.card", {
-  coverAlt: "{waveName} cover",
-  "dropsCount.one": "{timeAgo} · {count} drop",
-  "dropsCount.other": "{timeAgo} · {count} drops",
-  "dropsCountAgo.one": "{timeAgo} ago · {count} drop",
-  "dropsCountAgo.other": "{timeAgo} ago · {count} drops",
-  noDropsYet: "No drops yet",
-  viewAriaLabel: "View wave {waveName}",
-  viewWithScoreAriaLabel: "View wave {waveName}. {scoreSummary}",
-} as const);
-
 const WAVE_PREVIEW_MESSAGES = objectMessages("waves.preview", {
   level: "Level {level}",
   "drops.one": "{count} Drop",
@@ -2726,167 +733,9 @@ const WAVE_PREVIEW_MESSAGES = objectMessages("waves.preview", {
   joined: "{count} Joined",
 } as const);
 
-const WAVE_SCORE_SUMMARY_MESSAGES = objectMessages("waves.score.summary", {
-  title: "Score",
-  quality: "Quality",
-  hotness: "Hotness",
-  waveRep: "Wave REP",
-  learnMore: "Learn more",
-  detailsAriaLabel: "Wave score details",
-  openDetailsAriaLabel: "Open {waveName} score details, score {score}",
-  scoreAria: "Wave score {visibilityScore}",
-  qualityAria: "Quality {qualityScore}, 65% of visibility",
-  hotnessAria: "Hotness {hotnessScore}, gated, 35% of visibility",
-  repRawAndScore: "REP: {rawRep} raw, {repSortScore} score",
-  repRaw: "REP: {rawRep} raw",
-  repScore: "REP score: {repSortScore}",
-  qualityValue: "{qualityScore} / 65%",
-  hotnessValue: "{hotnessScore} / 35% gated",
-  repRawAndScoreValue: "{rawRep} / score {repSortScore}",
-  repScoreValue: "score {repSortScore}",
-  lastMessage: "Last message",
-  noMessagesYet: "No messages yet",
-} as const);
-
-const WAVE_SCORE_DETAILS_MESSAGES = objectMessages("waves.score.details", {
-  statsAriaLabel: "Wave trust stats",
-  visibilityAria: "Visibility score {visibilityScore} out of 100",
-  hotnessAria: "Hotness score {hotnessScore} out of 100",
-  hotnessTitle: "Hotness score: {hotnessScore}",
-  qualityInput: "Quality input: {qualityScore} (35% of hotness)",
-  recentTrustedActivity: "Recent trusted activity carries the other 65%",
-  hotnessQualityGate: "Hotness is gated by quality before visibility",
-  repRaw: "Wave REP: {rawRep} raw",
-  repScore: "REP score: {repSortScore}",
-  repQualityWeight: "REP contributes 35% of quality",
-  repPositive: "positive {value}",
-  repNegative: "negative {value}",
-  repNeutral: "{value}",
-  repAriaRaw: "Wave REP {value}",
-  repTotalAria: "Wave REP total {value}",
-  repAriaScore: "Wave REP score {repScore} out of 100",
-  scoreLabel: "Score",
-  hotLabel: "Hot",
-  repLabel: "REP",
-} as const);
-
-const WAVE_REP_ACTION_MESSAGES = objectMessages("waves.rep.action", {
-  add: "Add REP",
-  edit: "Edit REP",
-  addAriaLabel: "Add Wave REP to this wave",
-  editAriaLabel:
-    "Edit your Wave REP for this wave. Current contribution {contribution}",
-  tooltip:
-    "Add, increase, decrease, or remove your Wave REP using your available TDH-backed REP credit.",
-} as const);
-
-const WAVE_REP_MODAL_MESSAGES = objectMessages("waves.rep.modal", {
-  title: "Rate Wave REP",
-  closeAriaLabel: "Close Wave REP dialog",
-  remove: "Remove",
-  removeAriaLabel: "Remove Wave REP",
-  noAvailableCredit:
-    "No available Wave REP credit for this category. You can adjust existing REP when you have a current contribution, or come back when more credit is available.",
-} as const);
-
-const WAVE_REP_DETAILS_MESSAGES = objectMessages("waves.rep.details", {
-  "summary.title": "Wave REP",
-  "summary.contributors.one": "{count} contributor",
-  "summary.contributors.other": "{count} contributors",
-  "summary.total": "Total",
-  "summary.yourRep": "Your REP",
-  "summary.positive": "Positive",
-  "summary.negative": "Negative",
-  "categories.title": "Categories",
-  "categories.loading": "Loading",
-  "categories.all": "All",
-  "categories.searchPlaceholder": "Search categories…",
-  "categories.searchAriaLabel": "Search Wave REP categories",
-  "categories.noMatches": "No matching categories",
-  "categories.allAriaLabel":
-    "Show all contributors, {rep} Wave REP from {contributors}",
-  "categories.categoryAriaLabel":
-    "Show contributors in {category}, {rep} Wave REP from {contributors}",
-  "categories.empty": "No REP categories yet.",
-  "categories.error": "Could not load categories.",
-  "categories.loadMoreError": "Could not load more categories.",
-  "categories.loadingMore": "Loading categories",
-  "categories.loadMore": "Load more categories",
-  "categories.searchMore": "Search more categories",
-  "view.ariaLabel": "Wave REP detail view",
-  "view.contributors": "Contributors",
-  "view.activity": "Activity",
-  "contributors.heading.all": "All contributors by Wave REP",
-  "contributors.heading.category": "Contributors in {category}",
-  "contributors.description.all": "{contributors}",
-  "contributors.description.category": "{contributors}, {rep}",
-  "contributors.error": "Could not load contributors.",
-  "contributors.empty.all": "No Wave REP yet.",
-  "contributors.empty.category": "No contributors in {category} yet.",
-  "contributors.loadMoreError": "Could not load more contributors.",
-  "contributors.loadingMore": "Loading contributors",
-  "contributors.loadMore": "Load more contributors",
-  "activity.title": "Wave REP activity",
-  "activity.description": "Recent edits across all categories",
-  "activity.unknownRater": "Unknown",
-  "activity.to": "to",
-  "activity.error": "Could not load Wave REP activity.",
-  "activity.empty": "No Wave REP activity yet.",
-  "activity.loadMoreError": "Could not load more activity.",
-  "activity.loadingMore": "Loading activity",
-  "activity.loadMore": "Load more activity",
-  "activity.reason.lostTdh": "Lost TDH",
-  "activity.reason.unknown": "{reason}",
-  "actions.retry": "Retry",
-  profileAvatarAlt: "{profile} profile",
-  "rep.positive": "+{value}",
-} as const);
-
 const PROFILE_ACTIVITY_RATE_MESSAGES = objectMessages("profileActivity.rate", {
   runningTotal: "(total {total})",
   "matter.waveRep": "Wave REP",
-} as const);
-
-const USER_RATE_MESSAGES = objectMessages("user.rate", {
-  repRegion: "REP",
-  nicRegion: "NIC",
-  adjustCategoryFor: "Adjust REP ({category}) for {name}",
-  received: "Received",
-  given: "Given",
-  direction: "{matter} direction",
-  listTitle: "{matter} {direction}",
-  manageGiven: "All receivers",
-  manageGivenMatter: "All {matter} receivers",
-  manageRatingContributors: "All {matter} receivers: {count}",
-  viewRatingContributors: "View {matter} {direction}: {contributors}",
-  highestFirst: "Highest total first",
-  recentFirst: "Most recently adjusted",
-  sortBy: "Sort by",
-  sortGiven: "Sort given {matter}",
-  sortReceived: "Sort received {matter}",
-  ratingAmount: "{value} {matter}",
-  amountFor: "{matter} amount for {name}",
-  available: "Available {matter}",
-  creditLimit: "These changes exceed your available {matter} ({amount}).",
-  adjust: "Adjust",
-  adjustFor: "Adjust {matter} for {name}",
-  categoriesFor: "REP given to {name}",
-  empty: "No ratings found.",
-  loadError: "Could not load ratings.",
-  retry: "Retry",
-  loadMore: "Load more",
-  loading: "Loading ratings…",
-  save: "Save",
-  cancel: "Cancel",
-  totalHelp: "Enter the total you want to give, including any existing rating.",
-  viewRatings: "View {matter} {direction}",
-  updated: "{matter} rating updated.",
-  updateError: "Could not update this rating.",
-  tryAgain: "Please try again.",
-  loginRequired: "Log in to continue.",
-  "subtitle.waveRep": "give Wave REP for",
-  "nic.label": "Your total NIC Rating of {profile}:",
-  submit: "Rate",
 } as const);
 
 const ABOUT_TECH_MESSAGES = objectMessages("about.tech", {
@@ -3060,182 +909,6 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   title: "Filter by identity",
 } as const);
 
-const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
-  loading: "Loading collections",
-  "search.emptyDescription":
-    "Try another collection name or clear the search to see all collections.",
-  "search.emptyTitle": "No collections found for “{query}”",
-} as const);
-
-const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  createAction: "Grant",
-  createHeading: "Create New Grant",
-  actions: "Grant actions",
-  stopAction: "Stop Grant",
-  revokeAction: "Revoke Grant",
-  "lastGrant.label": "Last grant",
-  statusTabsLabel: "Select tab",
-} as const);
-
-const XTDH_STATS_MESSAGES = objectMessages("xtdh.stats", {
-  generating: "Generating",
-  inbound: "Inbound",
-  outbound: "Outbound",
-  net: "Net",
-  perDay: "/day",
-  grantedRate: "Granted rate",
-  grantedRateLabel: "Granted Rate",
-  actionTitle: "Action",
-} as const);
-
-const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
-  cooldown: "Slow mode: send again in {countdown}",
-  interval: "Slow mode: one message every {interval}",
-} as const);
-
-const COLLECTION_DELEGATION_MESSAGES = objectMessages("delegation.collection", {
-  "readError.message": "Unable to load delegation records for {collection}.",
-  "readError.retry": "Try Again",
-  "scope.all":
-    "Records here apply across every supported delegation collection.",
-  "scope.memes": "Records here apply only to The Memes collection.",
-  "scope.memeLab": "Records here apply only to Meme Lab.",
-  "scope.gradient": "Records here apply only to 6529 Gradient.",
-  "scope.selected": "Records here apply to the selected collection scope.",
-  "navigation.back": "Back to Safe Collecting",
-  "connect.title": "Connect Wallet to Manage {collection}",
-  "connect.description":
-    "Connect the wallet whose outgoing and incoming records you want to review.",
-  "connect.button": "Connect Wallet",
-  "network.switch": "Switch to {network}",
-  "network.ethereumMainnet": "Ethereum Mainnet",
-  "network.sepolia": "Sepolia Network",
-  "sections.delegations.title": "Delegations",
-  "sections.delegations.description":
-    "Delegations let another wallet use NFT utility for this collection scope without moving the NFT.",
-  "sections.delegations.outgoing": "Outgoing Delegations",
-  "sections.delegations.incoming": "Incoming Delegations",
-  "sections.managers.title": "Delegation Managers",
-  "sections.managers.description":
-    "Manager rights let another wallet maintain delegations or consolidations for this collection scope.",
-  "sections.managers.outgoing": "Outgoing Manager Rights",
-  "sections.managers.incoming": "Incoming Manager Rights",
-  "sections.consolidations.title": "Consolidations",
-  "sections.consolidations.description":
-    "Consolidations link wallets you control so 6529 can treat them together for collection metrics.",
-  "sections.consolidations.outgoing": "Outgoing Consolidations",
-  "sections.consolidations.incoming": "Incoming Consolidations",
-  "scopeLabel.delegations": "delegations",
-  "scopeLabel.managers": "Delegation Managers",
-  "scopeLabel.consolidations": "consolidations",
-  "direction.outgoing": "outgoing",
-  "direction.incoming": "incoming",
-  "records.empty": "No {direction} {scope} found for {collection}",
-  "records.fetching": "Fetching {direction} {scope} for {collection}",
-  "row.allTokens": "all tokens",
-  "row.tokenId": " - token ID: {tokens}",
-  "row.status.active": "consolidation active",
-  "row.status.incomplete": "consolidation incomplete",
-  "row.status.unavailable": "consolidation status unavailable",
-  "row.consolidationMissing": "{label} consolidation missing",
-  "row.expiry.nonExpiring": "active - non-expiring",
-  "row.expiry.expired": "expired",
-  "row.expiry.active": "active - expires {date}",
-  "row.label.incoming": "Incoming",
-  "row.label.outgoing": "Outgoing",
-  "outgoing.selectBulk": "Select {wallet} for bulk revoke",
-  "outgoing.editAriaLabel": "Edit delegation for {wallet}",
-  "outgoing.edit": "Edit",
-  "outgoing.revokeAriaLabel": "Revoke delegation for {wallet}",
-  "outgoing.revoke": "Revoke",
-  "outgoing.selected": "Selected: {count}",
-  "outgoing.selectedMax": "{count} (max)",
-  "outgoing.batchRevoke": "Batch Revoke",
-  "incoming.selectOriginal": "Select {wallet} as original delegator",
-  "incoming.actionsDescription":
-    "Select a delegator above, then choose an action to perform on their behalf.",
-  "incoming.registerDelegation": "Register Delegation",
-  "incoming.registerManager": "Register Delegation Manager",
-  "incoming.registerConsolidation": "Register Consolidation",
-  "incoming.assignPrimary": "Assign Primary Address",
-  "incoming.revoke": "Revoke",
-  "transaction.pending": "Transaction pending",
-  "toast.revokingDelegation": "Revoking Delegation",
-  "toast.revokingDelegationFailed": "Revoking Delegation Failed",
-  "toast.revokingDelegationsFailed": "Revoking Delegations Failed",
-  "toast.batchRevoking": "Batch Revoking Delegations",
-  "toast.revokeStartFailed": "Failed to start revoking delegation.",
-  "toast.batchRevokeStartFailed": "Failed to start revoking delegations.",
-  "toast.confirmationFailed":
-    "Transaction failed while waiting for confirmation.",
-  "toast.lockingWallet": "Locking Wallet",
-  "toast.unlockingWallet": "Unlocking Wallet",
-  "toast.lockFailed": "{title} Failed",
-  "toast.walletLockStartFailed": "Failed to start wallet lock update.",
-  "toast.useCaseLockStartFailed": "Failed to start use-case lock update.",
-  "toast.lockingUseCase":
-    "Locking Wallet on Use Case\n#{useCase} {useCaseName}",
-  "toast.unlockingUseCase":
-    "Unlocking Wallet on Use Case\n#{useCase} {useCaseName}",
-  "locks.title": "Locks",
-  "locks.tooltip":
-    "Locks only block incoming delegations for this collection scope. They do not revoke outgoing records.",
-  "locks.description":
-    "Locks block incoming delegations for this collection scope. They do not stop delegations you already made to other wallets.",
-  "locks.wallet.lock": "Lock Wallet",
-  "locks.wallet.unlock": "Unlock Wallet",
-  "locks.useCase.ariaLabel": "Lock or unlock use case",
-  "locks.useCase.placeholder": "Lock/Unlock Use Case",
-  "locks.useCase.lock": "Lock Use Case",
-  "locks.useCase.unlock": "Unlock Use Case",
-  "locks.useCase.unavailable":
-    "This use case is unavailable. Select another use case and try again.",
-  "locks.note.label": "Note:",
-  "locks.useCase.globalNotePrefix": "Unlock use case in",
-  "locks.allCollections": "All Collections",
-  "locks.option.locked": "#{useCase} - {name} - LOCKED{globalMarker}",
-  "locks.option.unlocked": "#{useCase} - {name} - UNLOCKED",
-  "locks.note.local": "Unlock Wallet to lock/unlock specific use cases",
-  "locks.note.globalPrefix": "Unlock Wallet on",
-  "locks.note.globalSuffix":
-    "to lock/unlock specific collections and use cases",
-  "walletChecker.never": "Never",
-  "walletChecker.all": "All",
-  "walletChecker.delegations.title": "Delegations ({count})",
-  "walletChecker.managers.title": "Delegation Managers ({count})",
-  "walletChecker.consolidations.title": "Consolidations ({count})",
-  "walletChecker.columns.from": "From",
-  "walletChecker.columns.to": "To",
-  "walletChecker.columns.collection": "Collection",
-  "walletChecker.columns.useCase": "Use Case",
-  "walletChecker.columns.tokens": "Tokens",
-  "walletChecker.columns.expiry": "Expiry",
-  "walletChecker.delegations.empty": "No delegations found",
-  "walletChecker.managers.empty": "No delegation managers found",
-  "walletChecker.consolidations.empty": "No consolidations found",
-  "walletChecker.activeDelegation": "Active Minting Delegation for The Memes",
-  "walletChecker.activeConsolidation": "Active Consolidation",
-  "walletChecker.labels.to": "To:",
-  "walletChecker.labels.collection": "Collection:",
-  "walletChecker.labels.useCase": "Use Case:",
-  "walletChecker.labels.expiry": "Expiry:",
-  "walletChecker.incompleteConsolidation": "Incomplete Consolidation",
-  "walletChecker.recommendedActions": "Recommended Actions:",
-  "walletChecker.registerConsolidation":
-    "Register Consolidation from {from} to {to}",
-} as const);
-
-const DELEGATION_EXPIRY_MESSAGES = objectMessages("delegation.expiry", {
-  inputLabel: "Expiry Date",
-  timeZone:
-    "The delegation ends at the end of the selected day in your time zone ({zone}).",
-  preview: "Expires {local} ({utc})",
-  previewEmpty: "Select a date to see the exact expiry time.",
-  "error.missing": "Missing or invalid Expiry",
-  "error.tooSoon":
-    "Choose a later expiry date. The delegation must stay active for at least 1 hour after you submit.",
-} as const);
-
 const DELEGATION_REGISTER_MESSAGES = objectMessages("delegation.register", {
   title: "Register Delegation",
   titleAsManager: "Register Delegation as Delegation Manager",
@@ -3271,78 +944,6 @@ const DELEGATION_REGISTER_MESSAGES = objectMessages("delegation.register", {
   "error.address": "Missing or invalid Address",
   "error.ownWallet": "Invalid Address - cannot delegate to your own wallet",
   "error.tokenId": "Missing or invalid Token ID",
-} as const);
-
-const DELEGATION_SUMMARY_MESSAGES = objectMessages("delegation.summary", {
-  title: "Review before signing",
-  description:
-    "Your wallet will ask you to sign a transaction with exactly these values. Fill in anything marked Not set before you submit.",
-  notSet: "Not set",
-  originalDelegator: "Original delegator",
-  collection: "Collection",
-  useCase: "Use case",
-  delegate: "Delegate address",
-  expiry: "Expiry",
-  expiryNever: "Never",
-  tokens: "Tokens",
-  tokensAll: "All tokens",
-  tokenId: "Token ID {tokenId}",
-} as const);
-
-const HEADER_SEARCH_MESSAGES = objectMessages("headerSearch", {
-  "wave.byAuthor": "by {author}",
-  "wave.serial": "Wave #{serial}",
-  "wave.label": "Wave",
-  "category.all": "All",
-  "category.nfts": "NFTs",
-  "category.pages": "Pages",
-  "category.profiles": "Profiles",
-  "category.waves": "Waves",
-  "category.messages": "Messages",
-  "category.error": "Some results could not be loaded",
-  "category.loading": "Loading {category} results",
-  clear: "Clear search",
-  clearShort: "Clear",
-  close: "Close search",
-  "dialogTitle.site": "Search 6529",
-  "dialogTitle.wave": "Search this Wave",
-  "dialogDescription.site": "Find pages, NFTs, profiles, Waves, and messages.",
-  error: "Something went wrong while searching. Please try again.",
-  "error.partial.one": "{category} results could not be loaded.",
-  "error.partial.other": "Some result types could not be loaded: {categories}.",
-  goBack: "Go back",
-  idle: "Start typing to search 6529.io",
-  "idleWithCountdown.one":
-    "Start typing to search 6529.io ({count} more character)",
-  "idleWithCountdown.other":
-    "Start typing to search 6529.io ({count} more characters)",
-  "inputDescription.site":
-    "Type at least {minLength} characters to search 6529.io.",
-  "inputDescription.wave":
-    "Type at least {minLength} characters to search messages in this Wave.",
-  inputLabel: "Search 6529",
-  loading: "Searching...",
-  loadingFor: 'Searching for "{query}"',
-  "mode.site": "Site-wide",
-  "mode.wave": "In this Wave",
-  noResults: "No results found",
-  noResultsFor: 'No matches in {category} for "{query}"',
-  noResultsHint:
-    "Check the spelling, try fewer words, or choose another result type.",
-  "placeholder.site": "Search 6529.io",
-  "placeholder.wave": "Search messages",
-  retry: "Try Again",
-  "results.count.one": "{count} result",
-  "results.count.other": "{count} results",
-  "results.queryPrefix": "for",
-  "results.panelLabel": "{category} results",
-  "results.status.one": '{count} result for "{query}"',
-  "results.status.other": '{count} results for "{query}"',
-  "recent.description": "Pick up where you left off.",
-  "recent.title": "Recent searches",
-  scopeLabel: "Result type",
-  "scope.allResults": "all results",
-  viewAllCategory: "View all {category}",
 } as const);
 
 const OPEN_DATA_DOWNLOAD_MESSAGES = objectMessages("openData.downloads", {
@@ -3429,6 +1030,118 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  * both into the complete dictionary.
  */
 export const EN_US_ROOT_MESSAGES = {
+  "user.profile.identity.statements.copied": "Copied!",
+  ...interfaceControlsMessages,
+  "languageNotice.title": "Translations are in beta",
+  "languageNotice.warning":
+    "There may be translation errors. Before signing, voting or sending funds, check the details in English.",
+  "languageNotice.english": "Switch to English (US)",
+  "waves.tabs.scrollLeft": "Scroll wave sections left",
+  "waves.tabs.scrollRight": "Scroll wave sections right",
+  "customSnapshot.addWallets.title": "Add wallets",
+  "customSnapshot.addWallets.capacity":
+    "Each custom snapshot supports up to {limit} wallets. Larger lists are split automatically.",
+  "customSnapshot.addWallets.batchLimit":
+    "You can add up to {limit} wallets in one batch.",
+  "customSnapshot.addWallets.summary":
+    "Wallets added: {wallets}. Custom snapshots to create: {snapshots}.",
+  "customSnapshot.addWallets.warning":
+    "Batch limit exceeded. Maximum wallets per batch: {limit}.",
+  "drop.upload.fileLabel": "{extension} file: {name}",
+  "groups.creator.profilePicture": "Group creator profile picture",
+  "groups.members.profilePicture": "Profile picture for {name}",
+  "groups.members.selectedPicture": "Profile picture for selected profile",
+  "identityFilter.clearAllTooltip": "Clear All",
+  "identityFilter.clearSearch": "Clear all wallet filters from search",
+  "identityFilter.removeFromSearch": "Remove {identity} from search",
+  "network.actions.active": "{label} (active)",
+  "notifications.reactions.new": "New reactions",
+  "profile.pictureLabel": "{name} profile picture",
+  "profile.tooltip.generic": "User profile",
+  "profile.tooltip.named": "User profile for {name}",
+  "profile.viewAuthor": "View author profile",
+  "profile.viewHandle": "View @{handle}",
+  "waves.featuredFallback": "Featured wave",
+  "waves.imageFallback": "Wave picture",
+  "waves.mentionAvatar": "Wave {name} avatar",
+  "waves.namedImage": "Wave {name}",
+  "waves.openFeatured": "Open featured wave",
+  "drop.attachments.options": "Attachment options",
+  "header.moreActions": "More header actions",
+  "mappingTools.dropFile": "Drag and drop your file here, or click to upload",
+  "mappingTools.uploadCsvFile": "Upload CSV file",
+  "mappingTools.uploadFile": "Upload File",
+  "navigation.serviceStatus": "Status",
+  "navigation.sidebar.closeOverlay": "Close menu overlay",
+  "navigation.sidebar.desktop": "Desktop navigation",
+  "navigation.sidebar.primary": "Primary sidebar",
+  "navigation.sidebar.toggleRight": "Toggle right sidebar",
+  "profile.avatar.fileSizeError": "File size must be {limit} or less",
+  "profile.search.suggestions": "Profile suggestions",
+  "rep.categories.globalSections": "Global REP category sections",
+  "rep.categories.loadingOverview": "Loading category overview",
+  "toast.dismissNotification": "Dismiss notification",
+  "waves.vote.choosePositive": "Choose positive votes",
+  "navigation.skipToMain": "Skip to main content",
+  "groups.ratings.updateFailedTitle": "Couldn't update group members' ratings.",
+  "waves.curation.submitFailedTitle": "Couldn't submit this curation drop.",
+  "waves.drop.actions.markUnreadFailedTitle":
+    "Couldn't mark this drop as unread.",
+  "waves.drop.actions.markUnreadFailedDetails": "Could not mark as unread.",
+  "memes.submission.failedTitle": "Couldn't submit this artwork.",
+  "memes.submission.failed": "Submission failed. Please try again.",
+  "waves.quorumProposal.submitFailedTitle": "Couldn't submit this proposal.",
+  "common.pleaseTryAgain": "Please try again.",
+  "common.submit": "Submit",
+  "common.avatar": "{name} avatar",
+  "common.avatarPossessive": "{name}'s avatar",
+  "common.profilePicture": "{name}'s profile picture",
+  "common.noResults": "No results",
+  "common.copy": "Copy",
+  "common.copied": "Copied",
+  "common.view": "View",
+  "common.open": "Open",
+  "common.markAsUnread": "Mark as unread",
+  "common.loadMore": "Load more",
+  "waves.loadingWaves": "Loading waves...",
+  "waves.unableToLoad": "Unable to load your waves",
+  "waves.waveDetails": "Wave details for {name}",
+  "waves.openDrop": "Open drop",
+  "waves.openNumberedDrop": "Open Drop #{number}",
+  "common.copyTokenSelection": "Copy token selection",
+  "common.processing": "Processing",
+  "common.nextStep": "Next",
+  "common.retry": "Retry",
+  "common.apply": "Apply",
+  "common.select": "Select",
+  "common.yes": "Yes",
+  "common.no": "No",
+  "common.search": "Search",
+  "common.clear": "Clear",
+  "common.description": "Description",
+  "common.copyLink": "Copy link",
+  "common.openLink": "Open link",
+  "common.loading": "Loading…",
+  "waves.metadata.addTitle": "Add title",
+  "waves.metadata.category": "Category",
+  "waves.metadata.addMetadata": "Add metadata",
+  "waves.metadata.dropTitle": "Drop title",
+  "common.save": "Save",
+  "common.saving": "Saving...",
+  "common.edit": "Edit",
+  "common.more": "More",
+  "common.moreActions": "More actions",
+  "common.unavailable": "Unavailable",
+  "common.tryAgain": "Try again",
+  "common.remove": "Remove",
+  "common.add": "Add",
+  "common.closeModal": "Close modal",
+  "common.cancel": "Cancel",
+  "common.confirm": "Confirm",
+  "drop.media.previousImage": "Previous image",
+  "drop.media.nextImage": "Next image",
+  "drop.previousPart": "Previous part",
+  "drop.nextPart": "Next part",
   "artworkAlerts.label": "Artwork alerts",
   "artworkAlerts.on": "On",
   "artworkAlerts.off": "Off",
@@ -3455,7 +1168,6 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.historyGap.retry": "Could not load messages. Try again",
 
   ...NOTIFICATIONS_INBOX_MESSAGES,
-  ...MEME_COLLABORATION_MESSAGES,
   ...VOTING_CREDIT_RETURN_MESSAGES,
   "tokenList.thumbnail.loading": "Loading thumbnail",
   "tokenList.thumbnail.failed": "Failed to load thumbnail",
@@ -3480,13 +1192,9 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.information.choosePicture": "Choose photo",
   "waves.information.picturePreview": "Wave picture preview",
   "waves.information.open": "About {name}",
-  ...EN_SUBMISSION_DISCOVERY_MESSAGES,
   ...additionalActionMessages,
-  ...waveCreationMessages,
-  ...COMPETITION_MESSAGES,
   ...EN_DROP_REQUIREMENT_MESSAGES,
   ...EN_US_DROP_METADATA_MESSAGES,
-  ...DELEGATION_CONSOLIDATION_BUILDER_MESSAGES,
   "delegation.consolidation.instructions.title":
     "Every pair of wallets · both directions",
   "delegation.consolidation.instructions.steps":
@@ -3494,7 +1202,7 @@ export const EN_US_ROOT_MESSAGES = {
   "delegation.consolidation.instructions.guided":
     "Use guided setup: one transaction per wallet, in the safe order",
   "delegation.consolidation.instructions.publicLink":
-    "The link is public. Existing profile data may be combined.",
+    "Anyone can see that these wallets are linked. Existing profile data may be combined.",
   "drop.composer.image": "Image",
   "drop.composer.selectImage": "Select image",
   "drop.composer.removeImage": "Remove image",
@@ -3579,14 +1287,8 @@ export const EN_US_ROOT_MESSAGES = {
   "singleDrop.chatLabel": "Drop chat",
   "singleDrop.closeChat": "Close chat",
   ...artworkShareMessages,
-  ...COLLECT_MESSAGES,
-  ...COLLECT_TDH_TARGET_MESSAGES,
-  ...DROP_FORGE_ADMIN_MESSAGES,
-  ...profileCmsStudioMessages,
-  ...profileCmsAgentMessages,
-  ...studioTemplateDescriptions,
-  ...profileCmsStudioUploadMessages,
-  ...studioWalletImportMessages,
+  ...pageShareMessages,
+  ...COLLECT_SHARED_MESSAGES,
   ...appWalletRecoveryFilesMessages,
   "nftActivity.loading": "Loading NFT activity…",
   "nftActivity.error": "Could not load NFT activity.",
@@ -3761,15 +1463,7 @@ export const EN_US_ROOT_MESSAGES = {
   "linkPreview.twitter.article.provider": "Article on X",
   "linkPreview.twitter.article.read": "Read article: {title}",
   ...IDENTITY_FILTER_MESSAGES,
-  ...XTDH_COLLECTION_MESSAGES,
-  ...XTDH_GRANT_MESSAGES,
-  ...XTDH_STATS_MESSAGES,
-  ...WAVE_SLOW_MODE_NOTICE_MESSAGES,
-  ...COLLECTION_DELEGATION_MESSAGES,
-  ...DELEGATION_EXPIRY_MESSAGES,
   ...DELEGATION_REGISTER_MESSAGES,
-  ...DELEGATION_SUMMARY_MESSAGES,
-  ...join6529Messages,
   ...identityGettingStartedMessages,
   "nextgen.brand": "NextGen",
   "nextgen.navigation.featured": "Featured",
@@ -3987,39 +1681,6 @@ export const EN_US_ROOT_MESSAGES = {
   "profileSetup.notificationsDescription":
     "Create a profile to access notifications.",
   "profileSetup.createAction": "Create profile",
-  "headerShare.trigger.ariaLabel": "Share this page",
-  "headerShare.trigger.title": "Share this page",
-  "headerShare.trigger.text": "Share",
-  "headerShare.shareModal.title": "Share",
-  "headerShare.shareModal.closeAriaLabel": "Close share modal",
-  "headerShare.shareModal.backdropAriaLabel": "Dismiss share modal",
-  "headerShare.connectModal.title": "Connect Device",
-  "headerShare.connectModal.mobileTitle": "Connect 6529 Mobile",
-  "headerShare.connectModal.newDesktopTitle": "Connect 6529 Desktop",
-  "headerShare.connectModal.desktopTitle": "Connect 6529 Desktop Classic",
-  "headerShare.connectModal.chooseApp": "Which app are you connecting?",
-  "headerShare.connectModal.only": "Connect only",
-  "headerShare.connectModal.secure":
-    "Connect with Post Signing & DM Encryption",
-  "headerShare.connectModal.as": "Connect as {name}",
-  "headerShare.connectModal.asSecure":
-    "Connect as {name} with Post Signing & DM Encryption",
-  "headerShare.connectModal.desktopMinimumVersion":
-    "Requires 6529 Desktop Classic {version} or later.",
-  "headerShare.connectModal.back": "Back",
-  "headerShare.connectModal.oneTime":
-    "Use only on a device you own. This code works once.",
-  "headerShare.connectModal.closeAriaLabel": "Close connect device modal",
-  "headerShare.connectModal.backdropAriaLabel": "Dismiss connect device modal",
-  "headerShare.connectModal.downloadApps": "Download apps",
-  "headerShare.connectModal.downloadAppsAriaLabel": "Open 6529 app downloads",
-  "headerShare.menu.deviceType": "Device type",
-  "headerShare.menu.qrTarget": "QR code target",
-  "headerShare.menu.browser": "Browser",
-  "headerShare.menu.app": "App",
-  "headerShare.menu.mobile": "Mobile",
-  "headerShare.menu.desktop": "Desktop",
-  "headerShare.menu.desktopClassic": "Desktop Classic",
   "desktop.profiles.restoreError":
     "Your saved identities could not be opened. You can browse signed out, or restart 6529 Desktop and allow access to the system keychain to restore them.",
   "desktop.profiles.restart": "Restart to restore identities",
@@ -4301,8 +1962,12 @@ export const EN_US_ROOT_MESSAGES = {
     "The profile comes from 6529 profile data. It is not part of the transaction: check the address itself.",
   "browserConnector.tx.transfer.contract":
     "This address is a contract. If it cannot handle NFTs, they can be lost. Send only if you know this contract accepts them.",
+  "browserConnector.tx.transfer.codeChecking":
+    "Checking whether this address is a contract. Send only if you know this address can receive these NFTs.",
   "browserConnector.tx.transfer.codeUnavailable":
     "It could not be checked whether this address is a contract.",
+  "browserConnector.tx.transfer.codeCheckFailed":
+    "We couldn’t check whether this address is a contract. You could lose your NFTs. Send only if you know this address can receive them.",
   "browserConnector.tx.transfer.confirm":
     "I checked that this is the right recipient. Transfers cannot be undone.",
   "browserConnector.tx.sender.checking":
@@ -4313,6 +1978,10 @@ export const EN_US_ROOT_MESSAGES = {
     "This wallet is neither a publisher nor the owner of this registry, so the transaction would fail. Start again from 6529 Desktop with an authorized wallet.",
   "browserConnector.tx.sender.unavailable":
     "It could not be checked whether this wallet may publish. You can check again or send it anyway.",
+  "browserConnector.tx.sender.checkUnavailable":
+    "We couldn’t check whether this wallet may publish. You can check again.",
+  "browserConnector.tx.sender.confirmUnavailable":
+    "I want to continue without checking this wallet’s permission to publish.",
   "browserConnector.tx.provenance.none": "None",
   "browserConnector.tx.provenance.digest": "Hash",
   "browserConnector.tx.provenance.digestValue": "{algorithm} {digest}",
@@ -4373,12 +2042,17 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.check.details": "Details",
   "browserConnector.tx.check.again": "Check again",
   "browserConnector.tx.check.sendAnyway": "Send anyway",
+  "browserConnector.tx.check.cannotSimulate":
+    "This transaction could not be checked right now.",
+  "browserConnector.tx.check.withoutSimulation": "Continue without simulation",
   "browserConnector.tx.price.checking": "Checking the current price…",
   "browserConnector.tx.price.ok": "The amount matches the current price.",
   "browserConnector.tx.price.mismatch":
     "The amount does not match the current price. Start again from 6529 Desktop.",
   "browserConnector.tx.price.unavailable":
     "The current price could not be read. Check that the amount is right before you send.",
+  "browserConnector.tx.price.confirmUnavailable":
+    "I want to continue without checking the current mint price.",
   "browserConnector.tx.tooLate":
     "Less than a minute is left for this request. Start again from 6529 Desktop.",
   "browserConnector.tx.safety":
@@ -4500,43 +2174,14 @@ export const EN_US_ROOT_MESSAGES = {
     "Everything this signature commits to",
   "browserConnector.wallet.content.message": "The message your wallet signs",
   "browserConnector.wallet.tellApp": "Tell 6529 Desktop and close",
-  "headerShare.qr.browserAlt": "Current page QR code",
-  "headerShare.qr.mobileAlt": "Mobile App Link - QR Code",
-  "headerShare.qr.shareConnectionAlt": "Connect 6529 Mobile QR code",
-  "headerShare.core.alt": "6529 Desktop Classic",
-  "headerShare.core.open": "Open in 6529 Desktop Classic",
-  "headerShare.connectionNotice.legacyTitle": "Update Authentication",
-  "headerShare.connectionNotice.loadingTitle": "Preparing Device Connection",
-  "headerShare.connectionNotice.errorTitle": "Device Connection Unavailable",
-  "headerShare.connectionNotice.unauthenticatedTitle": "Sign In Required",
-  "headerShare.connectionNotice.legacyMessage":
-    "You can't connect a device from your current authentication. Update to the new secure session first.",
-  "headerShare.connectionNotice.loadingMessage":
-    "Creating a one-time connection code.",
-  "headerShare.connectionNotice.errorMessage":
-    "We couldn't prepare this device connection. Use Generate new code to try again.",
-  "headerShare.connectionNotice.unauthenticatedMessage":
-    "Connect and authenticate your wallet before connecting a device.",
-  "headerShare.connectionNotice.cancel": "Cancel",
-  "headerShare.connectionNotice.update": "Update",
-  "headerShare.connectionRefresh.ready": "Connection ready",
-  "headerShare.connectionRefresh.action": "Generate new code",
-  "headerShare.connectionRefresh.loading": "Preparing connection…",
-  "headerShare.connectionRefresh.unavailable": "Connection unavailable",
-  "headerShare.invalidConnectTarget": "Invalid connection target",
-  "headerShare.copy.ariaLabel": "Copy link",
-  "headerShare.copy.default": "Copy Link",
-  "headerShare.copy.copied": "Copied",
-  "headerShare.social.x": "Share on X",
-  "headerShare.social.farcaster": "Share on Farcaster",
-  "headerShare.social.desktop": "Open in 6529 Desktop",
-  "headerShare.social.more": "More",
-  "headerShare.social.systemShare": "Share with another app",
-  "headerShare.social.systemShareUnavailable": "System sharing is unavailable.",
   "headerUserMenu.profile": "Profile",
   "headerUserMenu.connectDevice": "Connect Device",
   "headerUserMenu.profiles": "Profiles",
   "headerUserMenu.addProfile": "Add profile",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch":
+    "This wallet isn't one of the active profile's wallets.",
   "appSidebar.openingAccountConnection": "Opening account connection",
   "appSidebar.copyAddress": "Copy wallet address",
   "appSidebar.addressCopied": "Address copied",
@@ -4574,8 +2219,6 @@ export const EN_US_ROOT_MESSAGES = {
   "webSidebar.accountMenu.openAriaLabel": "Open account and profiles menu",
   "webSidebar.accountMenu.openWithSwitchAriaLabel":
     "Open account and profiles menu (double-click to switch profiles)",
-  "headerPageShare.trigger.ariaLabel": "Share page",
-  "headerPageShare.trigger.title": "Share page",
   "headerWaveLinkAction.share": "Share wave",
   "headerWaveLinkAction.copy": "Copy wave link",
   "headerWaveLinkAction.feedback.shared": "Link shared",
@@ -4588,6 +2231,7 @@ export const EN_US_ROOT_MESSAGES = {
   "home.boostedDrop.boostDrop": "Boost drop by {author}",
   "home.boostedDrop.boosted": "Boosted",
   "home.boostedDrop.boostCount.one": "{count} boost",
+  "home.boostedDrop.boostCount.few": "{count} boosts",
   "home.boostedDrop.boostCount.many": "{count} boosts",
   "home.boostedDrop.compactAuthor": "by {author}",
   "home.boostedDrop.internalLinkSource": "{source} link",
@@ -4610,9 +2254,11 @@ export const EN_US_ROOT_MESSAGES = {
   "home.mintSubscriptions.action.setUp": "Set up",
   "home.mintSubscriptions.subscribeLabel": "Subscribe",
   "home.mintSubscriptions.subscribedLabel": "Subscribed",
+  "home.mintSubscriptions.aboveEligibility":
+    "Requested {requested} · Eligible {eligible}",
   "home.mintSubscriptions.subscriptionsCount.none": "No subscriptions",
-  "home.mintSubscriptions.subscriptionsCount.value":
-    "x{count} subscription{pluralSuffix}",
+  "home.mintSubscriptions.subscriptionsCount.one": "x{count} subscription",
+  "home.mintSubscriptions.subscriptionsCount.other": "x{count} subscriptions",
   "home.mintSubscriptions.subscriptionsLoading": "Loading subscription count",
   "home.mintSubscriptions.tooltip.connect":
     "Connect to set up subscription minting.",
@@ -4620,6 +2266,8 @@ export const EN_US_ROOT_MESSAGES = {
     "Subscription minting is closed for this drop.",
   "home.mintSubscriptions.tooltip.manage.one":
     "You are subscribed for x{count} copy of this drop.",
+  "home.mintSubscriptions.tooltip.manage.few":
+    "You are subscribed for x{count} copies of this drop.",
   "home.mintSubscriptions.tooltip.manage.many":
     "You are subscribed for x{count} copies of this drop.",
   "home.mintSubscriptions.tooltip.manageFallback":
@@ -4649,6 +2297,13 @@ export const EN_US_ROOT_MESSAGES = {
     "{phase} · {airdrop}x Airdrop · {allowlist}x Allowlist",
   "subscriptions.page.refreshError":
     "Some subscription data could not be refreshed. Previously loaded data may be out of date.",
+  "subscriptions.upcoming.changeError": "Could not change token subscription.",
+  "subscriptions.upcoming.countError": "Could not update subscription count.",
+  "subscriptions.upcoming.countLabel": "Subscription Count: x{count}",
+  "subscriptions.upcoming.countUpdatedDetail": "{title} #{token}: {count}.",
+  "subscriptions.upcoming.subscribeSuccess": "Subscribed.",
+  "subscriptions.upcoming.tokenTitle": "{title} #{token}",
+  "subscriptions.upcoming.unsubscribeSuccess": "Unsubscribed.",
   "subscriptions.upcoming.subscribed": "Subscribed",
   "subscriptions.upcoming.notSubscribed": "Not subscribed",
   "subscriptions.upcoming.quantity":
@@ -4706,6 +2361,12 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.settings.oneDescription": "You will receive only one edition",
   "subscriptions.topUp.ios": "Top-up on 6529.io",
   "subscriptions.topUp.remaining": "Remaining {period} {number}",
+  "subscriptions.topUp.remainingEon": "Remaining Eon {number}",
+  "subscriptions.topUp.remainingEpoch": "Remaining Epoch {number}",
+  "subscriptions.topUp.remainingEra": "Remaining Era {number}",
+  "subscriptions.topUp.remainingPeriod": "Remaining Period {number}",
+  "subscriptions.topUp.remainingSeason": "Remaining SZN {number}",
+  "subscriptions.topUp.remainingYear": "Remaining Year {number}",
   "subscriptions.topUp.other": "Other",
   "subscriptions.topUp.countPlaceholder": "count",
   "subscriptions.topUp.customLabel": "Other card count",
@@ -4757,6 +2418,8 @@ export const EN_US_ROOT_MESSAGES = {
     "{funded} of {total} editions funded",
   "subscriptions.coverage.summary.partialDeadline.one":
     "Top up by {deadline} to receive the remaining {count} edition of The Memes #{token}.",
+  "subscriptions.coverage.summary.partialDeadline.few":
+    "Top up by {deadline} to receive the remaining {count} editions of The Memes #{token}.",
   "subscriptions.coverage.summary.partialDeadline.many":
     "Top up by {deadline} to receive the remaining {count} editions of The Memes #{token}.",
   "subscriptions.coverage.summary.deadlinePassed": "Deadline passed",
@@ -4863,6 +2526,8 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.topUp.minimum": "Minimum for next drop",
   "subscriptions.topUp.coversDrops.one":
     "Funds {count} intended drop through The Memes #{token}",
+  "subscriptions.topUp.coversDrops.few":
+    "Funds {count} intended drops through The Memes #{token}",
   "subscriptions.topUp.coversDrops.many":
     "Funds {count} intended drops through The Memes #{token}",
   "subscriptions.topUp.chooseAmount": "Choose a top-up amount",
@@ -4910,10 +2575,6 @@ export const EN_US_ROOT_MESSAGES = {
   "home.nowMinting.editionDetails.season": "Season",
   "home.nowMinting.editionDetails.distributionPlan": "Distribution Plan",
   "home.nowMinting.editionDetails.view": "View",
-  "home.latestDrop.error":
-    "We couldn’t load the latest artwork. Please try again.",
-  "home.latestDrop.retry": "Try again",
-  "home.latestDrop.retrying": "Trying again…",
   "home.comingUp.title": "Coming up",
   "home.comingUp.credits.withNames": "with {names}",
   "home.comingUp.credits.moreNames": "+{count} more",
@@ -4922,6 +2583,9 @@ export const EN_US_ROOT_MESSAGES = {
   "home.comingUp.subtitle": "Next in queue and current vote leaders.",
   "home.comingUp.viewAll": "View all",
   "home.comingUp.loading": "Loading upcoming artwork…",
+  "home.nowMinting.countdown.startsIn": "{phase} Starts In",
+  "home.nowMinting.countdown.endsIn": "{phase} Ends In",
+  "home.nowMinting.stats.soldOut": "Sold Out",
   "home.nowMinting.stats.unavailable": "Unavailable",
   "home.nowMinting.stats.edition": "Edition",
   "home.nowMinting.stats.status": "Status",
@@ -5000,6 +2664,7 @@ export const EN_US_ROOT_MESSAGES = {
   "theMemes.mint.phaseEligibility.unavailable": "Eligibility unavailable",
   "theMemes.mint.phaseEligibility.none": "No eligible spots",
   "theMemes.mint.phaseEligibility.allowlist.one": "{allowlist} eligible spot",
+  "theMemes.mint.phaseEligibility.allowlist.few": "{allowlist} eligible spots",
   "theMemes.mint.phaseEligibility.allowlist.many": "{allowlist} eligible spots",
   "theMemes.mint.phaseEligibility.airdrop":
     "{airdrop}x Airdrop · nothing to mint",
@@ -5187,8 +2852,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.filters.sort.tokenId": "Token ID",
   "user.collected.filters.sort.tdh": "TDH",
   "user.collected.filters.sort.rank": "Rank",
-  "user.collected.filters.sort.xtdh": "xTDH",
-  "user.collected.filters.sort.xtdhDay": "xTDH/day",
   "user.collected.filters.seized": "Seized",
   "user.collected.filters.seized.all": "All",
   "user.collected.filters.seized.allCards": "All Cards",
@@ -5228,7 +2891,6 @@ export const EN_US_ROOT_MESSAGES = {
   "profileCms.walletGallery.summary.many": "{count} wallets",
   "profileCms.walletGallery.blockNumber": "Block",
   "profileCms.walletGallery.capturedAt": "Captured",
-  ...profileCmsArtDisplayMessages,
   "profileCms.interactive.deepZoom.title": "Deep zoom preview",
   "profileCms.interactive.deepZoom.description":
     "This V1 renderer keeps deep zoom static until the interactive viewer is enabled.",
@@ -5254,350 +2916,24 @@ export const EN_US_ROOT_MESSAGES = {
     "This mobile view uses the static poster and 2D links for a lighter, more reliable experience.",
   "profileCms.interactive.openFallback": "Open 2D fallback",
   "profileCms.interactive.roomWorksLabel": "Room artworks",
+  "profileCms.interactive.lookLeft": "Look left",
+  "profileCms.interactive.lookRight": "Look right",
+  "profileCms.interactive.lookUp": "Look up",
+  "profileCms.interactive.lookDown": "Look down",
+  "profileCms.interactive.panLeft": "Pan left",
+  "profileCms.interactive.panRight": "Pan right",
+  "profileCms.interactive.panUp": "Pan up",
+  "profileCms.interactive.panDown": "Pan down",
   "profileCms.interactive.canvasLabel": "Interactive 3D preview",
   "profileCms.interactive.budgetWarning":
     "This 3D asset is above the declared performance budget, so loading may be slow.",
-  "profileCms.builder.pageTitle": "Profile CMS builder",
-  "profileCms.builder.pageDescription":
-    "Build and preview a profile-native CMS site package.",
-  "profileCms.builder.workspaceLabel": "CMS builder workspace",
-  "profileCms.builder.tab.editor": "Editor",
-  "profileCms.builder.tab.preview": "Preview",
-  "profileCms.builder.tab.json": "JSON",
-  "profileCms.builder.tab.agent": "Agent",
-  "profileCms.builder.cta.saveDraft": "Save draft",
-  "profileCms.builder.cta.serverValidate": "Server validate",
-  "profileCms.builder.cta.publish": "Publish",
-  "profileCms.builder.templates.title": "Site template",
-  "profileCms.builder.templates.homepage": "Basic homepage",
-  "profileCms.builder.templates.walletGallery": "Wallet gallery",
-  "profileCms.builder.templates.gallery": "Gallery",
-  "profileCms.builder.templates.room": "3D room",
-  "profileCms.builder.templates.status.comingSoon": "Coming soon",
-  "profileCms.builder.gallery.settings": "Gallery settings",
-  "profileCms.builder.gallery.wallets.title": "Wallet sources",
-  "profileCms.builder.gallery.wallets.label": "Wallets or ENS names",
-  "profileCms.builder.gallery.wallets.help":
-    "Paste one or more ETH addresses or ENS names, separated by commas, spaces, or new lines.",
-  "profileCms.builder.gallery.wallets.emptyError":
-    "Enter at least one ETH address or ENS name.",
-  "profileCms.builder.gallery.wallets.invalidError":
-    "These wallet entries need attention: {entries}",
-  "profileCms.builder.gallery.snapshot.request": "Request snapshot",
-  "profileCms.builder.gallery.snapshot.loading": "Requesting...",
-  "profileCms.builder.gallery.snapshot.loadingDetail":
-    "Collecting holdings and media candidates for review.",
-  "profileCms.builder.gallery.snapshot.signInRequired":
-    "Sign in to request a wallet snapshot.",
-  "profileCms.builder.gallery.snapshot.sessionExpired":
-    "Your session could not be verified. Sign in again to request a wallet snapshot.",
-  "profileCms.builder.gallery.snapshot.failed":
-    "Gallery snapshot could not be created.",
-  "profileCms.builder.gallery.snapshot.fixture": "Fixture snapshot",
-  "profileCms.builder.gallery.snapshot.api": "Backend snapshot",
-  "profileCms.builder.gallery.snapshot.warning.fixtureBackendDisabled":
-    "Fixture snapshot used until the gallery backend snapshot endpoint is enabled.",
-  "profileCms.builder.gallery.snapshot.warning.partialMedia":
-    "Some media may be pending or unavailable in the reviewed snapshot.",
-  "profileCms.builder.gallery.review.title": "Snapshot review",
-  "profileCms.builder.gallery.review.description":
-    "Review the frozen wallet snapshot before saving the generated gallery package.",
-  "profileCms.builder.gallery.review.empty":
-    "Request a wallet snapshot to review assets, collections, media status, and generated preview.",
-  "profileCms.builder.gallery.summary.wallets": "Wallets",
-  "profileCms.builder.gallery.summary.visible": "Visible works",
-  "profileCms.builder.gallery.summary.hidden": "Hidden works",
-  "profileCms.builder.gallery.summary.partial": "Partial media",
-  "profileCms.builder.gallery.collections.title": "Featured collections",
-  "profileCms.builder.gallery.collections.count": "{count} visible works",
-  "profileCms.builder.gallery.collections.feature": "Feature collection",
-  "profileCms.builder.gallery.collections.unfeature": "Unfeature collection",
-  "profileCms.builder.gallery.assets.title": "Works",
-  "profileCms.builder.gallery.assets.empty": "No works were found.",
-  "profileCms.builder.gallery.assets.mediaReady": "Media ready",
-  "profileCms.builder.gallery.assets.mediaPartial": "Media pending",
-  "profileCms.builder.gallery.assets.owner": "Owner: {owner}",
-  "profileCms.builder.gallery.assets.hide": "Hide",
-  "profileCms.builder.gallery.assets.unhide": "Unhide",
-  "profileCms.builder.gallery.assets.feature": "Feature work",
-  "profileCms.builder.gallery.assets.unfeature": "Unfeature work",
-  "profileCms.builder.gallery.assets.moveUp": "Move up",
-  "profileCms.builder.gallery.assets.moveDown": "Move down",
-  "profileCms.builder.siteSettings": "Site settings",
-  "profileCms.builder.pageSettings": "Homepage settings",
-  "profileCms.builder.field.siteTitle": "Site title",
-  "profileCms.builder.field.siteDescription": "Site description",
-  "profileCms.builder.field.themeAccent": "Theme accent",
-  "profileCms.builder.field.pageTitle": "Page title",
-  "profileCms.builder.field.pageDescription": "Page description",
-  "profileCms.builder.field.socialImageAsset": "Social image asset id",
-  "profileCms.builder.field.navigationLabel": "Primary nav label",
-  "profileCms.builder.blocks.title": "Blocks",
-  "profileCms.builder.block.heading": "Heading",
-  "profileCms.builder.block.richText": "Rich text",
-  "profileCms.builder.block.buttonLink": "Button link",
-  "profileCms.builder.block.image": "Image",
-  "profileCms.builder.block.callout": "Callout",
-  "profileCms.builder.block.quote": "Quote",
-  "profileCms.builder.block.roomViewer": "3D room",
-  "profileCms.builder.block.remove": "Remove",
-  "profileCms.builder.block.headingText": "Heading text",
-  "profileCms.builder.block.body": "Body",
-  "profileCms.builder.block.buttonLabel": "Button label",
-  "profileCms.builder.block.buttonUrl": "Button URL",
-  "profileCms.builder.block.imageUri": "Image URI",
-  "profileCms.builder.block.imageAlt": "Image alt text",
-  "profileCms.builder.block.caption": "Caption",
-  "profileCms.builder.block.tone": "Tone",
-  "profileCms.builder.block.calloutTitle": "Callout title",
-  "profileCms.builder.block.quoteText": "Quote text",
-  "profileCms.builder.block.citation": "Citation",
-  "profileCms.builder.block.roomStyle": "Room style",
-  "profileCms.builder.block.roomStyle.wall": "Simple wall",
-  "profileCms.builder.block.roomStyle.salon": "Salon",
-  "profileCms.builder.block.roomStyle.whiteCube": "White cube",
-  "profileCms.builder.block.roomStyle.darkRoom": "Dark room",
-  "profileCms.builder.block.roomTitle": "Room work title",
-  "profileCms.builder.block.roomImageUri": "Room artwork URI",
-  "profileCms.builder.json.title": "Package JSON",
-  "profileCms.builder.json.label": "Package candidate",
-  "profileCms.builder.json.import": "Import JSON",
-  "profileCms.builder.json.importFailed": "Package JSON could not be imported.",
-  "profileCms.builder.json.downloadPackage": "Download package JSON",
-  "profileCms.builder.json.downloadSourcePacket": "Download source packet",
-  "profileCms.builder.json.downloadSchemaBundle": "Download schemas",
-  "profileCms.builder.agent.source.title": "Source packet",
-  "profileCms.builder.agent.source.description":
-    "Export draft context for local tools and review the packet boundaries.",
-  "profileCms.builder.agent.packet.facts": "Facts",
-  "profileCms.builder.agent.packet.authorCopy": "Author copy",
-  "profileCms.builder.agent.packet.derivedMetadata": "Derived metadata",
-  "profileCms.builder.agent.packet.validation": "Validation diagnostics",
-  "profileCms.builder.agent.packet.safety": "Source rules",
-  "profileCms.builder.agent.packet.label.profile": "Profile",
-  "profileCms.builder.agent.packet.label.package": "Package",
-  "profileCms.builder.agent.packet.label.draft": "Draft",
-  "profileCms.builder.agent.packet.label.route": "Route",
-  "profileCms.builder.agent.packet.label.site": "Site",
-  "profileCms.builder.agent.packet.label.page": "Page",
-  "profileCms.builder.agent.packet.label.navigation": "Navigation",
-  "profileCms.builder.agent.packet.label.blocks": "Blocks",
-  "profileCms.builder.agent.packet.label.canonical": "Canonical",
-  "profileCms.builder.agent.packet.label.packageHash": "Package hash",
-  "profileCms.builder.agent.packet.label.payloadHash": "Payload hash",
-  "profileCms.builder.agent.packet.label.assets": "Assets",
-  "profileCms.builder.agent.packet.label.status": "Status",
-  "profileCms.builder.agent.packet.label.issues": "Issues",
-  "profileCms.builder.agent.packet.label.baseVersion": "Base version",
-  "profileCms.builder.agent.packet.label.writable": "Writable",
-  "profileCms.builder.agent.packet.value.yes": "Yes",
-  "profileCms.builder.agent.packet.value.no": "No",
-  "profileCms.builder.agent.patch.title": "Patch review",
-  "profileCms.builder.agent.patch.description":
-    "Paste or upload an agent patch, review the diff, then apply it to this draft.",
-  "profileCms.builder.agent.patch.upload": "Upload patch",
-  "profileCms.builder.agent.patch.fileTooLarge":
-    "Patch file is too large. Paste a smaller JSON patch.",
-  "profileCms.builder.agent.patch.review": "Review patch",
-  "profileCms.builder.agent.patch.apply": "Apply to draft",
-  "profileCms.builder.agent.patch.label": "Agent patch JSON",
-  "profileCms.builder.agent.patch.accepted":
-    "Patch validates against the current draft.",
-  "profileCms.builder.agent.patch.rejected":
-    "Patch was rejected before it could change the draft.",
-  "profileCms.builder.agent.patch.applied": "Patch applied to this draft.",
-  "profileCms.builder.agent.patch.diff": "Proposed diff",
-  "profileCms.builder.agent.error.codeLabel": "Code: {code}",
-  "profileCms.builder.agent.error.jsonInvalid":
-    "Patch JSON could not be parsed.",
-  "profileCms.builder.agent.error.schemaInvalid":
-    "Patch JSON does not match the agent patch schema.",
-  "profileCms.builder.agent.error.targetDraftMismatch":
-    "Patch target draft id does not match the current draft.",
-  "profileCms.builder.agent.error.baseVersionMismatch":
-    "Patch target base version is stale for the current draft.",
-  "profileCms.builder.agent.error.baseHashMissing":
-    "Patch target package hash is required.",
-  "profileCms.builder.agent.error.baseHashMismatch":
-    "Patch target package hash does not match the current draft.",
-  "profileCms.builder.agent.error.operationUnsupported":
-    "Builder review does not support {op}.",
-  "profileCms.builder.agent.error.pageMissing":
-    "Builder draft does not contain an editable homepage.",
-  "profileCms.builder.agent.error.valueInvalid":
-    "Patch value is not valid for this operation.",
-  "profileCms.builder.agent.error.pathUnsupported":
-    "Builder review cannot apply path {path}.",
-  "profileCms.builder.agent.error.metadataFieldUnsupported":
-    "Metadata field {field} is not editable by agent patches.",
-  "profileCms.builder.agent.error.blockFieldUnsupported":
-    "Block field {field} is not editable by agent patches.",
-  "profileCms.builder.agent.error.blockDuplicateId":
-    "Block id {id} already exists in this draft.",
-  "profileCms.builder.agent.error.blockStructuralMix":
-    "Structural block operations cannot be combined with other block mutations in one patch.",
-  "profileCms.builder.agent.error.navigationMissing":
-    "Builder draft does not contain an editable navigation item.",
-  "profileCms.builder.agent.error.validationRejected":
-    "Local package validation rejected this change ({code}).",
-  "profileCms.builder.validation.title": "Validation",
-  "profileCms.builder.validation.valid": "Package candidate is valid.",
-  "profileCms.builder.validation.invalid": "Package candidate needs changes.",
-  "profileCms.builder.validation.noIssues": "No validation issues.",
-  "profileCms.builder.validation.focusField": "Focus field",
-  "profileCms.builder.validation.severity.error": "Error",
-  "profileCms.builder.validation.severity.warning": "Warning",
-  "profileCms.builder.validation.issueDetail":
-    "Review this field before saving or publishing.",
-  "profileCms.builder.publishState.title": "Draft and publish state",
-  "profileCms.builder.publishState.draftId": "Draft id",
-  "profileCms.builder.publishState.noDraft": "No saved draft",
-  "profileCms.builder.publishState.packageHash": "Package hash",
-  "profileCms.builder.publishState.payloadHash": "Payload hash",
-  "profileCms.builder.publishState.pending":
-    "Save a draft to keep an editable version. Publish when you are ready to make this website public.",
-  "profileCms.builder.api.disabled":
-    "Builder API writes are not enabled in this frontend environment.",
-  "profileCms.builder.api.failed": "Builder API action failed.",
-  "profileCms.builder.api.missingDraftId":
-    "Save a draft before requesting publish.",
-  "profileCms.builder.api.missingProfileId":
-    "This route could not resolve a profile id for the builder API.",
-  "profileCms.builder.api.profileNotAuthorized":
-    "Connect as this profile before using backend builder actions.",
-  "profileCms.builder.api.publishRequiresSignedStorage":
-    "Publishing needs the signed decentralized storage flow and is not enabled in this MVP.",
-  "profileCms.builder.api.serverValidationCompleted":
-    "Server validation completed.",
-  "profileCms.builder.api.draftSaved": "Draft saved.",
-  "profileCms.builder.gallery.snapshot.warning.unresolvedWallets":
-    "Some wallet entries could not be resolved and are not part of this snapshot.",
-  "profileCms.builder.gallery.snapshot.warning.truncated":
-    "The snapshot hit the asset limit, so some indexed works are not shown.",
-  "profileCms.builder.api.serverValidationInvalid":
-    "Server validation found blocking issues in this package.",
-  "profileCms.builder.drafts.title": "Saved drafts",
-  "profileCms.builder.drafts.refresh": "Refresh drafts",
-  "profileCms.builder.drafts.loading": "Loading...",
-  "profileCms.builder.drafts.failed": "Could not load saved drafts.",
-  "profileCms.builder.drafts.empty": "No saved drafts yet.",
-  "profileCms.builder.drafts.version": "Version {version}",
-  "profileCms.builder.drafts.load": "Load",
-  "profileCms.builder.drafts.status.draft": "Draft",
-  "profileCms.builder.drafts.status.validating": "Validating",
-  "profileCms.builder.drafts.status.published": "Published",
-  "profileCms.builder.drafts.status.failed": "Failed",
-  "profileCms.builder.drafts.status.archived": "Archived",
-  "profileCms.builder.drafts.status.superseded": "Superseded",
-  "profileCms.builder.drafts.loadFailed":
-    "This draft could not be loaded into the editor.",
-  "profileCms.builder.publish.title": "Publish",
-  "profileCms.builder.publish.description":
-    "Save, validate, upload to decentralized storage, sign with your wallet, then publish this package as your primary profile website.",
-  "profileCms.builder.publish.publish": "Publish website",
-  "profileCms.builder.publish.publishing": "Publishing...",
-  "profileCms.builder.publish.retry": "Retry",
-  "profileCms.builder.publish.reSign": "Sign again",
-  "profileCms.builder.publish.walletRequired":
-    "Connect the wallet linked to this profile to sign the publish.",
-  "profileCms.builder.publish.safeNotice":
-    "Smart-contract wallet detected. Your wallet must support this signature request. If it cannot, use another authorized wallet for this profile.",
-  "profileCms.builder.publish.success":
-    "Published. Your profile website is now live at:",
-  "profileCms.builder.publish.savedNotCurrent":
-    "This signed publication is saved but is not the active website. Review version history before changing the website.",
-  "profileCms.builder.gallery.snapshot.warning.unmeasuredImages":
-    "Some image sizes could not be verified. Those works keep their NFT details without an image in the publication. Refresh the snapshot to try again.",
-  "profileCms.builder.gallery.snapshot.required":
-    "Request and review a wallet snapshot before saving or publishing this gallery.",
-  "profileCms.builder.publish.step.validate": "Save and validate draft",
-  "profileCms.builder.publish.step.upload": "Upload to storage",
-  "profileCms.builder.publish.step.sign": "Sign with wallet",
-  "profileCms.builder.publish.step.publish": "Make website live",
-  "profileCms.builder.publish.error.validationInvalid":
-    "Server validation found blocking issues. Fix them, then publish again.",
-  "profileCms.builder.publish.error.saveFailed":
-    "Could not save the draft before publishing.",
-  "profileCms.builder.publish.error.validateFailed":
-    "The server validation request failed.",
-  "profileCms.builder.publish.error.uploadFailed":
-    "Uploading the package to decentralized storage failed.",
-  "profileCms.builder.publish.error.signatureRejected":
-    "The signature request was canceled in your wallet.",
-  "profileCms.builder.publish.error.signatureFailed":
-    "Wallet signing failed. Check your wallet and try again.",
-  "profileCms.builder.publish.error.deadlineExpired":
-    "The signature deadline expired before publishing. Sign again to continue.",
-  "profileCms.builder.publish.error.publishConflict":
-    "The published website changed during this attempt. Review version history before publishing again.",
-  "profileCms.builder.publish.error.storagePending":
-    "Permanent storage is still making your signed publication available. Wait a moment, then retry. Your signature and saved version will be reused.",
-  "profileCms.builder.publish.signedPublication": "Signed publication",
-  "profileCms.builder.publish.signedPublicationHash": "Manifest hash: {hash}",
-  "profileCms.builder.publish.error.publishFailed":
-    "Publishing failed. Please try again.",
-  "profileCms.builder.history.title": "Version history",
-  "profileCms.builder.history.refresh": "Refresh",
-  "profileCms.builder.history.loading": "Loading...",
-  "profileCms.builder.history.unavailable":
-    "Connect as this profile owner to view published versions.",
-  "profileCms.builder.history.failed": "Could not load version history.",
-  "profileCms.builder.history.actionFailed":
-    "The website could not be updated. Refresh version history and try again.",
-  "profileCms.builder.json.pending":
-    "Apply or discard your JSON changes before saving or publishing.",
-  "profileCms.builder.json.reviewPending": "Review JSON changes",
-  "profileCms.builder.json.discardPending": "Discard JSON changes",
-  "profileCms.builder.history.empty": "No saved versions yet.",
-  "profileCms.builder.history.version": "Version {version}",
-  "profileCms.builder.history.primary": "Primary",
-  "profileCms.builder.history.rollback": "Make primary",
-  "profileCms.builder.history.rollbackFailed": "Rollback failed.",
-  "profileCms.builder.history.confirm.title": "Confirm rollback",
-  "profileCms.builder.history.confirm.body":
-    "Point your primary profile website back to version {version}? This replaces the currently published version.",
-  "profileCms.builder.history.confirm.confirm": "Confirm",
-  "profileCms.builder.history.confirm.working": "Rolling back...",
-  "profileCms.builder.history.confirm.cancel": "Cancel",
-  "profileCms.builder.history.unpublish": "Unpublish website",
-  "profileCms.builder.history.unpublishConfirm":
-    "Remove this website from the public profile? Its saved versions remain available to restore.",
-  "profileCms.builder.recovery.title":
-    "An unsaved draft is available on this device.",
-  "profileCms.builder.recovery.restore": "Recover draft",
-  "profileCms.builder.recovery.discard": "Discard recovery",
-  "profileCms.builder.recovery.failed":
-    "This browser could not save a recovery copy. Save a draft or download JSON before leaving.",
-  "profileCms.builder.recovery.unsaved": "Unsaved changes",
-  "profileCms.builder.recovery.saved": "All changes saved",
-  "profileCms.builder.recovery.leave":
-    "Leave the editor with unsaved changes or an operation in progress? A recovery copy is kept when browser storage is available.",
-  "profileCms.builder.recovery.replace":
-    "Replace the current editor contents? Save or download your changes first.",
-  "profileCms.builder.editor.advanced":
-    "This package contains a custom site. Use JSON or Agent to edit it while preserving every page and asset.",
-  "profileCms.builder.history.changed":
-    "The public website was updated. It may take a few seconds for visitors to see the change.",
-  "profileCms.builder.publish.error.stale":
-    "The draft or wallet changed. Start publishing again.",
-  ...USER_COLLECTED_STATS_MESSAGES,
   ...USER_BRAIN_SIDEBAR_MESSAGES,
-  ...USER_COLLECTED_STATS_DETAILS_MESSAGES,
-  ...USER_COLLECTED_STATS_BOOST_MESSAGES,
-  ...USER_COLLECTED_STATS_ACTIVITY_MESSAGES,
-  ...USER_COLLECTED_STATS_ACTIVITY_TABS_MESSAGES,
-  ...USER_STATS_ROW_MESSAGES,
-  ...USER_COLLECTED_STATS_WALLET_ACTIVITY_MESSAGES,
-  ...USER_COLLECTED_STATS_DISTRIBUTIONS_MESSAGES,
-  ...USER_COLLECTED_STATS_TDH_HISTORY_MESSAGES,
   "user.collected.networkCards.listLabel": "Collected network cards",
   "user.collected.networkCards.empty": "No network tokens found",
   "user.collected.networkCards.defaultCollection": "Network",
   "user.collected.networkCards.defaultTokenName": TOKEN_NUMBER_MESSAGE,
   "user.collected.networkCards.imageAlt": "Network token image for {name}",
   "user.collected.networkCards.tokenLabel": "#{tokenId}",
-  "user.collected.networkCards.xtdh": "xTDH",
-  "user.collected.networkCards.xtdhPerDay": "xTDH/day",
   "profile.mute.action.mute": "Mute notifications",
   "profile.mute.action.unmute": "Unmute notifications",
   "profile.mute.action.muteAriaLabel": "Mute notifications from this profile",
@@ -5716,16 +3052,14 @@ export const EN_US_ROOT_MESSAGES = {
   "walletAddress.copy.copiedTooltip": "Copied",
   ...QR_SCANNER_MESSAGES,
   ...CAPACITOR_CONNECT_MESSAGES,
-  ...E2EE_MESSAGES,
+  ...E2EE_SHARED_MESSAGES,
   ...LEGACY_BROWSER_MESSAGES,
   "drops.additionalActionBadge.label": "Additional Action",
   "drops.additionalActionBadge.tooltip":
     "The creator marked this submission as promising an extra action beyond the artwork, such as an event, donation, physical item, airdrop, or future deliverable.",
-  "drops.validatorBadge.label": "Validator since: {date}",
+  "drops.validatorBadge.label": "Validator on record since {date}",
   ...USER_PROFILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES,
-  ...USER_PROFILE_IDENTITY_STATEMENT_MESSAGES,
-  ...USER_PROFILE_IDENTITY_STATEMENTS_MESSAGES,
   ...MENTION_SHORTCUT_COMPOSER_MESSAGES,
   "waves.composer.mentions.level": "Level {level}",
   "waves.composer.mentions.profileAlt": "Profile for {handle}",
@@ -5737,34 +3071,15 @@ export const EN_US_ROOT_MESSAGES = {
   ...PROFILE_FOLLOW_MESSAGES,
   "waves.sidebar.pinControl.viewerChanged":
     "The active profile changed. Please try again.",
-  ...wavesRightPanelMessages,
   ...wavesMoveMessages,
   ...QUICK_DM_MESSAGES,
   ...NOTIFICATIONS_FOLLOW_BUTTON_MESSAGES,
   ...NOTIFICATIONS_WAVE_CREATED_MESSAGES,
   ...NOTIFICATIONS_WAVE_FOLLOW_BUTTON_MESSAGES,
-  ...WAVE_CHAT_MESSAGES,
-  ...WAVE_COMPOSER_ACTION_MESSAGES,
-  ...WAVE_COMPOSER_PLACEHOLDER_MESSAGES,
-  ...WAVE_DROP_EDITOR_MESSAGES,
-  ...WAVE_STORM_COMPOSER_MESSAGES,
-  ...WAVE_CHAT_SETTINGS_MESSAGES,
   ...NETWORK_GROUP_INSPECTION_MESSAGES,
   ...NETWORK_GROUP_FILTER_MESSAGES,
   ...NETWORK_HEADER_ACTION_MESSAGES,
-  ...WAVE_LOADING_MESSAGES,
   ...WAVE_DROPS_SEARCH_MODAL_MESSAGES,
-  ...WAVE_GIF_PICKER_MESSAGES,
-  ...WAVE_HEADER_MESSAGES,
-  ...WAVE_JOIN_MESSAGES,
-  ...WAVE_DROP_ELIGIBILITY_MESSAGES,
-  ...WAVE_NOTIFICATION_SETTINGS_MESSAGES,
-  ...WAVE_CREATE_ACTIONS_MESSAGES,
-  ...WAVE_CREATE_DIALOG_MESSAGES,
-  ...WAVE_CREATE_ADVANCED_MESSAGES,
-  ...WAVE_CREATE_OVERVIEW_MESSAGES,
-  ...WAVE_ACCESS_MESSAGES,
-  ...WAVE_CREATE_GROUPS_MESSAGES,
   "waves.subwaves.accessWarning.title": "Parent wave restrictions apply",
   "waves.subwaves.accessWarning.message":
     "Some members of this group cannot access the parent wave, so they will not be able to open this subwave. You can still use this group.",
@@ -5772,52 +3087,25 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.subwaves.accessWarning.back": "Go back",
   "waves.subwaves.accessWarning.checkFailed":
     "Couldn't check parent wave access. Please try again.",
-  ...WAVE_CREATE_DATES_MESSAGES,
-  ...WAVE_CREATE_RANK_MODE_MESSAGES,
-  ...WAVE_CREATE_DROPS_MESSAGES,
-  ...WAVE_CREATE_OUTCOMES_MESSAGES,
-  ...WAVE_CREATE_RULES_MESSAGES,
-  ...WAVE_CREATE_VOTING_MESSAGES,
-  ...WAVE_CREATE_DROPDOWN_MESSAGES,
-  ...WAVE_CREATE_PROGRESS_MESSAGES,
-  ...WAVE_CREATE_REVIEW_MESSAGES,
-  ...WAVE_CREATE_DESCRIPTION_MESSAGES,
-  ...WAVE_LEADERBOARD_PHASE_MESSAGES,
-  ...WAVE_RULES_SCHEDULE_MESSAGES,
   ...GROUP_NFT_OWNERSHIP_MESSAGES,
-  ...WAVE_EXPLORE_CARD_MESSAGES,
   ...WAVE_PREVIEW_MESSAGES,
-  ...WAVE_SCORE_SUMMARY_MESSAGES,
-  ...WAVE_SCORE_DETAILS_MESSAGES,
-  ...WAVE_REP_ACTION_MESSAGES,
-  ...WAVE_REP_MODAL_MESSAGES,
-  ...WAVE_REP_DETAILS_MESSAGES,
   ...PROFILE_ACTIVITY_RATE_MESSAGES,
   "profileActivity.heading": "Activity Log",
   "profileActivity.types": "Activity types",
   "profileActivity.filterTypesLabel": "Filter activity types: {title}",
   "profileActivity.loading": "Loading activity log",
+  "profileActivity.empty": "No Activity Log",
   "profileActivity.loadError": "Unable to load activity log.",
   "profileActivity.retry": "Retry",
-  ...USER_RATE_MESSAGES,
   ...aboutMessages,
   ...emmaSnapshotsMessages,
-  ...safeCollectingMessages,
-  ...delegationTapGuideMessages,
   ...pageMetadataMessages,
-  ...toolsMessages,
   ...utcScheduleMessages,
   ...identityMoveMessages,
   ...displayTimeZoneMessages,
-  ...shareDropsImageMessages,
-  ...worldTimeZonesMessages,
   ...ABOUT_TECH_MESSAGES,
   ...REVIEWBOT_USAGE_MESSAGES,
   ...REMEMES_DETAIL_MESSAGES,
-  ...REP_CATEGORY_MESSAGES,
-  ...USER_PROFILE_REP_MESSAGES,
-  ...REP_CATEGORY_VALIDATION_MESSAGES,
-  ...CREATE_WAVE_DRAFTS_MESSAGES,
   ...MEDIA_VIDEO_MESSAGES,
   ...ATTACHMENT_MESSAGES,
   ...LINK_PREVIEW_MESSAGES,
@@ -5827,7 +3115,7 @@ export const EN_US_ROOT_MESSAGES = {
   ...OPEN_DATA_DOWNLOAD_MESSAGES,
   ...DATE_PICKER_MESSAGES,
   ...MEME_DATA_TABLE_MESSAGES,
-  ...HEADER_SEARCH_MESSAGES,
+  ...searchMessages,
   ...NEW_VERSION_TOAST_MESSAGES,
   ...NAVIGATION_MESSAGES,
   "navigation.nfts.theMemes": "The Memes",
@@ -5845,6 +3133,7 @@ export const EN_US_ROOT_MESSAGES = {
   "navigation.nfts.activity": "NFT Activity",
   "navigation.nfts.memesCalendar": "Memes Calendar",
   ...EULA_MESSAGES,
+  "access.pageTitle": "Access Page",
   "access.codeInput.label": "Team Login",
   "access.codeInput.placeholder": "Enter password",
   "access.denied": "Access Denied!",
@@ -5854,44 +3143,25 @@ export const EN_US_ROOT_MESSAGES = {
   ...GLOBAL_ERROR_MESSAGES,
   ...MAPPING_TOOL_MESSAGES,
   ...TITLE_CONTEXT_MESSAGES,
-  ...WAVE_NAVIGATION_MESSAGES,
   ...MY_STREAM_CURATION_MESSAGES,
-  ...PROFILE_CURATION_MESSAGES,
   ...BOOKMARK_MESSAGES,
   ...ARTWORK_DOCUMENTATION_INTEGRATION_MESSAGES,
-  ...WAVE_SCORE_NAVIGATION_MESSAGES,
   ...MEMES_QUICK_VOTE_MESSAGES,
-  ...MEMES_SUBMISSION_MESSAGES,
   ...MEMES_WAVE_FOOTER_MESSAGES,
   ...DROP_REACTION_MESSAGES,
   ...WAVES_MOBILE_MESSAGES,
   ...PROFILE_WAVE_FEED_MESSAGES,
-  ...WAVE_LEADERBOARD_MESSAGES,
-  ...WAVE_VOTE_DETAILS_MESSAGES,
-  ...WAVE_DROP_ACTIONS_MESSAGES,
-  ...WAVE_PROPOSAL_CARD_MESSAGES,
   "waves.quorumProposal.progress": "Proposal progress",
   "waves.quorumProposal.preview": "Preview",
   "waves.quorumProposal.discardMessage": "Unsaved changes will be lost.",
-  ...WAVE_COMPETITION_BADGE_MESSAGES,
   "waves.artistPreview.submissionCategories": "Submission categories",
   "waves.artistPreview.activeSubmissions": "Active Submissions",
   "waves.artistPreview.mintedMemes": "Minted to Memes",
-  ...WAVE_VOTE_RATIONALE_MESSAGES,
-  ...WAVE_VOTE_MODE_MESSAGES,
-  ...WAVE_VOTE_MESSAGES,
-  ...WAVE_VOTE_INSIGHTS_MESSAGES,
-  ...WAVE_MY_VOTES_MESSAGES,
-  ...WAVE_POLL_MESSAGES,
-  ...WAVE_SUBMISSION_BUTTON_LABEL_MESSAGES,
-  ...TRANSFER_MESSAGES,
   ...THE_MEMES_MINT_SUCCESS_MESSAGES,
   ...THE_MEMES_MINT_PROGRESS_MESSAGES,
   ...CONTENT_MODERATION_MESSAGES,
   ...SIGNED_MESSAGES_MESSAGES,
-  ...DEVICES_SECURITY_MESSAGES,
-  ...MODERATION_CHECK_MESSAGES,
-  ...EN_US_RECEIPT_MESSAGES,
+  ...EN_US_RECEIPT_SHARED_MESSAGES,
   "collect.selection.processing": "Processing",
   "collect.goal.updatingAfterPurchase": "Updating your collection progress…",
   "collect.goal.updatePending":
@@ -5944,6 +3214,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.discovery.votingEnds": "Voting ends {date}",
   "waves.discovery.nextDecision": "Next result {date}",
   "waves.discovery.activeSubmissions.one": "{count} active submission",
+  "waves.discovery.activeSubmissions.few": "{count} active submissions",
   "waves.discovery.activeSubmissions.other": "{count} active submissions",
   "waves.discovery.emptyVotes": "No active TDH votes right now.",
   "waves.discovery.emptyRecommendations": "No recommendations right now.",

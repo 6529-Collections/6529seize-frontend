@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/emma";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import DistributionPlanToolPlansTableItem from "./DistributionPlanToolPlansTableItem";
 
@@ -10,6 +13,7 @@ export default function DistributionPlanToolPlansTable({
   plans: AllowlistDescription[];
   onDeleted: (id: string) => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div>
       <div className="tw-mt-8 tw-flow-root">
@@ -31,28 +35,30 @@ export default function DistributionPlanToolPlansTable({
                       scope="col"
                       className="tw-w-1/4 tw-px-2 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-px-3 sm:tw-pl-6"
                     >
-                      Name
+                      {t(locale, "emma.plan.nameHeading")}
                     </th>
                     <th
                       role="columnheader"
                       scope="col"
                       className="tw-break-words tw-px-2 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-px-3"
                     >
-                      Description
+                      {t(locale, "common.description")}
                     </th>
                     <th
                       role="columnheader"
                       scope="col"
                       className="tw-w-20 tw-whitespace-nowrap tw-px-2 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-w-24 sm:tw-px-3"
                     >
-                      Date
+                      {t(locale, "emma.plan.dateHeading")}
                     </th>
                     <th
                       role="columnheader"
                       scope="col"
                       className="tw-w-14 tw-px-2 tw-py-3 sm:tw-w-20 sm:tw-px-3 sm:tw-pr-6"
                     >
-                      <span className="tw-sr-only">Delete</span>
+                      <span className="tw-sr-only">
+                        {t(locale, "emma.deleteAction")}
+                      </span>
                     </th>
                   </tr>
                 </thead>

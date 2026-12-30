@@ -1,5 +1,6 @@
 "use client";
 
+import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import type { WaveDropsLeaderboardSort } from "@/hooks/useWaveDropsLeaderboard";
@@ -101,8 +102,21 @@ export const WaveLeaderboardDrops: React.FC<WaveLeaderboardDropsProps> = ({
     void refetch();
   }, [refetch]);
 
+  const preview =
+    Boolean(wave.chain_id) &&
+    !additionalActionOnly &&
+    minPrice === undefined &&
+    maxPrice === undefined;
+  const pending = preview ? (
+    <PendingDecisionEntries waveId={wave.id} listed={drops} />
+  ) : null;
   if (isFetching && drops.length === 0) {
-    return <WaveLeaderboardLoading />;
+    const loading = <WaveLeaderboardLoading />;
+    return preview ? (
+      <PendingDecisionEntries waveId={wave.id} listed={drops} empty={loading} />
+    ) : (
+      loading
+    );
   }
 
   if (drops.length === 0) {
@@ -115,17 +129,23 @@ export const WaveLeaderboardDrops: React.FC<WaveLeaderboardDropsProps> = ({
         />
       );
     }
-    return additionalActionOnly ? (
+    const empty = additionalActionOnly ? (
       <output className="tw-block tw-p-6 tw-text-sm tw-font-light tw-text-iron-500">
         {t(locale, "memes.additionalAction.empty")}
       </output>
     ) : (
       <WaveLeaderboardEmptyState onCreateDrop={onCreateDrop} wave={wave} />
     );
+    return preview ? (
+      <PendingDecisionEntries waveId={wave.id} listed={drops} empty={empty} />
+    ) : (
+      empty
+    );
   }
 
   return (
     <>
+      {pending}
       {isError && !isFetchNextPageError && !isFetchPreviousPageError && (
         <WaveLeaderboardError
           hasEntries

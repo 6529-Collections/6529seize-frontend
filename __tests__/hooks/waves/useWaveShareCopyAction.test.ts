@@ -261,4 +261,57 @@ describe("useWaveShareCopyAction", () => {
     expect(result.current.mode).toBe("share");
     expect(result.current.label).toBe("Share wave");
   });
+
+  describe("in 6529 Desktop, which serves the page from localhost", () => {
+    const desktopWindow = window as unknown as {
+      api?: unknown;
+      nativeAuth?: unknown;
+    };
+
+    beforeEach(() => {
+      desktopWindow.api = { openExternal: jest.fn() };
+      desktopWindow.nativeAuth = { sessionLogin: jest.fn() };
+    });
+
+    afterEach(() => {
+      delete desktopWindow.api;
+      delete desktopWindow.nativeAuth;
+    });
+
+    it("copies a link on the public site", () => {
+      const { result } = renderUseWaveShareCopyAction();
+
+      expect(window.location.origin).toBe("http://localhost");
+      expect(result.current.mode).toBe("copy");
+
+      act(() => {
+        result.current.onClick();
+      });
+
+      expect(mockCopyToClipboard).toHaveBeenCalledWith(
+        "https://test.6529.io/waves/w1"
+      );
+      expect(mockCapacitorShare).not.toHaveBeenCalled();
+    });
+
+    it("shares a link on the public site when the window can share", async () => {
+      const navigatorShare = jest.fn().mockResolvedValue(undefined);
+      setNavigatorShare(navigatorShare);
+
+      const { result } = renderUseWaveShareCopyAction();
+      expect(result.current.mode).toBe("share");
+
+      act(() => {
+        result.current.onClick();
+      });
+
+      await waitFor(() =>
+        expect(navigatorShare).toHaveBeenCalledWith({
+          title: "Wave",
+          url: "https://test.6529.io/waves/w1",
+        })
+      );
+      expect(mockCapacitorShare).not.toHaveBeenCalled();
+    });
+  });
 });

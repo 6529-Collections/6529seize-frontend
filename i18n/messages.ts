@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import {
   getLocaleDictionary,
   loadLocaleDictionary,
@@ -22,20 +22,29 @@ type RichMessageParams<Value> = Record<string, string | number | Value>;
 // `@/i18n/localeDictionaries`, which browsers load on demand.
 
 /** Whether `t()` can already return `locale` copy instead of en-US fallback. */
-export function hasLocaleMessages(locale: SupportedLocale): boolean {
+export function hasLocaleMessages(locale: MessageLocale): boolean {
   return locale === DEFAULT_LOCALE || getLocaleDictionary(locale) !== undefined;
 }
 
 /** Resolves once `locale` copy is available to `t()`. */
-export async function loadLocaleMessages(
-  locale: SupportedLocale
-): Promise<void> {
+export async function loadLocaleMessages(locale: MessageLocale): Promise<void> {
   if (locale !== DEFAULT_LOCALE) {
     await loadLocaleDictionary(locale);
   }
 }
 
-function getMessageTemplate(locale: SupportedLocale, key: MessageKey): string {
+/** Match the element language to the translation t() can render right now. */
+export function getMessageLocale<L extends MessageLocale>(
+  locale: L,
+  key: MessageKey
+): L | typeof DEFAULT_LOCALE {
+  if (locale === DEFAULT_LOCALE) return DEFAULT_LOCALE;
+  return getLocaleDictionary(locale)?.[key] === undefined
+    ? DEFAULT_LOCALE
+    : locale;
+}
+
+function getMessageTemplate(locale: MessageLocale, key: MessageKey): string {
   const sourceTemplate =
     getSourceMessage(key) ?? resolveMissingSourceMessage(key);
   if (locale === DEFAULT_LOCALE) {
@@ -46,15 +55,21 @@ function getMessageTemplate(locale: SupportedLocale, key: MessageKey): string {
   return getLocaleDictionary(locale)?.[key] ?? sourceTemplate;
 }
 
+// The braces in this product name are literal, even if a caller supplies Wallet.
+const messageParameter = /Safe\{Wallet\}|\{(\w+)\}/g;
+
 function interpolateMessage(template: string, params: MessageParams): string {
-  return template.replace(/\{(\w+)\}/g, (match, paramName) => {
-    const value = params[paramName];
-    return value === undefined ? match : String(value);
-  });
+  return template.replace(
+    messageParameter,
+    (match, paramName: string | undefined) => {
+      const value = paramName === undefined ? undefined : params[paramName];
+      return value === undefined ? match : String(value);
+    }
+  );
 }
 
 export function t(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   key: MessageKey,
   params: MessageParams = {}
 ): string {
@@ -62,16 +77,15 @@ export function t(
 }
 
 export function tRich<Value>(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   key: MessageKey,
   params: RichMessageParams<Value>
 ): Array<string | Value> {
   const template = getMessageTemplate(locale, key);
   const parts: Array<string | Value> = [];
-  const placeholderPattern = /\{(\w+)\}/g;
   let cursor = 0;
 
-  for (const match of template.matchAll(placeholderPattern)) {
+  for (const match of template.matchAll(messageParameter)) {
     const matchIndex = match.index;
     if (matchIndex > cursor) {
       parts.push(template.slice(cursor, matchIndex));

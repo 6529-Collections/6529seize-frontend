@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { ChainEntryEditSlot } from "@/components/chain-waves/ChainEntryEditSlot";
 import Download from "@/components/download/Download";
 import WaveDropDeleteButton from "@/components/utils/button/WaveDropDeleteButton";
@@ -47,6 +50,7 @@ export function MemesDropDetailsSection({
   canDelete,
   onClose,
 }: MemesDropDetailsSectionProps) {
+  const locale = useBrowserLocale();
   // While Edit is offered it is the main action; Resubmit steps back.
   const editOpen = useEntryEditWindowState(drop).minutesLeft > 0;
   const hasArtworkDownload = artworkMedia !== null && fileInfo !== null;
@@ -72,7 +76,10 @@ export function MemesDropDetailsSection({
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
                     <span className="tw-text-xs tw-font-normal tw-text-iron-500">
-                      Media Type:
+                      {t(
+                        locale,
+                        "waves.dropControls.mediaSummary.mediaTypeLabel"
+                      )}
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                       {fileInfo.extension.toUpperCase()}
@@ -90,8 +97,11 @@ export function MemesDropDetailsSection({
               {previewImageData && (
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
-                    <span className="tw-text-xs tw-font-medium tw-text-iron-600">
-                      Preview:
+                    <span className="tw-text-xs tw-font-medium tw-text-iron-400">
+                      {t(
+                        locale,
+                        "waves.dropControls.mediaSummary.previewLabel"
+                      )}
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                       {previewImageData.fileInfo.extension.toUpperCase()}
@@ -109,8 +119,11 @@ export function MemesDropDetailsSection({
               {promoVideoData && (
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
-                    <span className="tw-text-xs tw-font-medium tw-text-iron-600">
-                      Promo Video:
+                    <span className="tw-text-xs tw-font-medium tw-text-iron-400">
+                      {t(
+                        locale,
+                        "waves.dropControls.mediaSummary.promoVideoLabel"
+                      )}
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                       {promoVideoData.fileInfo.extension.toUpperCase()}

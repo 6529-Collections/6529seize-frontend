@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import CollectTdhBrowseContext from "@/components/collect/CollectTdhBrowseContext";
 import { ApiCollectPlanningFamily } from "@/generated/models/ApiCollectPlanningFamily";
 import {
@@ -61,9 +62,9 @@ it("shows stale pricing and incomplete index coverage without presenting fresh e
     />
   );
   expect(screen.getByRole("status")).toHaveTextContent(
-    "awaiting a market refresh"
+    t("de-DE", "collect.tdhBrowse.stale")
   );
   expect(
-    screen.getByText(/bounded portion of the indexed collection/)
+    screen.getByText(t("de-DE", "collect.tdhBrowse.bounded"))
   ).toBeInTheDocument();
 });

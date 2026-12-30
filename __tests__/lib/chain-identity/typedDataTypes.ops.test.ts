@@ -27,11 +27,6 @@ describe("the pinned EIP-712 bodies against a rule version 7 chain's /v1/ops", (
       ruleVersion7.ops
         .filter((op) => pinnedTypes(op.primaryType) === null)
         .map((op) => op.name)
-    ).toEqual([
-      "NONCE_SKIP",
-      "AWARD_DELIVERY_SET",
-      "AWARD_CLAIM",
-      "VOTE_RELEASE",
-    ]);
+    ).toEqual(["AWARD_DELIVERY_SET", "AWARD_CLAIM", "VOTE_RELEASE"]);
   });
 });

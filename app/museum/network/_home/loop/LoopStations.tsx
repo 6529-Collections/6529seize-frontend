@@ -1,5 +1,7 @@
 "use client";
-
+import { acquisitionLabel } from "@/components/museum/catalogue/PathLine";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -8,6 +10,7 @@ import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { formatInteger, formatList } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { AcquisitionPath } from "@/lib/museum/catalogue/types";
+import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import type { SignersReport } from "@/lib/museum/safeSigners";
 // Types only: the model's code stays on the server.
 import type { LoopStory, LoopTally } from "../loopModel";
@@ -17,12 +20,12 @@ import {
   FOCUS,
   LINE_BUTTON,
   LINE_BUTTON_BASE,
-  locale,
   LoopImage,
   MONO,
   Row,
   shortAddress,
   SMALL_CAPS,
+  StoryTitle,
 } from "./loopParts";
 import { othersArrived, WAY_KEYS } from "./loopText";
 
@@ -46,6 +49,8 @@ export function OpeningVisual({ story }: Readonly<{ story: LoopStory }>) {
 }
 
 export function TokenVisual({ story }: Readonly<{ story: LoopStory }>) {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center">
       <div className="tw-flex tw-h-full tw-max-h-[34rem] tw-w-full tw-max-w-xl tw-flex-col tw-gap-4 tw-border tw-border-solid tw-border-iron-700 tw-p-4 sm:tw-p-5">
@@ -88,6 +93,8 @@ function Ballot({
   voters,
   tally,
 }: Readonly<{ voters: number; tally: LoopTally | null }>) {
+  const locale = useBrowserLocale();
+
   const label = t(
     locale,
     voters === 1
@@ -152,8 +159,10 @@ function ballotCaption(tally: LoopTally | null): MessageKey {
 }
 
 export function ChosenVisual({ story }: Readonly<{ story: LoopStory }>) {
+  const locale = useBrowserLocale();
+
   const { decision } = story.chosen;
-  const date = museumDate(decision.date);
+  const date = museumDate(decision.date, locale);
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-4 lg:tw-gap-5">
       <LoopImage
@@ -215,7 +224,10 @@ function FundsStep({
 }
 
 /** Who the funds or the work came from, as the records name them. */
-function fromName(story: LoopStory): string {
+function fromName(
+  story: LoopStory,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   const { paid } = story;
   if (paid.kind === "gift") {
     return paid.donor ?? t(locale, "museum.catalogue.home.loop.funds.donor");
@@ -235,7 +247,11 @@ interface FundsStepItem {
 }
 
 /** "0.459 ETH paid to the seller on 2 September 2026", with or without each part. */
-function paidText(amount: string | null, date: string | null): string {
+function paidText(
+  amount: string | null,
+  date: string | null,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   if (amount !== null && date !== null) {
     return t(locale, "museum.catalogue.home.loop.funds.paid", { amount, date });
   }
@@ -254,7 +270,8 @@ function paidText(amount: string | null, date: string | null): string {
 function arrivalText(
   story: LoopStory,
   day: string | null,
-  date: string
+  date: string,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   const others = othersArrived(story, day);
   if (others === 0) {
@@ -274,10 +291,13 @@ function arrivalText(
  * day) goes after the timed steps of that day: the work's arrival, then the
  * payment, then the deed, when nothing else orders them.
  */
-function fundsSteps(story: LoopStory): FundsStepItem[] {
+function fundsSteps(
+  story: LoopStory,
+  locale: MessageLocale = DEFAULT_LOCALE
+): FundsStepItem[] {
   const items: FundsStepItem[] = [];
   if (story.deed !== null) {
-    const date = museumDate(story.deed.signedOn);
+    const date = museumDate(story.deed.signedOn, locale);
     items.push({
       text:
         date === null
@@ -288,22 +308,23 @@ function fundsSteps(story: LoopStory): FundsStepItem[] {
     });
   }
   for (const transaction of story.transactions) {
-    const date = museumDate(transaction.date);
+    const date = museumDate(transaction.date, locale);
     if (transaction.step === "paid") {
       items.push({
         // A rounded amount is left to the headline, which says "about".
         text: paidText(
           etherIsExact(transaction.amountWei)
-            ? etherText(transaction.amountWei)
+            ? etherText(transaction.amountWei, undefined, locale)
             : null,
-          date
+          date,
+          locale
         ),
         date: transaction.date,
         rank: 1,
       });
     } else if (date !== null) {
       items.push({
-        text: arrivalText(story, transaction.date, date),
+        text: arrivalText(story, transaction.date, date, locale),
         date: transaction.date,
         rank: 0,
       });
@@ -323,6 +344,8 @@ function fundsSteps(story: LoopStory): FundsStepItem[] {
 }
 
 export function FundsVisual({ story }: Readonly<{ story: LoopStory }>) {
+  const locale = useBrowserLocale();
+
   const { paid } = story;
   // Other funders stand with the source, before the dated steps.
   const steps: string[] = [];
@@ -334,7 +357,7 @@ export function FundsVisual({ story }: Readonly<{ story: LoopStory }>) {
     );
   }
   // A lot's transfers arrive together: the same line is shown once.
-  for (const item of fundsSteps(story)) {
+  for (const item of fundsSteps(story, locale)) {
     if (!steps.includes(item.text)) steps.push(item.text);
   }
   return (
@@ -350,7 +373,7 @@ export function FundsVisual({ story }: Readonly<{ story: LoopStory }>) {
             {t(locale, "museum.catalogue.home.loop.funds.from")}
           </span>
           <span className="tw-text-base tw-text-iron-50">
-            {fromName(story)}
+            {fromName(story, locale)}
           </span>
         </li>
         {steps.map((step) => (
@@ -393,6 +416,8 @@ export type SignersState =
 
 /** Who holds the work, from the records, while the signers are not yet read. */
 function SafeHolder({ holder }: Readonly<{ holder: string | null }>) {
+  const locale = useBrowserLocale();
+
   if (holder === null) return null;
   return (
     <dl className="tw-m-0">
@@ -410,6 +435,8 @@ function SignersBlock({
   state,
   holder,
 }: Readonly<{ state: SignersState; holder: string | null }>) {
+  const locale = useBrowserLocale();
+
   // Until the signers are read, and if Ethereum cannot be reached, the
   // station shows the Safe that holds the work; the tour reads again.
   if (state.kind !== "read") return <SafeHolder holder={holder} />;
@@ -511,6 +538,8 @@ export function HeldVisual({
 }
 
 export function KeptVisual({ story }: Readonly<{ story: LoopStory }>) {
+  const locale = useBrowserLocale();
+
   const { record } = story;
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-5">
@@ -568,6 +597,18 @@ function Door({
   );
 }
 
+/**
+ * The toolkit's own command, which checks the record's release from the chain
+ * and IPFS. The script reads the toolkit's own registry pin unless told
+ * otherwise, so the command names the chain, endpoint and registry these
+ * pages read.
+ */
+function verifyReleaseCommand(releaseId: number | null): string {
+  const { chainId, rpcUrl, registry } = ONCHAIN_MUSEUM_SOURCE;
+  const release = releaseId === null ? "" : ` RELEASE=${releaseId}`;
+  return `$ CHAIN_ID=${chainId} RPC_URL=${rpcUrl} REGISTRY=${registry}${release} node examples/verify-release.mjs`;
+}
+
 export function DoorsVisual({
   story,
   off,
@@ -575,13 +616,10 @@ export function DoorsVisual({
   story: LoopStory;
   off: boolean;
 }>) {
+  const locale = useBrowserLocale();
+
   const { record } = story;
-  // The toolkit's own command, which checks the record's release from the
-  // chain and IPFS.
-  const terminal =
-    record.releaseId === null
-      ? "$ node examples/verify-release.mjs"
-      : `$ RELEASE=${record.releaseId} node examples/verify-release.mjs`;
+  const terminal = verifyReleaseCommand(record.releaseId);
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-3">
       {/* Below the wide layout each row grows to fit its doors' text. */}
@@ -601,8 +639,7 @@ export function DoorsVisual({
                 position="tw-object-center"
               />
               <p className="tw-m-0 tw-line-clamp-2 tw-text-[0.6875rem] tw-text-iron-300 sm:tw-text-xs">
-                {story.artists === "" ? null : <>{story.artists}, </>}
-                <i>{story.title}</i>
+                <StoryTitle story={story} />
               </p>
             </div>
           )}
@@ -617,8 +654,7 @@ export function DoorsVisual({
               position="tw-object-center"
             />
             <p className="tw-m-0 tw-line-clamp-2 tw-text-[0.6875rem] sm:tw-text-xs">
-              {story.artists === "" ? null : <>{story.artists}, </>}
-              <i>{story.title}</i>
+              <StoryTitle story={story} />
               {story.date === null ? null : <>, {story.date}</>}
             </p>
           </div>
@@ -636,7 +672,7 @@ export function DoorsVisual({
         </Door>
         <Door label={t(locale, "museum.catalogue.home.loop.doors.terminal")}>
           <div className="tw-flex tw-h-full tw-flex-col tw-gap-2">
-            <pre className="tw-m-0 tw-whitespace-pre-wrap tw-break-all tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 sm:tw-text-[0.6875rem]">
+            <pre className="tw-m-0 tw-whitespace-pre-wrap tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 [overflow-wrap:anywhere] sm:tw-text-[0.6875rem]">
               {terminal}
             </pre>
             <p className="tw-m-0 tw-text-[0.6875rem] tw-leading-4 tw-text-iron-400 sm:tw-text-xs">
@@ -654,6 +690,8 @@ export function DoorsSwitch({
   off,
   onToggle,
 }: Readonly<{ off: boolean; onToggle: () => void }>) {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
       <button
@@ -693,6 +731,8 @@ export function JoinVisual({
   nextWay: AcquisitionPath | null;
   onFollow: (way: AcquisitionPath) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const action =
     "tw-flex tw-min-h-12 tw-w-full tw-items-center tw-justify-between tw-gap-4 tw-px-4 tw-text-left tw-text-base tw-font-medium tw-no-underline";
   return (
@@ -724,7 +764,7 @@ export function JoinVisual({
             className={`${action} tw-cursor-pointer tw-border tw-border-solid tw-border-iron-700 tw-bg-transparent tw-text-iron-50 hover:tw-border-iron-400 ${FOCUS}`}
           >
             {t(locale, "museum.catalogue.home.loop.join.follow", {
-              way: t(locale, WAY_KEYS[nextWay]),
+              way: acquisitionLabel(locale, WAY_KEYS[nextWay]),
             })}
             <span aria-hidden="true">→</span>
           </button>

@@ -27,6 +27,13 @@
   - `/the-memes?sort=meme&sort_dir=asc&szn=12`
   - `/the-memes?sort=age&sort_dir=asc&year=4`
 
+## Slideshow
+
+Select `LFG: Start the Show` to open the collection slideshow. Images advance
+every ten seconds. Use `Pause slideshow` to stay on an image and
+`Play slideshow` to continue. Videos have their own playback controls.
+Select `Close` or press Escape to return to the collection.
+
 ## Phone Layout
 
 - Below 640px, Year and Season sit side by side above a sticky sort bar.

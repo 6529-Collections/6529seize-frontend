@@ -1,60 +1,51 @@
 "use client";
 
-import Link from "next/link";
+import { selectCountKey } from "@/i18n/count-key";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
-import { useConfig } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
-import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import ChainIdentityWallets, {
-  type PolicyGate,
-} from "@/components/chain-identity/ChainIdentityWallets";
-import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
-import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useHasHydrated } from "@/hooks/useHasHydrated";
-import { formatDecimalString, formatInteger } from "@/i18n/format";
+import {
+  formatDecimalString,
+  formatInteger,
+  selectPluralCategory,
+} from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import "@/i18n/namespaces/chain-identity";
 import { isSenior } from "@/lib/chain-identity/controlChanges";
 import type { ChainIdentityControl } from "@/lib/chain-identity/gateway";
-import type {
-  ChainIdentityRead,
-  IdentityControlRead,
-  WalletRules,
-} from "@/lib/identity-page/chainReads";
+import type { WalletRules } from "@/lib/identity-page/chainReads";
 import type { WalletHoldings } from "@/lib/identity-page/walletHoldings";
 import { formatMoney } from "@/lib/identity-page/formatMoney";
 import { sumDecimals } from "@/lib/identity-page/sumDecimals";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
-import {
-  ChainReadState,
-  IDENTITY_CARD_CLASS,
-  IdentitySection,
-} from "./identityPageUi";
-import { identityName } from "./identityName";
+import { ChainReadState } from "./identityPageUi";
 import {
   readsChain,
   useChainControlOf,
-  useIdentityControl,
   useWalletHoldings,
   useWalletRules,
 } from "./useIdentityChain";
+import { OwnWalletTools } from "./OwnTabToolsLazy";
+import { useManagedWallet } from "./useManagedWallet";
+import WalletTag from "@/components/user/identity/statements/consolidated-addresses/WalletTag";
 import WalletShortcuts from "./WalletShortcuts";
 
-const MANAGE_HREF = "/network/identity#chain-identity-wallets";
+const TOTAL_AMOUNT_CLASS =
+  "tw-text-2xl tw-font-semibold tw-leading-none tw-tracking-tight tw-text-iron-100";
 
 /**
  * "8 NFTs on the 6529 chain, from 2 works · 120 GOLD · 4.5 POOL". A count
  * from part of the chain says "at least".
  */
 function holdsLine(locale: SupportedLocale, holdings: WalletHoldings): string {
-  const plural = (count: number) => (count === 1 ? "one" : "other");
+  const plural = (count: number) =>
+    selectPluralCategory(locale, count) === "one" ? "one" : "other";
   const part = holdings.partial ? "AtLeast" : "";
   const nftsKey =
     `identityPage.wallets.nfts${part}.${plural(holdings.pieces)}` as const;
@@ -92,30 +83,43 @@ function WalletChainDetails({
     return null;
   }
   const hasWaiting = holdings.waiting !== "0";
+  const hasHoldings = holdings.pieces > 0 || holdings.assets.length > 0;
   return (
     <dl
-      className="tw-m-0 tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-1.5 sm:tw-grid-cols-[auto_1fr]"
+      className="tw-m-0 tw-min-w-0 tw-space-y-1 tw-text-left tw-text-xs tw-font-normal [overflow-wrap:anywhere] @xl/wallet:tw-text-right"
       data-wallet-chain={holdings.wallet}
     >
-      <dt className="tw-text-[13px] tw-text-iron-400">
-        {t(locale, "identityPage.wallets.balance")}
-      </dt>
-      <dd className="tw-m-0 tw-text-right tw-text-sm tw-font-medium tw-tabular-nums tw-text-iron-100 sm:tw-text-left">
-        {formatMoney(locale, holdings.balance)}
-      </dd>
-      <dt className="tw-text-[13px] tw-text-iron-400">
-        {t(locale, "identityPage.wallets.holds")}
-      </dt>
-      <dd className="tw-m-0 tw-text-right tw-text-sm tw-text-iron-200 sm:tw-text-left">
-        {holdsLine(locale, holdings)}
-      </dd>
-      {hasWaiting ? (
-        <dd className="tw-col-span-2 tw-m-0 tw-text-[13px] tw-text-primary-300">
-          {t(locale, "identityPage.wallets.waiting", {
-            amount: formatMoney(locale, holdings.waiting),
-          })}
+      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-1 tw-text-sm @xl/wallet:tw-justify-end">
+        <dt className="tw-order-last tw-text-iron-500">
+          {t(locale, "identityPage.wallets.balance")}
+        </dt>
+        <dd
+          className={`tw-m-0 tw-tabular-nums ${
+            holdings.balance === "0"
+              ? "tw-text-iron-500"
+              : "tw-font-semibold tw-text-iron-100"
+          }`}
+        >
+          {formatMoney(locale, holdings.balance)}
         </dd>
-      ) : null}
+      </div>
+      <div>
+        <dt className="tw-inline tw-text-iron-500">
+          {t(locale, "identityPage.wallets.holds")}
+        </dt>{" "}
+        <dd
+          className={`tw-m-0 tw-inline ${hasHoldings ? "tw-text-iron-300" : "tw-text-iron-400"}`}
+        >
+          {holdsLine(locale, holdings)}
+        </dd>
+        {hasWaiting ? (
+          <dd className="tw-m-0 tw-mt-1 tw-tabular-nums tw-text-iron-300">
+            {t(locale, "identityPage.wallets.waiting", {
+              amount: formatMoney(locale, holdings.waiting),
+            })}
+          </dd>
+        ) : null}
+      </div>
     </dl>
   );
 }
@@ -124,15 +128,14 @@ function WalletChainDetails({
 function RunsValidators({ count }: { readonly count: number }) {
   const locale = useBrowserLocale();
   return (
-    <span
-      className="tw-inline-flex tw-items-center tw-gap-1.5 tw-font-sans tw-text-xs tw-font-semibold tw-text-primary-300"
-      data-runs-validators=""
-    >
+    <span data-runs-validators="">
       {t(
         locale,
-        count === 1
-          ? "identityPage.wallets.runs.one"
-          : "identityPage.wallets.runs.other",
+        selectCountKey(locale, count, {
+          one: "identityPage.wallets.runs.one",
+          other: "identityPage.wallets.runs.other",
+          few: "identityPage.wallets.runs.few",
+        }),
         { count: formatInteger(locale, count) }
       )}
     </span>
@@ -148,9 +151,11 @@ function recoveryText(locale: SupportedLocale, rules: WalletRules): string {
   }
   return t(
     locale,
-    rules.contacts === 1
-      ? "identityPage.wallets.recoveryContacts.one"
-      : "identityPage.wallets.recoveryContacts.other",
+    selectCountKey(locale, rules.contacts, {
+      one: "identityPage.wallets.recoveryContacts.one",
+      other: "identityPage.wallets.recoveryContacts.other",
+      few: "identityPage.wallets.recoveryContacts.few",
+    }),
     { count: formatInteger(locale, rules.contacts) }
   );
 }
@@ -170,168 +175,20 @@ function WalletRulesDetails({
   }
   return (
     <div
-      className="tw-rounded-md tw-border tw-border-solid tw-border-white/10 tw-bg-black/30 tw-px-3 tw-py-2.5"
+      className="tw-min-h-11 tw-w-full tw-space-y-1 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-[#0e0e11] tw-py-2 tw-pl-3 tw-pr-11 tw-text-xs tw-text-iron-400 lg:tw-min-h-10"
       data-wallet-rules={rules.wallet}
     >
-      <p className="tw-m-0 tw-text-sm tw-text-iron-100">
+      <p className="tw-m-0 tw-text-sm tw-font-medium tw-tabular-nums tw-text-iron-100">
         {rules.dailyLimit === null
           ? t(locale, "identityPage.wallets.noRules")
           : t(locale, "identityPage.wallets.dailyLimit", {
               amount: formatMoney(locale, rules.dailyLimit),
             })}
       </p>
-      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-300">
-        {recoveryText(locale, rules)}
-      </p>
-      <p className="tw-m-0 tw-mt-2 tw-text-[13px] tw-text-iron-400">
-        {t(locale, "identityPage.wallets.rulesInApp")}
-      </p>
+      <p className="tw-m-0 tw-text-iron-300">{recoveryText(locale, rules)}</p>
+      <p className="tw-m-0">{t(locale, "identityPage.wallets.rulesInApp")}</p>
     </div>
   );
-}
-
-function ManageLinks() {
-  const locale = useBrowserLocale();
-  return (
-    <div className="tw-flex tw-flex-wrap tw-gap-2" data-manage-wallets="">
-      {(["add", "leave"] as const).map((action) => (
-        <Link
-          key={action}
-          href={MANAGE_HREF}
-          className="tw-inline-flex tw-min-h-9 tw-items-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-px-3.5 tw-text-sm tw-font-semibold tw-text-iron-100 tw-no-underline desktop-hover:hover:tw-bg-iron-800"
-        >
-          {t(locale, `identityPage.wallets.${action}`)}
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-/** The policy read as Add a wallet and Leave take it. */
-function policyGateOf(read: {
-  readonly data?: IdentityControlRead | undefined;
-  readonly isError: boolean;
-}): PolicyGate {
-  // A failed read counts as failed even while an earlier one stays on
-  // screen: nothing is offered from a read that may be out of date.
-  if (read.isError) return { status: "error" };
-  if (read.data) {
-    return {
-      status: "read",
-      inForce: read.data.rulesInForce,
-      joinsAlone: read.data.joinsAlone,
-      members: read.data.policyMembers,
-      waitingNames: read.data.waitingNames,
-    };
-  }
-  return { status: "reading" };
-}
-
-/**
- * Add a wallet and Leave this identity: /network/identity's own flows.
- * Signed in with one of the identity's wallets, they are here; signed in
- * with another wallet, a line says which wallet to use.
- */
-function ManageWallets({
-  name,
-  wallets,
-  identity,
-  managed,
-  listedElsewhere,
-  onChanged,
-}: {
-  readonly name: string;
-  readonly wallets: readonly string[];
-  readonly identity: ChainIdentityRead | null;
-  /** The wallet signed in, when the 6529 chain's wallet changes show. */
-  readonly managed: Hex | null;
-  /** The wallets the "Each wallet" list shows, with their tags. */
-  readonly listedElsewhere: readonly string[];
-  readonly onChanged: () => void;
-}) {
-  const locale = useBrowserLocale();
-  const config = useConfig();
-  const hydrated = useHasHydrated();
-  const { address } = useSeizeConnectContext();
-  // The policy, from the read the Control tab makes: whether this wallet
-  // approves a new wallet alone.
-  const policy = useIdentityControl(
-    managed && identity ? identity.principalId : null
-  );
-  if (!hydrated) {
-    return null;
-  }
-  if (managed && identity) {
-    // Its own titled card: the wallets by short address with Leave, and
-    // Add a wallet; each wallet's details stay on its row above.
-    return (
-      <ChainIdentityWallets
-        wallet={managed}
-        config={config}
-        identity={identity}
-        rejoinWaitMs={null}
-        onChanged={onChanged}
-        policyRead={policyGateOf(policy)}
-        compact={{
-          heading: t(locale, "identityPage.wallets.manageHeading"),
-          listedElsewhere,
-        }}
-      />
-    );
-  }
-  const signedIn = address?.toLowerCase() ?? null;
-  const inIdentity = !!signedIn && wallets.includes(signedIn);
-  if (inIdentity) {
-    return (
-      <div
-        className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
-      >
-        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {t(locale, "identityPage.wallets.manageHeading")}
-        </p>
-        <ManageLinks />
-      </div>
-    );
-  }
-  return (
-    <div
-      className={`${IDENTITY_CARD_CLASS} tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3`}
-    >
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(locale, "identityPage.wallets.manageConnect", { name })}
-      </p>
-      <Link
-        href={MANAGE_HREF}
-        className="desktop-hover:hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline"
-      >
-        {t(locale, "identityPage.wallets.manageLink")}
-      </Link>
-    </div>
-  );
-}
-
-/**
- * The wallet signed in, when the 6529 chain's own wallet changes show on
- * this page: your identity on the chain, signed in with one of its wallets.
- */
-function useManagedWallet(
-  isOwn: boolean,
-  wallets: readonly string[],
-  identity: ChainIdentityRead | null
-): Hex | null {
-  const hydrated = useHasHydrated();
-  const { address } = useSeizeConnectContext();
-  const active = useChainIdentityActive();
-  const signedIn = address?.toLowerCase() ?? null;
-  const shows =
-    hydrated &&
-    isOwn &&
-    isChainIdentityEnabled() &&
-    active &&
-    identity !== null &&
-    signedIn !== null &&
-    wallets.includes(signedIn);
-  return shows ? (address as Hex) : null;
 }
 
 /**
@@ -365,18 +222,16 @@ function walletBadge(
   }
   return (
     <>
-      {wallet === input.runner ? (
-        <RunsValidators count={input.validatorCount} />
-      ) : null}
       {tags.map((tag) => (
-        <span
-          key={tag}
-          className="tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
-          data-wallet-tag=""
-        >
-          {tag}
-        </span>
+        <WalletTag key={tag}>
+          <span data-wallet-tag="">{tag}</span>
+        </WalletTag>
       ))}
+      {wallet === input.runner && (
+        <WalletTag>
+          <RunsValidators count={input.validatorCount} />
+        </WalletTag>
+      )}
     </>
   );
 }
@@ -418,7 +273,6 @@ export default function UserPageWallets({
   const locale = useBrowserLocale();
   const { connectedProfile } = useAuth();
   const isOwn = isOwnIdentity(connectedProfile, profile);
-  const name = identityName(profile);
   const summary = useIdentityChainSummary(profile);
   const holdings = useWalletHoldings(summary.wallets);
   // Like the summary, the holdings show once the page has hydrated.
@@ -435,11 +289,7 @@ export default function UserPageWallets({
     summary.runsValidator && summary.standsFor
       ? summary.standsFor.toLowerCase()
       : null;
-  const managed = useManagedWallet(
-    isOwn,
-    summary.wallets,
-    summary.chainIdentity
-  );
+  const { wallet: managed } = useManagedWallet(isOwn, summary);
   const control = useChainControlOf(
     managed && summary.chainIdentity ? summary.chainIdentity.principalId : null
   );
@@ -451,72 +301,88 @@ export default function UserPageWallets({
   const chainState = holdingsState(summary.ready, holdings);
 
   return (
-    <div className="tw-space-y-6" data-identity-tab="wallets">
-      <IdentitySection
-        id="identity-wallets"
-        heading={t(locale, "identityPage.wallets.heading")}
-      >
-        <div className={`${IDENTITY_CARD_CLASS} tw-space-y-4`}>
-          <div className="tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-4">
-            <div>
-              <p className="tw-m-0 tw-text-[13px] tw-text-iron-400">
-                {t(locale, "identityPage.wallets.total")}
-              </p>
-              <p
-                className="tw-m-0 tw-mt-1 tw-text-2xl tw-font-semibold tw-tabular-nums tw-text-iron-50"
-                data-wallets-total=""
-              >
-                {total === null
-                  ? "—"
-                  : t(locale, "identityPage.wallets.amount", {
-                      amount: formatMoney(locale, total),
-                    })}
-              </p>
+    <section
+      aria-labelledby="identity-wallets-heading"
+      className="tw-space-y-3"
+      data-identity-tab="wallets"
+    >
+      <UserPageIdentityStatementsConsolidatedAddresses
+        profile={profile}
+        header={{
+          title: (
+            <h2
+              id="identity-wallets-heading"
+              className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100"
+            >
+              {t(locale, "identityPage.wallets.heading")}
+            </h2>
+          ),
+          total: (
+            <div className="tw-space-y-4 tw-rounded-xl tw-bg-iron-950 tw-p-4 sm:tw-p-5">
+              <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
+                <div className="tw-min-w-0 tw-text-sm tw-text-iron-400">
+                  <p className="tw-m-0 tw-font-medium">
+                    {t(locale, "identityPage.wallets.total")}
+                  </p>
+                  <p
+                    className="tw-m-0 tw-mt-2 tw-tabular-nums tw-text-iron-300 [overflow-wrap:anywhere]"
+                    data-wallets-total=""
+                  >
+                    {total === null ? (
+                      <span className={TOTAL_AMOUNT_CLASS}>—</span>
+                    ) : (
+                      tRich(locale, "identityPage.wallets.amount", {
+                        amount: (
+                          <span key="amount" className={TOTAL_AMOUNT_CLASS}>
+                            {formatMoney(locale, total)}
+                          </span>
+                        ),
+                      })
+                    )}
+                  </p>
+                </div>
+                {isOwn ? <WalletShortcuts /> : null}
+              </div>
+              {chainState}
             </div>
-            {isOwn ? <WalletShortcuts /> : null}
-          </div>
-          {chainState}
-        </div>
-        <div className={IDENTITY_CARD_CLASS}>
-          <UserPageIdentityStatementsConsolidatedAddresses
-            profile={profile}
-            heading={t(locale, "identityPage.wallets.each")}
-            walletDetails={(wallet) => {
-              // No holdings read for it: no details, not an empty strip.
-              const row = byWallet.get(wallet);
-              return row ? <WalletChainDetails holdings={row} /> : null;
-            }}
-            walletBadge={(wallet) =>
-              walletBadge(locale, wallet, {
-                runner,
-                validatorCount: summary.validatorCount,
-                managed,
-                control: control.data ?? null,
-              })
-            }
-            walletOpenDetails={
-              isOwn
-                ? (wallet) => (
-                    <WalletRulesDetails rules={rulesByWallet.get(wallet)} />
-                  )
-                : undefined
-            }
-          />
-        </div>
-        {isOwn ? (
-          <ManageWallets
-            name={name}
-            wallets={summary.wallets}
-            identity={summary.chainIdentity}
-            managed={managed}
-            listedElsewhere={listed}
-            onChanged={() => {
-              void summary.identity.refetch();
-              void holdings.refetch();
-            }}
-          />
-        ) : null}
-      </IdentitySection>
-    </div>
+          ),
+        }}
+        heading={t(locale, "identityPage.wallets.each")}
+        // How many wallets it lists. 6529.io's consolidation limit
+        // doesn't apply to an identity on the 6529 chain.
+        countLabel={t(
+          locale,
+          selectCountKey(locale, listed.length, {
+            one: "identityPage.wallets.count.one",
+            other: "identityPage.wallets.count.other",
+            few: "identityPage.wallets.count.few",
+          }),
+          { count: formatInteger(locale, listed.length) }
+        )}
+        walletDetails={(wallet) => {
+          // No holdings read for it: no details, not an empty strip.
+          const row = byWallet.get(wallet);
+          return row ? <WalletChainDetails holdings={row} /> : null;
+        }}
+        walletBadge={(wallet) =>
+          walletBadge(locale, wallet, {
+            runner,
+            validatorCount: summary.validatorCount,
+            managed,
+            control: control.data ?? null,
+          })
+        }
+        walletOpenDetails={
+          isOwn
+            ? (wallet) => (
+                <WalletRulesDetails rules={rulesByWallet.get(wallet)} />
+              )
+            : undefined
+        }
+      />
+      {isOwn && summary.ready ? (
+        <OwnWalletTools profile={profile} byWallet={byWallet} listed={listed} />
+      ) : null}
+    </section>
   );
 }

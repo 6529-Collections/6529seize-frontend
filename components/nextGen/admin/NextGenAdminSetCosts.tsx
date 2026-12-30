@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { ANY_COLLECTION } from "@/components/delegation/delegation-constants";
 import { useEffect, useState } from "react";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -32,6 +35,7 @@ interface Props {
 }
 
 export default function NextGenAdminSetCosts(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -89,25 +93,25 @@ export default function NextGenAdminSetCosts(props: Readonly<Props>) {
     const errors = [];
 
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (!collectionStartCost) {
-      errors.push("Starting price is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.startPrice"));
     }
     if (!collectionEndCost) {
-      errors.push("Ending price is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.endPrice"));
     }
     if (!rate) {
-      errors.push("Rate is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.rate"));
     }
     if (!timePeriod) {
-      errors.push("Time period is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.period"));
     }
     if (!salesOption) {
-      errors.push("Sales Model is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.model"));
     }
     if (!delegationAddress) {
-      errors.push("Delegation address is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.delegation"));
     }
 
     if (errors.length > 0) {
@@ -147,7 +151,7 @@ export default function NextGenAdminSetCosts(props: Readonly<Props>) {
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
         close={props.close}
-        title="Set Collection Minting Costs"
+        title={t(locale, "nextgenActions.admin.form.setCosts")}
       />
       <Row className="tw-pt-4">
         <Col>
@@ -160,56 +164,64 @@ export default function NextGenAdminSetCosts(props: Readonly<Props>) {
               }}
             />
             <Form.Group className="tw-mb-4">
-              <Form.Label>Starting Minting Price</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.startPrice")}
+              </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="Cost in wei"
+                placeholder={t(locale, "nextgenActions.admin.form.wei")}
                 value={collectionStartCost}
                 onChange={(e) => setCollectionStartCost(e.target.value)}
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Ending Minting Price</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.endPrice")}
+              </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="Cost in wei"
+                placeholder={t(locale, "nextgenActions.admin.form.wei")}
                 value={collectionEndCost}
                 onChange={(e) => setCollectionEndCost(e.target.value)}
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Rate (Applies only for sales models 2 and 3)
+                {t(locale, "nextgenActions.admin.form.rate")}
               </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="either % or in wei"
+                placeholder={t(locale, "nextgenActions.admin.form.rateHint")}
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Time Period (Applies only for sales models 2 and 3)
+                {t(locale, "nextgenActions.admin.form.period")}
               </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="unix epoch time eg. 86400 (seconds in a day)"
+                placeholder={t(locale, "nextgenActions.admin.form.timeHint")}
                 value={timePeriod}
                 onChange={(e) => setTimePeriod(e.target.value)}
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Sales Model</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.model")}
+              </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="1. Fixed Price, 2. Exponential/Linear decrease, 3. Periodic Sale"
+                placeholder={t(locale, "nextgenActions.admin.form.modelHint")}
                 value={salesOption}
                 onChange={(e) => setSalesOption(e.target.value)}
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Delegation Address</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.delegation")}
+              </Form.Label>
               <Form.Control
                 type="integer"
                 placeholder="0x..."
@@ -223,7 +235,7 @@ export default function NextGenAdminSetCosts(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

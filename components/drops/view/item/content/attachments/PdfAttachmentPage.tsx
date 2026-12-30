@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Page } from "react-pdf";
 import type { PDFPageProxy } from "pdfjs-dist";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 
@@ -22,6 +22,7 @@ export default function PdfAttachmentPage({
   readonly estimatedAspectRatio: number;
   readonly onError: () => void;
 }) {
+  const locale = useBrowserLocale();
   const loadedPageRef = useRef<PDFPageProxy | null>(null);
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
   const [nearViewport, setNearViewport] = useState(false);
@@ -82,8 +83,8 @@ export default function PdfAttachmentPage({
       data-pdf-page={page}
     >
       <h3 className="tw-sr-only">
-        {t(DEFAULT_LOCALE, "attachment.pdf.pageHeading", {
-          page: formatInteger(DEFAULT_LOCALE, page),
+        {t(locale, "attachment.pdf.pageHeading", {
+          page: formatInteger(locale, page),
         })}
       </h3>
       {nearViewport && (
@@ -99,7 +100,7 @@ export default function PdfAttachmentPage({
           onRenderError={onError}
           loading={
             <p role="status" className="tw-p-4 tw-text-iron-900">
-              {t(DEFAULT_LOCALE, "attachment.pdf.loadingPage")}
+              {t(locale, "attachment.pdf.loadingPage")}
             </p>
           }
           error={null}

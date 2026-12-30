@@ -1,16 +1,19 @@
 import "@/i18n/namespaces/provenance-governance";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { RegistryPin } from "@/lib/provenance-core/config/registries";
 import type { ChainLoad, ChainState } from "./useChainState";
-import { BUTTON, CARD, ERROR_TEXT, MONO, sameAddress, tr } from "./ui";
+import { BUTTON, CARD, ERROR_TEXT, MONO, sameAddress } from "./ui";
 
 const ZERO = /^0x0{40}$/i;
 
 function StateList({ pin, state }: { pin: RegistryPin; state: ChainState }) {
+  const locale = useBrowserLocale();
   const ownerMatches = sameAddress(state.owner, pin.safe);
   return (
     <dl className="tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-2 sm:tw-grid-cols-[10rem_1fr]">
       <dt className="tw-text-sm tw-text-iron-400">
-        {tr("provenance.governance.state.owner")}
+        {t(locale, "provenance.governance.state.owner")}
       </dt>
       <dd className="tw-m-0 tw-flex tw-flex-col tw-gap-1">
         <span className={MONO}>{state.owner}</span>
@@ -21,7 +24,8 @@ function StateList({ pin, state }: { pin: RegistryPin; state: ChainState }) {
               : "tw-text-xs tw-text-error"
           }
         >
-          {tr(
+          {t(
+            locale,
             ownerMatches
               ? "provenance.governance.state.ownerMatches"
               : "provenance.governance.state.ownerDiffers"
@@ -29,20 +33,20 @@ function StateList({ pin, state }: { pin: RegistryPin; state: ChainState }) {
         </span>
       </dd>
       <dt className="tw-text-sm tw-text-iron-400">
-        {tr("provenance.governance.state.pendingOwner")}
+        {t(locale, "provenance.governance.state.pendingOwner")}
       </dt>
       <dd className={`tw-m-0 ${MONO}`}>
         {ZERO.test(state.pendingOwner)
-          ? tr("provenance.governance.state.none")
+          ? t(locale, "provenance.governance.state.none")
           : state.pendingOwner}
       </dd>
       <dt className="tw-text-sm tw-text-iron-400">
-        {tr("provenance.governance.state.safe")}
+        {t(locale, "provenance.governance.state.safe")}
       </dt>
       <dd className="tw-m-0 tw-flex tw-flex-col tw-gap-1">
         <span className={MONO}>{pin.safe}</span>
         <span className="tw-text-xs tw-text-iron-300">
-          {tr("provenance.governance.state.safeDetail", {
+          {t(locale, "provenance.governance.state.safeDetail", {
             threshold: state.safe.threshold,
             owners: state.safe.owners.length,
             nonce: state.safe.nonce.toString(),
@@ -62,6 +66,7 @@ export default function ChainStatePanel({
   load: ChainLoad;
   onRetry: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <section
       className={`${CARD} tw-flex tw-flex-col tw-gap-3`}
@@ -72,11 +77,11 @@ export default function ChainStatePanel({
         id="state-heading"
         className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
       >
-        {tr("provenance.governance.state.heading")}
+        {t(locale, "provenance.governance.state.heading")}
       </h2>
       {load.status === "loading" ? (
         <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-          {tr("provenance.governance.state.loading")}
+          {t(locale, "provenance.governance.state.loading")}
         </p>
       ) : null}
       {load.status === "error" ? (
@@ -85,10 +90,12 @@ export default function ChainStatePanel({
           className="tw-flex tw-flex-col tw-items-start tw-gap-2"
         >
           <p className={ERROR_TEXT}>
-            {tr("provenance.governance.state.error", { reason: load.reason })}
+            {t(locale, "provenance.governance.state.error", {
+              reason: load.reason,
+            })}
           </p>
           <button type="button" className={BUTTON} onClick={onRetry}>
-            {tr("provenance.governance.state.retry")}
+            {t(locale, "provenance.governance.state.retry")}
           </button>
         </div>
       ) : null}

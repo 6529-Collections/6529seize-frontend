@@ -175,7 +175,10 @@ A divider separates the wave identity and header actions from the main tab row.
   first and no `More` button. Tabs stay compact and left-aligned, whether there
   is one section or several. The blue underline matches the selected label's
   width. Long rows scroll horizontally rather than stretching or wrapping labels;
-  the active tab scrolls into view. For larger waves, the row shows `Chat` and up to
+  the active tab scrolls into view. In a phone browser, tap the left or right
+  arrow to reach sections outside the visible row without swiping. When using
+  a keyboard, the focused tab stays in view as the row changes width.
+  For larger waves, the row shows `Chat` and up to
   three other everyday sections, including Leaderboard, Winners, Votes, Polls,
   Sales and named curations as available. Reference and setup sections such as
   FAQ, Settings and Decisions stay in `More`. Everyday sections that do not fit
@@ -224,6 +227,10 @@ A divider separates the wave identity and header actions from the main tab row.
 
 ## Failure and Recovery
 
+- On a phone, if the first attempt to load the Wave settings fails temporarily,
+  select **Retry** beside **Wave sections**. Keep the Wave open while the
+  sections load. If you leave focus on **Retry**, it moves back to the active
+  section when the button disappears.
 - If a selected tab becomes unavailable because wave state or permissions change,
   the wave falls back to Chat. A completed legacy Leaderboard uses Submissions.
 - If a previously stored tab is no longer available for that wave, the UI falls

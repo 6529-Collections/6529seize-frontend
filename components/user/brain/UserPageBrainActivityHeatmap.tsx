@@ -1,5 +1,10 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
+import { formatDate, formatInteger, formatUtcDate } from "@/i18n/format";
 import clsx from "clsx";
 import { useId } from "react";
 import { Tooltip } from "react-tooltip";
@@ -20,7 +25,6 @@ import {
   HEATMAP_VIEWPORT_CLASS_NAME,
   LOADING_MONTH_HEADER_SEGMENTS,
   MONTH_LABEL_ROW_HEIGHT_PX,
-  TOOLTIP_DATE_FORMATTER,
   TOOLTIP_STYLE,
   type HeatmapTooltipData,
   getHeatmapColumnLeftPx,
@@ -30,7 +34,6 @@ import {
   getCellTooltipAnchorProps,
   getHeatmapTooltipData,
   getPlacedMonthLabels,
-  getTooltipCountLabel,
 } from "./userPageBrainActivityHeatmap.helpers";
 import { useHeatmapViewport } from "./userPageBrainActivityHeatmap.viewport";
 
@@ -52,12 +55,13 @@ const LOADING_HEATMAP_CELLS = Array.from(
 );
 
 export function UserPageBrainActivityHeatmapLoading() {
+  const locale = useBrowserLocale();
   const { viewportRef } = useHeatmapViewport("loading");
 
   return (
     <div
       className="tw-flex tw-gap-3 tw-px-4"
-      aria-label="Loading activity heatmap"
+      aria-label={t(locale, "profileDisplay.controls.loadingActivityHeatmap")}
     >
       <HeatmapDayLabels />
       <div ref={viewportRef} className={HEATMAP_VIEWPORT_CLASS_NAME}>
@@ -87,6 +91,7 @@ export function UserPageBrainActivityHeatmap({
 }: Readonly<{
   activity: UserPageBrainActivityViewModel;
 }>) {
+  const locale = useBrowserLocale();
   const tooltipId = useId();
   const { viewportRef } = useHeatmapViewport(activity.resetKey);
 
@@ -99,7 +104,7 @@ export function UserPageBrainActivityHeatmap({
           <div
             className="tw-grid tw-grid-flow-col tw-grid-rows-7"
             role="img"
-            aria-label={`Public activity heatmap for ${activity.periodLabel}`}
+            aria-label={t(locale, "profileDisplay.activity.heatmap")}
             style={HEATMAP_GRID_STYLE}
           >
             {activity.cells.map((cell) => (
@@ -126,6 +131,7 @@ export function UserPageBrainActivityHeatmap({
 }
 
 function HeatmapDayLabels() {
+  const locale = useBrowserLocale();
   return (
     <div
       className="tw-hidden tw-shrink-0 tw-text-[11px] tw-font-medium tw-uppercase tw-tracking-widest tw-text-iron-500 sm:tw-grid"
@@ -142,7 +148,11 @@ function HeatmapDayLabels() {
           key={`${label || "empty"}-${index}`}
           className="tw-flex tw-items-center tw-justify-end"
         >
-          {label || <span className="tw-opacity-0">Sun</span>}
+          {label
+            ? formatUtcDate(locale, new Date(Date.UTC(2023, 0, 1 + index)), {
+                weekday: "short",
+              })
+            : null}
         </div>
       ))}
     </div>
@@ -200,6 +210,11 @@ function HeatmapTooltipContent({
   isoDate,
   intensity,
 }: HeatmapTooltipData) {
+  const locale = useBrowserLocale();
+  const postCountKey = selectCountKey(locale, count, {
+    one: "profileDisplay.activity.singlePost",
+    other: "profileDisplay.activity.posts",
+  });
   const indicatorCell: UserPageBrainActivityCell = {
     key: "tooltip",
     isoDate,
@@ -215,11 +230,13 @@ function HeatmapTooltipContent({
         <span className={getCellNodeClassName(indicatorCell, "tooltip")} />
       </span>
       <span className="tw-text-meta/4 tw-font-medium tw-tabular-nums tw-text-iron-100">
-        {getTooltipCountLabel(count)}
+        {count === 0
+          ? t(locale, "profileDisplay.activity.noPosts")
+          : t(locale, postCountKey, { count: formatInteger(locale, count) })}
       </span>
       <span className="tw-h-3 tw-w-px tw-bg-white/15" />
       <span className="tw-text-meta/4 tw-font-normal tw-tabular-nums tw-text-iron-500">
-        {TOOLTIP_DATE_FORMATTER.format(new Date(`${isoDate}T00:00:00.000Z`))}
+        {formatDate(locale, isoDate)}
       </span>
     </div>
   );

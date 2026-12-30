@@ -3,12 +3,12 @@
  */
 import {
   artistNameKey,
-  clockTime,
   dayZeroEvents,
   editionNumber,
   eventSquiggle,
   timelineSquiggles,
 } from "@/app/museum/network/series/_squiggle/day0/dayZeroModel";
+import { clockTime } from "@/lib/museum/squiggle/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";

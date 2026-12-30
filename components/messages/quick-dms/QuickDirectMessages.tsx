@@ -435,8 +435,8 @@ export default function QuickDirectMessages() {
           >
             <ChatBubbleLeftRightIcon className="tw-size-6" aria-hidden="true" />
             {hasUnread && (
-              <span className="tw-absolute tw-right-[-2px] tw-top-[-2px] tw-flex tw-h-5 tw-min-w-5 tw-items-center tw-justify-center tw-rounded-full tw-bg-red tw-px-1.5 tw-text-[11px] tw-font-semibold tw-text-white tw-ring-2 tw-ring-black">
-                {displayUnreadCount}
+              <span className="tw-absolute tw-end-[-2px] tw-top-[-2px] tw-flex tw-h-5 tw-min-w-5 tw-items-center tw-justify-center tw-rounded-full tw-bg-red tw-px-1.5 tw-text-[11px] tw-font-semibold tw-text-white tw-ring-2 tw-ring-black">
+                <bdi dir="ltr">{displayUnreadCount}</bdi>
               </span>
             )}
           </button>

@@ -1,5 +1,5 @@
 .editor-placeholder {
-  color: #848490;
+  @apply tw-text-iron-400;
   font-weight: normal;
   overflow: hidden;
   position: absolute;

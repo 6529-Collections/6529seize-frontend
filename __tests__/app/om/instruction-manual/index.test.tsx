@@ -23,7 +23,7 @@ describe("OM Instruction Manual Page (migrated WordPress static page)", () => {
   it("marks the page with its auditable migration source", () => {
     render(<Page />);
 
-    expect(document.querySelector("main")).toHaveAttribute(
+    expect(document.querySelector("[data-content-source]")).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
     );

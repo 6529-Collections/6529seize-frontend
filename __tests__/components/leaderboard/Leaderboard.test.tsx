@@ -1,6 +1,8 @@
 import Leaderboard from "@/components/leaderboard/Leaderboard";
 import { ApiConsolidatedTdhView } from "@/generated/models/ApiConsolidatedTdhView";
 import type { ApiGlobalTdhHistoryPage } from "@/generated/models/ApiGlobalTdhHistoryPage";
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import { LeaderboardFocus } from "@/types/enums";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -57,6 +59,41 @@ test("shows view all link when not on network page", async () => {
   expect(screen.getByText("View All")).toBeInTheDocument();
 });
 
+test("localized view choices keep the original filter values", async () => {
+  await loadLocaleMessages("es-ES");
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["es-ES"]);
+  try {
+    usePathnameMock.mockReturnValue("/network/nerd/cards-collected");
+    const setFocus = jest.fn();
+    const setTdhView = jest.fn();
+    const user = userEvent.setup();
+    render(
+      <Leaderboard
+        focus={LeaderboardFocus.TDH}
+        setFocus={setFocus}
+        tdhView={ApiConsolidatedTdhView.Boosted}
+        setTdhView={setTdhView}
+      />
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: t("es-ES", "networkBrowse.leaderboard.interactions"),
+      })
+    );
+    expect(setFocus).toHaveBeenCalledWith(LeaderboardFocus.INTERACTIONS);
+    await user.click(
+      screen.getByRole("tab", {
+        name: t("es-ES", "networkBrowse.leaderboard.unboosted"),
+      })
+    );
+    expect(setTdhView).toHaveBeenCalledWith(ApiConsolidatedTdhView.Unboosted);
+  } finally {
+    languages.mockRestore();
+  }
+});
+
 test("renders seasons and switches focus", async () => {
   usePathnameMock.mockReturnValue("/network/nerd/cards-collected");
   commonApiFetch.mockResolvedValue([{ id: 1, display: "S1" }]);
@@ -96,12 +133,8 @@ test("renders seasons and switches focus", async () => {
   expect(setTdhView).toHaveBeenCalledWith(ApiConsolidatedTdhView.Unboosted);
 
   // Change collector to MEMES to enable seasons dropdown
-  await user.click(
-    screen.getByRole("button", { name: "Collectors: All" })
-  );
-  await user.click(
-    await screen.findByRole("menuitem", { name: "Memes" })
-  );
+  await user.click(screen.getByRole("button", { name: "Collectors: All" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Memes" }));
 
   // Now seasons dropdown should be enabled and we can find S1
   await user.click(screen.getByRole("button", { name: "SZN: All" }));

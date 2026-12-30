@@ -188,8 +188,10 @@ export default function VirtualScrollWrapper({
     if (typeof window === "undefined") return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        const inView = !!entry?.isIntersecting;
+      (entries) => {
+        // This observer tracks one row. A fast jump can batch its old and
+        // new positions, so only the last entry describes the current view.
+        const inView = !!entries.at(-1)?.isIntersecting;
         if (dropId) {
           setWaveDropNearViewport({
             waveId,

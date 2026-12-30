@@ -34,11 +34,11 @@ export function useOrignalDelegatorEnsResolution(
   });
 }
 
-const DELEGATION_NETWORK_ERROR = `Switch to ${
+export const DELEGATION_NETWORK_ERROR = `Switch to ${
   DELEGATION_CONTRACT.chain_id === 1 ? "Ethereum Mainnet" : "Sepolia Network"
 }`;
 
-const DELEGATION_LOCKED_ERROR =
+export const DELEGATION_LOCKED_ERROR =
   "CANNOT ESTIMATE GAS - This can be caused by locked collections/use-cases";
 
 export function getGasError(

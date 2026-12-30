@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/wave-link-previews";
+import { t } from "@/i18n/messages";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { MouseEvent } from "react";
 
 import { getInternalLinkPath } from "@/helpers/internalLink";
@@ -8,6 +11,7 @@ import type {
 import { getMarketplaceUrlKind } from "./urlKind";
 
 interface BuildMarketplaceCtaLabelParams {
+  readonly locale?: SupportedLocale | undefined;
   readonly normalizedPrice: string;
   readonly marketplaceBrand: MarketplaceBrand | null;
 }
@@ -62,21 +66,29 @@ export const getMarketplaceBrand = (href: string): MarketplaceBrand | null => {
 
 export const buildMarketplaceCtaLabel = ({
   normalizedPrice,
+  locale = DEFAULT_LOCALE,
   marketplaceBrand,
 }: BuildMarketplaceCtaLabelParams): string => {
   const hasPrice = normalizedPrice.length > 0;
 
   if (hasPrice) {
     if (marketplaceBrand) {
-      return `Open on ${marketplaceBrand.displayName} - ${normalizedPrice}`;
+      return t(locale, "waves.linkPreview.marketplace.openPrice", {
+        marketplace: marketplaceBrand.displayName,
+        price: normalizedPrice,
+      });
     }
 
-    return `Open listing - ${normalizedPrice}`;
+    return t(locale, "waves.linkPreview.marketplace.openListingPrice", {
+      price: normalizedPrice,
+    });
   }
 
   if (marketplaceBrand) {
-    return `Open on ${marketplaceBrand.displayName}`;
+    return t(locale, "waves.linkPreview.marketplace.open", {
+      marketplace: marketplaceBrand.displayName,
+    });
   }
 
-  return "Open listing";
+  return t(locale, "waves.linkPreview.marketplace.openListing");
 };

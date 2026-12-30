@@ -9,8 +9,12 @@ import {
   CONNECTED_TAB_SURFACE_CLASSES,
   getConnectedTabStateClasses,
 } from "@/components/utils/select/tabs/connectedTabStyles";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, type MessageKey, t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/validator-guide";
+import type { MessageLocale } from "@/i18n/locales";
 import type { VisitorPlatform } from "@/lib/validator-page/detectSystem";
-import CopyChecksumButton from "./CopyChecksumButton";
+import ValidatorCopyButton from "./ValidatorCopyButton";
 import { useVisitorPlatform } from "./useVisitorPlatform";
 import ValidatorFold from "./ValidatorFold";
 import { BODY, CODE, LINK } from "./validatorStyles";
@@ -27,7 +31,7 @@ type Picture = {
   readonly src: string;
   readonly width: number;
   readonly height: number;
-  readonly alt: string;
+  readonly alt: MessageKey;
   /** A drawing says so under it; a screenshot says where it is from. */
   readonly drawing: boolean;
 };
@@ -42,97 +46,98 @@ const OPEN_ON_MAC: Picture = {
   src: "/validator/mac-open.svg",
   width: 400,
   height: 240,
-  alt: "A drawing of the macOS question: “6529 Validator” is an app downloaded from the Internet. Are you sure you want to open it? The Open button is circled.",
+  alt: "validator.guide.macOpenAlt",
   drawing: true,
 };
 const OPEN_ON_WINDOWS: Picture = {
   src: "/validator/windows-smartscreen.svg",
   width: 400,
   height: 240,
-  alt: "A drawing of Windows protected your PC after More info. App: the 6529-Validator-Setup file, with its version in the name. Publisher: 6529 Collection LLC, circled, and the Run anyway button, circled.",
+  alt: "validator.guide.windowsOpenAlt",
   drawing: true,
 };
 const STOP_ON_MAC: Picture = {
   src: "/validator/mac-stop.svg",
   width: 400,
   height: 240,
-  alt: "A drawing of the macOS 15 warning: “6529 Validator” Not Opened. Apple could not verify “6529 Validator” is free of malware that may harm your Mac or compromise your privacy. Buttons: Done, Move to Trash.",
+  alt: "validator.guide.macStopAlt",
   drawing: true,
 };
 const WINDOWS_PERMISSION: Picture = {
   src: "/validator/windows-uac.svg",
   width: 400,
   height: 240,
-  alt: "A drawing of User Account Control: Do you want to allow this app to make changes to your device? 6529 Validator. Verified publisher: 6529 Collection LLC, circled. Buttons: Yes, No.",
+  alt: "validator.guide.windowsPermissionAlt",
   drawing: true,
 };
 const AUTHORIZE: Picture = {
   src: "/validator/app-authorize.webp",
   width: 760,
   height: 358,
-  alt: "The app's Authorize step: Authorize with your wallet. Your wallet signs one message. It costs no gas and moves nothing.",
+  alt: "validator.guide.authorizeAlt",
   drawing: false,
 };
 const TODAY: Picture = {
   src: "/validator/app-today.webp",
   width: 760,
   height: 372,
-  alt: "The app's Today page after setup: You're set. Your first signature is tomorrow.",
+  alt: "validator.guide.todayAlt",
   drawing: false,
 };
 
-// Step 2, from TESTERS.md; from rc.10 a wallet on a phone signs from a code.
-const SIGN_ONCE =
-  "It makes this computer's key and asks your wallet to sign once. That sends no transaction and costs nothing. If your wallet is in another browser, press Copy a one-time link and open the link there. If it's on your phone, choose Your phone (Use your phone in the app's window), paste the wallet's address and scan the code.";
-
-// The app's Starting screen and its stuck step (rc.8, crates/app pages.rs).
-const WHILE_IT_STARTS =
-  "While the validator service starts, the app shows each step and what it is doing now. If one takes too long, the app says which, with Restart the validator service and Show the log.";
-
-const LEAVE_IT_RUNNING: Step = {
-  title: "Leave it running",
-  text: "Leave it on all day. It signs each day's TDH and votes on the 6529 chain by itself.",
-  picture: TODAY,
-};
-
-const STEPS: Record<SystemKey, readonly Step[]> = {
-  mac: [
+function getSystemSteps(
+  system: SystemKey,
+  locale: MessageLocale
+): readonly Step[] {
+  const sign = t(locale, "validator.guide.sign");
+  const leave: Step = {
+    title: t(locale, "validator.guide.leave"),
+    text: t(locale, "validator.guide.running"),
+    picture: TODAY,
+  };
+  if (system === "linux") {
+    return [
+      {
+        title: t(locale, "validator.guide.install"),
+        text: t(locale, "validator.guide.terminal"),
+        picture: "linux-commands",
+      },
+      {
+        title: t(locale, "validator.guide.followPage"),
+        text: (
+          <>
+            {tRich(locale, "validator.guide.linuxOpen", {
+              command: (
+                <code key="command" className={CODE}>
+                  validator open
+                </code>
+              ),
+            })}{" "}
+            {sign}
+          </>
+        ),
+        picture: AUTHORIZE,
+      },
+      leave,
+    ];
+  }
+  const mac = system === "mac";
+  return [
     {
-      title: "Open it",
-      text: "Drag 6529 Validator to Applications, then open it from Applications, never from the disk image. When macOS asks if you're sure, press Open.",
-      picture: OPEN_ON_MAC,
+      title: t(locale, "validator.guide.open"),
+      text: mac
+        ? t(locale, "validator.guide.macOpen")
+        : t(locale, "validator.guide.windowsOpen"),
+      picture: mac ? OPEN_ON_MAC : OPEN_ON_WINDOWS,
     },
-    { title: "Follow the app", text: SIGN_ONCE, picture: AUTHORIZE },
-    LEAVE_IT_RUNNING,
-  ],
-  windows: [
     {
-      title: "Open it",
-      text: "If Windows warns you, press More info, check it says 6529 Collection LLC, then Run anyway.",
-      picture: OPEN_ON_WINDOWS,
-    },
-    { title: "Follow the app", text: SIGN_ONCE, picture: AUTHORIZE },
-    LEAVE_IT_RUNNING,
-  ],
-  linux: [
-    {
-      title: "Install it",
-      text: "In a terminal, in the folder you saved it to, run:",
-      picture: "linux-commands",
-    },
-    {
-      title: "Follow the page",
-      text: (
-        <>
-          Open 6529 Validator from your apps, or run{" "}
-          <code className={CODE}>validator open</code>. {SIGN_ONCE}
-        </>
-      ),
+      title: t(locale, "validator.guide.followApp"),
+      text: sign,
       picture: AUTHORIZE,
     },
-    LEAVE_IT_RUNNING,
-  ],
-};
+    leave,
+  ];
+}
 
 const SYSTEMS: readonly { readonly key: SystemKey; readonly label: string }[] =
   [
@@ -149,18 +154,21 @@ function defaultSystem(platform: VisitorPlatform): SystemKey {
 }
 
 function StepPicture({ picture }: { readonly picture: Picture }) {
+  const locale = useBrowserLocale();
   return (
     <figure className="tw-m-0 tw-w-full max-lg:tw-max-w-md">
       <Image
         unoptimized
         src={picture.src}
-        alt={picture.alt}
+        alt={t(locale, picture.alt)}
         width={picture.width}
         height={picture.height}
         className="tw-block tw-h-auto tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08]"
       />
       <figcaption className="tw-mt-2 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-500">
-        {picture.drawing ? "What you'll see (a drawing)" : "From the app"}
+        {picture.drawing
+          ? t(locale, "validator.guide.drawing")
+          : t(locale, "validator.guide.screenshot")}
       </figcaption>
     </figure>
   );
@@ -173,12 +181,13 @@ function LinuxCommands({
   readonly platform: VisitorPlatform;
   readonly debs: ValidatorDebs;
 }) {
+  const locale = useBrowserLocale();
   if (!debs) {
     return (
       <p
         className={`tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-bg-black tw-p-4 ${BODY}`}
       >
-        The command appears here once the test release is out.
+        {t(locale, "validator.guide.pending")}
       </p>
     );
   }
@@ -193,7 +202,7 @@ function LinuxCommands({
   return (
     <div className="tw-flex tw-w-full tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-bg-black tw-p-4 max-lg:tw-max-w-md">
       <p className="tw-m-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-500">
-        Ubuntu, Debian, Mint and Raspberry Pi OS
+        {t(locale, "validator.guide.systems")}
       </p>
       {commands.map((entry) => (
         <div key={entry.cpu}>
@@ -206,38 +215,31 @@ function LinuxCommands({
             <code className="tw-min-w-0 tw-flex-1 tw-break-all tw-font-mono tw-text-[13px] tw-leading-6 tw-text-iron-100">
               {entry.command}
             </code>
-            <CopyChecksumButton
+            <ValidatorCopyButton
               value={entry.command}
-              label={`the ${entry.cpu} install command`}
+              label={t(locale, "validator.guide.command", { cpu: entry.cpu })}
             />
           </div>
         </div>
       ))}
       <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-        On Fedora or another Linux on Intel or AMD, use the AppImage instead:
-        make it executable and open it.
+        {t(locale, "validator.guide.fedora")}
       </p>
     </div>
   );
 }
 
 function MoreForSystem({ system }: { readonly system: SystemKey }) {
+  const locale = useBrowserLocale();
   if (system === "mac") {
     return (
-      <ValidatorFold small title="What else you'll see on a Mac">
+      <ValidatorFold small title={t(locale, "validator.guide.macMore")}>
         <ul
           className={`tw-mb-4 tw-mt-0 tw-list-disc tw-space-y-2 tw-pl-6 ${BODY}`}
         >
-          <li>
-            macOS says Background Items Added. That is the validator, which runs
-            whenever you are logged in.
-          </li>
-          <li>{WHILE_IT_STARTS}</li>
-          <li>
-            If macOS says it could not verify the app, or that Apple can&apos;t
-            check it, press Move to Trash and tell us. Don&apos;t press Open
-            Anyway in System Settings.
-          </li>
+          <li>{t(locale, "validator.guide.background")}</li>
+          <li>{t(locale, "validator.guide.starting")}</li>
+          <li>{t(locale, "validator.guide.macWarning")}</li>
         </ul>
         <div className="tw-max-w-sm">
           <StepPicture picture={STOP_ON_MAC} />
@@ -247,26 +249,17 @@ function MoreForSystem({ system }: { readonly system: SystemKey }) {
   }
   if (system === "windows") {
     return (
-      <ValidatorFold small title="What else you'll see on Windows">
+      <ValidatorFold small title={t(locale, "validator.guide.windowsMore")}>
         <ol
           className={`tw-mb-4 tw-mt-0 tw-list-decimal tw-space-y-2 tw-pl-6 ${BODY}`}
         >
-          <li>In the installer&apos;s window, press Install.</li>
-          <li>
-            Windows asks if you want to allow changes. Check that it says
-            Verified publisher: 6529 Collection LLC, then press Yes. If it names
-            another publisher, or none, press No.
-          </li>
-          <li>
-            When it&apos;s done, press Launch. The app&apos;s window opens, and
-            6529&apos;s logo appears by the clock.
-          </li>
-          <li>{WHILE_IT_STARTS}</li>
+          <li>{t(locale, "validator.guide.installer")}</li>
+          <li>{t(locale, "validator.guide.permission")}</li>
+          <li>{t(locale, "validator.guide.launch")}</li>
+          <li>{t(locale, "validator.guide.starting")}</li>
         </ol>
         <p className={`tw-mb-4 tw-mt-0 ${BODY}`}>
-          If an earlier test release is installed, run the new Setup.exe over
-          it. It replaces the earlier release, removes any extra 6529 Validator
-          entries in Installed apps, and keeps your key and your records.
+          {t(locale, "validator.guide.upgrade")}
         </p>
         <div className="tw-max-w-sm">
           <StepPicture picture={WINDOWS_PERMISSION} />
@@ -275,14 +268,15 @@ function MoreForSystem({ system }: { readonly system: SystemKey }) {
     );
   }
   return (
-    <ValidatorFold small title="What else you need on Linux">
+    <ValidatorFold small title={t(locale, "validator.guide.linuxMore")}>
       <p className={`tw-m-0 ${BODY}`}>
-        Linux needs glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Linux Mint 21,
-        Raspberry Pi OS Bookworm (64-bit) or newer. The rest is under{" "}
-        <a href="#linux-and-the-terminal" className={LINK}>
-          Linux and the terminal
-        </a>
-        .
+        {tRich(locale, "validator.guide.linuxRequirements", {
+          link: (
+            <a key="link" href="#linux-and-the-terminal" className={LINK}>
+              {t(locale, "validator.guide.linuxTitle")}
+            </a>
+          ),
+        })}
       </p>
     </ValidatorFold>
   );
@@ -303,6 +297,8 @@ export default function ValidatorSteps({
   const platform = useVisitorPlatform(initial);
   const [chosen, setChosen] = useState<SystemKey | null>(null);
   const system = chosen ?? defaultSystem(platform);
+  const locale = useBrowserLocale();
+  const steps = getSystemSteps(system, locale);
   const baseId = useId();
   const tabId = (key: SystemKey) => `${baseId}-tab-${key}`;
   const panelId = `${baseId}-panel`;
@@ -328,10 +324,10 @@ export default function ValidatorSteps({
   };
 
   return (
-    <div>
+    <div lang={getMessageLocale(locale, "validator.guide.tabs")}>
       <div
         role="tablist"
-        aria-label="Steps for your system"
+        aria-label={t(locale, "validator.guide.tabs")}
         onKeyDown={onKeyDown}
         className={`${CONNECTED_TAB_SURFACE_CLASSES} tw-mb-4 tw-inline-flex tw-border tw-border-solid tw-p-1`}
       >
@@ -356,9 +352,13 @@ export default function ValidatorSteps({
       </div>
       <div id={panelId} role="tabpanel" aria-labelledby={tabId(system)}>
         <ol className="tw-m-0 tw-grid tw-list-none tw-gap-4 tw-p-0">
-          {STEPS[system].map((step, index) => (
+          {steps.map((step, index) => (
             <li
-              key={step.title}
+              key={
+                typeof step.picture === "string"
+                  ? step.picture
+                  : step.picture.src
+              }
               className={`${ABOUT_CARD_CLASS_NAME} tw-grid tw-items-center tw-gap-5 tw-p-5 md:tw-p-6 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:tw-gap-8`}
             >
               <div className="tw-min-w-0">
@@ -370,7 +370,11 @@ export default function ValidatorSteps({
                     {index + 1}
                   </span>
                   <h3 className="tw-m-0 tw-text-xl tw-font-semibold tw-leading-8 tw-text-iron-50">
-                    <span className="tw-sr-only">Step {index + 1}: </span>
+                    <span className="tw-sr-only">
+                      {t(locale, "validator.guide.step", {
+                        number: index + 1,
+                      })}{" "}
+                    </span>
                     {step.title}
                   </h3>
                 </div>

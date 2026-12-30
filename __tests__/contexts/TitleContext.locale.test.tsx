@@ -1,4 +1,8 @@
-import { TitleProvider, useSetTitle, useTitleText } from "@/contexts/TitleContext";
+import {
+  TitleProvider,
+  useSetTitle,
+  useTitleText,
+} from "@/contexts/TitleContext";
 import type { SupportedLocale } from "@/i18n/locales";
 import { act, render, screen, waitFor } from "@testing-library/react";
 
@@ -69,6 +73,24 @@ describe("TitleProvider locale changes", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("title")).toHaveTextContent("de-DE Network")
+    );
+  });
+
+  it("keeps a page title claimed in the same render as locale hydration", () => {
+    const view = render(
+      <TitleProvider>
+        <TitleReporter />
+      </TitleProvider>
+    );
+    mockLocale = "de-DE";
+    view.rerender(
+      <TitleProvider>
+        <ExplicitTitle />
+        <TitleReporter />
+      </TitleProvider>
+    );
+    expect(screen.getByTestId("title")).toHaveTextContent(
+      "Custom Network Title"
     );
   });
 

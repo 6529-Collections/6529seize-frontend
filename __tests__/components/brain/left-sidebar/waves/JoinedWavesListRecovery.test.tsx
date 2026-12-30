@@ -1,9 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { JoinedWavesListRecovery } from "@/components/brain/left-sidebar/waves/JoinedWavesListRecovery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { loadLocaleMessages } from "@/i18n/messages";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: jest.fn(),
 }));
+
+beforeEach(() => {
+  jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+});
 
 it("offers manual pagination and disables it during a request", () => {
   const onLoadMore = jest.fn();
@@ -43,3 +49,34 @@ it("announces an incomplete list and retries without replacing its existing rows
   );
   expect(retry).toHaveBeenCalledTimes(1);
 });
+
+for (const [collection, label] of [
+  ["joined", "Beigetretene Waves erneut laden"],
+  ["all", "Alle Waves erneut laden"],
+] as const) {
+  it(`matches the visible German retry and accessible name for ${collection}`, async () => {
+    await loadLocaleMessages("de-DE");
+    jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
+    const props = {
+      collection,
+      hasError: true,
+      hasNextPage: true,
+      isFetching: false,
+      onLoadMore: jest.fn(),
+      onRetry: jest.fn(),
+    };
+    const { rerender } = render(<JoinedWavesListRecovery {...props} />);
+    const retry = screen.getByRole("button", { name: label });
+    expect(retry).toHaveTextContent(label);
+    expect(retry).toHaveClass("!tw-whitespace-normal", "!tw-h-auto");
+    fireEvent.click(retry);
+    expect(props.onRetry).toHaveBeenCalledTimes(1);
+    expect(props.onLoadMore).not.toHaveBeenCalled();
+
+    rerender(<JoinedWavesListRecovery {...props} isFetching />);
+    expect(screen.getByRole("button", { name: label })).toBe(retry);
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+}

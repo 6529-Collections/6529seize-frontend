@@ -13,6 +13,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { formatFake6529 } from "./chainAmount";
+import type { ChainRatingProgress } from "./chainRatingProgress";
 import { fetchChainRuleVersion } from "./chainRuleVersion";
 import {
   CHAIN_RATING_ALLOWANCE_KEY,
@@ -29,45 +30,47 @@ interface ChainRatingInput {
 
 type ChainRatingWriter = (input: ChainRatingInput) => Promise<void>;
 
-/**
- * The toast for a REP or NIC change that went in. On the 6529 Network
- * (`onChain`) a block holds it with its result OK, and its block is final
- * in a few minutes; 6529.io's REP and NIC lists show it once it is final,
- * so the toast says both under `title`, as for an entry: until then the
- * lists still show the old rating.
- */
+/** A block can include a rating before the network makes it final. */
 export function ratingSavedToast(
   locale: SupportedLocale,
   title: string,
   onChain: boolean
 ): AppToastInput {
   return onChain
-    ? { type: "success", title, description: inBlockWords(locale).entryNote }
+    ? {
+        type: "success",
+        title,
+        description: inBlockWords(locale).detailInBlock,
+      }
     : { type: "success", message: title };
 }
 
-/**
- * Refreshes what 6529.io shows of REP and NIC after a change. On the 6529
- * Network (`onChain`) 6529.io's index has the change once its block is
- * final and read, so the refresh waits for that (`scheduleIndexRefresh`,
- * loaded with the first rating); one now would show the old ratings.
- * Otherwise, or when the wait doesn't load, it runs now.
- */
+/** A failed read must not turn an included rating into a failed write. */
 export async function refreshRatings(
   onChain: boolean,
   refresh: () => Promise<unknown>
 ): Promise<void> {
-  if (onChain) {
-    try {
-      const { scheduleIndexRefresh } =
-        await import("@/lib/chain-waves/optimistic");
-      scheduleIndexRefresh(refresh);
-      return;
-    } catch {
-      // The next natural refetch has whatever this one misses.
-    }
+  try {
+    await refresh();
+  } catch (error) {
+    if (!onChain) throw error;
+    // The next canonical read retries the query. Never resubmit a signed write.
   }
-  await refresh();
+}
+
+/**
+ * A rating's progress toast. Its words load with the first rating, not with
+ * the page; when they can't load the rating goes ahead without them.
+ */
+async function ratingProgress(
+  locale: SupportedLocale
+): Promise<ChainRatingProgress | null> {
+  try {
+    const { startChainRatingProgress } = await import("./chainRatingProgress");
+    return startChainRatingProgress(locale);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -75,8 +78,10 @@ export async function refreshRatings(
  * and this build has the chain flows on; null before that, so 6529.io's own
  * rating requests run. Signs with this browser's session key when the
  * identity has one and the fee is within its cap, else with the connected
- * wallet; above the cap a toast says the fee before the wallet asks. Each
- * write, done or not, refreshes what the forms show as left to give.
+ * wallet; above the cap a toast says the fee before the wallet asks. A toast
+ * follows each rating until a block holds it or it stops; the caller then
+ * says how it ended. Each write, done or not, refreshes what the forms show
+ * as left to give.
  * The wallet must be one of the signed-in identity's wallets, and a proxy
  * can't rate there (`useChainSigner`): nothing is read or signed otherwise.
  * The writer (ratingWriter.ts) loads with the first rating, so the pages
@@ -95,11 +100,14 @@ export function useChainRatingWriter(): ChainRatingWriter | null {
     }
     return async ({ matter, profile, category, amount }) => {
       const wallet = signer(config);
+      let progress: ChainRatingProgress | null = null;
       try {
-        const [ruleVersion, { writeChainRating }] = await Promise.all([
+        const [ruleVersion, { writeChainRating }, started] = await Promise.all([
           fetchChainRuleVersion(queryClient),
           import("@/lib/chain-identity/ratingWriter"),
+          ratingProgress(locale),
         ]);
+        progress = started;
         await writeChainRating(config, wallet, {
           ruleVersion,
           matter,
@@ -113,8 +121,10 @@ export function useChainRatingWriter(): ChainRatingWriter | null {
               }),
               type: "warning",
             }),
+          onStage: started?.stage,
         });
       } finally {
+        progress?.stop();
         void queryClient.invalidateQueries({
           queryKey: CHAIN_RATING_ALLOWANCE_KEY,
         });

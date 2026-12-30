@@ -1,5 +1,6 @@
 "use client";
 
+import { PendingWaveChatEntries } from "@/components/chain-waves/PendingDecisionEntries";
 import { Capacitor } from "@capacitor/core";
 import { usePublicWaveFeedReady } from "@/components/waves/PublicWaveFeedReady";
 import { ChatFileDropOverlay } from "@/components/composer/ChatFileDropOverlay";
@@ -25,6 +26,8 @@ import {
 } from "@/helpers/waves/collapsed-replies.helpers";
 import { DropMode } from "@/components/waves/dropComposer.types";
 import { UnreadDividerProvider } from "@/contexts/wave/UnreadDividerContext";
+import { useWaveProfileReturn } from "@/contexts/NavigationHistoryContext";
+import { captureWaveAuthorPosition } from "@/helpers/waves/wave-visible-serial.helpers";
 import { useWaveChatReadRegistration } from "@/contexts/wave/WaveChatReadContext";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -40,6 +43,7 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useMarkWaveNotificationsRead } from "@/hooks/useMarkWaveNotificationsRead";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import { useApprovalWaveStatus } from "@/hooks/waves/useApprovalWaveStatus";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { WaveViewMode } from "@/hooks/useWaveViewMode";
 import { useEditingDrop } from "@/contexts/EditingDropContext";
@@ -259,8 +263,17 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   const ownsWaveRoute =
     manageWaveRoute &&
     getActiveWaveIdFromUrl({ pathname, searchParams }) === wave.id;
+  const { position, remember } = useWaveProfileReturn(
+    ownsWaveRoute && !isDirectMessage ? wave.id : null,
+    !fetchingProfile && viewMode !== "gallery"
+  );
+  const returnPosition =
+    position && (searchParams.has("serialNo") || searchParams.has("divider"))
+      ? null
+      : position;
   const requestedScrollTarget = ownsWaveRoute
-    ? parseWaveSerialNo(searchParams.get("serialNo"))
+    ? (returnPosition?.serialNo ??
+      parseWaveSerialNo(searchParams.get("serialNo")))
     : null;
   const requestedDivider = ownsWaveRoute
     ? parseWaveSerialNo(searchParams.get("divider"))
@@ -423,7 +436,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
     setActiveDropForWave(null);
   }, [setActiveDropForWave]);
 
-  const onDropAddedToQueue = useCallback(() => {
+  const expandQueuedReply = useCallback(() => {
     // Show a new reply where it lands: in its parent's thread.
     const replyTarget = activeDropRef.current;
     if (replyTarget?.action === ActiveDropAction.REPLY) {
@@ -434,8 +447,12 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
         replyThreadsStore.setExpanded(replyTarget.drop.id, true);
       }
     }
+  }, [collapseReplies, replyThreadsStore]);
+
+  const onDropAddedToQueue = useCallback(() => {
+    expandQueuedReply();
     setActiveDropForWave(null);
-  }, [collapseReplies, replyThreadsStore, setActiveDropForWave]);
+  }, [expandQueuedReply, setActiveDropForWave]);
 
   useWebSocketMessage<WsDropDeleteMessage["data"]>(
     WsMessageType.DROP_DELETE,
@@ -571,6 +588,20 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
         className={`${containerClassName} tw-relative`}
         style={effectiveWaveViewStyle}
         aria-label={t(locale, "waves.chat.fileUploadAreaAriaLabel")}
+        onClickCapture={(event) => {
+          if (
+            !ownsWaveRoute ||
+            isDirectMessage ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          const reading = captureWaveAuthorPosition(wave.id, event.target);
+          if (reading) remember?.(reading);
+        }}
         {...fileDrop.handlers}
       >
         {fileDrop.active && (
@@ -589,6 +620,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
               onReply={handleReply}
               activeDrop={activeDrop}
               initialDrop={replyThreadTarget ? null : requestedScrollTarget}
+              initialOffset={returnPosition?.offset}
               initialThreadReply={replyThreadTarget}
               markReadEnabled={canMarkRead}
               unreadCount={
@@ -605,6 +637,9 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
               isVotingControlsLocked={isVotingControlsLocked}
             />
           </WaveReplyThreadsProvider>
+        )}
+        {!isDirectMessage && wave.chain_id && !replyThreadTarget && (
+          <PendingWaveChatEntries waveId={wave.id} />
         )}
         {!(isApp && editingDropId) && (
           <div
@@ -626,6 +661,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
                   onCancelReplyQuote={onCancelReplyQuote}
                   onReplyTargetUnavailable={onCancelReplyQuote}
                   onDropAddedToQueue={onDropAddedToQueue}
+                  onReplyQueuedWithDraft={expandQueuedReply}
                   wave={wave}
                   dropId={null}
                   fixedDropMode={fixedDropMode}
@@ -648,7 +684,10 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
           <WaveChatSubmitDropModal
             isOpen
             wave={wave}
-            title={chatSubmitDropAction?.label ?? "Submit drop"}
+            title={
+              chatSubmitDropAction?.label ??
+              t(locale, "waves.submissionButtonLabel.defaultSubmitDrop")
+            }
             initialCurationUrl={chatSubmitDrop?.initialCurationUrl ?? null}
             onClose={closeChatSubmitDrop}
           />

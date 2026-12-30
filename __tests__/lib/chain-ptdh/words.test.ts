@@ -1,4 +1,6 @@
 import type { Hex } from "viem";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
+import "@/i18n/namespaces/proxy-tdh";
 import type { PtdhGrant, PtdhScope } from "@/lib/chain-ptdh/gateway";
 import {
   dayText,
@@ -6,6 +8,7 @@ import {
   isLive,
   listWords,
   partyWords,
+  profileGrantText,
   scopeParts,
   scopeWords,
   shortOf,
@@ -53,6 +56,28 @@ const grantOf = (
   votesEnded = false
 ) => ({ status, votesEnded, scope: scope({ families: families(covers) }) });
 
+describe("profileGrantText", () => {
+  it.each(MESSAGE_LOCALES)(
+    "keeps both names in the grant instruction in %s",
+    (locale) => {
+      const sender = "alice";
+      const recipient = "bob";
+      const { grant, revoke } = profileGrantText(locale, sender, recipient);
+      expect(grant).toContain(sender);
+      expect(grant).toContain(recipient);
+      expect(revoke).not.toBe("");
+      expect(revoke).not.toMatch(/alice|bob|proxyTdh\.grant\./);
+    }
+  );
+  it("keeps the Thai revoke instruction separate without a full stop", () => {
+    expect(profileGrantText("th-TH", "alice", "bob")).toEqual({
+      grant: "มอบ proxy TDH ของคุณจาก alice ถึง bob",
+      revoke:
+        "หากต้องการเพิกถอนการมอบสิทธิ์ ให้เลือก “สิ้นสุด proxy” ในแท็บ Proxy ของคุณเอง",
+    });
+  });
+});
+
 describe("tdhText", () => {
   it.each([
     ["0", "0"],
@@ -60,12 +85,19 @@ describe("tdhText", () => {
     ["1000", "1,000"],
     ["350000", "350,000"],
     ["18446744073709551615", "18,446,744,073,709,551,615"],
-    ["-1234", "−1,234"],
-    ["", "0"],
+    ["-1234", "–"],
+    ["", "–"],
     ["abc", "–"],
     ["1.5", "–"],
   ])("writes %p as %p", (amount, text) => {
-    expect(tdhText(amount)).toBe(text);
+    expect(tdhText(EN, amount)).toBe(text);
+  });
+
+  it.each([
+    ["en-GB", "12,000"],
+    ["de-DE", "12.000"],
+  ] as const)("groups thousands as %s does", (locale, text) => {
+    expect(tdhText(locale, "12000")).toBe(text);
   });
 });
 
@@ -82,12 +114,18 @@ describe("listWords", () => {
 
 describe("dayText", () => {
   it("writes a TDH day as its UTC date, with no weekday", () => {
-    expect(dayText(Date.UTC(2027, 0, 9) / DAY_MS)).toBe("9 Jan 2027");
-    expect(dayText(0)).toBe("1 Jan 1970");
+    expect(dayText(EN, Date.UTC(2027, 0, 9) / DAY_MS)).toBe("Jan 9, 2027");
+    expect(dayText(EN, 0)).toBe("Jan 1, 1970");
+  });
+
+  it("writes the date as the reader's locale does", () => {
+    const day = Date.UTC(2027, 0, 9) / DAY_MS;
+    expect(dayText("en-GB", day)).toBe("9 Jan 2027");
+    expect(dayText("de-DE", day)).toMatch(/^9\. Jan\.? 2027$/);
   });
 
   it("writes a day past any date as a dash", () => {
-    expect(dayText(Number.MAX_SAFE_INTEGER)).toBe("–");
+    expect(dayText(EN, Number.MAX_SAFE_INTEGER)).toBe("–");
   });
 });
 

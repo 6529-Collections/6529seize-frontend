@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useReadContract } from "wagmi";
 import { useEffect, useState } from "react";
 import {
@@ -34,6 +37,7 @@ interface Props {
 }
 
 export default function NextGenAdminChangeMetadataView(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -88,10 +92,10 @@ export default function NextGenAdminChangeMetadataView(props: Readonly<Props>) {
     const errors = [];
 
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (status === undefined) {
-      errors.push("Metadata view is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.view"));
     }
 
     if (errors.length > 0) {
@@ -122,7 +126,7 @@ export default function NextGenAdminChangeMetadataView(props: Readonly<Props>) {
   return (
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
-        title="Change Metadata View"
+        title={t(locale, "nextgenActions.admin.form.metadata")}
         close={props.close}
       />
       <Row className="tw-pt-4">
@@ -137,12 +141,14 @@ export default function NextGenAdminChangeMetadataView(props: Readonly<Props>) {
             />
 
             <Form.Group className="tw-mb-4">
-              <Form.Label>Metadata View</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.view")}
+              </Form.Label>
               <span className="tw-flex tw-items-center tw-gap-4">
                 <Form.Check
                   checked={status}
                   type="radio"
-                  label="On Chain"
+                  label={t(locale, "nextgenActions.admin.form.on")}
                   name="statusRadio"
                   onChange={() => {
                     setStatus(true);
@@ -151,7 +157,7 @@ export default function NextGenAdminChangeMetadataView(props: Readonly<Props>) {
                 <Form.Check
                   checked={status === false}
                   type="radio"
-                  label="Off Chain"
+                  label={t(locale, "nextgenActions.admin.form.off")}
                   name="statusRadio"
                   onChange={() => {
                     setStatus(false);
@@ -165,7 +171,7 @@ export default function NextGenAdminChangeMetadataView(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

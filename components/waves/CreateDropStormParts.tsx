@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import Button from "@/components/utils/button/Button";
 import type { CreateDropPart, ReferencedNft } from "@/entities/IDrop";
 import type { ApiDropGroupMention } from "@/generated/models/ApiDropGroupMention";
@@ -7,6 +8,7 @@ import type { ApiDropMentionedUser } from "@/generated/models/ApiDropMentionedUs
 import type { ApiMentionedWave } from "@/generated/models/ApiMentionedWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   AnimatePresence,
@@ -86,12 +88,13 @@ const CreateDropStormParts: FC<CreateDropStormPartsProps> = ({
   const discardTriggerRef = useRef<HTMLButtonElement>(null);
   const keepDraftRef = useRef<HTMLButtonElement>(null);
   const shouldRestoreDiscardFocusRef = useRef(false);
-  const pluralCategory = new Intl.PluralRules(locale).select(parts.length);
   const partsLabel = t(
     locale,
-    pluralCategory === "one"
-      ? "waves.stormComposer.partsCountOne"
-      : "waves.stormComposer.partsCountOther",
+    selectCountKey(locale, parts.length, {
+      one: "waves.stormComposer.partsCountOne",
+      other: "waves.stormComposer.partsCountOther",
+      few: "waves.stormComposer.partsCountFew",
+    }),
     { count: formatInteger(locale, parts.length) }
   );
   const isPristineDraft = parts.length === 0 && !hasCurrentDraft;
@@ -289,7 +292,7 @@ const CreateDropStormParts: FC<CreateDropStormPartsProps> = ({
         >
           {parts.length === 0 && (
             <li className="tw-flex tw-min-h-14 tw-items-center tw-rounded-xl tw-bg-white/[0.025] tw-px-3 tw-py-3">
-              <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-500">
+              <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
                 {t(locale, "waves.stormComposer.emptyDraft")}
               </p>
             </li>

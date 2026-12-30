@@ -14,6 +14,9 @@
 import { HttpFile } from '../http/http';
 
 export class ApiChainRelayJoinSigner {
+    /**
+    * 0 for the identity wallet that starts the join, 4 for the joining wallet, 2 for each other wallet of the identity that also signs.
+    */
     'role': ApiChainRelayJoinSignerRoleEnum;
     'key_type': ApiChainRelayJoinSignerKeyTypeEnum;
     'signer': string;
@@ -52,6 +55,7 @@ export class ApiChainRelayJoinSigner {
 
 export enum ApiChainRelayJoinSignerRoleEnum {
     NUMBER_0 = 0,
+    NUMBER_2 = 2,
     NUMBER_4 = 4
 }
 export enum ApiChainRelayJoinSignerKeyTypeEnum {

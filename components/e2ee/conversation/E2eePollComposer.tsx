@@ -8,6 +8,8 @@ import PollComposerOptions from "@/components/waves/PollComposerOptions";
 import { COMPOSER_ACTION_ICON_CLASS_NAME } from "@/components/waves/composerPresentation";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   MAX_POLL_OPTION,
@@ -152,7 +154,7 @@ export function E2eePollComposer({
           onChange={(event) => setQuestion(event.target.value)}
           aria-label={t(locale, "e2ee.poll.question")}
           placeholder={t(locale, "waves.poll.composer.questionPlaceholder")}
-          className="tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800/80 tw-px-3 tw-py-2.5 tw-text-[13px] tw-font-medium tw-text-iron-50 tw-outline-none tw-transition-colors placeholder:tw-text-iron-500 hover:tw-border-iron-600 focus:tw-border-white/30 focus:tw-bg-iron-800 disabled:tw-opacity-60"
+          className="tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800/80 tw-px-3 tw-py-2.5 tw-text-[13px] tw-font-medium tw-text-iron-50 tw-outline-none tw-transition-colors placeholder:tw-text-iron-400 hover:tw-border-iron-600 focus:tw-border-white/30 focus:tw-bg-iron-800 disabled:tw-opacity-60"
         />
         <p
           id={modeDescriptionId}

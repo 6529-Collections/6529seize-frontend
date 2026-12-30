@@ -7,18 +7,25 @@ import { renderToStaticMarkup } from "react-dom/server";
 import InlineText from "@/components/ai-page/InlineText";
 import AiUsePage from "@/components/ai-page/use/AiUsePage";
 import {
-  AI_FIXED_BUGS,
-  AI_KNOWN_BUGS,
+  getAiFixedBugs,
+  getAiKnownBugs,
 } from "@/lib/ai-page/content/knownIssues";
 import {
-  AI_USE_FOOTNOTE,
-  AI_USE_INTRO,
-  AI_USE_LEAD,
-  AI_USE_SECTIONS,
+  getAiUseFootnote,
+  getAiUseIntro,
+  getAiUseLead,
+  getAiUseSections,
   type AiUseBlock,
 } from "@/lib/ai-page/content/use";
 import { AI_USE_IMAGES } from "@/lib/ai-page/content/useImages";
 import { AI_SCREENSHOTS } from "@/lib/ai-page/screenshots";
+
+const AI_FIXED_BUGS = getAiFixedBugs("en-US");
+const AI_KNOWN_BUGS = getAiKnownBugs("en-US");
+const AI_USE_FOOTNOTE = getAiUseFootnote("en-US");
+const AI_USE_INTRO = getAiUseIntro("en-US");
+const AI_USE_LEAD = getAiUseLead("en-US");
+const AI_USE_SECTIONS = getAiUseSections("en-US");
 
 function allBlocks(blocks: readonly AiUseBlock[]): AiUseBlock[] {
   return blocks.flatMap((block) =>

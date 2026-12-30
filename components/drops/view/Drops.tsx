@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import { AuthContext } from "@/components/auth/Auth";
 import SpinnerLoader from "@/components/common/SpinnerLoader";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -32,6 +35,7 @@ export default function Drops({
 }: {
   readonly blockedProfileActivity?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const { isApp } = useDeviceInfo();
   const params = useParams();
@@ -177,13 +181,13 @@ export default function Drops({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   if (status === "pending") {
-    return <SpinnerLoader text="Loading drops..." />;
+    return <SpinnerLoader text={t(locale, "dropMedia.publicList.loading")} />;
   }
 
   if (!drops.length && !isFetching) {
     return (
       <div className="tw-text-sm tw-italic tw-text-iron-500">
-        No Drops to show
+        {t(locale, "dropMedia.publicList.noDrops")}
       </div>
     );
   }
@@ -209,7 +213,9 @@ export default function Drops({
         }
       />
       <div ref={bottomRef} style={{ height: "1px" }} />
-      {isFetchingNextPage && <SpinnerLoader text="Loading more drops..." />}
+      {isFetchingNextPage && (
+        <SpinnerLoader text={t(locale, "dropMedia.publicList.loadingMore")} />
+      )}
     </div>
   );
 }

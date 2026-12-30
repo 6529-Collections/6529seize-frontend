@@ -1,8 +1,11 @@
 import {
   formatSubmissionWindowTime,
+  getMemesSubmissionDeadlineMessage,
+  getMemesSubmissionUrgency,
   getMemesHeaderDropActionState,
 } from "@/components/brain/my-stream/waveDropAction.helpers";
 import { SubmissionStatus } from "@/hooks/useWave";
+import { t } from "@/i18n/messages";
 import { LOCAL_DISPLAY_TIME_ZONE } from "@/lib/display-time-zone/displayTimeZone";
 import { mockDefaultTimeZone } from "../../../utils/timeZoneHydration";
 
@@ -33,6 +36,22 @@ const participation = (
   status,
 });
 
+it("uses the supplied clock at the exact submission urgency boundaries", () => {
+  const hour = 3_600_000;
+  expect(getMemesSubmissionUrgency(null, BOUNDARY)).toBeNull();
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY - 24 * hour)).toBeNull();
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY - 6 * hour)).toBe(
+    "under-day"
+  );
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY - hour)).toBe(
+    "under-six-hours"
+  );
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY - hour + 1)).toBe(
+    "under-hour"
+  );
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY)).toBeNull();
+});
+
 describe("formatSubmissionWindowTime", () => {
   let restoreZone: (() => void) | null = null;
 
@@ -51,6 +70,38 @@ describe("formatSubmissionWindowTime", () => {
         new Date(value).toLocaleString()
       );
     }
+  });
+
+  it("applies the selected language without changing the display zone", () => {
+    restoreZone = mockDefaultTimeZone("America/Los_Angeles");
+    const date = new Date(BOUNDARY).toLocaleString("de-DE", {
+      ...DATE_TIME_FIELDS,
+      timeZone: "UTC",
+      timeZoneName: "short",
+    });
+    expect(formatSubmissionWindowTime(BOUNDARY, UTC_ZONE, "de-DE")).toBe(date);
+    expect(
+      getMemesSubmissionDeadlineMessage(
+        "under-hour",
+        BOUNDARY,
+        UTC_ZONE,
+        "de-DE"
+      )
+    ).toBe(t("de-DE", "waveStreamControls.deadlineUnderHour", { date }));
+    expect(
+      getMemesHeaderDropActionState({
+        participationState: participation(SubmissionStatus.ENDED),
+        isApprovalVotingControlsLocked: false,
+        zone: UTC_ZONE,
+        locale: "de-DE",
+      })
+    ).toMatchObject({
+      canOpen: false,
+      label: t("de-DE", "waves.dropEligibility.closed"),
+      restrictionMessage: t("de-DE", "waves.dropEligibility.closedAt", {
+        date,
+      }),
+    });
   });
 
   it("writes the time in the display zone and names it", () => {

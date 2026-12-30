@@ -22,6 +22,8 @@ import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWrit
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { withViewerVote } from "@/lib/chain-waves/optimistic";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { MyVotesInput } from "./MyVotesInput";
 import { triggerVoteSuccessHaptic } from "@/helpers/vote-haptics";
@@ -122,7 +124,8 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
     parsedVoteValue < minRating || parsedVoteValue > liveMaxRating;
   const voteLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
   const maxRatingLabel = getWaveVoteScopeMaxLabel(
-    drop.wave.voting_credit_scope
+    drop.wave.voting_credit_scope,
+    locale
   );
   const voteInputId = `my-vote-input-${drop.id}`;
 
@@ -363,6 +366,7 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
       })}
       error={displayedVoteLimitMessage}
       saveLabel={t(locale, "competitions.vote")}
+      savingLabel={chainWriters ? t(locale, "competitions.saving") : undefined}
       explainLabel={t(locale, "waves.voteRationale.explainAriaLabel")}
       explainDescription={t(locale, "waves.voteRationale.savedDescription")}
       canExplain={canExplainVote}

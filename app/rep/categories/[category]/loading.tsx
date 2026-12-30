@@ -10,7 +10,7 @@ export default function GlobalRepCategoryLoading() {
   const loadingLabel = t(DEFAULT_LOCALE, "rep.categories.loading.details");
 
   return (
-    <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
       <div className="tw-w-full">
         <AboutContentsDropdown
           className={NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES}
@@ -40,6 +40,6 @@ export default function GlobalRepCategoryLoading() {
           </div>
         </article>
       </div>
-    </main>
+    </div>
   );
 }

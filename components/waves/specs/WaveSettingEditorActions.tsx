@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Button from "@/components/utils/button/Button";
 import { useContext } from "react";
 import { WaveSettingEditorContext } from "./WaveSettingEditorContext";
@@ -22,6 +24,7 @@ export default function WaveSettingEditorActions({
   secondaryAction = null,
   submitDisabled = false,
 }: WaveSettingEditorActionsProps) {
+  const locale = useBrowserLocale();
   const surface = useContext(WaveSettingEditorContext);
   return (
     <div className="tw-flex tw-items-center tw-justify-end tw-gap-2">
@@ -32,7 +35,7 @@ export default function WaveSettingEditorActions({
           variant="tertiary"
           size="xs"
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </Button>
       )}
       {secondaryAction && (
@@ -54,7 +57,7 @@ export default function WaveSettingEditorActions({
         variant="action"
         size="xs"
       >
-        Save
+        {t(locale, "common.save")}
       </Button>
     </div>
   );

@@ -17,15 +17,26 @@
   right: 20px;
   display: flex;
   align-items: center;
-  gap: 15px;
+  z-index: 1;
+  gap: 4px;
 }
 
 .slideButton {
-  z-index: 1100;
-  width: 28px;
-  height: 28px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background-color: rgb(0 0 0 / 75%);
+  font-size: 24px;
   cursor: pointer;
   color: white;
+}
+
+.slideButton:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
 }
 
 .slideButton:hover {
@@ -50,4 +61,9 @@
   max-height: 85vh;
   border-radius: 2px;
   object-fit: contain;
+}
+
+.slide img {
+  margin: auto;
+  object-fit: scale-down;
 }

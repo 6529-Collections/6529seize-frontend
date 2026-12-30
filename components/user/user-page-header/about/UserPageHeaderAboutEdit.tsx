@@ -14,7 +14,8 @@ import { useMutation } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { useKeyPressEvent } from "react-use";
-import { getUserProfileHeaderMessage } from "../user-page-header.messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import UserPageHeaderAboutEditError from "./UserPageHeaderAboutEditError";
 import {
   AboutEditError,
@@ -32,6 +33,7 @@ export default function UserPageHeaderAboutEdit({
   readonly onClose: () => void;
   readonly autoFocus?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { onProfileStatementAdd, onProfileStatementRemove } = useContext(
     ReactQueryWrapperContext
   );
@@ -91,9 +93,7 @@ export default function UserPageHeaderAboutEdit({
     onSuccess: (_data, statementValue) => {
       setError(null);
       setToast({
-        message: getUserProfileHeaderMessage(
-          "user.profileHeader.aboutEdit.success"
-        ),
+        message: t(locale, "user.profileHeader.aboutEdit.success"),
         type: "success",
       });
       if (statementValue.trim().length === 0) {
@@ -104,7 +104,7 @@ export default function UserPageHeaderAboutEdit({
       onClose();
     },
     onError: (cause) => {
-      setError(new AboutStatementSaveError(cause));
+      setError(new AboutStatementSaveError(cause, locale));
     },
     onSettled: () => {
       setLoading(false);
@@ -152,7 +152,7 @@ export default function UserPageHeaderAboutEdit({
             onClick={onClose}
             className="tw-hidden tw-min-h-11 md:tw-inline-flex md:tw-flex-none"
           >
-            {getUserProfileHeaderMessage("user.profileHeader.aboutEdit.cancel")}
+            {t(locale, "user.profileHeader.aboutEdit.cancel")}
           </Button>
           <Button
             type="submit"
@@ -160,12 +160,10 @@ export default function UserPageHeaderAboutEdit({
             size="lg"
             disabled={isDisabled}
             loading={loading}
-            aria-label={getUserProfileHeaderMessage(
-              "user.profileHeader.aboutEdit.save"
-            )}
+            aria-label={t(locale, "user.profileHeader.aboutEdit.save")}
             className="tw-min-h-11 tw-flex-1 md:tw-flex-none"
           >
-            {getUserProfileHeaderMessage("user.profileHeader.aboutEdit.save")}
+            {t(locale, "user.profileHeader.aboutEdit.save")}
           </Button>
         </div>
       </form>

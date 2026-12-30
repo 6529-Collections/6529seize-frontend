@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
+import { t } from "@/i18n/messages";
 import React from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -25,6 +28,7 @@ export const WaveWinners: React.FC<WaveWinnersProps> = ({
   wave,
   onDropClick,
 }) => {
+  const locale = useBrowserLocale();
   const {
     decisions: { multiDecision },
     isQuorumWave,
@@ -85,7 +89,7 @@ export const WaveWinners: React.FC<WaveWinnersProps> = ({
           winners={approvedWinners}
           isLoading={isDecisionsLoading}
           isApprovalWave={true}
-          emptyMessage="No drops approved yet"
+          emptyMessage={t(locale, "competitions.noApprovedEntries")}
           contentPresentation={contentPresentation}
           outcomesVisible={outcomesVisible}
         />

@@ -42,3 +42,33 @@ test("shows Null Address for burn types", () => {
   );
   expect(screen.getByText("Null Address")).toBeInTheDocument();
 });
+
+test("only localizes address fallbacks and never a wallet display name", () => {
+  const { rerender } = render(
+    <UserPageStatsActivityWalletTableRowMainAddress
+      transaction={baseTx}
+      profile={profile}
+      type={TransactionType.RECEIVED_AIRDROP}
+      locale="fr-FR"
+    />
+  );
+  expect(screen.getByText("Main")).toBeVisible();
+  rerender(
+    <UserPageStatsActivityWalletTableRowMainAddress
+      transaction={baseTx}
+      profile={profile}
+      type={TransactionType.RECEIVED_BURN}
+      locale="fr-FR"
+    />
+  );
+  expect(screen.getByText("Adresse nulle")).toBeVisible();
+  rerender(
+    <UserPageStatsActivityWalletTableRowMainAddress
+      transaction={baseTx}
+      profile={{ ...profile, wallets: [] }}
+      type={TransactionType.PURCHASE}
+      locale="fr-FR"
+    />
+  );
+  expect(screen.getByText("inconnue")).toBeVisible();
+});

@@ -2,6 +2,7 @@
 
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useId } from "react";

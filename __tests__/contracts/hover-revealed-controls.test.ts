@@ -343,7 +343,8 @@ function missingTouchFallbacks(literal: string): RevealKind[] {
 
 function gatedLiterals(): GatedLiteral[] {
   return SCAN_ROOTS.flatMap(sourceFiles).flatMap((file) => {
-    const relative = path.relative(projectRoot, file);
+    // The audited list uses "/"; Windows paths use "\".
+    const relative = path.relative(projectRoot, file).split(path.sep).join("/");
     return classStringLiterals(fs.readFileSync(file, "utf8")).flatMap(
       (literal) => {
         const missing = missingTouchFallbacks(literal);

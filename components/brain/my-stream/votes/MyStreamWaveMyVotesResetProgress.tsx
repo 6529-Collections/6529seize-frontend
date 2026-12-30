@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import React from "react";
 
 interface MyStreamWaveMyVotesResetProgressProps {
@@ -9,12 +12,13 @@ interface MyStreamWaveMyVotesResetProgressProps {
 const MyStreamWaveMyVotesResetProgress: React.FC<
   MyStreamWaveMyVotesResetProgressProps
 > = ({ isResetting, resetProgress, totalCount }) => {
+  const locale = useBrowserLocale();
   if (!isResetting) return null;
 
   return (
     <div className="tw-mt-3 tw-px-0.5">
       <div className="tw-mb-1 tw-flex tw-items-center tw-justify-between tw-text-xs tw-text-iron-400">
-        <span>Resetting votes...</span>
+        <span>{t(locale, "waves.streamControls.votes.resetStatus")}</span>
         <span className="tw-font-medium">
           {resetProgress} / {totalCount}
         </span>

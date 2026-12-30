@@ -19,6 +19,7 @@ export default function PublicWaveDrop({
   return (
     <section
       aria-labelledby={headingId}
+      lang={locale}
       data-public-wave-drop={drop.id}
       className="tailwind-scope tw-min-h-full tw-bg-iron-950 tw-p-4 tw-text-iron-100 sm:tw-p-6"
     >

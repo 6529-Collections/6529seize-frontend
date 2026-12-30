@@ -1,7 +1,10 @@
 import type { Breadcrumb } from "@sentry/nextjs";
-
-/** Encrypted chats and their devices and new-chat pages. */
-const ENCRYPTED_MESSAGES_PATH_PATTERN = /^\/messages\/encrypted(?:\/|$)/;
+import { validate as isUuid } from "uuid";
+import { isChainId } from "@/helpers/chain-id.helpers";
+import {
+  canShowEncryptedInbox,
+  getMessageIdFromPathname,
+} from "@/helpers/navigation.helpers";
 
 export const currentPathname = (): string | null => {
   try {
@@ -22,9 +25,10 @@ export function isEncryptedChatUiBreadcrumb(
   breadcrumb: Breadcrumb,
   pathname: string | null
 ): boolean {
-  return (
-    breadcrumb.category?.startsWith("ui.") === true &&
-    pathname !== null &&
-    ENCRYPTED_MESSAGES_PATH_PATTERN.test(pathname)
-  );
+  if (!pathname || !breadcrumb.category?.startsWith("ui.")) return false;
+  if (canShowEncryptedInbox(pathname)) return true;
+
+  // A saved wave link can also show the encrypted chat list in its sidebar.
+  const wave = getMessageIdFromPathname(pathname);
+  return wave !== null && (isChainId(wave) || isUuid(wave));
 }

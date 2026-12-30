@@ -89,14 +89,18 @@ function runGate(root: string, gate: string) {
   // Exercise pnpm's real platform shell, including cmd.exe on Windows. Clear
   // any parent wrapper override so Bash cannot hide broken package quoting.
   const env = { ...process.env };
+  // pnpm 11 echoes the script to stderr. Keep warnings, errors and the
+  // child's own diagnostics visible while testing its exact output.
+  const runArgs = ["--loglevel=warn", "run", gate];
   for (const key of Object.keys(env)) {
-    if (/^npm_config_(?:script_shell|shell_emulator)$/iu.test(key))
+    if (/^p?npm_config_(?:script_shell|shell_emulator)$/iu.test(key))
       delete env[key];
   }
   env["npm_config_userconfig"] = path.join(root, ".npmrc");
   env["npm_config_shell_emulator"] = "false";
-  // `6529 exec jest` does not set npm_execpath. Use the installed pnpm on PATH
-  // in that lane, excluding the repo shim that would reset our fixture cwd.
+  env["pnpm_config_shell_emulator"] = "false";
+  // If the launcher omits npm_execpath, use the installed pnpm on PATH.
+  // Exclude the repo shim because it would reset the fixture cwd.
   const pathKey = Object.keys(env).find((key) => key.toLowerCase() === "path");
   if (pathKey) {
     env[pathKey] = env[pathKey]!.split(path.delimiter)
@@ -118,18 +122,18 @@ function runGate(root: string, gate: string) {
     const nativePnpm = pnpmPath.toLowerCase().endsWith(".exe");
     result = spawnSync(
       nativePnpm ? pnpmPath : process.execPath,
-      [...(nativePnpm ? [] : [pnpmPath]), "run", gate],
+      [...(nativePnpm ? [] : [pnpmPath]), ...runArgs],
       options
     );
   } else if (process.platform === "win32") {
     // Only fixed gate names enter cmd.exe; selected paths remain native Node args.
     result = spawnSync(
       "cmd.exe",
-      ["/d", "/s", "/c", `pnpm run ${gate}`],
+      ["/d", "/s", "/c", `pnpm ${runArgs.join(" ")}`],
       options
     );
   } else {
-    result = spawnSync("pnpm", ["run", gate], options);
+    result = spawnSync("pnpm", runArgs, options);
   }
   const calls = fs
     .readFileSync(log, "utf8")
@@ -195,6 +199,24 @@ it.each(["lint:changed", "lint:changed:fix"])(
   },
   60000
 );
+
+it("preserves diagnostics from a successful child command", () => {
+  const root = fixture();
+  try {
+    write(root, "src/feature.ts", "export {};\n");
+    write(
+      root,
+      "node_modules/eslint/bin/eslint.js",
+      'process.stderr.write("gate diagnostic\\n");\n'
+    );
+    const result = runGate(root, "lint:changed");
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("gate diagnostic\n");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}, 60000);
 
 describe.each(GATES)("%s command transport", (gate) => {
   let root: string;

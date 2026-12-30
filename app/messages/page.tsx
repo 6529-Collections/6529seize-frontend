@@ -55,7 +55,7 @@ export default async function MessagesPage({
   const queryClient = new QueryClient();
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <Suspense fallback={<MessagesRouteLoading />}>
+      <Suspense fallback={<MessagesRouteLoading insideLayout />}>
         <MessagesPageClient />
       </Suspense>
     </HydrationBoundary>

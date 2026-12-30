@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import AppSidebar from "@/components/header/AppSidebar";
+import { loadLocaleMessages } from "@/i18n/messages";
 import type AppSidebarMenuItems from "@/components/header/AppSidebarMenuItems";
 import { DEFAULT_DROP_FORGE_PERMISSIONS } from "../../helpers/dropForgePermissions";
 
@@ -159,6 +160,50 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
       setCookieCountry("US");
     });
 
+    it("offers a language choice above the account controls", () => {
+      render(<AppSidebar open={true} onClose={() => {}} />);
+      const picker = screen.getByRole("button", {
+        name: "Language English (US) Beta",
+      });
+      expect(picker).toHaveAttribute("aria-haspopup", "listbox");
+      expect(
+        picker.compareDocumentPosition(screen.getByTestId("connect")) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it("uses the selected language for drawer links and the navigation landmark", async () => {
+      await loadLocaleMessages("es-ES");
+      const languages = jest
+        .spyOn(navigator, "languages", "get")
+        .mockReturnValue(["es-ES"]);
+      try {
+        mockTransactionsOn = true;
+        render(<AppSidebar open onClose={jest.fn()} />);
+        expect(
+          await screen.findByRole("navigation", {
+            name: "Navegación principal",
+          })
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("dialog", { name: "Barra lateral principal" })
+        ).toBeInTheDocument();
+        expect(getMenuItem("Museo").path).toBe("/museum/network");
+        expect(getMenuItem("MD").path).toBe("/messages");
+        expect(getMenuItem("Unirse a 6529").path).toBe("/join-6529");
+        expect(getMenuItem("Transacciones").path).toBe("/transactions");
+        expect(getMenuItem("Acerca de").menuId).toBe("about");
+        expect(getMenuChildren("Acerca de")).toContainEqual(
+          expect.objectContaining({
+            label: "Red y reputación",
+            menuId: "networkReputation",
+          })
+        );
+      } finally {
+        languages.mockRestore();
+      }
+    });
+
     it("puts Transactions after 6529 AI only where the build has the page", () => {
       render(<AppSidebar open onClose={jest.fn()} />);
       expect(getMenu().map((item) => item.label)).not.toContain("Transactions");
@@ -308,8 +353,6 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
       ).toEqual(
         expect.arrayContaining([
           { label: "Identities", path: "/network" },
-          { label: "xTDH Overview", path: "/network/xtdh" },
-          { label: "xTDH Allocations Dashboard", path: "/xtdh" },
           { label: "Wave Score", path: "/network/wave-score" },
           { label: "Network Nerd", path: "/network/nerd" },
           {
@@ -321,6 +364,11 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
       expect(
         flattenMenuChildren(aboutChildren).some(
           (item) => item.path === "/network/prenodes"
+        )
+      ).toBe(false);
+      expect(
+        flattenMenuChildren(aboutChildren).some(
+          (item) => item.path === "/xtdh" || item.path === "/network/xtdh"
         )
       ).toBe(false);
       expect(getChildGroup(aboutChildren, "Safe Collecting").children).toEqual(

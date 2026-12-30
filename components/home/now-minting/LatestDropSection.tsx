@@ -5,6 +5,7 @@ import type { NowMintingStatus } from "@/hooks/useNowMintingStatus";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/latest-drop";
 import { useId, useState } from "react";
 import LatestDropNextMintSection from "./LatestDropNextMintSection";
 import NowMintingSection from "./NowMintingSection";

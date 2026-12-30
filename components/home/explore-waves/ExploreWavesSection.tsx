@@ -15,8 +15,11 @@ import { ApiWavesV2ListType } from "@/generated/models/ApiWavesV2ListType";
 import { fetchWavesV2Page } from "@/services/api/waves-v2-api";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
+import type { SidebarWave } from "@/types/waves.types";
 import { useRef, type ReactNode } from "react";
+import { DISCOVER_GRID_CLASSES } from "./discoverGridClasses";
+import { DiscoverActivityClock } from "./DiscoverActivity";
 import { ExploreWaveCard } from "./ExploreWaveCard";
 import { ExploreWaveCardSkeleton } from "./ExploreWaveCardSkeleton";
 import {
@@ -45,6 +48,9 @@ interface ExploreWavesSectionProps {
   readonly minRepSortScore?: number | undefined;
   readonly visibilityTier?: ApiWaveVisibilityTier | undefined;
   readonly statusLabel?: string | undefined;
+  readonly renderMobileResults?:
+    | ((waves: readonly SidebarWave[]) => ReactNode)
+    | undefined;
   readonly headerControls?: ReactNode | undefined;
   readonly headerActions?: ReactNode | undefined;
   readonly showEmptyState?: boolean | undefined;
@@ -68,6 +74,7 @@ export function ExploreWavesSection({
   minRepSortScore,
   visibilityTier,
   statusLabel,
+  renderMobileResults,
   headerControls,
   headerActions,
   showEmptyState = false,
@@ -182,10 +189,10 @@ export function ExploreWavesSection({
       ? "tw-block md:tw-gap-4"
       : "tw-flex tw-flex-col tw-items-start tw-gap-3 md:tw-gap-6";
   const headerClassName = hasHeaderAdditions
-    ? "tw-mb-5 tw-flex tw-flex-col tw-items-start tw-gap-4 md:tw-mb-8"
+    ? "tw-mb-4 tw-flex tw-min-h-[46px] tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-10 tw-gap-y-2 tw-@container/discovery-controls"
     : `tw-relative ${headerSpacingClassName} ${headerLayout} md:tw-flex md:tw-flex-row md:tw-items-end md:tw-justify-between`;
   const titleClassName =
-    headingVariant === "page"
+    headingVariant === "page" && !hasHeaderAdditions
       ? "tw-w-full tw-min-w-0 tw-text-left"
       : "tw-min-w-0 tw-text-left";
 
@@ -225,30 +232,35 @@ export function ExploreWavesSection({
           })}
       </div>
     );
+  } else if (renderMobileResults) {
+    content = renderMobileResults(waves ?? []);
   } else {
-    content = (
-      <div className="tw-grid tw-grid-cols-1 tw-gap-x-3 tw-gap-y-4 sm:tw-grid-cols-2 sm:tw-gap-6 lg:tw-grid-cols-3">
+    const grid = (
+      <div className={DISCOVER_GRID_CLASSES}>
         {isLoading
           ? Array.from({ length: limit }).map((_, index) => (
               <div key={`skeleton-${index}`} className="tw-h-full tw-w-full">
-                <ExploreWaveCardSkeleton
-                  horizontalOnMobile={headingVariant === "default"}
-                  artworkOverlay={headingVariant === "page"}
-                />
+                <ExploreWaveCardSkeleton artworkOverlay />
               </div>
             ))
-          : waves?.map((wave) => (
+          : waves?.map((wave, index) => (
               <div key={wave.id} className="tw-h-full tw-w-full">
                 <ExploreWaveCard
                   wave={wave}
-                  horizontalOnMobile={headingVariant === "default"}
-                  artworkOverlay={headingVariant === "page"}
+                  firstRecommendation={index === 0}
+                  artworkOverlay
                   subtleHover
                 />
               </div>
             ))}
       </div>
     );
+    content =
+      waves && waves.length > 0 ? (
+        <DiscoverActivityClock waves={waves}>{grid}</DiscoverActivityClock>
+      ) : (
+        grid
+      );
   }
 
   return (
@@ -269,56 +281,77 @@ export function ExploreWavesSection({
             : undefined
         }
       >
-        <div className={headerClassName}>
-          <div className={titleClassName}>
-            {headingVariant === "page" ? (
-              <div className="tw-flex tw-min-w-0 tw-items-center tw-justify-between tw-gap-3 tw-@container/discovery-heading">
-                <h1 className="tw-m-0 tw-min-w-0 tw-text-2xl tw-font-semibold tw-leading-8 tw-text-white">
-                  {effectiveTitle}
-                </h1>
-                {headerActions}
-              </div>
-            ) : (
-              <h2 className={HOME_SECTION_TITLE_CLASSES}>{effectiveTitle}</h2>
-            )}
-            {effectiveSubtitle && (
-              <p
+        {(headingVariant === "default" ||
+          !renderMobileResults ||
+          hasNoWaves ||
+          hasLoadError) && (
+          <div className={headerClassName}>
+            <div className={titleClassName}>
+              {headingVariant === "page" ? (
+                <div
+                  className={
+                    hasHeaderAdditions
+                      ? undefined
+                      : "tw-flex tw-min-w-0 tw-items-center tw-justify-between tw-gap-3 tw-@container/discovery-heading"
+                  }
+                >
+                  <h1
+                    className={`tw-m-0 tw-min-w-0 tw-font-semibold tw-leading-8 tw-text-white ${hasHeaderAdditions ? "tw-text-[23px] tw-tracking-tight" : "tw-text-2xl"}`}
+                  >
+                    {effectiveTitle}
+                  </h1>
+                  {headerActions}
+                </div>
+              ) : (
+                <h2 className={HOME_SECTION_TITLE_CLASSES}>{effectiveTitle}</h2>
+              )}
+              {effectiveSubtitle && (
+                <p
+                  className={
+                    headingVariant === "page"
+                      ? "tw-mb-0 tw-mt-2 tw-text-base tw-text-iron-500"
+                      : "tw-mb-0 tw-mt-3 tw-max-w-[640px] tw-text-sm tw-font-normal tw-leading-relaxed tw-text-iron-400 md:tw-text-[15px]"
+                  }
+                >
+                  {effectiveSubtitle}
+                </p>
+              )}
+            </div>
+            {viewAllHref && (
+              <Link
+                data-home-action="View all"
+                href={viewAllHref}
                 className={
-                  headingVariant === "page"
-                    ? "tw-mb-0 tw-mt-2 tw-text-base tw-text-iron-500"
-                    : "tw-mb-0 tw-mt-3 tw-max-w-[640px] tw-text-sm tw-font-normal tw-leading-relaxed tw-text-iron-400 md:tw-text-[15px]"
+                  headingVariant === "default"
+                    ? HOME_TEXT_LINK_CLASSES
+                    : `${HOME_VIEW_ALL_CLASSES} tw-absolute tw-right-0 tw-top-0 tw-inline-flex md:tw-static`
                 }
               >
-                {effectiveSubtitle}
-              </p>
+                <span>{t(locale, "home.exploreWaves.viewAll")}</span>
+                <ArrowRightIcon
+                  className={HOME_ACTION_ARROW_CLASSES}
+                  aria-hidden
+                />
+              </Link>
             )}
+            {headerControls}
           </div>
-          {viewAllHref && (
-            <Link
-              data-home-action="View all"
-              href={viewAllHref}
-              className={
-                headingVariant === "default"
-                  ? HOME_TEXT_LINK_CLASSES
-                  : `${HOME_VIEW_ALL_CLASSES} tw-absolute tw-right-0 tw-top-0 tw-inline-flex md:tw-static`
-              }
-            >
-              <span>{t(locale, "home.exploreWaves.viewAll")}</span>
-              <ArrowRightIcon
-                className={HOME_ACTION_ARROW_CLASSES}
-                aria-hidden
-              />
-            </Link>
-          )}
-          {headerControls}
-        </div>
+        )}
         {!hasLoadError && (
           <p role="status" className="tw-sr-only">
             {resultStatus}
           </p>
         )}
 
-        <div ref={resultsRef} tabIndex={-1} className="focus:tw-outline-none">
+        <div
+          ref={resultsRef}
+          tabIndex={-1}
+          className={
+            !renderMobileResults
+              ? "tw-@container/discover-grid focus:tw-outline-none"
+              : "focus:tw-outline-none"
+          }
+        >
           {content}
         </div>
       </div>

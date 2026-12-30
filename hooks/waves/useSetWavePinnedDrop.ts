@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiSetPinnedDropRequest } from "@/generated/models/ApiSetPinnedDropRequest";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -32,20 +36,21 @@ interface UseSetWavePinnedDropResult {
   readonly reset: () => void;
 }
 
-const toErrorMessage = (error: unknown): string => {
+const toErrorMessage = (error: unknown, locale: MessageLocale): string => {
   if (typeof error === "string") {
     return error;
   }
   if (error instanceof Error && error.message) {
     return error.message;
   }
-  return "Couldn't update the pinned drop. Please try again.";
+  return t(locale, "controlsFeedback.wave.pinError");
 };
 
 export function useSetWavePinnedDrop(
   waveId: string,
   options?: UseSetWavePinnedDropOptions
 ): UseSetWavePinnedDropResult {
+  const locale = useBrowserLocale();
   const { isSessionActive } = useProfileActionSession(useAuth());
   const queryClient = useQueryClient();
   const [pendingDropId, setPendingDropId] = useState<string | null>(null);
@@ -77,7 +82,7 @@ export function useSetWavePinnedDrop(
       options?.onSuccess?.(wave, input);
     },
     onError: (error, input) => {
-      options?.onError?.(toErrorMessage(error), error, input);
+      options?.onError?.(toErrorMessage(error, locale), error, input);
     },
     onSettled: () => {
       setPendingDropId(null);
@@ -87,20 +92,20 @@ export function useSetWavePinnedDrop(
   const setPinnedDrop = useCallback(
     async (input: SetWavePinnedDropInput): Promise<ApiWave> => {
       if (!isSessionActive()) {
-        throw new Error("Sign in as your own profile to pin drops.");
+        throw new Error(t(locale, "controlsFeedback.wave.pinProfile"));
       }
       setPendingDropId(input.dropId);
       return await mutation.mutateAsync(input);
     },
-    [mutation, isSessionActive]
+    [mutation, isSessionActive, locale]
   );
 
   const errorMessage = useMemo(() => {
     if (mutation.error === null) {
       return null;
     }
-    return toErrorMessage(mutation.error);
-  }, [mutation.error]);
+    return toErrorMessage(mutation.error, locale);
+  }, [mutation.error, locale]);
 
   return {
     setPinnedDrop,

@@ -1,12 +1,15 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/art-browse";
 import { TransferSingleActions } from "@/components/nft-transfer/TransferSingle";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { NFT, NftRank, NftTDH } from "@/entities/INFT";
 import { CollectedCollectionType } from "@/entities/IProfile";
 import type { ConsolidatedTDH } from "@/entities/ITDH";
 import type { Transaction } from "@/entities/ITransaction";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { ContractType } from "@/types/enums";
 import LatestActivityRow from "../latest-activity/LatestActivityRow";
@@ -17,7 +20,9 @@ function MemePageYourCardsTransferCard(props: {
   readonly myTDH: NftTDH | undefined;
   readonly myRank: NftRank | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { isMobileDevice } = useDeviceInfo();
+  const roundedTdh = Math.round(props.myTDH?.tdh ?? 0);
   const statClassName =
     "tw-inline-flex tw-items-baseline tw-gap-1.5 tw-whitespace-nowrap";
 
@@ -25,9 +30,11 @@ function MemePageYourCardsTransferCard(props: {
     <div className="tw-flex tw-w-full tw-flex-none tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-6 tw-gap-y-3 @lg:tw-w-auto @lg:tw-justify-start">
       <div className={statClassName}>
         <span className="tw-text-[10px] tw-font-bold tw-uppercase tw-tracking-wider tw-text-iron-500 md:tw-font-semibold">
-          {isMobileDevice ? "Your Cards" : "Cards"}
+          {isMobileDevice
+            ? t(locale, "artBrowse.yourCardsHeading")
+            : t(locale, "artBrowse.cardsLabel")}
         </span>
-        <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold">{`x${props.nftBalance}`}</span>
+        <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold">{`x${formatInteger(locale, props.nftBalance)}`}</span>
       </div>
       {props.myRank && props.myTDH ? (
         <>
@@ -36,21 +43,21 @@ function MemePageYourCardsTransferCard(props: {
               TDH
             </span>
             <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold">
-              {numberWithCommas(Math.round(props.myTDH.tdh))}
+              {roundedTdh ? formatInteger(locale, roundedTdh) : "-"}
             </span>
           </div>
           <div className={statClassName}>
             <span className="tw-text-[10px] tw-font-bold tw-uppercase tw-tracking-wider tw-text-iron-500 md:tw-font-semibold">
-              Rank
+              {t(locale, "artBrowse.yourCards.memesRankLabel")}
             </span>
             <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold">
-              #{props.myRank.rank}
+              #{formatInteger(locale, props.myRank.rank)}
             </span>
           </div>
         </>
       ) : (
         <div className="tw-text-xs tw-font-medium tw-text-iron-500">
-          No TDH accrued
+          {t(locale, "artBrowse.yourCards.noTdhAccruedStatus")}
         </div>
       )}
     </div>

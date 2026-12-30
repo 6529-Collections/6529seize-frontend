@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useContext, useEffect, useState } from "react";
 import {
   DistributionPlanToolContext,
@@ -21,6 +24,7 @@ export interface CreatePhasesPhase {
   readonly allowlistId: string;
 }
 export default function CreatePhases() {
+  const locale = useBrowserLocale();
   const { setStep, operations } = useContext(DistributionPlanToolContext);
   const [phases, setPhases] = useState<CreatePhasesPhase[]>([]);
 
@@ -55,8 +59,8 @@ export default function CreatePhases() {
             <CreatePhasesTable phases={phases} />
           ) : (
             <DistributionPlanEmptyTablePlaceholder
-              title="No Phases Added"
-              description="To proceed, please add your phases. This space will showcase your phases once they're added."
+              title={t(locale, "emma.plan.noPhasesAdded")}
+              description={t(locale, "emma.plan.addPhasesToProceed")}
             />
           )}
         </div>

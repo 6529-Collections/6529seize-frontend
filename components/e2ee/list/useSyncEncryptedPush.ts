@@ -16,7 +16,12 @@ export function useSyncEncryptedPush(): void {
   const woke = searchParams.get(ENCRYPTED_MESSAGES_WAKE_PARAM) !== null;
 
   useEffect(() => {
-    if (!woke || status !== "ready" || !engine) {
+    if (
+      !woke ||
+      status !== "ready" ||
+      !engine ||
+      globalThis.location.pathname !== getEncryptedMessagesRoute()
+    ) {
       return;
     }
     let active = true;
@@ -25,7 +30,9 @@ export function useSyncEncryptedPush(): void {
       if (!active || globalThis.location.pathname !== listRoute) {
         return;
       }
-      router.replace(listRoute);
+      const url = new URL(globalThis.location.href);
+      url.searchParams.delete(ENCRYPTED_MESSAGES_WAKE_PARAM);
+      router.replace(listRoute + url.search + url.hash, { scroll: false });
     };
     // Clear the marker even after a failed sync so another push can retry.
     void engine

@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/drop-forge";
 
 import {
   DropForgeMintingMode,
@@ -14,6 +17,8 @@ export default function DropForgeTestnetIndicator({
   alignEnd?: boolean;
   padBottom?: boolean;
 }>) {
+  const locale = useBrowserLocale();
+
   const { mode } = useDropForgeMintingConfig();
 
   if (mode !== DropForgeMintingMode.TESTNET) {
@@ -29,7 +34,7 @@ export default function DropForgeTestnetIndicator({
         .filter(Boolean)
         .join(" ")}
     >
-      🚧 TESTNET 🚧
+      {t(locale, "dropForge.testnetBanner")}
     </div>
   );
 

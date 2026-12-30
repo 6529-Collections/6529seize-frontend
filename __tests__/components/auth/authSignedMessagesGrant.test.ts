@@ -1,3 +1,4 @@
+import * as locales from "@/i18n/locales";
 import { createSignedMessagesGrantRequest } from "@/components/auth/authSignedMessagesGrant";
 import type { ApiSessionNonceResponse } from "@/generated/models/ApiSessionNonceResponse";
 import { storeLoginDeviceGrant } from "@/lib/device-signing/login-grant";
@@ -193,6 +194,27 @@ describe("turn on signed messages", () => {
       type: "error",
     });
     expect(deps.getNonce).not.toHaveBeenCalled();
+  });
+
+  it("reports the missing wallet in the active language without starting a grant", async () => {
+    const { deps, request } = createSubject({ canSignActiveWallet: false });
+    const language = jest
+      .spyOn(locales, "getBrowserLocale")
+      .mockReturnValue("ru-RU");
+    try {
+      await expect(request()).resolves.toEqual({
+        success: false,
+        reason: "wallet-disconnected",
+      });
+      expect(deps.setToast).toHaveBeenCalledWith({
+        type: "error",
+        message:
+          "Переподключите кошелёк для этого профиля и повторите попытку.",
+      });
+      expect(deps.getNonce).not.toHaveBeenCalled();
+    } finally {
+      language.mockRestore();
+    }
   });
 
   it("leaves the message to callers that report failures themselves", async () => {

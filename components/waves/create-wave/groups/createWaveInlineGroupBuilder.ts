@@ -14,6 +14,7 @@ import type {
   GroupCriteriaSummary,
 } from "@/helpers/groups/group-criteria-summary";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export type CreateWaveInlineGroupPanel =
@@ -73,7 +74,7 @@ export const createEmptyInlineGroupPayload = (): ApiCreateGroup => ({
     tdh: {
       min: null,
       max: null,
-      inclusion_strategy: ApiGroupTdhInclusionStrategy.Both,
+      inclusion_strategy: ApiGroupTdhInclusionStrategy.Tdh,
     },
     rep: {
       min: null,
@@ -305,6 +306,12 @@ const hasNftRule = (draft: ApiCreateGroup): boolean =>
 const hasGrantRule = (draft: ApiCreateGroup): boolean =>
   typeof draft.group.is_beneficiary_of_grant_id === "string" &&
   draft.group.is_beneficiary_of_grant_id.trim().length > 0;
+
+/** Saved rules still determine membership. New groups cannot copy them. */
+export const hasRetiredGroupRule = (draft: ApiCreateGroup): boolean =>
+  hasGrantRule(draft) ||
+  (hasTdhRule(draft) &&
+    draft.group.tdh.inclusion_strategy !== ApiGroupTdhInclusionStrategy.Tdh);
 
 export const getInlineGroupRuleCount = (draft: ApiCreateGroup): number =>
   [

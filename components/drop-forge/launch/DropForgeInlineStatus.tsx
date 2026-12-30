@@ -1,3 +1,4 @@
+import { NETWORK_MUSEUM_AIRDROP_LABEL } from "@/constants/network-museum-airdrop";
 import type { ReactNode } from "react";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -29,6 +30,7 @@ type Status = {
   key:
     | "waitingInit"
     | "waitingPhase"
+    | "reserved"
     | "submitted"
     | "mined"
     | "waitingFinalizedSupply"
@@ -39,6 +41,7 @@ type Status = {
     | "retryScheduled"
     | "completedManually"
     | "initialized"
+    | "initializedManually"
     | "phaseVerified"
     | "automationOff";
   phase?: string | undefined;
@@ -65,6 +68,7 @@ export function withLocalManualSubmission(
   const labels: Record<string, string> = {
     ARTIST_AIRDROP: "Airdrop - Artist",
     TEAM_AIRDROP: "Airdrop - Team",
+    NETWORK_MUSEUM_AIRDROP: NETWORK_MUSEUM_AIRDROP_LABEL,
     PHASE0_AIRDROP: "Phase 0 Subscription Airdrops",
     PHASE1_AIRDROP: "Phase 1 Subscription Airdrops",
     PHASE2_AIRDROP: "Phase 2 Subscription Airdrops",
@@ -126,6 +130,34 @@ export function getManualInlineStatus(
   };
 }
 
+export function getAutomatedConfirmationStatus(
+  action: ApiDropForgeAction,
+  chainId: number
+): Status | undefined {
+  if (
+    action.state !== State.Signed ||
+    isDropForgeActionBlocked(action) ||
+    typeof action.confirmations !== "number" ||
+    typeof action.required_confirmations !== "number"
+  )
+    return undefined;
+  return {
+    key: "mined",
+    hash: action.hash ?? undefined,
+    chainId,
+    confirmations: action.confirmations,
+    requiredConfirmations: action.required_confirmations,
+  };
+}
+
+export function getVerifiedInitializationHash(action: ApiDropForgeAction) {
+  const proof = action.manual_transaction;
+  return proof?.state === ManualState.Confirmed &&
+    (!action.hash || proof.hash === action.hash)
+    ? proof.hash
+    : undefined;
+}
+
 function getRowStatus(
   actions: ApiDropForgeAction[],
   waiting: Status | undefined,
@@ -173,6 +205,11 @@ function getRowStatus(
     (status) => status.key === "submitted" || status.key === "mined"
   );
   if (review || inFlight) return review ?? inFlight;
+  const blocked = actions.find(isDropForgeActionBlocked);
+  const automated = actions
+    .map((action) => getAutomatedConfirmationStatus(action, chainId))
+    .find((status) => status !== undefined);
+  if (automated && !blocked) return automated;
   if (waiting) return waiting;
   if (
     actions.some(
@@ -180,7 +217,6 @@ function getRowStatus(
     )
   )
     return { key: "automationOff" };
-  const blocked = actions.find((action) => isDropForgeActionBlocked(action));
   if (blocked) {
     return { key: "blocked", detail: blocked.attempt_error ?? undefined };
   }
@@ -207,9 +243,17 @@ function getPhaseSetupStatus(
   const configured = config.state === State.Confirmed;
   if (proof && proof.hash !== config.hash && !(configured && verifiedProof))
     return getManualInlineStatus(config, chainId);
+  if (configured && initial) {
+    const manualHash = getVerifiedInitializationHash(config);
+    return {
+      key: manualHash ? "initializedManually" : "initialized",
+      hash: manualHash ?? config.hash ?? undefined,
+      chainId,
+    };
+  }
   if (configured)
     return {
-      key: initial ? "initialized" : "phaseVerified",
+      key: "phaseVerified",
       hash: verifiedProof?.hash ?? config.hash ?? undefined,
       chainId,
     };
@@ -251,7 +295,21 @@ export function getLaunchInlineStatuses(
   );
   const byLabel = (label: string) =>
     airdrops.filter((action) => normalize(action.label) === normalize(label));
+  const museumAction = initial
+    ? byLabel(NETWORK_MUSEUM_AIRDROP_LABEL)[0]
+    : undefined;
+  let museum: Status | undefined;
+  if (museumAction?.state === State.Confirmed && !museumAction.observed) {
+    museum = {
+      key: "transactionVerified",
+      hash: museumAction.hash ?? undefined,
+      chainId: launch.chain_id,
+    };
+  } else if (museumAction) {
+    museum = getRowStatus([museumAction], waiting, launch.chain_id);
+  }
   return {
+    museum,
     setup: getPhaseSetupStatus(config, initial, launch.chain_id),
     artist: initial
       ? getRowStatus(byLabel("Airdrop - Artist"), waiting, launch.chain_id)
@@ -352,6 +410,7 @@ export function DropForgeInlineStatus({
   const positive = [
     "completedManually",
     "initialized",
+    "initializedManually",
     "phaseVerified",
     "transactionVerified",
   ].includes(status.key);

@@ -122,7 +122,8 @@ describe("followers page via createUserTabPage", () => {
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({ handle: "dave", walletAddress: "0xabc" }),
       " ",
-      null
+      null,
+      { sitePicture: true }
     );
     expect(getAppMetadata).toHaveBeenCalled();
     expect(meta).toEqual(

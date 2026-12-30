@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
@@ -67,6 +68,75 @@ describe("MemesArtResubmitAction", () => {
     jest.clearAllMocks();
   });
 
+  it.each(["button", "menu", "icon"] as const)(
+    "localizes the %s title without changing the action",
+    async (variant) => {
+      const onOpenModal = jest.fn();
+      render(
+        <RouteLanguageContext.Provider value="fr-FR">
+          <MemesArtResubmitAction
+            drop={drop}
+            wave={wave}
+            variant={variant}
+            onOpenModal={onOpenModal}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      const action = screen.getByRole("button", {
+        name: variant === "menu" ? "Resoumettre" : "Resoumettre le Drop",
+      });
+      expect(action).toHaveAttribute("title", "Resoumettre");
+      await userEvent.click(action);
+      expect(onOpenModal).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each([
+    {
+      variant: "menu",
+      state: { isWithinPeriod: false, isEligible: false },
+      reason: "Les soumissions ne sont pas ouvertes pour le moment.",
+    },
+    {
+      variant: "button",
+      state: { isEligible: false },
+      reason:
+        "Votre profil ne remplit pas les conditions pour soumettre une œuvre dans cette Wave.",
+    },
+    {
+      variant: "icon",
+      state: {},
+      reason: "Vous ne pouvez pas resoumettre cette œuvre pour le moment.",
+    },
+  ] as const)(
+    "explains a disabled $variant in French without opening a modal",
+    async ({ variant, state, reason }) => {
+      mockParticipation({ canSubmitNow: false, ...state });
+      const onOpenModal = jest.fn();
+      render(
+        <RouteLanguageContext.Provider value="fr-FR">
+          <MemesArtResubmitAction
+            drop={drop}
+            wave={wave}
+            variant={variant}
+            onOpenModal={onOpenModal}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      const action = screen.getByRole("button", { name: /Resoumettre/ });
+      expect(action).toHaveAttribute("title", reason);
+      if (variant === "icon") {
+        expect(action).toHaveAttribute("aria-description", reason);
+      } else {
+        expect(action).toHaveAccessibleDescription(reason);
+        expect(screen.getByText(reason)).toBeVisible();
+      }
+      await userEvent.click(action);
+      expect(onOpenModal).not.toHaveBeenCalled();
+      expect(mockMemesArtSubmissionModal).not.toHaveBeenCalled();
+    }
+  );
+
   it("delegates modal opening when an external opener is provided", async () => {
     const onOpenModal = jest.fn();
 
@@ -104,7 +174,7 @@ describe("MemesArtResubmitAction", () => {
     expect(onOpenModal).not.toHaveBeenCalled();
     expect(
       screen.getByText(
-        "Resubmit creates a new submission before deleting the original, so it is unavailable after reaching the submission limit."
+        "You have reached the submission limit. Resubmit needs a free slot because it keeps your original entry."
       )
     ).toBeVisible();
   });

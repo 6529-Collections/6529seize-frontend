@@ -46,10 +46,15 @@ async function expectGrantTransitionFinished(grant: Locator) {
         : Infinity;
     })
     .toBeLessThan(0.1);
+  await expectDialogMotionFinished(grant.getByTestId("grant-rep-layout"));
+}
+
+async function expectDialogMotionFinished(child: Locator) {
   await expect
     .poll(() =>
-      grant.getByTestId("grant-rep-layout").evaluate((layout) => {
-        const panel = layout.closest(".mobile-wrapper-dialog")!;
+      child.evaluate((node) => {
+        const panel = node.closest(".mobile-wrapper-dialog");
+        if (!panel) throw new Error("Missing dialog panel");
         let element: Element | null = panel;
         while (element) {
           if (
@@ -287,6 +292,11 @@ async function openOwnerProfile(page: Page) {
   await expect(
     page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
+}
+
+// The panel also has a live region for the source of the rating.
+function contributionChange(panel: Locator) {
+  return panel.getByRole("status").filter({ hasText: "→" });
 }
 
 function categoryPanel(page: Page) {
@@ -1240,8 +1250,13 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
     await amount.fill("13");
     await grant.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
+      grant.getByRole("heading", { name: "Couldn't update this REP rating." })
+    ).toBeVisible();
+    await expect(
       grant.getByText("Layout test save error", { exact: true })
     ).toBeVisible();
+    await expect(grant.getByText(/AI filter/)).toHaveCount(0);
+    await expect(search).toHaveAttribute("aria-invalid", "false");
     await expectCompactGrantLayout(grant);
     await grant
       .getByRole("button", { name: "Dismiss error", exact: true })
@@ -2224,27 +2239,27 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
     await categoryToggle.click();
     await expect(input).toHaveValue("20");
     await input.fill("30");
-    await expect(panel.getByRole("status")).toHaveText("20 → 30");
+    await expect(contributionChange(panel)).toHaveText("20 → 30");
     await expect(input).toHaveCSS("color", "rgb(239, 239, 241)");
     await expect(
-      panel.getByRole("status").getByText("30", { exact: true })
+      contributionChange(panel).getByText("30", { exact: true })
     ).toHaveCSS("color", "rgb(52, 211, 153)");
     await input.fill("10");
-    await expect(panel.getByRole("status")).toHaveText("20 → 10");
+    await expect(contributionChange(panel)).toHaveText("20 → 10");
     await expect(input).toHaveCSS("color", "rgb(239, 239, 241)");
     await expect(
-      panel.getByRole("status").getByText("10", { exact: true })
+      contributionChange(panel).getByText("10", { exact: true })
     ).toHaveCSS("color", "rgb(52, 211, 153)");
     await panel.screenshot({
       path: testInfo.outputPath("rep-positive-reduction.png"),
     });
     await input.fill("-10");
     await expect(
-      panel.getByRole("status").getByText("-10", { exact: true })
+      contributionChange(panel).getByText("-10", { exact: true })
     ).toHaveCSS("color", "rgb(251, 113, 133)");
     await input.fill("0");
     await expect(
-      panel.getByRole("status").getByText("0", { exact: true })
+      contributionChange(panel).getByText("0", { exact: true })
     ).toHaveCSS("color", "rgb(239, 239, 241)");
     await input.fill("30");
     const originalViewport = page.viewportSize();
@@ -2532,8 +2547,8 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
     await expect(save).toBeEnabled();
     if (!isMobile) await save.scrollIntoViewIfNeeded();
     await expect(save).toBeInViewport();
-    await expect(panel.getByRole("status")).toContainText("1,234,567,890");
-    await expect(panel.getByRole("status")).toContainText("-1,234,567,890");
+    await expect(contributionChange(panel)).toContainText("1,234,567,890");
+    await expect(contributionChange(panel)).toContainText("-1,234,567,890");
     await expect(
       panel.getByText("Available REP 80", { exact: true })
     ).toBeInViewport();
@@ -3371,12 +3386,12 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
       "rgb(251, 113, 133)"
     );
     await expect(
-      panel.getByRole("status").getByText("10", { exact: true })
+      contributionChange(panel).getByText("10", { exact: true })
     ).toHaveCSS("color", "rgb(52, 211, 153)");
     await first.fill("30");
     await first.fill("110");
     await second.fill("0");
-    await expect(panel.getByRole("status")).toHaveText("Total 20 → 80");
+    await expect(contributionChange(panel)).toHaveText("Total 20 → 80");
     if (isMobile) {
       // Model the software keyboard shrinking the visible viewport while the
       // layout viewport stays full height. Native and browser sheets keep
@@ -4566,19 +4581,38 @@ test.describe("Profile Given rating management @auth @medium @local-only", () =>
         `Sort given ${matter}: Highest total first`
       );
       await expect(personNames).toHaveText(["older-high", "middle"]);
-      // Read both rectangles together so dialog entrance motion cannot skew them.
+      // Rows can be ready while the sheet still slides into the viewport.
+      await expectDialogMotionFinished(sort);
+      await expect(sort).toBeInViewport({ ratio: 1 });
       const arrowGeometry = await sort.evaluate((trigger) => {
         const arrow = trigger.querySelector("svg");
         if (!arrow) throw new Error("Missing sort chevron");
         const field = trigger.getBoundingClientRect();
         const icon = arrow.getBoundingClientRect();
+        const centerX = field.left + field.width / 2;
+        const centerY = field.top + field.height / 2;
+        // Sample the outer pixel centers and midpoint of a 24px target.
+        const offsets = [-11.5, 0, 11.5];
+        const hitTarget = offsets.every((x) =>
+          offsets.every((y) =>
+            trigger.contains(
+              document.elementFromPoint(centerX + x, centerY + y)
+            )
+          )
+        );
         return {
+          width: field.width,
+          height: field.height,
+          hitTarget,
           inset: field.right - icon.right,
           centerOffset: Math.abs(
             field.y + field.height / 2 - icon.y - icon.height / 2
           ),
         };
       });
+      expect(arrowGeometry.width).toBeGreaterThanOrEqual(24);
+      expect(arrowGeometry.height).toBeGreaterThanOrEqual(24);
+      expect(arrowGeometry.hitTarget).toBe(true);
       expect(arrowGeometry.inset).toBeGreaterThanOrEqual(13);
       expect(arrowGeometry.inset).toBeLessThanOrEqual(15);
       expect(arrowGeometry.centerOffset).toBeLessThanOrEqual(1);
@@ -5266,27 +5300,38 @@ test.describe("Profile Given rating management @auth @medium @local-only", () =>
         .getByRole("button", { name: "ID Statements", exact: true })
         .click();
       const statements = page.getByRole("region", { name: /ID Statements$/ });
-      const statementCount = statements.getByText(/^[0-9,]+ statements?$/);
-      await expect(statementCount).toBeVisible();
-      await expect(statementCount).toHaveCSS("padding-left", "0px");
-      await expect(statementCount).toHaveCSS("padding-right", "0px");
+      const card = page
+        .getByRole("region", { name: /ID Statements$/ })
+        .locator(":scope > div");
+      const heading = statements.getByRole("heading", {
+        name: /ID Statements$/,
+        level: 3,
+      });
+      await expect(heading).toBeVisible();
+      await expect(statements.getByText(/^[0-9,]+ statements?$/)).toHaveCount(
+        0
+      );
+      await expect(heading).toHaveCSS("padding-left", "0px");
+      await expect(heading).toHaveCSS("padding-right", "0px");
       for (const width of [320, 768]) {
         await page.setViewportSize({ width, height: 844 });
-        const sectionBox = await statements.boundingBox();
-        expect(sectionBox).not.toBeNull();
-        // The wallets list that led this section is on the Wallets tab now.
-        for (const content of [
-          statements.getByRole("heading", { level: 3 }).first(),
-          statements.getByRole("heading", { level: 3 }).last(),
-        ]) {
-          const box = await content.boundingBox();
-          expect(box).not.toBeNull();
-          if (box && sectionBox) {
-            expect(box.x).toBeCloseTo(sectionBox.x, 0);
-            expect(box.x + box.width).toBeLessThanOrEqual(
-              sectionBox.x + sectionBox.width + 1
-            );
-          }
+        await expect(card).toHaveCSS("background-color", "rgb(8, 9, 11)");
+        await expect(card).toHaveCSS("border-top-width", "1px");
+        const cardBox = await card.boundingBox();
+        const headingBox = await heading.boundingBox();
+        expect(cardBox).not.toBeNull();
+        expect(headingBox).not.toBeNull();
+        if (cardBox && headingBox) {
+          const rem = await page.evaluate(() =>
+            Number.parseFloat(
+              getComputedStyle(document.documentElement).fontSize
+            )
+          );
+          const inset = 1 + (width < 640 ? rem : 1.5 * rem);
+          expect(headingBox.x).toBeCloseTo(cardBox.x + inset, 0);
+          expect(headingBox.x + headingBox.width).toBeLessThanOrEqual(
+            cardBox.x + cardBox.width - inset + 1
+          );
         }
         await expectNoHorizontalOverflow(page);
       }

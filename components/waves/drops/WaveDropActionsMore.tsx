@@ -18,6 +18,8 @@ import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { getProfileWaveIdentity } from "@/hooks/useProfileWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import "@/i18n/namespaces/profile-curation";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   EllipsisVerticalIcon,
@@ -27,6 +29,7 @@ import {
 import { useRef, useState } from "react";
 import DropActionTooltip from "./DropActionTooltip";
 import WaveDropActionsCopyLink from "./WaveDropActionsCopyLink";
+import WaveDropActionsDisqualify from "./WaveDropActionsDisqualify";
 import WaveDropBookmarkAction from "./WaveDropBookmarkAction";
 import WaveDropActionsCopyText from "./WaveDropActionsCopyText";
 import WaveDropCurationsActionIcon from "./WaveDropCurationsActionIcon";
@@ -39,6 +42,7 @@ import WaveDropActionsRestoreLinkPreviews from "./WaveDropActionsRestoreLinkPrev
 import WaveDropActionsSetPinnedDrop from "./WaveDropActionsSetPinnedDrop";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
+import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
 import WaveDropDocumentationAction from "./WaveDropDocumentationAction";
 import DropSignatureDialog from "./signature/DropSignatureDialog";
 import DropSignatureMenuItem from "./signature/DropSignatureMenuItem";
@@ -72,6 +76,7 @@ export default function WaveDropActionsMore({
   const [isCurationsDialogOpen, setIsCurationsDialogOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isSignatureOpen, setIsSignatureOpen] = useState(false);
+  const [isDisqualifyOpen, setIsDisqualifyOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { canDelete, canSetPinnedDrop } = useDropInteractionRules(drop);
   const {
@@ -156,11 +161,11 @@ export default function WaveDropActionsMore({
   return (
     <>
       <DropActionTooltip
-        content={<span className="tw-text-xs">More</span>}
+        content={<span className="tw-text-xs">{t(locale, "common.more")}</span>}
         disabled={isOpen}
       >
         <IconButton
-          type="submit"
+          type="button"
           size={32}
           variant="ghost"
           shape="circle"
@@ -170,7 +175,7 @@ export default function WaveDropActionsMore({
             event.stopPropagation();
             handleOpenChange(!isOpen);
           }}
-          aria-label="More actions"
+          aria-label={t(locale, "common.moreActions")}
           aria-haspopup="true"
           aria-expanded={isOpen}
         >
@@ -312,6 +317,15 @@ export default function WaveDropActionsMore({
                     onDelete={handleDeleteClick}
                   />
                 )}
+                {isOpen && (
+                  <WaveDropActionsDisqualify
+                    drop={drop}
+                    onSelect={() => {
+                      handleOpenChange(false);
+                      setIsDisqualifyOpen(true);
+                    }}
+                  />
+                )}
               </>
             )}
             {!showOnlyQuickRemove && (
@@ -354,6 +368,12 @@ export default function WaveDropActionsMore({
         isOpen={isReportOpen}
         onClose={() => setIsReportOpen(false)}
       />
+      {isDisqualifyOpen && (
+        <ChainEntryDisqualifyDialog
+          drop={drop}
+          onClose={() => setIsDisqualifyOpen(false)}
+        />
+      )}
       <DropSignatureDialog
         dropId={drop.id}
         drop={drop}

@@ -12,12 +12,12 @@
  */
 
 import { ApiDrop } from '../models/ApiDrop';
-import { ApiWaveDecisionAward } from '../models/ApiWaveDecisionAward';
+import { ApiWaveDecisionWinnerAward } from '../models/ApiWaveDecisionWinnerAward';
 import { HttpFile } from '../http/http';
 
 export class ApiWaveDecisionWinner {
     'place': number;
-    'awards': Array<ApiWaveDecisionAward>;
+    'awards': Array<ApiWaveDecisionWinnerAward>;
     'drop': ApiDrop;
 
     static readonly discriminator: string | undefined = undefined;
@@ -34,7 +34,7 @@ export class ApiWaveDecisionWinner {
         {
             "name": "awards",
             "baseName": "awards",
-            "type": "Array<ApiWaveDecisionAward>",
+            "type": "Array<ApiWaveDecisionWinnerAward>",
             "format": ""
         },
         {

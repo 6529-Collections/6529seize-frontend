@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import styles from "@/styles/Home.module.css";
 
 import MemeLabCollection from "@/components/memelab/MemeLabCollection";
@@ -62,7 +63,10 @@ export default async function MemeLabCollectionPage({
   }
 
   return (
-    <main className={styles["main"]} lang={locale}>
+    <LocalizedRoute
+      requestedLocale={resolvedSearchParams.locale}
+      className={styles["main"]}
+    >
       <MemeLabCollection
         collectionName={collectionName}
         initialSort={getSearchParamValue(resolvedSearchParams.sort)}
@@ -71,7 +75,7 @@ export default async function MemeLabCollectionPage({
         )}
         locale={locale}
       />
-    </main>
+    </LocalizedRoute>
   );
 }
 

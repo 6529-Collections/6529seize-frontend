@@ -1,3 +1,5 @@
+import "@/i18n/namespaces/wave-stream-controls";
+import { Fragment } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getScaledResolvedImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -10,7 +12,9 @@ import { t } from "@/i18n/messages";
 
 interface NotificationHeaderProps {
   readonly author: ApiProfileMin;
-  readonly children: React.ReactNode; // Content AFTER the user link (e.g. "replied • 2h")
+  readonly children:
+    | React.ReactNode
+    | ((actor: React.ReactElement) => React.ReactNode);
   readonly actions?: React.ReactNode | undefined; // Follow button(s)
   readonly authorClassName?: string | undefined;
   readonly align?: "start" | "center";
@@ -65,7 +69,10 @@ export default function NotificationHeader({
           <Image
             key={`${activeSrc}-${unoptimized ? "unoptimized" : "optimized"}`}
             src={getScaledResolvedImageUri(activeSrc, ImageScale.W_AUTO_H_50)}
-            alt={author.handle ?? "User profile"}
+            alt={
+              author.handle ??
+              t(locale, "waves.streamControls.notifications.userProfileAltText")
+            }
             fill
             sizes="28px"
             unoptimized={unoptimized}
@@ -78,8 +85,14 @@ export default function NotificationHeader({
       </div>
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-2">
         <div className="tw-flex tw-min-w-[min(100%,16rem)] tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-leading-6 [overflow-wrap:anywhere]">
-          {authorContent}
-          {children}
+          {typeof children === "function" ? (
+            children(<Fragment key="actor">{authorContent}</Fragment>)
+          ) : (
+            <>
+              {authorContent}
+              {children}
+            </>
+          )}
         </div>
         {Boolean(actions) && !author.is_anonymous && (
           <div className="tw-max-w-full tw-flex-none">{actions}</div>

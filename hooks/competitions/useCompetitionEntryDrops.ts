@@ -109,7 +109,7 @@ export function useCompetitionEntryDrops(
         );
         // A newer list response may have refreshed content while summaries loaded.
         const latest = cards && client.getQueryData<PresentedDrop>(key);
-        if (cards && latest === null) return null;
+        if (cards && latest !== undefined && latest !== previous) return latest;
         return presentCompetitionEntryDrop(
           result && latest ? { ...result, original: latest.drop } : result,
           identity,

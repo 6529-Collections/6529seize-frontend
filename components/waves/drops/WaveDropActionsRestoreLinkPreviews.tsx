@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { EyeIcon } from "@heroicons/react/24/outline";
 import type { MouseEvent } from "react";
@@ -14,6 +17,7 @@ export default function WaveDropActionsRestoreLinkPreviews({
   drop,
   onRestored,
 }: WaveDropActionsRestoreLinkPreviewsProps) {
+  const locale = useBrowserLocale();
   const previewToggle = useDropLinkPreviewToggleControl(drop);
 
   if (!previewToggle?.isHidden) {
@@ -36,7 +40,10 @@ export default function WaveDropActionsRestoreLinkPreviews({
       onClick={handleClick}
       disabled={previewToggle.isLoading || !previewToggle.canToggle}
       className="tw-flex tw-w-full tw-cursor-pointer tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-iron-300 tw-transition-colors tw-duration-200 disabled:tw-cursor-default disabled:tw-opacity-60 desktop-hover:hover:tw-bg-iron-800"
-      aria-label="Restore link previews"
+      aria-label={t(
+        locale,
+        "waves.dropControls.dropActions.restoreLinkPreviewsLabel"
+      )}
     >
       {previewToggle.isLoading ? (
         <svg
@@ -63,7 +70,9 @@ export default function WaveDropActionsRestoreLinkPreviews({
       ) : (
         <EyeIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
       )}
-      <span className="tw-text-sm tw-font-medium">Restore link previews</span>
+      <span className="tw-text-sm tw-font-medium">
+        {t(locale, "waves.dropControls.dropActions.restoreLinkPreviewsLabel")}
+      </span>
     </button>
   );
 }

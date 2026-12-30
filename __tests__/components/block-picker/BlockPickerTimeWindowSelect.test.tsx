@@ -1,31 +1,7 @@
-jest.mock(
-  "@/components/allowlist-tool/common/animation/AllowlistToolAnimationWrapper",
-  () => ({ __esModule: true, default: (p: any) => <>{p.children}</> })
-);
 import { BlockPickerTimeWindow } from "@/app/tools/block-finder/page.client";
 import BlockPickerTimeWindowSelect from "@/components/block-picker/BlockPickerTimeWindowSelect";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-
-jest.mock("@/components/block-picker/BlockPickerTimeWindowSelectList", () => {
-  const BlockPickerTimeWindowSelectMock = (props: any) => (
-    <button
-      data-testid="option"
-      onClick={() => props.setTimeWindow(BlockPickerTimeWindow.ONE_MINUTE)}
-    />
-  );
-  BlockPickerTimeWindowSelectMock.displayName =
-    "MockedBlockPickerTimeWindowSelectList";
-  return BlockPickerTimeWindowSelectMock;
-});
-jest.mock("framer-motion", () => ({
-  motion: { div: (p: any) => <div {...p} /> },
-  useAnimate: () => [jest.fn(), jest.fn()],
-}));
-jest.mock("react-use", () => ({
-  useClickAway: jest.fn(),
-  useKeyPressEvent: jest.fn(),
-}));
 
 test("opens and selects option", async () => {
   const setTimeWindow = jest.fn();
@@ -36,6 +12,44 @@ test("opens and selects option", async () => {
     />
   );
   await userEvent.click(screen.getByRole("button"));
-  await userEvent.click(screen.getByTestId("option"));
+  await userEvent.click(screen.getByRole("option", { name: "1 minute" }));
   expect(setTimeWindow).toHaveBeenCalledWith(BlockPickerTimeWindow.ONE_MINUTE);
+});
+
+test("supports keyboard choice and Escape without changing the selection", async () => {
+  const user = userEvent.setup();
+  const setTimeWindow = jest.fn();
+  const { rerender } = render(
+    <BlockPickerTimeWindowSelect
+      timeWindow={BlockPickerTimeWindow.NONE}
+      setTimeWindow={setTimeWindow}
+    />
+  );
+  const trigger = screen.getByRole("button", { name: /Select window length/ });
+  await user.tab();
+  expect(trigger).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(screen.getAllByRole("option")).toHaveLength(12);
+  expect(
+    screen.getByRole("option", { name: "None", selected: true })
+  ).toBeInTheDocument();
+  await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+  expect(setTimeWindow).toHaveBeenCalledWith(
+    BlockPickerTimeWindow.FIVE_MINUTES
+  );
+  rerender(
+    <BlockPickerTimeWindowSelect
+      timeWindow={BlockPickerTimeWindow.FIVE_MINUTES}
+      setTimeWindow={setTimeWindow}
+    />
+  );
+  expect(trigger).toHaveTextContent("5 minutes");
+  await user.keyboard(" ");
+  expect(
+    screen.getByRole("option", { name: "5 minutes", selected: true })
+  ).toBeInTheDocument();
+  await user.keyboard("{ArrowDown}{Escape}");
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  expect(trigger).toHaveFocus();
+  expect(setTimeWindow).toHaveBeenCalledTimes(1);
 });

@@ -58,10 +58,13 @@ const { Page, generateMetadata } = createUserTabPage<{
   readonly initialQueries: DehydratedState | undefined;
 }>({
   subroute: TAB_CONFIG.route,
-  Tab: ({ initialActivityLogParams, initialQueries }) => (
+  Tab: ({ profile, initialActivityLogParams, initialQueries }) => (
     <HydrationBoundary state={initialQueries}>
       <div className="tailwind-scope">
-        <UserPageHistory initialActivityLogParams={initialActivityLogParams} />
+        <UserPageHistory
+          profile={profile}
+          initialActivityLogParams={initialActivityLogParams}
+        />
       </div>
     </HydrationBoundary>
   ),

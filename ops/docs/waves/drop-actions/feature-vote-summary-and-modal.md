@@ -2,10 +2,17 @@
 
 ## Overview
 
-Non-chat single-drop panels show a vote summary strip with current total,
-optional projected total, wave credit label (`TDH`, `XTDH`, `TDH + XTDH`, or
-`Rep`), and a `Vote` action when voting is visible. Selecting `Vote` opens
-`Vote for this artwork` with the shared vote-entry form.
+On an open drop, choose **Vote** to see or change your saved amount.
+On leaderboard cards and participation drops, choose **Vote** for a first
+vote or **Edit vote** to change it. In the Memes leaderboard list,
+**Your vote** appears beside the totals or below them on narrow cards.
+Choose **Edit vote** next to the voter count. In the Memes grid, choose the
+blue button showing your amount, such as **You: 69 TDH**. Opening the form
+leaves your vote unchanged.
+
+The summary shows the current total and, when it differs, the projected
+total. The wave sets the unit to `TDH`, `Rep` or `Card Set TDH`. Waves that
+use `XTDH` or `TDH + XTDH` show `TDH`.
 
 Participatory drops in rank waves can also show a separate current-vote
 distribution with signed positive and negative highlights.
@@ -27,7 +34,8 @@ distribution with signed positive and negative highlights.
 
 - Open a non-chat drop in single-drop view.
 - Review the summary strip.
-- Select `Vote` when visible.
+- On a phone, scroll past the total on a Main Stage submission to find
+  **Vote** at the bottom of the screen.
 
 ## User Journey
 
@@ -36,8 +44,8 @@ distribution with signed positive and negative highlights.
    - current total
    - projected total with tooltip when projection differs
    - credit label
-   - `Vote` action when visible
-3. Select `Vote` to open `Vote for this artwork`.
+3. Select **Vote** to open **Vote for this artwork**. The form shows your
+   saved amount or zero if you have no vote.
 4. Use the compact `Slider` / `Numeric` tabs beside `Your vote` and set the
    amount. Where available, the chat-icon `Explain vote` control opens its
    reply field on a separate row.
@@ -87,10 +95,10 @@ ranking, and voting rules retain their usual meaning.
 ## Common Scenarios
 
 - Eligible viewers vote directly from single-drop detail.
-- When `Vote` is hidden, summary totals still show.
-- `Your votes` appears only when voting ended or the drop is a winner, and only
-  when the viewer vote is non-zero.
-- Negative `Your votes` values display with a leading `-`.
+- The button on an open drop still reads **Vote** after you save a
+  positive or negative amount.
+- When voting ends or the submission wins, you can still see the total and
+  your nonzero vote under **Your votes**. You can no longer edit it.
 - Default and Memes single-drop panels use the same bottom sheet as
   leaderboard cards on compact screens. In the iPhone app it follows the
   keyboard, including in compact landscape layouts.
@@ -113,11 +121,10 @@ ranking, and voting rules retain their usual meaning.
 ## Edge Cases
 
 - Chat drops do not render voting summary/vote controls in single-drop details.
-- `Vote` is hidden for: not logged in, missing profile handle, proxy session,
-  ineligible state, temporary local drop (`temp-*`), winner drops, voting not
-  started, and voting ended.
-- `No credit` does not automatically hide `Vote`; input range can still resolve
-  to zero-only values.
+- The buttons appear only when voting is open and your own profile is
+  eligible. They stay hidden for proxy sessions and unsaved drops.
+- If you have no credit, the button can still open the form with a range
+  limited to zero.
 - Projected value and tooltip render only when `rating` and `rating_prediction`
   differ.
 - Desktop modal supports `Esc`, backdrop click, and close-button dismissal.
@@ -155,7 +162,10 @@ ranking, and voting rules retain their usual meaning.
   access-denied or deleted entries still show an error.
 - If the optional distribution cannot be loaded, the drop and its normal
   voting controls remain usable. Select `Retry` to request current data again.
-- If a background refresh fails, the last valid distribution remains visible.
+- A temporary connection failure can leave the last distribution visible in
+  the same open panel. Changing accounts or losing access clears that view.
+  If the browser pauses requests while offline, the panel hides the last
+  distribution until it can check access again.
 
 ## Limitations / Notes
 
@@ -170,9 +180,13 @@ ranking, and voting rules retain their usual meaning.
 - Distribution summaries do not change `Top voters` pagination, absolute
   totals, markers, or sorting. They do not change vote amounts, credit limits,
   eligibility, time weighting, or leaderboard ranking.
-- The distribution loads separately from the drop. Reopening detail can reuse
-  a result for up to `60` seconds unless a vote update requests fresh data.
-  There is no periodic polling, and the summary is not a live activity log.
+- Reopening the drop requests a fresh distribution. During voting in a
+  Network rank decision, a completed block can update the visible distribution,
+  voter list and vote log. A replacement block can change or remove those votes.
+- When your vote in the latest completed block differs from your finalized
+  vote, the open entry can show both amounts. Zero means you currently have
+  no vote on that entry. The editor still uses the finalized amount. The
+  comparison disappears when the values agree or the current vote is unavailable.
 
 ## Related Pages
 

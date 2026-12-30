@@ -1,18 +1,17 @@
+import {
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
 import {
   TextContents,
   textHeadings,
 } from "@/components/museum/catalogue/TextContents";
-import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import type { CatalogueText } from "@/lib/museum/catalogue/types";
 import { layoutOnchainText } from "@/lib/museum/onchain/textLayout";
 import { withEditorialFieldsAtFoot } from "../../_reading/editorialFields";
 import { plainHeading } from "../../_reading/museumText";
 import type { TextLinkResolver } from "../../_reading/textLinks";
-
-const locale = DEFAULT_LOCALE;
 
 /** Every note anchor on these pages starts with this, whatever its text. */
 const NOTE_ID_PREFIX = "note-";
@@ -105,7 +104,10 @@ export function CatalogueTextBody({
     <div className="tw-max-w-3xl">
       <div className={`tw-space-y-4 ${NOTE_REFERENCES}`}>
         {layout.subtitle === null ? null : (
-          <p className="tw-m-0 tw-text-lg tw-leading-7 tw-text-iron-200">
+          <p
+            lang="en-US"
+            className="tw-m-0 tw-text-lg tw-leading-7 tw-text-iron-200"
+          >
             {layout.subtitle}
           </p>
         )}
@@ -121,8 +123,8 @@ export function CatalogueTextBody({
         {layout.notes.length === 0 ? null : (
           <details className={DISCLOSURE}>
             <summary className={SUMMARY}>
-              {t(locale, "museum.catalogue.artists.notesCount", {
-                count: formatInteger(locale, layout.notes.length),
+              {museumText("museum.catalogue.artists.notesCount", {
+                count: museumInteger(layout.notes.length),
               })}
             </summary>
             <ol
@@ -157,7 +159,7 @@ export function CatalogueTextBody({
       {layout.history === null ? null : (
         <details className="tw-mt-10 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-4">
           <summary className="tw-cursor-pointer tw-text-sm tw-font-medium tw-text-primary-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400">
-            {t(locale, "museum.catalogue.artists.history")}
+            {museumText("museum.catalogue.artists.history")}
           </summary>
           <div className={`tw-mt-4 tw-text-iron-300 ${APPARATUS}`}>
             {markdown(layout.history, options)}

@@ -5,7 +5,7 @@ import {
   getTrophyArtworkCount,
 } from "@/helpers/artist-activity.helpers";
 import { useProfileDirectMessage } from "@/hooks/useProfileDirectMessage";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import UserFollowBtn from "../utils/UserFollowBtn";
 import ProfileBlockActionMenu from "./ProfileBlockActionMenu";
@@ -34,6 +34,7 @@ function ProfileHeaderActionMenu({
   moderationControls: ProfileModerationControls;
   profile: ApiIdentity;
 }>) {
+  const locale = useBrowserLocale();
   const { connectedProfile } = useAuth();
   if (!profile.handle) {
     return null;
@@ -43,7 +44,7 @@ function ProfileHeaderActionMenu({
     ? ("reinstate" as const)
     : ("suspend" as const);
   const moderationLabel = t(
-    DEFAULT_LOCALE,
+    locale,
     moderationControls.isSuspended
       ? "contentModeration.moderator.reinstate"
       : "contentModeration.moderator.suspend"

@@ -9,14 +9,17 @@ import {
   type CompetitionEntryEditTarget,
 } from "@/hooks/competitions/useCompetitionEntrySubmit";
 import { useAuth } from "@/components/auth/Auth";
-import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropMedia } from "@/generated/models/ApiDropMedia";
-import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import { formatInteger, formatList } from "@/i18n/format";
+import "@/i18n/namespaces/wave-art-submission";
+import "@/i18n/namespaces/wave-stream-controls";
 import {
   isUserRejectedSigningError,
   isWalletSigningError,
@@ -52,8 +55,6 @@ import {
   useChainEntryEdit,
   useChainEntrySubmit,
 } from "@/components/chain-waves/useChainEntryWriters";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
-import { EDIT_PENDING } from "@/lib/chain-waves/entryWriters";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import {
   sendChainEdit,
@@ -63,6 +64,7 @@ import {
   type ChainSubmittedArtwork,
   type PhaseChangeCallbacks,
 } from "./chainArtworkEdit";
+import { useArtworkUpload } from "./useArtworkUpload";
 
 export type { ChainSubmittedArtwork } from "./chainArtworkEdit";
 export type SubmittedArtwork = ApiDrop | ChainSubmittedArtwork;
@@ -111,9 +113,10 @@ interface SubmissionOptions extends PhaseChangeCallbacks {
 function getSubmitRefusal(
   data: ArtworkSubmissionData,
   signerAddress: string,
-  options: SubmissionOptions
+  options: SubmissionOptions,
+  locale: MessageLocale
 ): string | null {
-  const validationError = getArtworkValidationError(data);
+  const validationError = getArtworkValidationError(data, locale);
   if (validationError) return validationError;
   return isSubmissionWalletCurrent({
     signerAddress,
@@ -123,8 +126,29 @@ function getSubmitRefusal(
     : options.identityChangedMessage;
 }
 
-const ARTWORK_PENDING =
-  "Your artwork was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you send it again.";
+// Keep these failures stable for onError and onPhaseChange. Translate only
+// their presentation, never a wallet or server's arbitrary error details.
+const authRequired = "Authentication required";
+const scopeRequired = "Competition entry scope is required";
+const mediaRequired = "Upload a file or provide valid media.";
+
+function artworkFailureCopy(
+  locale: MessageLocale,
+  message: string | undefined
+) {
+  switch (message) {
+    case undefined:
+      return undefined;
+    case authRequired:
+      return t(locale, "waves.artSubmission.validation.authRequired");
+    case scopeRequired:
+      return t(locale, "waves.artSubmission.validation.scopeRequired");
+    case mediaRequired:
+      return t(locale, "waves.artSubmission.validation.mediaRequired");
+    default:
+      return message;
+  }
+}
 
 const isSubmissionSignerCurrent = (signerAddress: string): boolean =>
   getWalletAddress()?.toLowerCase() === signerAddress.toLowerCase();
@@ -147,73 +171,33 @@ const isSubmissionWalletCurrent = ({
   );
 };
 
-function useArtworkUpload({
-  updatePhase,
-  setUploadProgress,
-  setToast,
-}: {
-  readonly updatePhase: (
-    phase: SubmissionPhase,
-    callbacks?: PhaseChangeCallbacks,
-    error?: string
-  ) => void;
-  readonly setUploadProgress: (progress: number) => void;
-  readonly setToast: ReturnType<typeof useAuth>["setToast"];
-}) {
-  return useMutation<
-    ApiDropMedia, // Response type
-    Error, // Error type
-    {
-      file: File;
-      callbacks?: PhaseChangeCallbacks | undefined;
-    }
-  >({
-    mutationFn: async ({ file, callbacks }) => {
-      updatePhase("uploading", callbacks);
-
-      // The artwork becomes a decision entry, which keeps the original file.
-      return multiPartUpload({
-        file,
-        path: "drop",
-        purpose: ApiMediaUploadPurpose.DecisionEntry,
-        onProgress: setUploadProgress,
-      });
-    },
-    onError: (error, variables) => {
-      console.error("Upload error:", error);
-      const errorMsg = `Error uploading file: ${
-        error.message || error.toString() || "Unknown error"
-      }`;
-      updatePhase("error", variables.callbacks, errorMsg);
-
-      setToast({
-        message: errorMsg,
-        type: "error",
-      });
-    },
-  });
-}
-
-function getArtworkValidationError(data: ArtworkSubmissionData): string | null {
+function getArtworkValidationError(
+  data: ArtworkSubmissionData,
+  locale: MessageLocale
+): string | null {
   const hasExisting = Boolean(data.existingMedia?.url.trim());
   const hasExternal = Boolean(data.externalMedia?.url.trim());
   if (!data.imageFile && !hasExisting && !hasExternal)
-    return "Upload a file or provide valid media.";
+    return t(locale, "waves.artSubmission.validation.mediaRequired");
   if (hasExisting && !data.existingMedia?.mimeType)
-    return "Select the media type for this media.";
+    return t(locale, "waves.artSubmission.validation.mediaType");
   if (hasExternal && !data.externalMedia?.mimeType)
-    return "Select the media type for your URL.";
-  if (!data.traits.title) return "Add a title for your artwork.";
+    return t(locale, "waves.artSubmission.validation.urlType");
+  if (!data.traits.title)
+    return t(locale, "waves.artSubmission.validation.title");
   const validation = getSubmissionMetadataLengthValidation({
     traits: data.traits,
     operationalData: data.operationalData,
     isAdditionalActionPromised: data.isAdditionalActionPromised,
   });
   if (!validation.hasErrors) return null;
-  const fields = validation.errors
-    .map((item) => `${item.dataKey} (${item.length}/${item.maxLength})`)
-    .join(", ");
-  return `Metadata exceeds character limits for: ${fields}`;
+  const fields = validation.errors.map(
+    (item) =>
+      `${item.dataKey} (${formatInteger(locale, item.length)}/${formatInteger(locale, item.maxLength)})`
+  );
+  return t(locale, "waves.artSubmission.validation.metadata", {
+    fields: formatList(locale, fields, { type: "unit", style: "short" }),
+  });
 }
 
 function useArtworkSubmissionPost(
@@ -231,7 +215,6 @@ function useArtworkSubmissionPost(
   const submitChainEntry = useChainEntrySubmit(competition);
   const editChainEntry = useChainEntryEdit(competition);
   const chainEditCheck = useChainEditCheck(competition);
-  const inDesktop = useIsDesktopBrowserWallet();
   const queryClient = useQueryClient();
   return useMutation<
     SubmittedArtwork, // Response type
@@ -271,7 +254,6 @@ function useArtworkSubmissionPost(
           openedOn: filledFrom,
           data,
           signerAddress,
-          inDesktop,
           callbacks,
           locale,
           updatePhase,
@@ -281,7 +263,7 @@ function useArtworkSubmissionPost(
 
       if (submitChainEntry) {
         if (!competition) {
-          throw new Error("Competition entry scope is required");
+          throw new Error(scopeRequired);
         }
         return sendChainEntry({
           submitChainEntry,
@@ -299,7 +281,7 @@ function useArtworkSubmissionPost(
         expectedAuthStateFingerprint,
       });
       if (!success) {
-        throw new Error("Authentication required");
+        throw new Error(authRequired);
       }
 
       const currentWalletAddress = getWalletAddress();
@@ -324,7 +306,10 @@ function useArtworkSubmissionPost(
         // entry shows as it was until then.
         setToast(
           artwork.pending
-            ? { message: EDIT_PENDING, type: "warning" }
+            ? {
+                message: t(locale, "waves.artSubmission.upload.editPending"),
+                type: "warning",
+              }
             : {
                 title: inBlockWords(locale).done,
                 description: inBlockWords(locale).entryNote,
@@ -343,7 +328,10 @@ function useArtworkSubmissionPost(
 
       // Show success toast
       if (isChainSubmittedArtwork(artwork) && artwork.pending) {
-        setToast({ message: ARTWORK_PENDING, type: "warning" });
+        setToast({
+          message: t(locale, "waves.artSubmission.upload.artworkPending"),
+          type: "warning",
+        });
         return;
       }
       // On the 6529 Network a block holds it; 6529.io lists it once its
@@ -355,7 +343,13 @@ function useArtworkSubmissionPost(
               description: inBlockWords(locale).entryNote,
               type: "success",
             }
-          : { message: "Artwork submitted.", type: "success" }
+          : {
+              title: t(
+                locale,
+                "waves.streamControls.submissions.artworkSubmitted"
+              ),
+              type: "success",
+            }
       );
     },
     onError: (error, variables) => {
@@ -417,20 +411,21 @@ function useArtworkSubmissionPost(
         updatePhase("error", variables.callbacks, chainReason);
         setToast({
           type: "error",
-          title: "Couldn't submit this artwork.",
+          title: t(locale, "memes.submission.failedTitle"),
           description: chainIdentityPointer(locale, error) ?? chainReason,
         });
         return;
       }
       const errorMsg =
-        getToastErrorDetails(error) ?? "Submission failed. Please try again.";
+        getToastErrorDetails(error) ?? t(locale, "memes.submission.failed");
+      const localized = artworkFailureCopy(locale, error.message);
       updatePhase("error", variables.callbacks, errorMsg);
 
       setToast({
         type: "error",
-        title: "Couldn't submit this artwork.",
-        description: "Please try again.",
-        details: errorMsg,
+        title: t(locale, "memes.submission.failedTitle"),
+        description: t(locale, "common.pleaseTryAgain"),
+        details: localized === error.message ? errorMsg : localized,
       });
     },
   });
@@ -483,7 +478,7 @@ async function prepareArtworkRequest({
       mime_type: data.externalMedia.mimeType,
     };
   } else {
-    throw new Error("Upload a file or provide valid media.");
+    throw new Error(mediaRequired);
   }
 
   let operationalData = data.operationalData;
@@ -597,13 +592,14 @@ export function useArtworkSubmissionMutation(
       phase: SubmissionPhase,
       callbacks?: PhaseChangeCallbacks,
       error?: string,
-      errorCode: string | null = null
+      errorCode: string | null = null,
+      callbackError: string | undefined = error
     ) => {
       setSubmissionPhase(phase);
       setSubmissionError(error);
       setSubmissionErrorCode(errorCode);
 
-      callbacks?.onPhaseChange?.(phase, error);
+      callbacks?.onPhaseChange?.(phase, callbackError);
     },
     []
   );
@@ -612,6 +608,7 @@ export function useArtworkSubmissionMutation(
     updatePhase,
     setUploadProgress,
     setToast,
+    locale,
   });
 
   const submissionMutation = useArtworkSubmissionPost(competition, updatePhase);
@@ -637,7 +634,7 @@ export function useArtworkSubmissionMutation(
       setSubmissionErrorCode(null);
       setSigningOutcome(null);
 
-      const refusal = getSubmitRefusal(data, signerAddress, options);
+      const refusal = getSubmitRefusal(data, signerAddress, options, locale);
       if (refusal) {
         setToast({ message: refusal, type: "error" });
         return null;
@@ -708,8 +705,11 @@ export function useArtworkSubmissionMutation(
       updatePhase(
         failure.phase,
         { onPhaseChange: options.onPhaseChange },
-        failure.message,
-        failure.code
+        data.editTarget
+          ? failure.message
+          : artworkFailureCopy(locale, failure.message),
+        failure.code,
+        failure.message
       );
       // Call error callback if provided
       if (failure.phase === "error" && error instanceof Error)

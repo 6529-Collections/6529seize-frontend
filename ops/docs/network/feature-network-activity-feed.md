@@ -28,6 +28,11 @@ It covers profile edits, proxy updates, and REP/NIC rating updates.
 ## Common Scenarios
 
 - Audit recent profile edits and REP/NIC rating changes.
+- In the ungrouped feed, public REP and NIC edits can appear when the Network
+  completes a block. A replacement block can change or remove those edits.
+  If the completed view is unavailable, the feed can show finalized ratings.
+- The combined feed shows up to 1,000 entries. Existing site activity stays in
+  the list, and Wave activity still depends on your read access.
 - Confirm proxy creation/action updates across the network.
 - Continue paging to review older activity history.
 
@@ -43,7 +48,10 @@ It covers profile edits, proxy updates, and REP/NIC rating updates.
 
 ## Edge Cases
 
-- If the current page has no events, the page shows `No Activity Log`.
+- While an earlier page stays visible during a page change, the paging buttons
+  are disabled.
+- If a refresh leaves a later page empty, use `Previous` below `No Activity Log`
+  to return to a newer page. An empty first page has no paging buttons.
 - The URL can look unscoped while data is still scoped by active group state.
 - Changing `group` in the URL after first mount does not reapply scope
   automatically.

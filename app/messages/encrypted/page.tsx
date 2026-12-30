@@ -1,28 +1,25 @@
-import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import E2eeMessagesRoute from "@/components/e2ee/routes/E2eeMessagesRoute";
+import { notFound, redirect } from "next/navigation";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
-import MessagesRouteLoading from "@/components/messages/MessagesRouteLoading";
+import {
+  getEncryptedMessagesRoute,
+  type RouteSearchParams,
+  withRouteSearchParams,
+} from "@/helpers/navigation.helpers";
 
 export const metadata = getAppMetadata(
-  {
-    title: "Encrypted messages",
-    description: "End-to-end encrypted messages",
-  },
+  { title: "Messages" },
   { robots: { index: false, follow: false } }
 );
 
-// Client-only: the encrypted list comes from this device's engine. The server
-// fetches nothing and never uses the viewer's token for this route.
-export default function EncryptedMessagesPage() {
-  if (!isE2eeEnabled()) {
-    notFound();
-  }
-
-  return (
-    <Suspense fallback={<MessagesRouteLoading encrypted />}>
-      <E2eeMessagesRoute view={{ kind: "list" }} />
-    </Suspense>
+/** Fallback for client navigation that bypasses the configured redirect. */
+export default async function EncryptedMessagesPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<RouteSearchParams>;
+}) {
+  if (!isE2eeEnabled()) notFound();
+  redirect(
+    withRouteSearchParams(getEncryptedMessagesRoute(), await searchParams)
   );
 }

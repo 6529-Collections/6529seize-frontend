@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/drop-forge";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import CircleLoader, {
@@ -27,6 +30,7 @@ export default function CoreInformationSection({
   onPendingChange: (dirty: boolean) => void;
   onEditionSizeSaved: () => void;
 }>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [editionSize, setEditionSize] = useState(
     formatNullableEditionSize(claim.edition_size)
@@ -72,14 +76,14 @@ export default function CoreInformationSection({
         !Number.isInteger(editionSizeNum) ||
         editionSizeNum <= 0)
     ) {
-      setCoreError("Edition size must be a positive integer");
+      setCoreError(t(locale, "dropForge.editionSizePositiveInteger"));
       return;
     }
     if (
       season !== "" &&
       (seasonNum == null || !Number.isInteger(seasonNum) || seasonNum <= 0)
     ) {
-      setCoreError("Season must be a positive integer");
+      setCoreError(t(locale, "dropForge.seasonPositiveInteger"));
       return;
     }
     setCoreSaving(true);
@@ -112,14 +116,17 @@ export default function CoreInformationSection({
       if (editionSizeChanged) {
         onEditionSizeSaved();
       }
-      setToast({ message: "Core information saved.", type: "success" });
+      setToast({
+        title: t(locale, "dropForge.coreInformationSaved"),
+        type: "success",
+      });
     } catch (e) {
-      const msg = getErrorMessage(e, "Update failed");
+      const msg = getErrorMessage(e, t(locale, "dropForge.updateFailed"));
       setCoreError(msg);
       setToast({
         type: "error",
-        title: "Couldn't save core information.",
-        description: "Please try again.",
+        title: t(locale, "dropForge.coreInformationSaveFailed"),
+        description: t(locale, "dropForge.tryAgainMessage"),
         details: msg,
       });
     } finally {
@@ -136,7 +143,7 @@ export default function CoreInformationSection({
               htmlFor="metadata-season"
               className="group-focus-visible-within:tw-text-primary-400 tw-pointer-events-none tw-absolute -tw-top-2 tw-left-3 tw-z-10 tw-bg-iron-900 tw-px-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition-all"
             >
-              Season
+              {t(locale, "dropForge.craft.seasonLabel")}
             </label>
             <div className="tw-relative tw-rounded-xl tw-bg-iron-950 tw-transition-all tw-duration-200">
               <input
@@ -146,7 +153,7 @@ export default function CoreInformationSection({
                 step={1}
                 value={season}
                 onChange={(e) => setSeason(e.target.value)}
-                placeholder="Season"
+                placeholder={t(locale, "dropForge.craft.seasonLabel")}
                 className="tw-form-input tw-w-full tw-cursor-text tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-4 tw-py-3.5 tw-text-sm tw-font-normal tw-text-iron-100 tw-outline-none tw-ring-1 tw-ring-iron-700 tw-transition-all tw-duration-500 tw-ease-in-out placeholder:tw-text-iron-500 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:hover:tw-ring-primary-400 desktop-hover:hover:tw-ring-iron-650 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none"
                 style={{
                   MozAppearance: "textfield",
@@ -163,7 +170,7 @@ export default function CoreInformationSection({
               htmlFor="metadata-edition-size"
               className="group-focus-visible-within:tw-text-primary-400 tw-pointer-events-none tw-absolute -tw-top-2 tw-left-3 tw-z-10 tw-bg-iron-900 tw-px-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition-all"
             >
-              Edition size
+              {t(locale, "dropForge.craft.editionSizeLabel")}
             </label>
             <div className="tw-relative tw-rounded-xl tw-bg-iron-950 tw-transition-all tw-duration-200">
               <input
@@ -198,10 +205,10 @@ export default function CoreInformationSection({
           {coreSaving ? (
             <span className="tw-inline-flex tw-items-center tw-gap-2">
               <CircleLoader size={CircleLoaderSize.SMALL} />
-              <span>Saving…</span>
+              <span>{t(locale, "dropForge.settings.saving")}</span>
             </span>
           ) : (
-            "Save"
+            t(locale, "common.save")
           )}
         </button>
         <button
@@ -214,7 +221,7 @@ export default function CoreInformationSection({
           }}
           className={`${BTN_DANGER} tw-w-full disabled:tw-opacity-50`}
         >
-          Revert
+          {t(locale, "dropForge.craft.revertAction")}
         </button>
       </div>
     </form>

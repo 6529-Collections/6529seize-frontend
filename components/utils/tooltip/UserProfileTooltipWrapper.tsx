@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import React, { useCallback, useState } from "react";
 import HoverCard from "./HoverCard";
 import profileStyles from "@/components/user/utils/profile/UserProfileTooltip.module.css";
@@ -20,11 +22,12 @@ export default function UserProfileTooltipWrapper({
   children,
   placement = "auto",
 }: UserProfileTooltipWrapperProps) {
+  const locale = useBrowserLocale();
   const { hasTouchScreen } = useDeviceInfo();
   const trimmedUser = user?.trim() ?? "";
   const ariaLabel = trimmedUser
-    ? `User profile for ${trimmedUser}`
-    : "User profile";
+    ? t(locale, "profile.tooltip.named", { name: trimmedUser })
+    : t(locale, "profile.tooltip.generic");
   const [artistPreview, setArtistPreview] = useState<{
     readonly user: ApiProfileMin;
     readonly activeTab: ArtistPreviewTab;

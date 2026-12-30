@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import Link from "next/link";
 import DropForgeCraftIcon from "@/components/common/icons/DropForgeCraftIcon";
 import DropForgeLaunchIcon from "@/components/common/icons/DropForgeLaunchIcon";
@@ -14,6 +17,7 @@ import DropForgeContractAdmins from "@/components/drop-forge/contract-admins/Dro
 import LaunchAutomationSettings from "@/components/drop-forge/automation/LaunchAutomationSettings";
 
 export default function DropForgePageClient() {
+  const locale = useBrowserLocale();
   const {
     hasWallet,
     permissionsLoading,
@@ -65,10 +69,10 @@ export default function DropForgePageClient() {
             <DropForgeCraftIcon className="tw-h-8 tw-w-8 sm:tw-h-10 sm:tw-w-10" />
           </div>
           <h2 className="tw-mb-0 tw-mt-4 tw-text-xl tw-font-semibold tw-text-iron-50">
-            {DROP_FORGE_SECTIONS.CRAFT.title}
+            {t(locale, "dropForge.feedback.craftTitle")}
           </h2>
           <p className="tw-my-0 tw-leading-relaxed tw-text-iron-300">
-            {DROP_FORGE_SECTIONS.CRAFT.description}
+            {t(locale, "dropForge.feedback.craftDescription")}
           </p>
         </Link>
 
@@ -95,10 +99,10 @@ export default function DropForgePageClient() {
             <DropForgeLaunchIcon className="tw-h-8 tw-w-8 sm:tw-h-10 sm:tw-w-10" />
           </div>
           <h2 className="tw-mb-0 tw-mt-4 tw-text-xl tw-font-semibold tw-text-iron-50">
-            {DROP_FORGE_SECTIONS.LAUNCH.title}
+            {t(locale, "dropForge.feedback.launchTitle")}
           </h2>
           <p className="tw-my-0 tw-leading-relaxed tw-text-iron-300">
-            {DROP_FORGE_SECTIONS.LAUNCH.description}
+            {t(locale, "dropForge.feedback.launchDescription")}
           </p>
         </Link>
       </div>

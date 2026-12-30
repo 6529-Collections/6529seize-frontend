@@ -26,6 +26,8 @@ export interface StreamSaleCard {
   readonly artistName: string | null;
   /** Our art URL, or null when the work has no on-chain image. */
   readonly art: string | null;
+  /** The art is kept on IPFS (its artist linked an address): the page reads it there and checks it. */
+  readonly artOnIpfs?: boolean | undefined;
   /** Where the sale stands: live, ended with a winning bid (waiting to be finished), or sold. */
   /** live: on sale; ended: bidding over, not finished; sold: finished with a buyer; unsold: finished with no bid. */
   readonly phase: "live" | "ended" | "sold" | "unsold";
@@ -94,6 +96,8 @@ export interface StreamWorkResponse {
     readonly owner: string | null;
     readonly kind: number;
     readonly art: string | null;
+    /** The art is kept on IPFS: `art` is then the work's small preview, or null, and the page reads the art itself. */
+    readonly artOnIpfs?: boolean | undefined;
   };
   /** The 1/1 auction, its latest run's bids (newest first) and settlement. */
   readonly oneOfOne: Json<OneOfOneDetail>;

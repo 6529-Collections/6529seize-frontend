@@ -16,7 +16,7 @@ import {
 } from "../support/museumReleaseAcceptance";
 
 // The 6529 Network Museum at /museum/network is computed from the 6529
-// Provenance registry on Sepolia and 6529 IPFS, read on the server. The
+// Provenance registry on Ethereum and 6529 IPFS, read on the server. The
 // on-chain story is a main section of the home page, where a visitor can
 // re-verify every record in the browser. A cold load reads the whole
 // registry, so navigations get a long timeout. A server started with
@@ -106,7 +106,7 @@ test.describe("on-chain Museum", () => {
     ).toBeVisible();
     await expect(
       record.getByRole("link", { name: /^Registry: 0x[0-9a-f]{40}$/iu }).first()
-    ).toHaveAttribute("href", /^https:\/\/sepolia\.etherscan\.io\/address\//u);
+    ).toHaveAttribute("href", /^https:\/\/etherscan\.io\/address\//u);
     if (testInfo.project.name === MOBILE_PROJECT) {
       await expectNoHorizontalOverflow(page);
     }

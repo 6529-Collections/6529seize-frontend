@@ -42,7 +42,7 @@ async function nextPublishStep(
   const facts = await client.readContract({ address, abi: workFactsAbi, functionName: "factsOf", args: [token, tokenId] });
   if (!facts.opened) {
     if (!firstStartTx) return null;
-    const started = await readStartItem(firstStartTx, curated);
+    const started = await readStartItem(firstStartTx, curated, { token, tokenId });
     if (!started || started.media.length === 0) return null;
     const ok = await client
       .simulateContract({ address, abi: workFactsAbi, functionName: "open", args: [token, tokenId, started.item, [...started.media]] })
@@ -104,7 +104,7 @@ export function PublishRecord({
               if (!opening) {
                 return streamTx({ address, abi: workFactsAbi, functionName: "markOnChainComplete", args: [token, tokenId] });
               }
-              const started = firstStartTx ? await readStartItem(firstStartTx, curated) : null;
+              const started = firstStartTx ? await readStartItem(firstStartTx, curated, { token, tokenId }) : null;
               if (!started || started.media.length === 0) return null;
               return streamTx({
                 address,

@@ -1,11 +1,16 @@
 import { AuthContext } from "@/components/auth/Auth";
 import UserPageMentionShortcuts from "@/components/user/mention-shortcuts/UserPageMentionShortcuts";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMentionAliases } from "@/hooks/useMentionAliases";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { updateMentionAlias } from "@/services/api/mention-aliases-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
 
 jest.mock("@/hooks/useMentionAliases", () => ({
   useMentionAliases: jest.fn(),
@@ -15,8 +20,8 @@ jest.mock("@/services/api/mention-aliases-api", () => ({
   deleteMentionAlias: jest.fn(),
   updateMentionAlias: jest.fn(),
 }));
-jest.mock("@/services/api/common-api", () => ({
-  commonApiFetch: jest.fn(),
+jest.mock("@/services/api/identity-search-api", () => ({
+  searchIdentities: jest.fn(),
 }));
 
 const mockedUseMentionAliases = useMentionAliases as jest.MockedFunction<
@@ -25,8 +30,8 @@ const mockedUseMentionAliases = useMentionAliases as jest.MockedFunction<
 const mockedUpdateMentionAlias = updateMentionAlias as jest.MockedFunction<
   typeof updateMentionAlias
 >;
-const mockedCommonApiFetch = commonApiFetch as jest.MockedFunction<
-  typeof commonApiFetch
+const mockedSearchIdentities = searchIdentities as jest.MockedFunction<
+  typeof searchIdentities
 >;
 const mockedRefetch = jest.fn();
 
@@ -76,8 +81,9 @@ function renderQuickTags({
 
 describe("UserPageMentionShortcuts", () => {
   beforeEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     mockedRefetch.mockReset();
-    mockedCommonApiFetch.mockResolvedValue([]);
+    mockedSearchIdentities.mockResolvedValue([]);
     mockedUseMentionAliases.mockReturnValue({
       aliases: [
         makeAlias("tag-1", "frens", [
@@ -138,6 +144,25 @@ describe("UserPageMentionShortcuts", () => {
       isError: false,
       refetch: mockedRefetch,
     } as unknown as ReturnType<typeof useMentionAliases>);
+  });
+
+  it("uses the selected language for visible tag names and preserves lexical order", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("es-ES");
+    const aliases = ["ñaa", "nzo", "tag2", "tag10"].map((name) =>
+      makeAlias(name, name, [])
+    );
+    mockedUseMentionAliases.mockReturnValue({
+      ...mockedUseMentionAliases(),
+      aliases,
+    });
+    renderQuickTags();
+
+    expect(screen.getAllByText(/^@/).map((tag) => tag.textContent)).toEqual([
+      "@nzo",
+      "@ñaa",
+      "@tag10",
+    ]);
+    expect(aliases[0]?.alias).toBe("ñaa");
   });
 
   it("renders owner-only Quick Tags as a compact Brain section", () => {
@@ -371,7 +396,7 @@ describe("UserPageMentionShortcuts", () => {
         pfp: null,
       },
     ];
-    mockedCommonApiFetch.mockResolvedValue(searchResults);
+    mockedSearchIdentities.mockResolvedValue(searchResults);
     renderQuickTags();
 
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
@@ -381,12 +406,10 @@ describe("UserPageMentionShortcuts", () => {
     });
 
     await waitFor(() =>
-      expect(mockedCommonApiFetch).toHaveBeenCalledWith(
-        expect.objectContaining({
-          endpoint: "community-members",
-          params: expect.objectContaining({ param: "ali" }),
-        })
-      )
+      expect(mockedSearchIdentities).toHaveBeenCalledWith({
+        search: "ali",
+        onlyProfileOwners: true,
+      })
     );
     expect(
       screen.queryByRole("button", { name: /@alice/i })
@@ -410,7 +433,7 @@ describe("UserPageMentionShortcuts", () => {
         pfp: null,
       })
     );
-    mockedCommonApiFetch.mockResolvedValue(searchResults);
+    mockedSearchIdentities.mockResolvedValue(searchResults);
     renderQuickTags();
 
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));

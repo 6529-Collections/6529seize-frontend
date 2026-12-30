@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
 import WaveDropReply from "@/components/waves/drops/WaveDropReply";
 import { ApiDropModerationStatus } from "@/generated/models/ApiDropModerationStatus";
@@ -16,10 +17,25 @@ jest.mock("@/components/waves/drops/DropNotFound", () => () => (
   <div data-testid="not-found" />
 ));
 const mockContentDisplaySpy = jest.fn();
-jest.mock("@/components/waves/drops/ContentDisplay", () => (props: any) => {
-  mockContentDisplaySpy(props);
-  return <div data-testid="content" />;
-});
+jest.mock(
+  "@/components/waves/drops/ContentDisplay",
+  () =>
+    (
+      props: React.ComponentProps<
+        typeof import("@/components/waves/drops/ContentDisplay").default
+      >
+    ) => {
+      const ContentDisplay = jest.requireActual<
+        typeof import("@/components/waves/drops/ContentDisplay")
+      >("@/components/waves/drops/ContentDisplay").default;
+      mockContentDisplaySpy(props);
+      return (
+        <span data-testid="content">
+          <ContentDisplay {...props} />
+        </span>
+      );
+    }
+);
 
 const hookData: any = {
   drop: null,
@@ -123,6 +139,48 @@ describe("WaveDropReply", () => {
       ][0];
     expect(lastCallProps.textClassName).not.toContain("tw-block");
     expect(lastCallProps.linkify).toBe(false);
+  });
+
+  it.each(["{Enter}", " "])(
+    "jumps once to the parent via %s independently of the author link",
+    async (key) => {
+      const keyboard = userEvent.setup();
+      hookData.drop = {
+        id: "d",
+        author: { handle: "alice" },
+        serial_no: 17,
+        moderation: { status: ApiDropModerationStatus.Visible, can_view: true },
+      };
+      hookData.content.segments = [
+        { type: "text", content: "Original https://example.org" },
+      ];
+      render(<WaveDropReply {...baseProps} />);
+      const parent = screen.getByRole("button", {
+        name: "View drop in chat Original https://example.org",
+      });
+      expect(within(parent).queryByRole("link")).not.toBeInTheDocument();
+      await keyboard.tab();
+      expect(screen.getByRole("link", { name: "alice" })).toHaveFocus();
+      await keyboard.tab();
+      expect(parent).toHaveFocus();
+      await keyboard.keyboard(key);
+      expect(baseProps.onReplyClick).toHaveBeenCalledTimes(1);
+      expect(baseProps.onReplyClick).toHaveBeenCalledWith(17);
+    }
+  );
+
+  it("leaves a preview without a valid parent serial passive", async () => {
+    hookData.drop = {
+      id: "d",
+      author: { handle: "alice" },
+      serial_no: 0,
+      moderation: { status: ApiDropModerationStatus.Visible, can_view: true },
+    };
+    hookData.content.segments = [{ type: "text", content: "Pending reply" }];
+    render(<WaveDropReply {...baseProps} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText("Pending reply"));
+    expect(baseProps.onReplyClick).not.toHaveBeenCalled();
   });
 
   it("requests the AUTOx50 derivative of the replied author's profile picture", () => {

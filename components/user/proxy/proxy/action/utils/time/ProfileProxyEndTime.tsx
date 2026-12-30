@@ -30,7 +30,7 @@ export default function ProfileProxyEndTime({
 
   return (
     <div className="tw-flex tw-items-center tw-gap-1">
-      <span className="tw-text-iron-300">
+      <span className="tw-text-iron-200">
         {profileProxyAction.end_time
           ? getTimeUntil(profileProxyAction.end_time)
           : t(locale, "user.proxy.endTimeUnset")}

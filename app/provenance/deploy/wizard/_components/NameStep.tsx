@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useId } from "react";
 import type { Address, Hex } from "viem";
 import type { TargetState } from "@/lib/provenance-deploy/checks";
@@ -14,32 +16,40 @@ import {
 import {
   Message,
   StepCard,
-  tr,
   ValueRow,
   type Async,
   type StepState,
 } from "./parts";
 
 function TargetResult({ check }: Readonly<{ check: Async<TargetState> }>) {
+  const locale = useBrowserLocale();
   if (check.status === "busy")
-    return <Message tone="notice">{tr("provenance.wizard.checking")}</Message>;
+    return (
+      <Message tone="notice">{t(locale, "provenance.wizard.checking")}</Message>
+    );
   if (check.status === "error")
     return <Message tone="stop">{check.message}</Message>;
   if (check.status !== "done") return null;
   const target = check.value;
   if (target.kind === "empty")
     return (
-      <Message tone="success">{tr("provenance.wizard.name.free")}</Message>
+      <Message tone="success">
+        {t(locale, "provenance.wizard.name.free")}
+      </Message>
     );
   if (target.kind === "deployed")
     return (
-      <Message tone="success">{tr("provenance.wizard.name.deployed")}</Message>
+      <Message tone="success">
+        {t(locale, "provenance.wizard.name.deployed")}
+      </Message>
     );
   return (
     <Message tone="stop">
       {target.owner === null
-        ? tr("provenance.wizard.name.taken")
-        : tr("provenance.wizard.name.takenOwner", { owner: target.owner })}
+        ? t(locale, "provenance.wizard.name.taken")
+        : t(locale, "provenance.wizard.name.takenOwner", {
+            owner: target.owner,
+          })}
     </Message>
   );
 }
@@ -72,19 +82,20 @@ export default function NameStep({
   onOwnSalt: (text: string | null) => void;
   onCheck: () => void;
 }>) {
+  const locale = useBrowserLocale();
   const id = useId();
   return (
     <StepCard
       id="name"
       number={4}
-      heading={tr("provenance.wizard.name.heading")}
+      heading={t(locale, "provenance.wizard.name.heading")}
       state={state}
     >
-      <p className={SMALL}>{tr("provenance.wizard.name.body")}</p>
+      <p className={SMALL}>{t(locale, "provenance.wizard.name.body")}</p>
       {ownSalt === null ? (
         <div className="tw-flex tw-flex-col tw-gap-1">
           <label htmlFor={`${id}-name`} className={LABEL}>
-            {tr("provenance.wizard.name.label")}
+            {t(locale, "provenance.wizard.name.label")}
           </label>
           <input
             id={`${id}-name`}
@@ -97,13 +108,13 @@ export default function NameStep({
             aria-invalid={nameError === null ? undefined : true}
           />
           <p id={`${id}-name-hint`} className={HINT}>
-            {nameError ?? tr("provenance.wizard.name.hint")}
+            {nameError ?? t(locale, "provenance.wizard.name.hint")}
           </p>
         </div>
       ) : (
         <div className="tw-flex tw-flex-col tw-gap-1">
           <label htmlFor={`${id}-salt`} className={LABEL}>
-            {tr("provenance.wizard.name.ownSaltLabel")}
+            {t(locale, "provenance.wizard.name.ownSaltLabel")}
           </label>
           <input
             id={`${id}-salt`}
@@ -116,7 +127,7 @@ export default function NameStep({
             aria-invalid={ownSaltError === null ? undefined : true}
           />
           <p id={`${id}-salt-hint`} className={HINT}>
-            {ownSaltError ?? tr("provenance.wizard.name.ownSaltHint")}
+            {ownSaltError ?? t(locale, "provenance.wizard.name.ownSaltHint")}
           </p>
         </div>
       )}
@@ -127,20 +138,23 @@ export default function NameStep({
           checked={ownSalt !== null}
           onChange={(event) => onOwnSalt(event.target.checked ? "" : null)}
         />
-        {tr("provenance.wizard.name.ownSalt")}
+        {t(locale, "provenance.wizard.name.ownSalt")}
       </label>
       {salt === null ? null : (
         <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2">
           {phrase === null ? null : (
             <ValueRow
-              label={tr("provenance.wizard.name.phrase")}
+              label={t(locale, "provenance.wizard.name.phrase")}
               value={phrase}
             />
           )}
-          <ValueRow label={tr("provenance.wizard.name.salt")} value={salt} />
+          <ValueRow
+            label={t(locale, "provenance.wizard.name.salt")}
+            value={salt}
+          />
           {predicted === null ? null : (
             <ValueRow
-              label={tr("provenance.wizard.name.address")}
+              label={t(locale, "provenance.wizard.name.address")}
               value={predicted}
             />
           )}
@@ -153,7 +167,7 @@ export default function NameStep({
           disabled={predicted === null || check.status === "busy"}
           onClick={onCheck}
         >
-          {tr("provenance.wizard.name.check")}
+          {t(locale, "provenance.wizard.name.check")}
         </button>
       </div>
       <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-3">

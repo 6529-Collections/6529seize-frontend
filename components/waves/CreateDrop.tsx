@@ -19,6 +19,7 @@ import {
   getStructuredApiErrorCode,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
+import { getDefaultIsDropMode } from "./create-drop-content/default-drop-mode";
 import { submitQueuedDrop } from "./create-drop-content/submit-queued-drop";
 import { useSavedDropRecovery } from "./create-drop-content/useSavedDropRecovery";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
@@ -40,7 +41,10 @@ import {
 } from "@/helpers/waves/wave-submission-experience.helpers";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
 import { useModerationRejectedDropDelivery } from "./useModerationRejectedDropDelivery";
 import { PROFILE_SUSPENDED_ERROR_CODE } from "@/services/api/content-moderation-api";
 import { PUBLIC_PROFILE_MODERATION_STATUS_QUERY_KEY } from "@/services/content-moderation/content-moderation-query";
@@ -69,7 +73,10 @@ export default function CreateDrop({
   onCancelReplyQuote,
   onReplyTargetUnavailable,
   onDropAddedToQueue,
+  onReplyQueuedWithDraft,
   onAllDropsAdded,
+  onDropQueueFailed,
+  onSavedDropWithoutReadback,
   onServerDropCreated,
   onExitFixedDropMode,
   wave,
@@ -152,29 +159,20 @@ export default function CreateDrop({
   const canUseChatComposer =
     wave.chat.authenticated_user_eligible ||
     privileges.chatRestriction === ChatRestriction.SLOW_MODE;
-  const getDefaultIsDropMode = () => {
-    if (fixedDropMode === DropMode.CHAT) {
-      return false;
-    }
-    if (fixedDropMode === DropMode.PARTICIPATION) {
-      return true;
-    }
-    if (canUseChatComposer) return false;
-    if (entriesPausedForMove) return false; // chat while the move pauses entries
-    if (wave.participation.authenticated_user_eligible) return true;
-    if (activeDrop) return false;
-    return false;
-  };
 
   const activeDropScope =
     activeDrop === null
       ? "none"
       : `${activeDrop.action}:${activeDrop.drop.id}:${activeDrop.partId}`;
-  const modeScopeKey =
+  const modeScopeToken =
     `${wave.id}:${fixedDropMode}:${canUseChatComposer}:` +
     `${wave.participation.authenticated_user_eligible}:${activeDropScope}`;
-  const modeScopeToken = modeScopeKey;
-  const defaultIsDropMode = getDefaultIsDropMode();
+  const defaultIsDropMode = getDefaultIsDropMode({
+    canUseChatComposer,
+    entriesPausedForMove,
+    fixedDropMode,
+    isParticipationEligible: wave.participation.authenticated_user_eligible,
+  });
   const isDropMode =
     dropModeOverride?.scopeKey === modeScopeToken
       ? dropModeOverride.value
@@ -212,7 +210,7 @@ export default function CreateDrop({
 
       if (newIsDropMode && !wave.participation.authenticated_user_eligible) {
         setToast({
-          message: "You are not eligible to drop in this wave",
+          message: t(locale, "waves.composition.dropComposer.dropUnavailable"),
           type: "error",
         });
         return false;
@@ -222,7 +220,7 @@ export default function CreateDrop({
 
       if (!newIsDropMode && !canUseChatComposer) {
         setToast({
-          message: "You are not eligible to chat in this wave",
+          message: t(locale, "waves.drop.actions.replyUnavailable"),
           type: "error",
         });
         return false;
@@ -230,7 +228,7 @@ export default function CreateDrop({
 
       return true;
     },
-    [canUseChatComposer, fixedDropMode, refuseDropMode, setToast, wave]
+    [locale, canUseChatComposer, fixedDropMode, refuseDropMode, setToast, wave]
   );
 
   const onDropModeChange = useCallback(
@@ -484,7 +482,7 @@ export default function CreateDrop({
         curationComposerVariant === "leaderboard"
       ) {
         setToast({
-          message: "Drop submitted.",
+          title: t(locale, "waves.composition.dropComposer.submitted"),
           type: "success",
         });
       }
@@ -556,24 +554,27 @@ export default function CreateDrop({
   // Use refs to avoid stale closures - fixes the stream unmounting issue
   const queueRef = useRef<QueuedDropMutationBody[]>([]);
   const isProcessingRef = useRef(false);
-  const hasBatchErrorsRef = useRef(false);
-  const hasServerDropCreatedCallbackErrorsRef = useRef(false);
   const inFlightProcessNextDropRef = useRef<Promise<void> | null>(null);
 
-  const handleServerDropCreated = useCallback(
-    async (serverDrop: ApiDrop) => {
-      if (!onServerDropCreated) {
+  const sendQueuedDrop = useCallback(
+    async (request: QueuedDropMutationBody) => {
+      let serverDrop: ApiDrop;
+      try {
+        serverDrop = await addDropMutation.mutateAsync(request);
+      } catch (error) {
+        if (!savedDrop.isSaved(error)) throw error;
+        // The post is committed. Only the follow-up may still be pending.
+        await onSavedDropWithoutReadback?.(error);
         return;
       }
-
-      try {
-        await onServerDropCreated(serverDrop);
-      } catch (error) {
-        hasServerDropCreatedCallbackErrorsRef.current = true;
-        console.error("Error handling created server drop:", error);
-      }
+      await onServerDropCreated?.(serverDrop);
     },
-    [onServerDropCreated]
+    [
+      addDropMutation,
+      onSavedDropWithoutReadback,
+      onServerDropCreated,
+      savedDrop,
+    ]
   );
 
   const processNextDrop = useCallback(async () => {
@@ -582,37 +583,32 @@ export default function CreateDrop({
     }
 
     isProcessingRef.current = true;
+    let completed = true;
     while (queueRef.current.length > 0) {
       const dropRequest = queueRef.current.shift();
       if (dropRequest === undefined) {
         break;
       }
       try {
-        const serverDrop = await addDropMutation.mutateAsync(dropRequest);
-        await handleServerDropCreated(serverDrop);
+        await sendQueuedDrop(dropRequest);
       } catch (error) {
-        if (savedDrop.isSaved(error)) continue;
-        hasBatchErrorsRef.current = true;
+        completed = false;
         console.error("Error processing drop:", error);
       }
     }
 
     isProcessingRef.current = false;
 
-    const shouldNotifyAllDropsAdded =
-      !hasBatchErrorsRef.current &&
-      !hasServerDropCreatedCallbackErrorsRef.current;
-    hasBatchErrorsRef.current = false;
-    hasServerDropCreatedCallbackErrorsRef.current = false;
     void waitAndInvalidateDrops();
-    if (shouldNotifyAllDropsAdded) {
+    if (completed) {
       onAllDropsAdded?.();
+    } else {
+      onDropQueueFailed?.();
     }
   }, [
-    addDropMutation,
-    handleServerDropCreated,
     onAllDropsAdded,
-    savedDrop,
+    onDropQueueFailed,
+    sendQueuedDrop,
     waitAndInvalidateDrops,
   ]);
 
@@ -653,11 +649,12 @@ export default function CreateDrop({
     ]
   );
 
-  const enqueueDrop = useDropEnqueue({
+  const { enqueueDrop, chainPollStage } = useDropEnqueue({
     refusePausedDrop,
     sendChainEntry,
     queueDrop,
     onDropAddedToQueue,
+    onReplyQueuedWithDraft,
     markChatSubmitted,
     unreadDividerContext,
   });
@@ -692,7 +689,7 @@ export default function CreateDrop({
       submitDrop,
       dropModeToggleExitLabel:
         fixedDropMode === DropMode.PARTICIPATION && hasExitFixedDropMode
-          ? "Close create drop"
+          ? t(locale, "profileCuration.quickPost.close")
           : null,
       canExitDropMode:
         (fixedDropMode === DropMode.BOTH &&
@@ -711,6 +708,7 @@ export default function CreateDrop({
       initialMarkdownKey,
     };
   }, [
+    locale,
     activeDrop,
     onCancelReplyQuote,
     onReplyTargetUnavailable,
@@ -790,7 +788,7 @@ export default function CreateDrop({
   return (
     <>
       {dropComposerContent}
-      <ChainEntryStageLine stage={chainEntryStage} />
+      <ChainEntryStageLine stage={chainEntryStage} pollStage={chainPollStage} />
       <CreateDropSubmissionDialogs
         allMention={allMention}
         guidelinesAgreement={guidelinesAgreement}

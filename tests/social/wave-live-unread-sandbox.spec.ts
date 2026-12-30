@@ -169,6 +169,40 @@ test.describe("Live wave unread state @auth @local-only", () => {
     await expect(chat.getByLabel(/unread messages/)).toHaveCount(0);
   });
 
+  test("dismisses the unread marker without a swipe or a jump", async ({
+    page,
+    baseURL,
+    hasTouch,
+  }) => {
+    await installChatPerfFixture(page, baseURL);
+    await page.goto(`/waves/${perfWaveId(PERF_OPEN_WAVE_INDEX)}?divider=1`, {
+      waitUntil: "domcontentloaded",
+    });
+    const jumpOptions = { name: "Scroll to first unread message" };
+    const jump = page.getByRole("button", jumpOptions);
+    await expect(jump).toBeVisible({
+      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+    });
+    const newest = page.getByText(perfMessageText(40), { exact: true }).last();
+    await expect(newest).toBeInViewport();
+    const dismiss = page
+      .getByRole("button", jumpOptions)
+      .locator("..")
+      .getByRole("button", { name: "Dismiss", exact: true });
+    await expect(dismiss).toBeInViewport({ ratio: 1 });
+    const dismissBox = await dismiss.boundingBox();
+    const jumpBox = await jump.boundingBox();
+    if (!dismissBox || !jumpBox) throw new Error("Missing unread controls");
+    expect(dismissBox.width).toBeGreaterThanOrEqual(24);
+    expect(dismissBox.height).toBeGreaterThanOrEqual(24);
+    expect(dismissBox.x + dismissBox.width).toBeLessThanOrEqual(jumpBox.x);
+
+    if (hasTouch) await dismiss.tap();
+    else await dismiss.click();
+    await expect(jump).toHaveCount(0);
+    await expect(newest).toBeInViewport();
+  });
+
   test("remembers the unread jump and its dismissal across a Wave reload", async ({
     page,
     baseURL,

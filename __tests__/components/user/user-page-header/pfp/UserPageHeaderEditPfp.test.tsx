@@ -21,7 +21,9 @@ jest.mock("@/components/user/settings/UserSettingsImgSelectFile", () => ({
       data-testid="file"
       onClick={() =>
         props.setFile(
-          new File([new ArrayBuffer(3000000)], "big.png", { type: "image/png" })
+          new File([new ArrayBuffer(2_097_153)], "big.png", {
+            type: "image/png",
+          })
         )
       }
     />
@@ -75,11 +77,12 @@ describe("UserPageHeaderEditPfp", () => {
     await userEvent.click(screen.getByTestId("file"));
     await userEvent.click(screen.getByRole("button", { name: "Save PFP" }));
     expect(
-      screen.getByText("File size must be less than 2MB")
+      screen.getByText("File size must be 2 MB or less")
     ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "File size must be less than 2MB"
+      "File size must be 2 MB or less"
     );
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
   it("submits selected meme", async () => {

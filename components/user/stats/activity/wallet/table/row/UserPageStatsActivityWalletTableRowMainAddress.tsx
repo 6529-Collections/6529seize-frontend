@@ -1,15 +1,19 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { Transaction } from "@/entities/ITransaction";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { getWalletActivityMessage } from "../../wallet-activity.messages";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { formatAddress } from "@/helpers/Helpers";
 import { TransactionType } from "./UserPageStatsActivityWalletTableRow";
 
 export default function UserPageStatsActivityWalletTableRowMainAddress({
   transaction,
+  locale = DEFAULT_LOCALE,
   type,
   profile,
 }: {
   readonly transaction: Transaction;
+  readonly locale?: SupportedLocale | undefined;
   readonly type: TransactionType;
   readonly profile: ApiIdentity;
 }) {
@@ -42,10 +46,18 @@ export default function UserPageStatsActivityWalletTableRowMainAddress({
       type === TransactionType.AIRDROPPED ||
       type === TransactionType.SEIZED_TO
     ) {
-      return "Null Address";
+      return getWalletActivityMessage(
+        "user.collected.stats.walletActivity.nullAddress",
+        undefined,
+        locale
+      );
     }
     if (!wallet) {
-      return "unknown";
+      return getWalletActivityMessage(
+        "user.collected.stats.walletActivity.unknownAddress",
+        undefined,
+        locale
+      );
     }
     return wallet.display ?? formatAddress(wallet.wallet);
   };

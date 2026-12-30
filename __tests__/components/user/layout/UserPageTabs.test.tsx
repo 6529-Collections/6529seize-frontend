@@ -2,7 +2,9 @@ import UserPageTabs from "@/components/user/layout/UserPageTabs";
 import { getUserProfileTabsMessage } from "@/components/user/layout/user-tabs.messages";
 import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
 import { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { render, screen, waitFor } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   useParams,
   usePathname,
@@ -38,6 +40,7 @@ jest.mock("@/components/user/layout/UserPageTab", () => ({
   default: (p: any) => (
     <div
       data-testid="tab"
+      data-label={p.tab.title}
       data-active={p.activeTabId === p.tab.id ? "true" : "false"}
       aria-current={p.activeTabId === p.tab.id ? "page" : undefined}
     >
@@ -155,6 +158,38 @@ describe("UserPageTabs", () => {
     row.scrollBy = scrollBy;
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("translates the open tab strip without changing routes or the active tab", async () => {
+    await loadLocaleMessages("fr-FR");
+    const { router } = renderTabs({
+      showWaves: true,
+      isIos: false,
+      pathname: "/testuser/subscriptions",
+    });
+    const originalTabs = getTabIds();
+    const labels = () =>
+      screen.getAllByTestId("tab").map((tab) => tab.dataset["label"]);
+    expect(labels()).toContain("Subscriptions");
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(
+        screen.getByRole("navigation", { name: "Sections d’identité" })
+      ).toBeInTheDocument();
+      expect(labels()).toEqual(
+        expect.arrayContaining([
+          "Identité",
+          "Validateurs",
+          "Abonnements",
+          "Historique",
+        ])
+      );
+      expect(getTabIds()).toEqual(originalTabs);
+      expect(getActiveTabIds()).toEqual(["subscriptions"]);
+      expect(router.replace).not.toHaveBeenCalled();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("filters tabs based on context and platform", () => {

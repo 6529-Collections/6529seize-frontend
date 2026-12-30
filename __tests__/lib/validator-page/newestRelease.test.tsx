@@ -1,4 +1,7 @@
 /** @jest-environment node */
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { BucketObject } from "@/lib/validator-page/releasesBucket";
@@ -9,6 +12,8 @@ const mockRead = jest.fn<Promise<BucketObject>, [string]>();
 const mockPresign = jest.fn(
   async (key: string) => `https://bucket.example/${key}`
 );
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 jest.mock("@/lib/validator-page/releasesBucket", () => ({
   FEED_OBJECT_KEY: "feed/releases.json",
@@ -95,6 +100,16 @@ describe("a release and its candidate from the same day", () => {
     );
     expect(linkedVersions(html)).toEqual([]);
     expect(mockPresign).not.toHaveBeenCalled();
+  });
+
+  it("uses the selected language for the validator download title", async () => {
+    await loadLocaleMessages("tr-TR");
+    renderToStaticMarkup(
+      <RouteLanguageContext.Provider value="tr-TR">
+        {await ValidatorRoute()}
+      </RouteLanguageContext.Provider>
+    );
+    expect(useSetTitle).toHaveBeenCalledWith("6529 Doğrulayıcı");
   });
 
   it("the download page offers only the release", async () => {

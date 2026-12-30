@@ -1,6 +1,12 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import NowMintingCountdownActive from "@/components/home/now-minting/NowMintingCountdownActive";
 import type { CountdownData } from "@/hooks/useMintCountdownState";
 import { act, render, screen } from "@testing-library/react";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
 
 const NOW = 1_800_000_000_000;
 const countdown = (seconds: number): CountdownData => ({
@@ -25,6 +31,42 @@ describe.each(["default", "home"] as const)(
 
     afterEach(() => {
       jest.useRealTimers();
+    });
+
+    it("uses the selected language for the focusable allowlist hint", () => {
+      jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
+      try {
+        render(
+          <NowMintingCountdownActive
+            variant={variant}
+            countdown={{ ...countdown(129), showAllowlistInfo: true }}
+          />
+        );
+        const message = t("de-DE", "latestDrop.dropPhaseTimerHint");
+        expect(message).not.toBe(t("en-US", "latestDrop.dropPhaseTimerHint"));
+        const hint = screen.getByRole("img", { name: message });
+        expect(hint).toHaveAttribute("data-tooltip-content", message);
+        expect(hint).toHaveAttribute("tabindex", "0");
+      } finally {
+        jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+      }
+    });
+
+    it("renders the complete Japanese timer unit labels", () => {
+      jest.mocked(useBrowserLocale).mockReturnValue("ja-JP");
+      try {
+        render(
+          <NowMintingCountdownActive
+            variant={variant}
+            countdown={countdown(3723)}
+          />
+        );
+        expect(screen.getByRole("timer")).toHaveTextContent(
+          variant === "home" ? "01時間 : 02分 : 03秒" : "1 時間 : 2 分 : 3 秒"
+        );
+      } finally {
+        jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+      }
     });
 
     it("preserves the timing across a minute boundary", () => {

@@ -20,6 +20,7 @@ import { createProposalCardThumbnail } from "@/lib/proposal-card/thumbnail";
 import { createInitialState } from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
 import { getArtworkDraft } from "@/components/waves/memes/submission/hooks/artworkSubmissionDraft";
 import { readMemesSubmissionDraft } from "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft";
+import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
 
 jest.mock("@/lib/proposal-card/thumbnail", () => ({
   createProposalCardThumbnail: jest.fn(),
@@ -1211,7 +1212,10 @@ describe("MemesArtSubmissionContainer", () => {
       },
       vote_summary: { raters_count: voters },
     });
-    const setupEdit = (outcome: Record<string, unknown> = {}) => {
+    const setupEdit = (
+      outcome: Record<string, unknown> = {},
+      onNetwork = false
+    ) => {
       const submitArtwork = jest.fn(async () => "result");
       mockMutation.mockReturnValue({
         submitArtwork,
@@ -1227,13 +1231,24 @@ describe("MemesArtSubmissionContainer", () => {
         url: "https://example.com/art.png",
         mimeType: "image/png",
       };
-      render(
+      const form = (
         <MemesArtSubmissionContainer
           onClose={onClose}
           wave={wave}
           sourceDrop={sourceDrop()}
           editing
         />
+      );
+      render(
+        onNetwork ? (
+          <ChainEntryEditOpenedOn.Provider
+            value={{ dropId: "source-1", entryId: `0x${"ab".repeat(32)}` }}
+          >
+            {form}
+          </ChainEntryEditOpenedOn.Provider>
+        ) : (
+          form
+        )
       );
       return submitArtwork;
     };
@@ -1346,6 +1361,43 @@ describe("MemesArtSubmissionContainer", () => {
           expect.anything()
         )
       );
+    });
+
+    it("says an edit on the 6529 Network costs a fee, in the note and the vote reset dialog", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(2));
+      const submitArtwork = setupEdit({}, true);
+      const note = additionalInfoProps.editCopy.signingNote;
+      expect(note.notice).toBe("Wallet signature · Fee in $fake6529");
+      expect(note.review).toContain("the edit costs a fee in $fake6529");
+      expect(note.review).not.toContain("this entry's ID");
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(
+        await screen.findByText(
+          "Next, your wallet asks you to sign. The edit costs a fee in $fake6529."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/costs no gas/)).not.toBeInTheDocument();
+      expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
+    it("keeps the no-gas lines for an edit 6529.io saves", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(2));
+      setupEdit();
+      const note = additionalInfoProps.editCopy.signingNote;
+      expect(note.review).toContain("this entry's ID");
+      expect(note.review).toContain("costs no gas");
+      expect(note.review).not.toContain("$fake6529");
+      expect(note.notice).toBeUndefined();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(
+        await screen.findByText(
+          "Next, your wallet asks you to sign. It costs no gas."
+        )
+      ).toBeInTheDocument();
     });
 
     it("returns to the form when the artist keeps editing", async () => {

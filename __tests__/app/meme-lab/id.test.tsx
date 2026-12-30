@@ -83,9 +83,9 @@ describe("Meme Lab detail page", () => {
         searchParams: Promise.resolve(searchParams),
       });
 
-      render(page);
+      const { container } = render(page);
 
-      expect(await screen.findByRole("main")).toHaveAttribute("lang", lang);
+      expect(container.firstElementChild).toHaveAttribute("lang", lang);
     }
   );
 

@@ -1,12 +1,22 @@
 import { ratingDraft, RATER, TARGET, WALLET } from "./chainDraftFixture";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
+  ChainOperationError,
   digestOf,
+  submitAndAwait,
   normalizeWalletSignature,
   runOperation,
   verifyDraft,
 } from "@/lib/chain-identity/operation";
+import { forgetSent, sentIn } from "@/lib/chain-identity/nonceRecord";
 import { ratingSet } from "@/lib/chain-identity/identityOps";
+import {
+  accepts as fixtureAccepts,
+  draftOf,
+  gatewayBody,
+  op,
+  ZERO_DECISION,
+} from "../chain-waves/wavePolicyDraftFixture";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
@@ -28,7 +38,9 @@ describe("checking a draft before signing it", () => {
 
   it("accepts the draft of the operation that was asked for", () => {
     const { request, primaryType } = walletRequest();
-    expect(() => verifyDraft(ratingDraft(), request, primaryType)).not.toThrow();
+    expect(() =>
+      verifyDraft(ratingDraft(), request, primaryType)
+    ).not.toThrow();
   });
 
   it("accepts a session key's draft naming its key and grant", () => {
@@ -37,7 +49,13 @@ describe("checking a draft before signing it", () => {
     const { request, primaryType } = ratingSet(
       RATER,
       { kind: "session", keyId, grantId },
-      { matter: "REP", target: TARGET, category: "Art", value: 5n, priorVersion: 0 }
+      {
+        matter: "REP",
+        target: TARGET,
+        category: "Art",
+        value: 5n,
+        priorVersion: 0,
+      }
     );
     const draft = ratingDraft({ keyType: 2, keyId, authRef: grantId });
     expect(() => verifyDraft(draft, request, primaryType)).not.toThrow();
@@ -110,7 +128,7 @@ describe("wallet signatures", () => {
     const highS = n - 5n;
     const signature = `0x${r}${highS.toString(16)}1b` as const;
     expect(normalizeWalletSignature(signature)).toBe(
-      `0x${r}${(5n).toString(16).padStart(64, "0")}1c`
+      `0x${r}${5n.toString(16).padStart(64, "0")}1c`
     );
   });
 
@@ -183,7 +201,13 @@ describe("what the signature is bound to", () => {
     const { request, primaryType } = ratingSet(
       RATER,
       { kind: "session", keyId, grantId },
-      { matter: "REP", target: TARGET, category: "Art", value: 5n, priorVersion: 0 }
+      {
+        matter: "REP",
+        target: TARGET,
+        category: "Art",
+        value: 5n,
+        priorVersion: 0,
+      }
     );
     const draft = ratingDraft({ keyType: 2, keyId, authRef: grantId });
     const sign = jest.fn();
@@ -230,4 +254,79 @@ describe("what the signature is bound to", () => {
     };
     expect(() => verifyDraft(v2, request, primaryType)).toThrow();
   });
+});
+
+describe("an absent optional in the request (null)", () => {
+  // The gateway writes an absent optional as its zero value (chain-spec
+  // 2.8): false for a bool, and every field zero for a struct.
+  it("takes false and a struct of zeros as zero", () => {
+    expect(fixtureAccepts(gatewayBody())).toBe(true);
+  });
+
+  it.each([
+    ["a non-zero field in the struct", { ...ZERO_DECISION, kind: 1 }],
+    ["a negative field in the struct", { ...ZERO_DECISION, minVote: "-1" }],
+    ["true in the struct", { ...ZERO_DECISION, rolling: true }],
+    ["a non-empty list in the struct", { ...ZERO_DECISION, gaps: ["0"] }],
+  ])("refuses %s", (_name, decision) => {
+    expect(fixtureAccepts(gatewayBody({ decision }))).toBe(false);
+  });
+
+  it("refuses a struct where a 32-byte value is expected", () => {
+    // The request has null there. A struct of zeros reads as zero to the
+    // body comparison, but it is no bytes32: the draft's txId (from the
+    // valid body) is not the digest of what would be signed, so the draft
+    // check refuses it.
+    const draft = draftOf(gatewayBody());
+    const message = draft.typedData.message as {
+      readonly header: unknown;
+      readonly body: Readonly<Record<string, unknown>>;
+    };
+    const tampered = {
+      ...draft,
+      typedData: {
+        ...draft.typedData,
+        message: { ...message, body: { ...message.body, newController: {} } },
+      },
+    };
+    const { request, primaryType } = op();
+    expect(() => verifyDraft(tampered, request, primaryType)).toThrow();
+    expect(() => verifyDraft(draft, request, primaryType)).not.toThrow();
+  });
+});
+
+it("checks the wallet after the nonce load and only remembers actual sends", async () => {
+  const { request } = walletRequest();
+  const draft = ratingDraft({ expiresAt: BigInt(Date.now() + 60_000) });
+  const entries = [{ role: 0, keyType: 1, sig: "0x12" }] as const;
+  const release = jest.fn();
+  const status = { status: "in_block", final: false, height: 12 };
+  (chainGateway.getTx as jest.Mock).mockResolvedValue(status);
+  let current = true;
+  const check = jest.fn((): undefined => {
+    if (!current) throw new ChainOperationError("stated", "Wallet changed");
+  });
+  const send = () =>
+    submitAndAwait(draft, entries, undefined, "included", release, check);
+  try {
+    const pending = send();
+    expect(check).not.toHaveBeenCalled();
+    current = false;
+    await expect(pending).rejects.toMatchObject({ reason: "stated" });
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(chainGateway.submit).not.toHaveBeenCalled();
+    expect(chainGateway.getTx).not.toHaveBeenCalled();
+    expect(sentIn(request)).toEqual([]);
+
+    current = true;
+    await expect(send()).resolves.toEqual(status);
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(release).toHaveBeenCalledTimes(2);
+    expect(chainGateway.submit).toHaveBeenCalledTimes(1);
+    expect(chainGateway.getTx).toHaveBeenCalledTimes(1);
+    expect(sentIn(request)).toMatchObject([{ txId: draft.txId }]);
+  } finally {
+    forgetSent(request);
+  }
 });

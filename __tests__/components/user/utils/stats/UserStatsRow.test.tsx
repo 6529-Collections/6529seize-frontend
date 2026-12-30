@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 
 import UserStatsRow, {
@@ -6,6 +7,85 @@ import UserStatsRow, {
 import { weekdayDateNames } from "@/lib/identity-page/weekdayDate";
 
 describe("UserStatsRow", () => {
+  it("only marks TDH and Rep in the profile header", () => {
+    const stats = {
+      handle: "bob",
+      tdh: 1234,
+      tdh_rate: 0,
+      rep: 567,
+      cic: 89,
+      followersCount: 1,
+    };
+    const { rerender } = render(<UserStatsRow {...stats} profileHeader />);
+    const dot = (label: string) =>
+      screen.getByText(label).querySelector('[aria-hidden="true"]');
+    expect(dot("TDH")).toBeInTheDocument();
+    expect(dot("Rep")).toBeInTheDocument();
+    expect(dot("NIC")).toBeNull();
+    rerender(<UserStatsRow {...stats} />);
+    expect(dot("TDH")).toBeNull();
+    expect(dot("Rep")).toBeNull();
+  });
+
+  it("formats French follower and rater counts with the active locale", () => {
+    render(
+      <UserStatsRow
+        locale="fr-FR"
+        handle="bob"
+        tdh={1234}
+        tdh_rate={0}
+        cic={2818500}
+        rep={4952507}
+        followersCount={1284}
+        raters={{ nic: 141, rep: 1 }}
+      />
+    );
+    expect(
+      screen.getByText("de la part de 141 évaluateurs")
+    ).toBeInTheDocument();
+    expect(screen.getByText("de la part de 1 évaluateur")).toBeInTheDocument();
+    expect(screen.getByText("Abonnés")).toBeInTheDocument();
+    expect(screen.getByText("1 284")).toBeInTheDocument();
+  });
+
+  it("keeps the dated TDH gain and each rater count with its number in the mobile header", () => {
+    const { container } = render(
+      <UserStatsRow
+        profileHeader
+        summary
+        handle="bob"
+        tdh={36832}
+        tdh_rate={40}
+        tdhDay="Tue 29 Dec"
+        cic={56351}
+        rep={527182}
+        followersCount={110}
+        raters={{ nic: 5, rep: 19 }}
+      />
+    );
+    expect(container.querySelector("[data-tdh-day]")).toHaveTextContent(
+      "36,832 TDH+40 on Tue 29 Dec"
+    );
+    expect(container.querySelector('[data-raters="rep"]')).toHaveTextContent(
+      "527,182 Repfrom 19 raters"
+    );
+    expect(container.querySelector('[data-raters="nic"]')).toHaveTextContent(
+      "56,351 NICfrom 5 raters"
+    );
+    expect(screen.getByText("TDH").closest("a")).toHaveAttribute(
+      "href",
+      "/bob/collected"
+    );
+    expect(screen.getByText("Rep").closest("a")).toHaveAttribute(
+      "href",
+      "/bob"
+    );
+    expect(screen.getByText("NIC").closest("a")).toHaveAttribute(
+      "href",
+      "/bob"
+    );
+  });
+
   it("shows how many identities rate NIC and Rep under each figure", () => {
     render(
       <UserStatsRow
@@ -111,7 +191,7 @@ describe("UserStatsRow", () => {
     for (const className of [
       "tw-col-start-1",
       "tw-row-start-1",
-      "tw-tabular-nums",
+      "tw-proportional-nums",
     ]) {
       expect(before.roomClass).toContain(className);
       expect(before.shownClass).toContain(className);
@@ -211,9 +291,9 @@ describe("UserStatsRow", () => {
         name: "View bob's collected TDH: 1,234, +794",
       })
     ).toHaveAttribute("href", "/bob/collected");
-    expect(
-      screen.getByRole("link", { name: "View bob's xTDH: 56" })
-    ).toHaveAttribute("href", "/bob/xtdh");
+    // xTDH has no section on the identity page, so its figure is text.
+    expect(screen.getByText("xTDH").closest("a")).toBeNull();
+    expect(screen.queryByRole("link", { name: /xTDH/ })).toBeNull();
     expect(
       screen.getByRole("link", { name: "View bob's NIC: 7" })
     ).toHaveAttribute("href", "/bob");
@@ -249,9 +329,8 @@ describe("UserStatsRow", () => {
         name: "View bob's collected TDH: 1,234, +5",
       })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "View bob's xTDH: 56, +2" })
-    ).toBeInTheDocument();
+    expect(screen.getByText("+2")).toHaveClass("rate");
+    expect(screen.getByText("+2").closest("a")).toBeNull();
     expect(screen.getByText("Follower")).toHaveClass("label");
     expect(
       screen.getByRole("button", {
@@ -299,7 +378,10 @@ describe("UserStatsRow", () => {
     expect(screen.getByText("1.234")).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
-        name: "View bob's collected TDH: 1.234",
+        name: t("de-DE", "user.statsRow.links.tdh", {
+          handle: "bob",
+          value: "1.234",
+        }),
       })
     ).toHaveAttribute("href", "/bob/collected");
   });

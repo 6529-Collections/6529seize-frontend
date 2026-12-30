@@ -76,6 +76,7 @@ const KNOWN_NAMES = new Set([
   "REPLACEMENT_UNDERPRICED",
   "SELF_RATING",
   "SESSION_KEY_LIMIT",
+  "SIGNER_THRESHOLD",
   "STALE_VERSION",
   "TARGET_INACTIVE",
   "TDH_NOT_APPLIED",
@@ -106,6 +107,41 @@ const DETAIL = /\b0x[0-9a-fA-F]{4} [A-Z][A-Z0-9_]+, detail (\d+)\b/;
  */
 const FEE_LIMIT_DETAIL = (0x100 + 13) * 0x10000;
 const FEE_KEY_DETAIL = (0x100 + 5) * 0x10000;
+
+// A provider can wrap a Ledger verification failure in a generic 4001.
+const LEDGER_MISMATCH =
+  /^(?:Details: )?Ledger: The signature doesn['’]?t match the right address\.?$/m;
+
+export function ledgerMismatchMessage(
+  locale: SupportedLocale,
+  error: unknown
+): string | null {
+  let current = error;
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (
+      typeof current !== "object" ||
+      current === null ||
+      current instanceof ChainOperationError ||
+      current instanceof ChainGatewayError ||
+      current instanceof ChainRelayError
+    ) {
+      return null;
+    }
+    const { message, details, cause } = current as {
+      message?: unknown;
+      details?: unknown;
+      cause?: unknown;
+    };
+    if (
+      (typeof message === "string" && LEDGER_MISMATCH.test(message)) ||
+      (typeof details === "string" && LEDGER_MISMATCH.test(details))
+    ) {
+      return t(locale, "chainIdentity.error.ledgerMismatch");
+    }
+    current = cause;
+  }
+  return null;
+}
 
 const USER_REJECTION = /user (rejected|denied)/i;
 
@@ -222,11 +258,33 @@ function relayErrorMessage(
   return t(locale, "chainIdentity.error.generic");
 }
 
+/** The sentence for a write held before the 6529 Network took it. */
+function notReadyKey(error: ChainOperationError): MessageKey {
+  const unsent = error.values["held"] === "before_send";
+  if (error.values["cause"] === "unreachable") {
+    return unsent
+      ? "chainIdentity.error.unreachableUnsent"
+      : "chainIdentity.error.unreachable";
+  }
+  if (error.values["cause"] === "busy") {
+    return unsent
+      ? "chainIdentity.error.busyUnsent"
+      : "chainIdentity.error.busyUnsigned";
+  }
+  return unsent
+    ? "chainIdentity.error.catchingUpUnsent"
+    : "chainIdentity.error.catchingUp";
+}
+
 /** The reason to show, or null when the person declined in the wallet. */
 export function chainErrorMessage(
   locale: SupportedLocale,
   error: unknown
 ): string | null {
+  const ledgerMessage = ledgerMismatchMessage(locale, error);
+  if (ledgerMessage !== null) {
+    return ledgerMessage;
+  }
   if (isUserRejection(error)) {
     return null;
   }
@@ -236,6 +294,12 @@ export function chainErrorMessage(
   const name = chainRefusalName(error);
   if (name !== null) {
     const key = refusalKey(error, name);
+    if (key === "HANDLE_CLAIM_WAIT") {
+      return t(locale, "chainIdentity.onboarding.renameWait");
+    }
+    if (key === "HANDLE_TDH_LOW") {
+      return t(locale, "chainIdentity.onboarding.tdhRefused");
+    }
     const values =
       error instanceof ChainOperationError ? error.values : undefined;
     return KNOWN_NAMES.has(key)
@@ -289,6 +353,9 @@ function siteRefusalMessage(
   if (error.reason === "timeout") {
     return t(locale, "chainIdentity.error.notFinalYet");
   }
+  if (error.reason === "not_ready") {
+    return t(locale, notReadyKey(error));
+  }
   const maxFee = error.values["maxFee"];
   if (error.reason === "fee_above_cap" && maxFee !== undefined) {
     return t(locale, "chainIdentity.error.sessionFeeCap", {
@@ -313,10 +380,13 @@ export function chainFailureText(
   if (reason === null) {
     return t(locale, "chainIdentity.action.declined");
   }
-  // Sent or kept, not refused: the reason says where it stands.
+  // Sent or kept, not refused, or held before anything was signed: the
+  // reason says where it stands.
   if (
     error instanceof ChainOperationError &&
-    (error.reason === "timeout" || error.reason === "stated")
+    (error.reason === "timeout" ||
+      error.reason === "stated" ||
+      error.reason === "not_ready")
   ) {
     return reason;
   }
@@ -335,6 +405,14 @@ export function chainFailureText(
     : t(locale, "chainIdentity.action.failed", { reason });
 }
 
+export function withFeeHint(locale: SupportedLocale, reason: string): string {
+  return t(locale, "chainIdentity.fee.shortWithHint", {
+    reason,
+    walletsTab: t(locale, "chainIdentity.wallets.heading"),
+    getAction: t(locale, "chainIdentity.fees.drip"),
+  });
+}
+
 /**
  * A REP or NIC change on a profile page that the 6529 Network path didn't
  * complete, in plain words for the toast: never the generic sanitized text,
@@ -345,9 +423,7 @@ export function chainRatingFailureText(
   error: unknown
 ): string {
   const text = chainFailureText(locale, error);
-  return isFeeShortfall(error)
-    ? `${text} ${t(locale, "chainIdentity.rating.feeHint")}`
-    : text;
+  return isFeeShortfall(error) ? withFeeHint(locale, text) : text;
 }
 
 /** Refusals no retry can fix: the rater or the profile has no identity yet. */
@@ -365,4 +441,25 @@ export function chainRatingBlockedText(
   return name !== null && NO_IDENTITY_NAMES.has(name)
     ? t(locale, `chainIdentity.error.${name}` as MessageKey)
     : null;
+}
+
+/** Missing inclusion is not a refusal. Keep both timeout paths out of the
+ * form's error state, including when the sender checks by saving again. */
+export function pendingRatingToast(locale: SupportedLocale, error: unknown) {
+  if (
+    !(error instanceof ChainOperationError) ||
+    error.reason !== "timeout" ||
+    (error.resultName !== "NOT_IN_BLOCK" &&
+      error.resultName !== "UNCONFIRMED" &&
+      error.resultName !== "RATING_PENDING")
+  )
+    return null;
+  return {
+    type: "info" as const,
+    title: t(locale, "chainIdentity.waves.decision.stage.waiting"),
+    description:
+      error.resultName === "RATING_PENDING"
+        ? t(locale, "chainIdentity.error.REPLACEMENT_UNDERPRICED")
+        : chainRatingFailureText(locale, error),
+  };
 }

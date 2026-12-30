@@ -32,6 +32,8 @@ export type E2eeBackupPhase =
 
 export interface E2eeBackupSnapshot {
   readonly phase: E2eeBackupPhase;
+  /** Time in milliseconds of the server check behind this status. */
+  readonly statusCheckedAt: number | null;
   /** The server's active generation. */
   readonly backupCreatedAt: number | null;
   readonly backupUpdatedAt: number | null;

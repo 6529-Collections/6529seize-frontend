@@ -68,6 +68,7 @@ describe("DropPart", () => {
       <DropPart
         profile={profile}
         mentionedUsers={[]}
+        mentionedWaves={[]}
         referencedNfts={[]}
         partContent="text"
         partMedias={[]}
@@ -84,4 +85,28 @@ describe("DropPart", () => {
       scroll: false,
     });
   });
+});
+
+it("names storm controls and disables previous on the first part", () => {
+  render(
+    <DropPart
+      profile={profile}
+      currentPartCount={1}
+      totalPartsCount={2}
+      onNextPart={jest.fn()}
+      onPrevPart={jest.fn()}
+      mentionedUsers={[]}
+      mentionedWaves={[]}
+      referencedNfts={[]}
+      partContent="text"
+      partMedias={[]}
+      dropTitle={null}
+      createdAt={1}
+      wave={drop.wave}
+      smallMenuIsShown={false}
+    />
+  );
+
+  expect(screen.getByRole("button", { name: "Previous part" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Next part" })).toBeEnabled();
 });

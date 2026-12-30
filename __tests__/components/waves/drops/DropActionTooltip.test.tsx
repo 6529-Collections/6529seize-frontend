@@ -90,6 +90,70 @@ it.each(["scroll", "Escape", "resize", "pointerdown"] as const)(
   }
 );
 
+function renderModalAction() {
+  const { container } = render(
+    <div role="dialog" aria-modal="true" aria-label="Filter by identity">
+      <ul>
+        <li>
+          <DropActionTooltip content="Clear">
+            <button>Remove identity</button>
+          </DropActionTooltip>
+        </li>
+      </ul>
+    </div>
+  );
+  return { button: screen.getByRole("button"), container };
+}
+
+it("keeps a focused modal hint when background results shrink but closes it on modal scroll", async () => {
+  const { container: background } = render(<div>Collectors</div>);
+  const { button } = renderModalAction();
+  setFocusVisible(button);
+  fireEvent.focus(button);
+  const tooltip = await screen.findByRole("tooltip");
+
+  fireEvent.scroll(document);
+  fireEvent.scroll(background);
+  expect(tooltip).toBeInTheDocument();
+  await waitFor(() => expect(button).toHaveAccessibleDescription("Clear"));
+
+  fireEvent.scroll(screen.getByRole("list"));
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+it("closes a focused hint when the wrapper around the dialog scrolls", async () => {
+  const { button, container } = renderModalAction();
+  setFocusVisible(button);
+  fireEvent.focus(button);
+  await screen.findByRole("tooltip");
+
+  fireEvent.scroll(container);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+it("still closes a hovered modal hint on document scroll", async () => {
+  const { button } = renderModalAction();
+  dispatchPointer(button, "pointerover");
+  await screen.findByRole("tooltip");
+  fireEvent.scroll(document);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+it("still closes a keyboard hint outside a modal on document scroll", async () => {
+  render(
+    <DropActionTooltip content="Reply">
+      <button>Reply to drop</button>
+    </DropActionTooltip>
+  );
+  const button = screen.getByRole("button");
+  setFocusVisible(button);
+  fireEvent.focus(button);
+  await screen.findByRole("tooltip");
+
+  fireEvent.scroll(document);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
 it("shows only the latest tooltip when switching between keyboard and pointer input", async () => {
   render(
     <>

@@ -24,6 +24,7 @@ import { getNativeComposerStyle } from "@/components/waves/composerPresentation"
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
   E2eeConversation,

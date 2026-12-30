@@ -45,7 +45,7 @@ describe("UI breadcrumb labels", () => {
           category: "ui.click",
           message: 'button[aria-label="Open chat with Ann"]',
         },
-        "/messages"
+        "/waves"
       )?.message
     ).toBe("button[aria-label]");
     expect(
@@ -88,7 +88,10 @@ describe("UI breadcrumbs from the installed SDK", () => {
   );
 
   /** What beforeBreadcrumb receives for a click: the SDK's path and event. */
-  function clickBreadcrumb(element: Element): Breadcrumb | null {
+  function clickBreadcrumb(
+    element: Element,
+    pathname: string
+  ): Breadcrumb | null {
     let event: Event | undefined;
     document.addEventListener("click", (e) => (event = e), { once: true });
     element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -97,7 +100,7 @@ describe("UI breadcrumbs from the installed SDK", () => {
         { category: "ui.click", message: htmlTreeAsString(element) },
         { event, name: "click", global: true }
       ),
-      "/messages"
+      pathname
     );
   }
 
@@ -112,9 +115,10 @@ describe("UI breadcrumbs from the installed SDK", () => {
     const element = document.getElementById("send")!;
     element.setAttribute("aria-label", label);
 
-    const message = clickBreadcrumb(element)?.message;
-
-    expect(message).toBe("body > div.tw-flex.row > span#send.tw-btn.primary");
+    expect(clickBreadcrumb(element, "/waves")?.message).toBe(
+      "body > div.tw-flex.row > span#send.tw-btn.primary"
+    );
+    expect(clickBreadcrumb(element, "/messages")).toBeNull();
   });
 
   it("uses the element itself when the hint carries it instead of an event", () => {

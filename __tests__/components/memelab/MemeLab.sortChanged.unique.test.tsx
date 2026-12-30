@@ -1,4 +1,4 @@
-import { sortChanged } from "@/components/memelab/MemeLab";
+import { getSortedMemeLabNfts } from "@/components/memelab/MemeLab";
 import type { LabExtendedData, LabNFT } from "@/entities/INFT";
 import { VolumeType } from "@/entities/INFT";
 import { SortDirection } from "@/entities/ISort";
@@ -25,27 +25,20 @@ jest.mock("@/helpers/Helpers", () => ({
   }),
 }));
 
-describe("sortChanged unique percent ex museum", () => {
+describe("Meme Lab unique percent excluding the museum", () => {
   it("sorts by cleaned unique percent", () => {
-    const router = { replace: jest.fn() } as any;
     const nfts: LabNFT[] = [{ id: 1 } as any, { id: 2 } as any];
     const metas: LabExtendedData[] = [
       { id: 1, percent_unique_cleaned: 0.2 } as any,
       { id: 2, percent_unique_cleaned: 0.5 } as any,
     ];
-    const setNfts = jest.fn();
-    sortChanged(
-      router,
+    const ordered = getSortedMemeLabNfts(
       MemeLabSort.UNIQUE_PERCENT_EX_MUSEUM,
       SortDirection.DESC,
       VolumeType.ALL_TIME,
       nfts,
-      metas,
-      setNfts
+      metas
     );
-    expect(router.replace).toHaveBeenCalledWith(
-      "?sort=unique_percent_ex_museum&sort_dir=desc"
-    );
-    expect(setNfts).toHaveBeenLastCalledWith([{ id: 2 }, { id: 1 }]);
+    expect(ordered).toEqual([{ id: 2 }, { id: 1 }]);
   });
 });

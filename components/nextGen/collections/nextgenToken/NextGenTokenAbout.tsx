@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { tRich, t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-gallery";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useAuth } from "@/components/auth/Auth";
 import { NEXTGEN_CHAIN_ID } from "@/components/nextGen/nextgen_contracts";
@@ -20,11 +23,14 @@ import {
   formatAddress,
   getRoyaltyImage,
   isNullAddress,
-  numberWithCommas,
 } from "@/helpers/Helpers";
 import { formatMintDate } from "@/helpers/mint-date.helpers";
 import { useIdentity } from "@/hooks/useIdentity";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import {
+  formatDecimalString,
+  formatInteger,
+  formatNumber,
+} from "@/i18n/format";
 import { commonApiFetch } from "@/services/api/common-api";
 import { faFire } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -66,6 +72,8 @@ function DetailRow(
 }
 
 export default function NextgenTokenAbout(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+  const notListed = t(locale, "nextgenGallery.collection.notListed");
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const { connectedProfile } = useAuth();
   const [tdh, setTdh] = useState<number>(0);
@@ -112,17 +120,21 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
   return (
     <section>
       <h3 className="tw-mb-3 tw-mt-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white">
-        Details
+        {t(locale, "nextgenGallery.token.detailsHeading")}
       </h3>
       <dl className="tw-m-0 tw-divide-y tw-divide-white/10">
-        <DetailRow label="Collection Token ID">
+        <DetailRow
+          label={t(locale, "nextgenGallery.token.collectionTokenIdLabel")}
+        >
           {props.token.normalised_id}
         </DetailRow>
-        <DetailRow label="Contract Token ID">{props.token.id}</DetailRow>
-        <DetailRow label="Minted">
-          {formatMintDate(DEFAULT_LOCALE, props.token.mint_date)}
+        <DetailRow label={t(locale, "nextgenGallery.token.contractId")}>
+          {props.token.id}
         </DetailRow>
-        <DetailRow label="Mint Price">
+        <DetailRow label={t(locale, "nextgenGallery.token.minted")}>
+          {formatMintDate(locale, props.token.mint_date)}
+        </DetailRow>
+        <DetailRow label={t(locale, "nextgenGallery.token.mintPrice")}>
           {props.token.mint_price ? (
             <span className="tw-flex tw-items-center">
               {props.token.mint_price}
@@ -131,15 +143,19 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
               </span>
             </span>
           ) : (
-            "Free"
+            t(locale, "nextgenGallery.token.freePrice")
           )}
         </DetailRow>
-        <DetailRow label="Collector">
+        <DetailRow label={t(locale, "nextgenGallery.token.collectorLabel")}>
           <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             {(props.token.burnt || isNullAddress(props.token.owner)) && (
               <>
+                <span className="tw-sr-only">
+                  {t(locale, "nextgenGallery.labelBurnt")}
+                </span>
                 <FontAwesomeIcon
                   icon={faFire}
+                  aria-hidden="true"
                   className="tw-h-[22px] tw-w-[22px] tw-text-error"
                   data-tooltip-id={`burnt-${props.token.id}`}
                 />
@@ -147,7 +163,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   id={`burnt-${props.token.id}`}
                   className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
                 >
-                  Burnt
+                  {t(locale, "nextgenGallery.labelBurnt")}
                 </Tooltip>
               </>
             )}
@@ -176,11 +192,14 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
             {isOwner && <YouOwnNftBadge />}
           </span>
         </DetailRow>
-        <DetailRow label="Collector TDH">
-          {numberWithCommas(Math.round((profile?.tdh ?? 0) * 100) / 100)}
+        <DetailRow label={t(locale, "nextgenGallery.token.collectorTdhLabel")}>
+          {formatNumber(locale, Math.round((profile?.tdh ?? 0) * 100) / 100)}
         </DetailRow>
         {!hideNftPurchasing && (
-          <DetailRow label="Listed" stacked>
+          <DetailRow
+            label={t(locale, "nextgenGallery.token.listedLabel")}
+            stacked
+          >
             <div className="tw-mt-2 tw-grid tw-grid-cols-1 tw-gap-2 sm:tw-grid-cols-3">
               <Link
                 href={getOpenseaLink(NEXTGEN_CHAIN_ID, props.token.id)}
@@ -211,13 +230,18 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                         width={30}
                         height={25}
                         src={`/${getRoyaltyImage(openSeaRoyalty / 100)}`}
-                        alt={`${openSeaRoyalty}% royalty`}
+                        alt={t(locale, "nextgenGallery.percentRoyalty", {
+                          value: formatDecimalString(
+                            locale,
+                            String(openSeaRoyalty)
+                          ),
+                        })}
                         className="tw-h-6 tw-w-auto"
                       />
                     )}
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -228,9 +252,20 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 OpenSea:{" "}
                 {listedOnOpenSea
                   ? `${openSeaPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
                 {listedOnOpenSea && openSeaRoyalty !== null && (
-                  <div>Royalties: {openSeaRoyalty}%</div>
+                  <div>
+                    {tRich<ReactNode>(
+                      locale,
+                      "nextgenGallery.royaltiesPercent",
+                      {
+                        value: formatDecimalString(
+                          locale,
+                          String(openSeaRoyalty)
+                        ),
+                      }
+                    )}
+                  </div>
                 )}
               </Tooltip>
 
@@ -257,7 +292,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                     </span>
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -268,7 +303,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 Blur:{" "}
                 {listedOnBlur
                   ? `${blurPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
               </Tooltip>
 
               <Link
@@ -300,13 +335,18 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                         width={30}
                         height={25}
                         src={`/${getRoyaltyImage(magicEdenRoyalty / 100)}`}
-                        alt={`${magicEdenRoyalty}% royalty`}
+                        alt={t(locale, "nextgenGallery.percentRoyalty", {
+                          value: formatDecimalString(
+                            locale,
+                            String(magicEdenRoyalty)
+                          ),
+                        })}
                         className="tw-h-6 tw-w-auto"
                       />
                     )}
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -317,16 +357,27 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 Magic Eden:{" "}
                 {listedOnMagicEden
                   ? `${magicEdenPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
                 {listedOnMagicEden && magicEdenRoyalty !== null && (
-                  <div>Royalties: {magicEdenRoyalty}%</div>
+                  <div>
+                    {tRich<ReactNode>(
+                      locale,
+                      "nextgenGallery.royaltiesPercent",
+                      {
+                        value: formatDecimalString(
+                          locale,
+                          String(magicEdenRoyalty)
+                        ),
+                      }
+                    )}
+                  </div>
                 )}
               </Tooltip>
             </div>
           </DetailRow>
         )}
 
-        <DetailRow label="Collection">
+        <DetailRow label={t(locale, "nextgenGallery.token.collectionLabel")}>
           <Link
             href={`/nextgen/collection/${formatNameForUrl(
               props.collection.name
@@ -335,7 +386,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
             {props.collection.name}
           </Link>
         </DetailRow>
-        <DetailRow label="Artist">
+        <DetailRow label={t(locale, "nextgenGallery.token.artistLabel")}>
           {props.collection.artist_address ? (
             <Link href={`/${props.collection.artist_address}`}>
               {props.collection.artist}
@@ -347,16 +398,25 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
         <DetailRow label="TDH">
           <span className="tw-flex tw-flex-wrap tw-gap-x-5 tw-gap-y-1">
             <span>
-              <span className="tw-text-iron-400">Rate:</span>{" "}
-              {numberWithCommas(Math.round(props.token.hodl_rate * 100) / 100)}
+              <span className="tw-text-iron-400">
+                {t(locale, "nextgenGallery.token.rateLabel")}
+              </span>{" "}
+              {formatNumber(
+                locale,
+                Math.round(props.token.hodl_rate * 100) / 100
+              )}
             </span>
             <span>
-              <span className="tw-text-iron-400">Total:</span>{" "}
-              {numberWithCommas(Math.round(tdh * 100) / 100)}
+              <span className="tw-text-iron-400">
+                {t(locale, "nextgenGallery.token.totalLabel")}
+              </span>{" "}
+              {formatNumber(locale, Math.round(tdh * 100) / 100)}
             </span>
           </span>
         </DetailRow>
-        <DetailRow label="Image Licence">{props.collection.licence}</DetailRow>
+        <DetailRow label={t(locale, "nextgenGallery.labelImageLicence")}>
+          {props.collection.licence}
+        </DetailRow>
       </dl>
     </section>
   );
@@ -369,17 +429,24 @@ export function TraitScore(
     places?: number | undefined;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <span className="tw-flex tw-flex-col">
       <span className="tw-flex tw-gap-2">
         <span className="tw-flex tw-min-w-fit tw-items-center tw-whitespace-nowrap">
-          <span className="tw-text-sm tw-text-iron-400">Score</span>&nbsp;
-          {displayScore(props.score)}
+          <span className="tw-text-sm tw-text-iron-400">
+            {t(locale, "nextgenGallery.token.scoreLabel")}
+          </span>
+          &nbsp;
+          {displayScore(props.score, locale)}
         </span>
         <span className="tw-text-iron-400">|</span>
         <span className="tw-flex tw-min-w-fit tw-items-center tw-whitespace-nowrap">
-          <span className="tw-text-sm tw-text-iron-400">Rank</span>&nbsp;#
-          {props.rank.toLocaleString()}
+          <span className="tw-text-sm tw-text-iron-400">
+            {t(locale, "nextgenGallery.rarityTable.rankColumn")}
+          </span>
+          &nbsp;#
+          {formatInteger(locale, props.rank)}
         </span>
       </span>
     </span>

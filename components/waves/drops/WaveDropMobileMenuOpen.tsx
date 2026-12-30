@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -18,6 +21,7 @@ const WaveDropMobileMenuOpen: React.FC<WaveDropMobileMenuOpenProps> = ({
   onOpenChange,
   onNavigate,
 }) => {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams()!;
@@ -68,7 +72,7 @@ const WaveDropMobileMenuOpen: React.FC<WaveDropMobileMenuOpenProps> = ({
         />
       </svg>
       <span className="tw-text-base tw-font-semibold tw-text-iron-300">
-        Open drop
+        {t(locale, "waves.dropControls.dropActions.openDropLabel")}
       </span>
     </button>
   );

@@ -35,8 +35,8 @@ describe("CommunityMembersTableHeader", () => {
       screen.getByText(ApiCommunityMembersSortOption.Tdh)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(ApiCommunityMembersSortOption.Xtdh)
-    ).toBeInTheDocument();
+      screen.queryByText(ApiCommunityMembersSortOption.Xtdh)
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText(ApiCommunityMembersSortOption.Rep)
     ).toBeInTheDocument();

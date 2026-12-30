@@ -133,9 +133,10 @@ replace the old anonymous action-navigation assumptions in the public read-only
 profile and native-shell packs.
 
 The same profile pack includes the Proxy list's mocked relationship groups,
-individual action blocks, statuses, compact filters and responsive credit and
-end-time editors. It checks responsive widths on desktop, mobile web and native browser
-simulations. The Assign Proxy flow uses a clock before the identity freeze and a
+action rows grouped by pair, statuses, compact filters and responsive credit
+and end-time editors. It checks focus inside the acceptance dialog and after
+dismissal on desktop, mobile web and native browser simulations.
+The Assign Proxy flow uses a clock before the identity freeze and a
 mock save response to check the desktop form, mobile sheet and dismissal gestures
 without creating or changing real proxies. Proxy component changes
 select this pack through the effective PR CI planner.
@@ -315,7 +316,7 @@ Generated from `tests/packs.manifest.cjs` by
 | `test:e2e:museum-network-ia`                        | —                             | readonly | local       | manual                    | 15m     | Network Museum catalogue gate: section navigation, two-click reach, work page, and templates.         |
 | `test:e2e:museum-about`                             | —                             | readonly | local       | pr-ci, manual             | 15m     | Network Museum About page readability, policy links, and browser diagnostics.                         |
 | `test:e2e:museum-rights`                            | —                             | readonly | local       | pr-ci, manual             | 15m     | Network Museum rights essays and a work's licence.                                                    |
-| `test:e2e:provenance-governance`                    | —                             | readonly | local       | manual                    | 15m     | Unlinked provenance governance page: Sepolia Safe reads and SafeTx building without a wallet.         |
+| `test:e2e:provenance-governance`                    | —                             | readonly | local       | manual                    | 15m     | Unlinked provenance governance page: mainnet Safe reads and SafeTx building without a wallet.         |
 | `test:e2e:museum-onchain-preview`                   | —                             | readonly | local       | manual                    | 20m     | On-chain Museum: home registry count, in-browser Verify, and a work's Record proof.                   |
 | `test:e2e:museum-inside-system`                     | —                             | readonly | local       | pr-ci, manual             | 30m     | Network Museum series pages reached from the retired Inside the System explorers.                     |
 | `test:e2e:artwork-documentation-sandbox`            | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Artwork documentation saving and upload recovery through the real editor with isolated HTTP fixtures. |
@@ -325,7 +326,8 @@ Generated from `tests/packs.manifest.cjs` by
 | `test:e2e:edit-drop-sandbox`                        | —                             | sandbox  | local       | manual                    | 15m     | Drop edit sandbox against the local mock API.                                                         |
 | `test:e2e:native-competition-sandbox`               | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Native competition context, parallel budgets and navigation against the local mock API.               |
 | `test:e2e:chain-in-block-sandbox`                   | —                             | sandbox  | local       | manual                    | 15m     | The 6529 Network: a wave entry held until final, a vote told back in a block, and proxy TDH reads.    |
-| `test:e2e:transactions-sandbox`                     | —                             | sandbox  | local       | manual                    | 15m     | The Transactions page: Send, Claim, Ask and a transaction's record, on the mock chain gateway.        |
+| `test:e2e:profile-block-sandbox`                    | —                             | sandbox  | local       | manual                    | 15m     | An open profile updates for the recipient and a visitor when a block lands or changes.                |
+| `test:e2e:transactions-sandbox`                     | —                             | sandbox  | local       | manual                    | 15m     | Send, Claim, Ask, transaction forms, signing reviews and records on the mock chain gateway.           |
 | `test:e2e:submission-artwork-sandbox`               | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Submission artwork loading, GIF animation and HD controls in an isolated media sandbox.               |
 | `test:e2e:image-viewer-layout-sandbox`              | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Image viewer background geometry, focus restoration and gallery navigation in Chromium and WebKit.    |
 | `test:e2e:signature-sandbox`                        | —                             | sandbox  | local       | manual                    | 15m     | Signed participation sandbox that fails closed unsigned.                                              |
@@ -528,6 +530,10 @@ App PR CI:
   Playwright packs. A separate Museum lane joins the matrix when a change can
   affect a Museum page or the Museum lane itself; Museum unit tests and
   workflows without Museum lanes do not start it.
+- The smoke job runs `test:e2e:smoke` in four sequential shards
+  (`--shard=N/4`). Each shard starts a fresh dev server and writes its results
+  to `test-results/playwright/smoke-N` and `playwright-report/smoke-N`.
+  The step runs all four shards and fails if any shard fails.
 - The PR critical-shell lane runs `test:e2e:critical-shell` twice with
   complementary `--grep` / `--grep-invert` title filters, so each half gets a
   fresh `next dev` server and every test still runs once. One Turbopack dev
@@ -535,25 +541,34 @@ App PR CI:
   memory. Those steps also set `NEXT_DEV_TURBOPACK_FS_CACHE=0`, which
   `next.config.ts` maps to `experimental.turbopackFileSystemCacheForDev:
 false` because CI dev servers always start cold.
-- When the critical-shell check is selected, it runs as three parallel jobs.
+- When the critical-shell check is selected, it runs as five parallel jobs.
   One job runs both route-shell halves and `test:e2e:session-recovery-sandbox`.
-  The other two run `test:e2e:profile-following-sandbox` with Playwright
-  `--shard=1/2` and `--shard=2/2`. Playwright splits the ordered test list by
-  count, not by project. Today each of the four projects has the same number
-  of tests, so shard 1 runs desktop and mobile web, and shard 2 runs the
-  Capacitor iOS and Android simulators. If project counts diverge, a shard can
-  straddle projects, but every test still runs exactly once. As one serial job
-  the pack reached the 30-minute limit, and a single retry could cancel it.
-- `test:e2e:native-competition-sandbox` runs as four Playwright shards
-  (`--shard=N/4`) in parallel jobs. With two shards, each job took 24–28
-  minutes against its 30-minute limit. The pack's desktop and mobile halves
-  are each dominated by `native-competition-sandbox.spec.ts`, so four
-  count-based shards come out within a few minutes of each other. A test that
-  fails and is retried keeps the trace of its first retry, under
-  `test-results/playwright/native-competition` and
-  `playwright-report/native-competition` in the shard's artifact. Shard 4's
-  shared-post case writes to `test-results/playwright/native-shared-post` and
-  `playwright-report/native-shared-post`.
+  After the mobile Network Back check, that job also runs four desktop
+  Chromium cases for changes to the direct message picker, its route, the
+  four RTL catalogs or the related browser fixtures and workflow. This step
+  only runs when the planner already selected critical shell. It starts a
+  separate loopback server and writes reports under the `dm-recipients`
+  subdirectory of each browser artifact root.
+  The other four each run three consecutive shards of
+  `test:e2e:profile-following-sandbox` (`--shard=N/12`) on fresh servers.
+  Jobs run shards 1–3, 4–6, 7–9 and 10–12 respectively. Each job runs all
+  three shards and returns the first failure. Results and HTML reports go to
+  `test-results/playwright/profile-following/N` and
+  `playwright-report/profile-following/N`. Playwright divides tests by count.
+  The jobs currently cover desktop web, mobile web, simulated iOS and simulated
+  Android in that order. A job can span projects if the counts change.
+- Four parallel jobs run `test:e2e:native-competition-sandbox`. Each runs two
+  consecutive shards of the main group (`--shard=N/8`) on separate fixture
+  servers. The pairs are 1–2, 3–4, 5–6 and 7–8. Each job runs both shards
+  and returns the first failure. Two sets of cases run separately from the main
+  group on fresh servers, even if a main shard fails.
+  - Jobs 1 and 2 split Android Back, chat render budget and mobile gestures
+    into two shards (`--shard=N/2`).
+  - Job 4 runs the shared-post history case on desktop and mobile.
+- Each native competition job's artifact keeps results and first-retry traces
+  under `test-results/playwright/` and HTML reports under `playwright-report/`.
+  Look in `native-competition/N` for each main shard, `native-interactions`
+  for the interaction specs and `native-shared-post` for shared-post history.
 - Browser matrix jobs do not cancel their siblings on failure, preserving each
   job's results. All selected jobs must still pass `Installed app checks`.
 - Museum selection: `scripts/museum-release-selection.cjs` maps each changed
@@ -699,6 +714,12 @@ Surface matrix:
   external browser writes are blocked by a browser route guard. Known wallet and
   analytics SDK background writes are still blocked in-browser, but they do not
   fail the test. This pack must never run against staging or production.
+  The full pack remains manual. For the critical-shell subset, run
+  `6529 run test:e2e:auth-sandbox --grep='RTL recipient picker in (ar|he-IL|fa-IR|ur-PK) selects and removes' --retries=0`.
+  These cases select and remove a Latin handle by keyboard in Arabic, Hebrew,
+  Persian and Urdu. They check focus, text direction and the absence of a
+  conversation creation request. Run the subset manually for changes that
+  do not select critical shell, including edits to the spec alone.
 - `test:e2e:e2ee-picker-sandbox` runs the real encrypted-compose recipient
   picker in desktop Chromium and iPhone WebKit. It checks completed taps,
   selection and eligibility, search reset, Enter/Space activation, Escape and
@@ -967,10 +988,10 @@ Large-pack ownership:
 
 Real-device evidence (AWS Device Farm):
 
-- `tests/device-farm/` contains Appium smoke suites that run on AWS Device
-  Farm physical devices via `.github/workflows/device-farm-qa.yml`. They are
-  mocha `.cjs` specs in a self-contained npm package, intentionally outside
-  the Playwright `testMatch` and the pnpm workspace.
+- `.github/workflows/device-farm-qa.yml` runs the Appium smoke suites in
+  `tests/device-farm/` on physical devices in AWS Device Farm. These `.cjs`
+  specs use the built-in Node.js test runner. The npm package sits outside
+  the pnpm workspace and Playwright's `testMatch` pattern.
 - These packs provide the `real-device` evidence tier that the Playwright
   Capacitor/Electron simulations explicitly do not: real Android Chrome and
   iOS Safari rendering of the deployed frontend, plus the real Capacitor shell

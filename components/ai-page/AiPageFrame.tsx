@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ABOUT_PAGE_SURFACE_CLASS_NAME } from "@/components/about/AboutLayout";
 import { LINK } from "@/components/validator-page/validatorStyles";
 import AiNavScroller from "./AiNavScroller";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 
@@ -16,9 +16,6 @@ type AiSection =
   | "releases"
   | "models"
   | "use";
-
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 
 const SECTIONS: readonly {
   readonly key: AiSection;
@@ -57,7 +54,13 @@ export const AI_CARD =
  * The notice on every page under /ai: this is an untested test release.
  * It stays calm: one line, under the title.
  */
-function AiUntestedNotice({ current }: { readonly current: AiSection }) {
+function AiUntestedNotice({
+  locale,
+  current,
+}: {
+  readonly locale: MessageLocale;
+  readonly current: AiSection;
+}) {
   return (
     <div
       role="note"
@@ -69,15 +72,15 @@ function AiUntestedNotice({ current }: { readonly current: AiSection }) {
       />
       <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200">
         <strong className="tw-font-semibold tw-text-iron-50">
-          {t(LOCALE, "ai.notice.title")}
+          {t(locale, "ai.notice.title")}
         </strong>{" "}
-        {tRich(LOCALE, "ai.notice.body", {
+        {tRich(locale, "ai.notice.body", {
           knownIssues:
             current === "known-issues" ? (
               ""
             ) : (
               <Link key="known-issues" href="/ai/known-issues" className={LINK}>
-                {t(LOCALE, "ai.notice.link")}
+                {t(locale, "ai.notice.link")}
               </Link>
             ),
         })}
@@ -93,6 +96,7 @@ function AiUntestedNotice({ current }: { readonly current: AiSection }) {
  * then the page.
  */
 export default function AiPageFrame({
+  locale = DEFAULT_LOCALE,
   current,
   eyebrow,
   version,
@@ -103,6 +107,7 @@ export default function AiPageFrame({
   lead,
   children,
 }: {
+  readonly locale?: MessageLocale | undefined;
   readonly current: AiSection;
   readonly eyebrow: string;
   /** The release, after the eyebrow, as written: 0.1.0-rc.1. */
@@ -121,13 +126,14 @@ export default function AiPageFrame({
   readonly children: ReactNode;
 }) {
   return (
-    <main
+    <div
+      lang={locale}
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
       <div
         className={`tw-mx-auto tw-w-full ${wide ? "tw-max-w-6xl" : "tw-max-w-4xl"} tw-px-4 tw-pb-24 tw-pt-6 sm:tw-px-6 sm:tw-pt-10 lg:tw-px-8`}
       >
-        <AiNavScroller label={t(LOCALE, "ai.nav.label")}>
+        <AiNavScroller label={t(locale, "ai.nav.label")}>
           <ul className="tw-m-0 tw-flex tw-w-max tw-list-none tw-gap-1.5 tw-p-0 sm:tw-w-auto sm:tw-flex-wrap">
             {SECTIONS.map((section) => {
               const isCurrent = section.key === current;
@@ -145,14 +151,14 @@ export default function AiPageFrame({
                     {section.short ? (
                       <>
                         <span className="sm:tw-hidden">
-                          {t(LOCALE, section.short)}
+                          {t(locale, section.short)}
                         </span>
                         <span className="max-sm:tw-hidden">
-                          {t(LOCALE, section.label)}
+                          {t(locale, section.label)}
                         </span>
                       </>
                     ) : (
-                      t(LOCALE, section.label)
+                      t(locale, section.label)
                     )}
                   </Link>
                 </li>
@@ -174,7 +180,7 @@ export default function AiPageFrame({
               </>
             )}
           </p>
-          <h1 className="tw-m-0 tw-text-balance tw-text-4xl tw-font-semibold tw-leading-tight tw-tracking-[-0.03em] tw-text-iron-50 md:tw-text-5xl">
+          <h1 className="tw-m-0 tw-text-balance tw-text-4xl tw-font-semibold tw-leading-tight tw-tracking-[-0.03em] tw-text-iron-50 [overflow-wrap:anywhere] md:tw-text-5xl">
             {title}
           </h1>
           {lead && (
@@ -184,9 +190,9 @@ export default function AiPageFrame({
           )}
         </header>
         {alert}
-        {notice && <AiUntestedNotice current={current} />}
+        {notice && <AiUntestedNotice locale={locale} current={current} />}
         {children}
       </div>
-    </main>
+    </div>
   );
 }

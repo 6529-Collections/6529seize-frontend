@@ -1,6 +1,63 @@
 import { act, renderHook } from "@testing-library/react";
+import { DropSize } from "@/helpers/waves/drop.helpers";
 import { useExpandedReplyThreadsStore } from "@/components/waves/drops/reply-threads/WaveReplyThreadsContext";
 import { useWaveDropsSerialScroll } from "@/components/waves/drops/wave-drops-all/hooks/useWaveDropsSerialScroll";
+
+it("cancels a profile return when the reader scrolls during a late first page", async () => {
+  const scrollContainerRef = { current: null as HTMLDivElement | null };
+  const fetchNextPage = jest.fn().mockResolvedValue(undefined);
+  const waitAndRevealDrop = jest.fn();
+  const { result, rerender } = renderHook(
+    (loaded: boolean) =>
+      useWaveDropsSerialScroll({
+        waveId: "wave",
+        dropId: null,
+        initialDrop: 42,
+        initialOffset: 80,
+        waveMessages: loaded
+          ? {
+              id: "wave",
+              isLoading: false,
+              isLoadingNextPage: false,
+              hasNextPage: true,
+              latestFetchedSerialNo: 98,
+              allDropsCount: 1,
+              hasMoreLocal: false,
+              loadMoreLocally: jest.fn(),
+              fetchNextPageForDrop: jest.fn(),
+              waitAndRevealDrop,
+              drops: [
+                {
+                  id: "latest",
+                  serial_no: 98,
+                  type: DropSize.LIGHT,
+                  waveId: "wave",
+                  stableKey: "latest",
+                  stableHash: "latest",
+                },
+              ],
+            }
+          : undefined,
+        fetchNextPage,
+        waitAndRevealDrop,
+        scrollContainerRef,
+        shouldPinToBottom: false,
+        scrollToVisualBottom: jest.fn(),
+      }),
+    { initialProps: false }
+  );
+  expect(result.current.serialTarget).toBe(42);
+  const container = document.createElement("div");
+  scrollContainerRef.current = container;
+  rerender(true);
+  expect(fetchNextPage).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    container.dispatchEvent(new Event("touchstart"));
+  });
+  expect(result.current.serialTarget).toBeNull();
+  expect(result.current.isScrolling).toBe(false);
+  expect(waitAndRevealDrop).not.toHaveBeenCalled();
+});
 
 it("centers the exact reply when it mounts after its thread opened", () => {
   const container = document.createElement("div");

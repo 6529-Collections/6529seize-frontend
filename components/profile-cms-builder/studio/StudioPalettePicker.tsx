@@ -1,6 +1,7 @@
 import { useId } from "react";
 
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t, type MessageKey } from "@/i18n/messages";
 import { getCmsColorways } from "@/lib/profile-cms/studio/palettes";
 import type { CmsStudioDesign } from "@/lib/profile-cms/studio/presentation";

@@ -6,7 +6,7 @@ import { PENDING_CLAIM, PENDING_CLAIM_BODY } from "@/lib/chain/codec/ops";
 import { checkBodyRules } from "@/lib/chain/codec/rules";
 import "@/i18n/namespaces/transactions";
 
-import type { DraftAsk } from "./checkedDraft";
+import type { DraftAsk } from "./draftAsk";
 import type { HeldItem } from "./reads";
 import { plainAmount, type Say } from "./send";
 

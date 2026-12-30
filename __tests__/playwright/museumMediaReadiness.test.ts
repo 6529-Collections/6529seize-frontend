@@ -1,6 +1,9 @@
 /** @jest-environment node */
 import type { Page } from "@playwright/test";
-import { expectNoUnresolvedMuseumMedia } from "../../tests/support/museumReleaseAcceptance";
+import {
+  expectMuseumGeometryAcceptance,
+  expectNoUnresolvedMuseumMedia,
+} from "../../tests/support/museumReleaseAcceptance";
 
 jest.mock("../../tests/testHelpers", () => {
   const playwright =
@@ -12,7 +15,7 @@ jest.mock("../../tests/testHelpers", () => {
       typeof options === "string" ? { message: options } : options;
     return poll(callback, { ...messageOptions, timeout: 300, intervals: [10] });
   };
-  return { expect: boundedExpect };
+  return { expect: boundedExpect, expectNoHorizontalOverflow: jest.fn() };
 });
 
 function mediaImage(
@@ -65,7 +68,8 @@ function mediaDocument() {
 function mediaPage(
   main: ReturnType<typeof mediaDocument>,
   readProblems: () => Promise<string[]> = () => Promise.resolve([]),
-  beforeInventory?: () => void
+  beforeInventory?: () => void,
+  beforeGeometry?: () => void
 ) {
   const page = {
     locator: (selector: string) => ({
@@ -80,7 +84,12 @@ function mediaPage(
         );
       },
     }),
-    evaluate: jest.fn((evaluate: () => unknown) => Promise.resolve(evaluate())),
+    evaluate: jest.fn(
+      (evaluate: (argument?: unknown) => unknown, argument?: unknown) => {
+        if (argument !== undefined) beforeGeometry?.();
+        return Promise.resolve(evaluate(argument));
+      }
+    ),
   };
   return page as unknown as Page;
 }
@@ -138,6 +147,84 @@ describe("Museum rendered media readiness", () => {
     ).resolves.toBeUndefined();
     expect(lateImage.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(lateImage.complete && lateImage.naturalWidth > 0).toBe(true);
+  });
+
+  describe("Collection geometry", () => {
+    const viewport = { clientWidth: 1440, scrollWidth: 1440 };
+    beforeEach(() => {
+      viewport.scrollWidth = viewport.clientWidth;
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: {
+          documentElement: viewport,
+          querySelectorAll: (selector: string) =>
+            selector === "main img" ? main.images : [],
+          body: { querySelectorAll: () => [] },
+        },
+      });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(globalThis, "document");
+    });
+
+    it("waits for both images first mounted in the geometry sample", async () => {
+      const first = mediaImage("obelisk");
+      const second = mediaImage("collage");
+      const mount = jest.fn().mockImplementationOnce(() => {
+        main.append(first, second);
+      });
+      const page = mediaPage(main, undefined, undefined, mount);
+      await expect(
+        expectMuseumGeometryAcceptance(page)
+      ).resolves.toBeUndefined();
+      expect(first.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(second.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(mount.mock.calls.length).toBeGreaterThan(1);
+    });
+
+    it("rejects a failed decode first seen during geometry", async () => {
+      const mount = jest.fn().mockImplementationOnce(() => {
+        main.append(mediaImage("collage", { decodeOnVisit: false }));
+      });
+      const page = mediaPage(main, undefined, undefined, mount);
+      await expect(expectMuseumGeometryAcceptance(page)).rejects.toThrow(
+        "Image failed to decode: collage"
+      );
+    });
+
+    it("retains a late duplicate even if it disappears before the next poll", async () => {
+      main.append(mediaImage("obelisk", { loaded: true }));
+      const duplicate = mediaImage("obelisk");
+      const mount = jest
+        .fn()
+        .mockImplementationOnce(() => main.append(duplicate));
+      const page = mediaPage(
+        main,
+        undefined,
+        () => main.remove(duplicate),
+        mount
+      );
+      await expect(expectMuseumGeometryAcceptance(page)).rejects.toThrow(
+        "Media disappeared or was replaced: obelisk"
+      );
+    });
+
+    it("fails overflow in the settled sample without polling geometry until it passes", async () => {
+      main.append(mediaImage("obelisk", { loaded: true }));
+      const measure = jest
+        .fn(() => {
+          viewport.scrollWidth = 1440;
+        })
+        .mockImplementationOnce(() => {
+          viewport.scrollWidth = 1442;
+        });
+      const page = mediaPage(main, undefined, undefined, measure);
+      await expect(expectMuseumGeometryAcceptance(page)).rejects.toThrow(
+        "The document overflows the viewport horizontally"
+      );
+      expect(measure).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("rejects a disappeared image when the next image takes its index", async () => {

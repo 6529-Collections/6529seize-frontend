@@ -1,3 +1,8 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-interactions";
 import { CreateDropType } from "@/components/drops/create/types";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 
@@ -14,12 +19,13 @@ export default function CreateDropFullMobileWrapper({
   readonly onViewClick: () => void;
   readonly children: React.ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const getTitle = () => {
     switch (type) {
       case CreateDropType.DROP:
-        return "Create a Post";
+        return t(locale, "waves.interactions.composer.post");
       case CreateDropType.QUOTE:
-        return "Create a Quote";
+        return t(locale, "waves.interactions.composer.quote");
       default:
         return "";
     }
@@ -30,7 +36,8 @@ export default function CreateDropFullMobileWrapper({
       title={getTitle()}
       isOpen={isOpen}
       onClose={onClose}
-      onAfterLeave={onViewClick}>
+      onAfterLeave={onViewClick}
+    >
       {children}
     </MobileWrapperDialog>
   );

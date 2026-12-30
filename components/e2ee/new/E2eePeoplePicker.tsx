@@ -12,6 +12,7 @@ import GroupCreateIdentitiesSearch from "@/components/groups/page/create/config/
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeEligibilityReason } from "@/lib/e2ee/types";
 import type { E2eePrefillPerson } from "../e2eeComposePrefill";
@@ -120,7 +121,6 @@ export function E2eePeoplePicker({
         placeholder={searchLabel}
         appearance="modal"
         resultsLayout="inline"
-        sort="level"
       />
       {selected.length === 0 ? (
         <p className="tw-m-0 tw-text-sm tw-text-iron-400">

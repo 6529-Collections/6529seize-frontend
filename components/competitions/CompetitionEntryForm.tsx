@@ -13,9 +13,10 @@ import {
   isReservedIdentitySubmissionMetadataKey,
 } from "@/helpers/waves/identity-submission-metadata";
 import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
-import { getMentionedGroupsFromText } from "@/helpers/waves/drop-group-mentions";
+import { getEntryReferences } from "./getEntryReferences";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
 import { useCompetition } from "@/contexts/CompetitionContext";
@@ -58,11 +59,10 @@ import {
 } from "@/components/chain-waves/useChainEntryWriters";
 import { CreateDropDraftContext } from "@/components/drops/create/CreateDropDraftContext";
 import {
-  EDIT_WORDS,
   editPrompt,
+  entryEditWords,
 } from "@/components/chain-waves/chainEntryEditWords";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import {
   editorStartWordsOf,
   keptEntryParts,
@@ -81,6 +81,7 @@ import {
 } from "@/helpers/competition.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/competitions";
 import { t, type MessageKey } from "@/i18n/messages";
 import { COMPETITION_BUTTON, COMPETITION_INPUT } from "./CompetitionState";
 import {
@@ -90,25 +91,12 @@ import {
   nomineeOf,
   type CompetitionEntryEdit,
 } from "./CompetitionEntryEdit";
-import { chainStageLabel } from "./CompetitionEntryChainStage";
+import {
+  chainPendingLabel,
+  chainStageLabel,
+} from "./CompetitionEntryChainStage";
 import { competitionSubmissionReceiptKey } from "@/helpers/competition-submission.helpers";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
-
-function getEntryReferences(
-  snapshot: NonNullable<ReturnType<DropEditorHandles["getDropSnapshot"]>>,
-  isWaveAdmin: boolean
-) {
-  return {
-    mentioned_waves: snapshot.mentioned_waves ?? [],
-    mentioned_groups: getMentionedGroupsFromText(
-      snapshot.parts.map((part) => part.content ?? "").join("\n"),
-      isWaveAdmin
-    ),
-    ...(snapshot.hide_link_preview !== undefined
-      ? { hide_link_preview: snapshot.hide_link_preview }
-      : {}),
-  };
-}
 
 /** Says what to fix: the wallet signature step, a media re-upload, or the request. */
 function getEntryFailureKey(error: unknown): MessageKey {
@@ -144,12 +132,12 @@ export default function CompetitionEntryForm({
     useAuth();
   const viewer = useCompetitionViewer();
   const locale = useBrowserLocale();
+  const words = entryEditWords(locale);
   // Entries move to the 6529 Network: the form stays, sending waits until
   // they open there at the switch-on.
   const entriesPaused = useWavesWritesPaused("entries");
   const submitChainEntry = useChainEntrySubmit(competition);
   const editChainEntry = useChainEntryEdit(competition);
-  const inDesktop = useIsDesktopBrowserWallet();
   // The form follows 6529.io's permissions, a decision made on the 6529
   // Network too. The chain's writer checks the chain's own rules (submit
   // group, entries per author) before any prompt. An edit counts no entry
@@ -349,14 +337,14 @@ export default function CompetitionEntryForm({
       // While entries don't go to the 6529 Network no edit can go out:
       // Save says so rather than doing nothing.
       if (edit && !editChainEntry) {
-        throw new ChainOperationError("rejected", EDIT_WORDS.unavailable);
+        throw new ChainOperationError("rejected", words.unavailable);
       }
       // Kept media never let the words that go out past a drop's size limits.
       if (
         edit &&
         !editWithinDropLimits(snapshot, edit.drop, editorStartWords.current)
       ) {
-        throw new ChainOperationError("rejected", EDIT_WORDS.tooLong);
+        throw new ChainOperationError("rejected", words.tooLong);
       }
       // 6529.io keeps hosting the media, so its upload needs the sign-in.
       if (!(await requestAuth()).success) return;
@@ -384,7 +372,6 @@ export default function CompetitionEntryForm({
           openedOn: edit.openedOn,
           request: withKeptMedia(built, keptNow),
           terms: null,
-          inDesktop,
           onStage: setChainStage,
         });
         // A block holds it. The new version shows on this same drop once
@@ -433,9 +420,16 @@ export default function CompetitionEntryForm({
           terms: null,
           onStage: setChainStage,
         });
-        // A block holds it; 6529.io lists it once its block is final. The
-        // form says so, sends nothing more, and opens the competition once
-        // its list likely has the entry; it can be closed meanwhile.
+        // Refresh the visible entry now. Keep the signature hold until the
+        // original transaction settles and the site can open the listed entry.
+        void client
+          .invalidateQueries({
+            queryKey: [
+              QueryKey.DROPS,
+              { waveId: wave.id, context: "network-pending-entries" },
+            ],
+          })
+          .catch(() => undefined);
         setToast({
           title: inBlockWords(locale).done,
           description: inBlockWords(locale).entryNote,
@@ -570,13 +564,13 @@ export default function CompetitionEntryForm({
       aria-describedby={failureDescription}
     >
       <h2 id="native-entry-heading" className="tw-text-lg tw-text-iron-100">
-        {edit ? EDIT_WORDS.title : t(locale, "competitions.submit")}
+        {edit ? words.title : t(locale, "competitions.submit")}
       </h2>
       {edit && (
         <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-300">
           {edit.minutesLeft > 0
             ? editPrompt(locale, edit.minutesLeft)
-            : EDIT_WORDS.closed}
+            : words.closed}
         </p>
       )}
       {competition.participation.anonymous_submissions && (
@@ -599,6 +593,7 @@ export default function CompetitionEntryForm({
       />
       {edit && hasKept && (
         <KeptMediaChoice
+          words={words}
           kept={kept}
           replacing={replaceMedia}
           disabled={busy}
@@ -613,7 +608,7 @@ export default function CompetitionEntryForm({
                 initialDrop: editorStart,
                 onChange: () => undefined,
                 onReady: recordEditorStart,
-                label: EDIT_WORDS.textField,
+                label: words.textField,
                 errorId,
                 invalid: false,
                 autoFocus: false,
@@ -760,7 +755,7 @@ export default function CompetitionEntryForm({
       )}
       {chainPending !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {chainPending}
+          {chainPendingLabel(locale, chainPending, edit !== undefined)}
         </p>
       )}
       {!canSubmitEntry && (
@@ -783,7 +778,7 @@ export default function CompetitionEntryForm({
           }}
         >
           {busy && t(locale, "competitions.saving")}
-          {!busy && (edit ? EDIT_WORDS.save : t(locale, "competitions.submit"))}
+          {!busy && (edit ? words.save : t(locale, "competitions.submit"))}
         </button>
         <button
           type="button"

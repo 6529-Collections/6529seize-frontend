@@ -6,11 +6,22 @@ import PublicWaveDrop from "@/components/waves/PublicWaveDrop";
 import PublicWaveFeed from "@/components/waves/PublicWaveFeed";
 import PublicWaveFeedGate from "@/components/waves/PublicWaveFeedGate";
 import WavesView from "@/components/waves/WavesView";
-import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { RouteLocale } from "@/i18n/locales";
+
+interface SelectedDropPreview {
+  readonly drop: PublicWaveDropData;
+  readonly locale: RouteLocale | undefined;
+}
 
 export type WavesPublicPreview =
   | { readonly feed: Extract<PublicWaveFeedResult, { ok: true }> }
-  | { readonly drop: PublicWaveDropData; readonly locale: SupportedLocale };
+  | SelectedDropPreview;
+
+function LocalizedDropPreview({ drop, locale }: SelectedDropPreview) {
+  const language = useBrowserLocale("page", locale);
+  return <PublicWaveDrop drop={drop} locale={language} />;
+}
 
 export default function WavesPageClient({
   publicPreview = null,
@@ -31,7 +42,7 @@ export default function WavesPageClient({
     "feed" in publicPreview ? (
       <PublicWaveFeed feed={publicPreview.feed} />
     ) : (
-      <PublicWaveDrop drop={publicPreview.drop} locale={publicPreview.locale} />
+      <LocalizedDropPreview {...publicPreview} />
     );
   return (
     <PublicWaveFeedGate

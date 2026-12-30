@@ -65,7 +65,9 @@ describe('ComponentAddSpots', () => {
     const setToasts = jest.fn();
     renderComponent({ setToasts });
     const input = screen.getByPlaceholderText('Max mint count per wallet');
+    expect(input).toHaveAccessibleName('Count');
     await userEvent.type(input, '0');
+    expect(input).toBeInvalid();
     const nextBtn = screen.getByTestId('next-btn');
     expect(nextBtn).toBeDisabled();
     expect(setToasts).not.toHaveBeenCalled();

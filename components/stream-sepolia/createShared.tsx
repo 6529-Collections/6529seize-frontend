@@ -6,22 +6,29 @@ import type { Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import type { PromptCount } from "@/lib/stream/batch";
 import { getStreamClient } from "@/lib/stream/client";
 import { estimateCreateGas, makePreview, recordBytes, toStoredFile, type StoredFile } from "@/lib/stream/content";
-import { storeFile, type WorkExtras } from "@/lib/stream/create";
+import type { WorkExtras } from "@/lib/stream/create";
 import { collaboratorsOf, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
+import type { ArtPins, PinnedArt } from "@/lib/stream/ipfsArt";
+import { getStreamInstance } from "@/lib/stream/instances";
 
 import { formatEth, shortAddress } from "./format";
-import type { Step } from "./StepRunner";
 
 export const FIELD_LABEL = "tw-mb-1.5 tw-block tw-text-sm tw-font-semibold tw-text-iron-200";
 export const HINT = "tw-m-0 tw-mt-1.5 tw-text-xs tw-text-iron-500";
 export const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
 
-export type StoredFiles = { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
+export type StoredFiles = {
+  readonly media: StoredFile;
+  readonly record: StoredFile;
+  readonly extras: WorkExtras;
+  /** The art's address on IPFS when it is stored there; `media` is then the pinned file, registered without its bytes. */
+  readonly artUri: string | null;
+};
 
 /** One work of a draft: the main one, or one of the more works in its package. */
 type DraftWork = { readonly media: NonNullable<Draft["media"]>; readonly title: string; readonly description: string };
@@ -37,10 +44,14 @@ async function extraFiles(draft: Draft, media: DraftWork["media"]): Promise<Work
   return { license, preview, previewSkipped: draft.preview && !small };
 }
 
-/** A work's art, JSON record and extra files; the license and preview choice are the draft's. */
-async function workFiles(draft: Draft, work: DraftWork, viewer: Address): Promise<StoredFiles> {
+/**
+ * A work's art, JSON record and extra files; the license and preview choice are the draft's.
+ * Art pinned on IPFS is the pinned bytes, so the work records the hash of what its address serves.
+ */
+async function workFiles(draft: Draft, work: DraftWork, viewer: Address, pin: PinnedArt | null): Promise<StoredFiles> {
+  const art = pin ?? work.media;
   const [media, record, extras] = await Promise.all([
-    toStoredFile(work.media.bytes, work.media.mimeType),
+    toStoredFile(art.bytes, art.mimeType),
     toStoredFile(
       recordBytes({
         name: work.title.trim(),
@@ -53,7 +64,7 @@ async function workFiles(draft: Draft, work: DraftWork, viewer: Address): Promis
     ),
     extraFiles(draft, work.media),
   ]);
-  return { media, record, extras };
+  return { media, record, extras, artUri: pin?.uri ?? null };
 }
 
 /** Every work of a draft in package order: the main work first, then the more works. */
@@ -71,16 +82,18 @@ function draftWorks(draft: Draft): DraftWork[] | null {
  */
 export function useStoredFiles(
   draft: Draft,
-  viewer: Address
+  viewer: Address,
+  pins?: ArtPins | null
 ): { files: StoredFiles | null; failed: boolean; retry: () => void } {
-  const { works, failed, retry } = useWorkFiles(draft, viewer);
+  const { works, failed, retry } = useWorkFiles(draft, viewer, pins);
   return { files: works?.[0] ?? null, failed, retry };
 }
 
-/** Every work's files (the main work first), prepared once per run. */
+/** Every work's files (the main work first), prepared once per run. `pins` holds the art already pinned on IPFS, by work. */
 export function useWorkFiles(
   draft: Draft,
-  viewer: Address
+  viewer: Address,
+  pins?: ArtPins | null
 ): { works: StoredFiles[] | null; failed: boolean; retry: () => void } {
   const [files, setFiles] = useState<StoredFiles[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -89,7 +102,7 @@ export function useWorkFiles(
     const works = draftWorks(draft);
     if (!works) return undefined;
     let active = true;
-    Promise.all(works.map((work) => workFiles(draft, work, viewer)))
+    Promise.all(works.map((work, index) => workFiles(draft, work, viewer, pins?.[index] ?? null)))
       .then((prepared) => {
         // A run keeps its first files, so a re-render never swaps them mid-run.
         if (active) setFiles((current) => current ?? prepared);
@@ -100,7 +113,7 @@ export function useWorkFiles(
     return () => {
       active = false;
     };
-  }, [draft, viewer, attempt]);
+  }, [draft, viewer, pins, attempt]);
   return {
     works: files,
     failed: failed && !files,
@@ -132,22 +145,45 @@ export function FilesFailed({ onRetry }: { readonly onRetry: () => void }) {
 const TINY_FEE = 10_000_000_000_000n;
 
 /**
- * Said before the first confirmation: how many wallet confirmations follow at
- * most (steps already done are skipped) and roughly what they cost in test ETH.
+ * How many times the wallet will ask during a run, counted from what the
+ * chain holds now (pieces of files already stored, a package already
+ * accepted). `key` names the run; `read` counts. Null while it is read, or if
+ * the read fails: the run then shows every step and no count.
+ */
+export function usePromptCount(key: readonly unknown[], read: () => Promise<PromptCount>): { count: PromptCount | null; ready: boolean } {
+  const query = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "createPrompts", ...key],
+    queryFn: read,
+    // Read once per run and never again while it is on screen: the run's list of steps is built
+    // from this count, and a new count halfway (after the art is stored, say) would change the
+    // list under the artist. The steps read the chain again themselves.
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: 1,
+  });
+  return { count: query.data ?? null, ready: !query.isLoading };
+}
+
+/**
+ * Said before the first prompt: how many times the wallet will ask (to sign,
+ * which costs nothing, and to send) and roughly what the run costs in test ETH.
  */
 export function RunHeader({
   files,
   curated,
   newCollection,
   editions,
-  confirmations,
+  prompts,
 }: {
   /** One work's files, or every work's in a package of several. */
   readonly files: StoredFiles | readonly StoredFiles[];
   readonly curated: boolean;
   readonly newCollection: boolean;
   readonly editions: boolean;
-  readonly confirmations: number;
+  /** The wallet prompts the run asks for; null when they could not be counted. */
+  readonly prompts: PromptCount | null;
 }) {
   const locale = useBrowserLocale();
   const gasPrice = useQuery({
@@ -172,6 +208,7 @@ export function RunHeader({
               curated,
               newCollection: newCollection && index === 0,
               editions,
+              artOnIpfs: work.artUri !== null,
             }),
           0n
         ) * gasPrice.data;
@@ -182,12 +219,22 @@ export function RunHeader({
         ? t(locale, "streamSepolia.create.feeTiny", { amount: formatEth(TINY_FEE, locale) })
         : t(locale, "streamSepolia.create.feeEstimate", { amount: formatEth(estimatedFee, locale) });
   }
+  let asks: string | null = null;
+  if (prompts) {
+    asks =
+      prompts.signatures > 0
+        ? t(locale, "streamSepolia.create.prompts", { signatures: prompts.signatures, transactions: prompts.transactions })
+        : t(locale, "streamSepolia.create.promptsSendOnly", { transactions: prompts.transactions });
+  }
   return (
     <>
-      <p className="tw-m-0 tw-mb-3 tw-text-sm tw-text-iron-300">
-        {t(locale, "streamSepolia.create.confirmations", { count: confirmations })}
-        {fee ? ` ${fee}` : null}
-      </p>
+      {asks || fee ? (
+        <p className="tw-m-0 tw-mb-3 tw-text-sm tw-text-iron-300">
+          {asks}
+          {asks && fee ? " " : null}
+          {fee}
+        </p>
+      ) : null}
       {works.some((work) => work.extras.previewSkipped) ? (
         <p role="status" className="tw-m-0 tw-mb-3 tw-text-sm tw-text-amber-300">
           {t(locale, "streamSepolia.create.previewSkipped")}
@@ -195,38 +242,4 @@ export function RunHeader({
       ) : null}
     </>
   );
-}
-
-/**
- * The steps that store a run's extra files (another license's text, the
- * preview), placed after the record. None when the work has neither.
- */
-export function extraFileSteps<Context extends { readonly extras?: WorkExtras | undefined }>(
-  extras: WorkExtras,
-  locale: SupportedLocale
-): Step<Context>[] {
-  const steps: Step<Context>[] = [];
-  if (extras.license) {
-    steps.push({
-      id: "licenseText",
-      label: t(locale, "streamSepolia.create.step.licenseText"),
-      help: t(locale, "streamSepolia.create.step.licenseTextHelp", { spdx: extras.license.spdxId }),
-      run: async (ctx, io) => (ctx.extras?.license ? (await storeFile(ctx.extras.license.text, io)).sent : false),
-    });
-  }
-  if (extras.preview) {
-    steps.push({
-      id: "preview",
-      label: t(locale, "streamSepolia.create.step.preview"),
-      help: t(locale, "streamSepolia.create.step.previewHelp"),
-      run: async (ctx, io) => (ctx.extras?.preview ? (await storeFile(ctx.extras.preview, io)).sent : false),
-    });
-  }
-  return steps;
-}
-
-/** Wallet confirmations the extra files add at most: each file's chunks and its registration. */
-export function extraConfirmations(extras: WorkExtras): number {
-  const files = [extras.license?.text, extras.preview].filter((file): file is StoredFile => !!file);
-  return files.reduce((total, file) => total + file.chunks.length + 1, 0);
 }

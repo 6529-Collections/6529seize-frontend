@@ -1,5 +1,8 @@
 "use client";
+import "@/i18n/namespaces/token-picker";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 
 import type { SupportedChain, TokenMetadata, TokenRange } from "../types";
@@ -28,6 +31,7 @@ export function NftTokenList({
   renderTokenExtra,
   onRemove,
 }: NftTokenListProps) {
+  const locale = useBrowserLocale();
   const isFlat = variant === "flat";
 
   return (
@@ -41,10 +45,13 @@ export function NftTokenList({
       action={
         onRemove
           ? {
-              label: "Remove",
+              label: t(locale, "common.remove"),
               onClick: onRemove,
               getAriaLabel: (tokenLabel: string) =>
-                `Remove token ${tokenLabel}`,
+                t(locale, "tokenPicker.removeToken", {
+                  remove: t(locale, "common.remove"),
+                  token: tokenLabel,
+                }),
               className: isFlat
                 ? "tw-h-9 tw-rounded-lg tw-border-white/10 tw-px-3 tw-text-xs tw-font-semibold"
                 : undefined,
@@ -59,7 +66,9 @@ export function NftTokenList({
       rowClassName={isFlat ? "tw-px-4" : undefined}
       footerContent={isFlat ? undefined : formatCanonical(ranges)}
       emptyState={
-        <div className="tw-text-sm tw-text-iron-300">No tokens selected.</div>
+        <div className="tw-text-sm tw-text-iron-300">
+          {t(locale, "tokenPicker.noTokensSelected")}
+        </div>
       }
     />
   );

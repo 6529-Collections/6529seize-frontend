@@ -30,7 +30,8 @@ const abs = (value: bigint): bigint => (value < 0n ? -value : value);
  */
 export async function findChainIdentity(
   target: ChainRatingTarget,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  at?: "head"
 ): Promise<ChainIdentity | null> {
   const wallets = (target.wallets ?? [])
     .filter(isAddress)
@@ -38,7 +39,8 @@ export async function findChainIdentity(
   if (target.handle) {
     const byHandle = await chainGateway.getIdentityByHandle(
       target.handle,
-      signal
+      signal,
+      at
     );
     if (
       byHandle &&

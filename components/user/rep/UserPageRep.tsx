@@ -10,6 +10,8 @@ import {
   repCategoriesQueryOptions,
   repOverviewQueryOptions,
 } from "@/services/api/profile-page-queries";
+import { observeGivenRatings } from "@/services/api/network-display";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 
 import type { ActivityLogParams } from "@/components/profile-activity/ProfileActivityLogs";
@@ -36,10 +38,12 @@ import UserPageIdentityHeaderCICRate, {
 } from "../identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
 import UserPageIdentityStatements from "../identity/statements/UserPageIdentityStatements";
 import UserPageRateWrapper from "../utils/rate/UserPageRateWrapper";
+import IdentityOwnToolsLazy from "../identity-page/IdentityOwnToolsLazy";
 
 import type { RepDirection } from "./UserPageRep.helpers";
 import { getCanEditNic } from "./UserPageRep.helpers";
 import UserPageRepHeader from "./header/UserPageRepHeader";
+import ProfileIdentityCard from "./ProfileIdentityCard";
 import ProfileRepContributorsDialog from "./ProfileRepContributorsDialog";
 import type { RepDialogState } from "./repDialogs.types";
 import UserPageRepMobile from "./UserPageRepMobile";
@@ -99,7 +103,11 @@ export default function UserPageRep({
     !!profile.id && !!user && viewer !== PENDING_PROFILE_QUERY_VIEWER;
   const canLoadGivenRep = canLoadRatings && repDirection === "given";
 
-  const { data: repOverview, isFetching: isFetchingOverview } = useQuery({
+  useEffect(() => {
+    return canLoadGivenRep ? observeGivenRatings(user, "rep") : undefined;
+  }, [canLoadGivenRep, user]);
+
+  const { data: repOverview, isLoading: isLoadingOverview } = useQuery({
     ...repOverviewQueryOptions(user, "incoming", viewer),
     enabled: canLoadRatings,
   });
@@ -108,7 +116,7 @@ export default function UserPageRep({
     enabled: canLoadRatings,
   });
 
-  const { data: repOverviewGiven, isFetching: isFetchingOverviewGiven } =
+  const { data: repOverviewGiven, isLoading: isLoadingOverviewGiven } =
     useQuery({
       ...repOverviewQueryOptions(user, "outgoing", viewer),
       enabled: canLoadGivenRep,
@@ -152,8 +160,8 @@ export default function UserPageRep({
   const activeLoading =
     viewer === PENDING_PROFILE_QUERY_VIEWER ||
     (repDirection === "received"
-      ? isFetchingOverview || repCategoriesQuery.isFetching
-      : isFetchingOverviewGiven || repCategoriesGivenQuery.isFetching);
+      ? isLoadingOverview || repCategoriesQuery.isLoading
+      : isLoadingOverviewGiven || repCategoriesGivenQuery.isLoading);
 
   const handleShowMore = useCallback(() => {
     const nextVisibleCounts = {
@@ -227,6 +235,7 @@ export default function UserPageRep({
         profile={profile}
         className="tw-mb-4 lg:tw-mb-8"
       />
+      <IdentityOwnToolsLazy profile={profile} />
       <div className="lg:tw-hidden">
         <UserPageRepMobile
           profile={profile}
@@ -271,23 +280,16 @@ export default function UserPageRep({
           </div>
 
           <div className="tw-min-w-0 tw-self-start">
-            <div className="tw-relative tw-overflow-hidden tw-rounded-2xl tw-border tw-border-solid tw-border-white/[0.07] tw-bg-[#08090b]">
-              <div className="tw-pointer-events-none tw-absolute tw-inset-0 tw-bg-[radial-gradient(120%_70%_at_0%_0%,rgba(16,185,129,0.05),transparent_60%)]" />
-              <div className="tw-pointer-events-none tw-absolute tw-inset-x-0 tw-top-0 tw-h-px tw-bg-gradient-to-r tw-from-transparent tw-via-emerald-400/40 tw-to-transparent" />
-              <div className="tw-absolute tw-bottom-0 tw-left-0 tw-right-0 tw-h-px tw-bg-gradient-to-r tw-from-transparent tw-via-emerald-400/20 tw-to-transparent" />
-              <div className="tw-absolute tw-bottom-0 tw-left-0 tw-top-0 tw-w-px tw-bg-gradient-to-b tw-from-transparent tw-via-emerald-400/10 tw-to-transparent" />
-              <div className="tw-absolute tw-bottom-0 tw-right-0 tw-top-0 tw-w-px tw-bg-gradient-to-b tw-from-transparent tw-via-emerald-400/10 tw-to-transparent" />
-              <div className="tw-relative tw-z-10">
-                <UserPageIdentityHeader
-                  profile={profile}
-                  cicOverview={cicOverview ?? null}
-                  {...(canEditNic
-                    ? { onRateClick: () => setIsNicRateOpen(true) }
-                    : {})}
-                />
-                <UserPageIdentityStatements profile={profile} />
-              </div>
-            </div>
+            <ProfileIdentityCard>
+              <UserPageIdentityHeader
+                profile={profile}
+                cicOverview={cicOverview ?? null}
+                {...(canEditNic
+                  ? { onRateClick: () => setIsNicRateOpen(true) }
+                  : {})}
+              />
+              <UserPageIdentityStatements profile={profile} />
+            </ProfileIdentityCard>
           </div>
         </div>
       </div>
@@ -308,7 +310,7 @@ export default function UserPageRep({
       />
 
       <MobileWrapperDialog
-        title="Rate NIC"
+        title={t(locale, "user.profile.rep.nic.rateAction")}
         isOpen={isNicRateOpen}
         onClose={() => setIsNicRateOpen(false)}
         noPadding

@@ -44,7 +44,6 @@ export default async function ProfileCmsBuilderPage({
   return (
     <ProfileCmsBuilder
       handle={profile.handle ?? handle}
-      locale={DEFAULT_LOCALE}
       profileId={profile.id ?? undefined}
       title={t(DEFAULT_LOCALE, "profileCms.builder.pageTitle")}
     />

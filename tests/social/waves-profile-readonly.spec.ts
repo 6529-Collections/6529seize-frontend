@@ -1,16 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { escapeRegExp } from "lodash";
-import { ApiProfileClassification } from "../../generated/models/ApiProfileClassification";
+import { designatedWave } from "../../lib/wave-peer/public-assignment";
+import type { ApiDropV2PageWithoutCount } from "../../generated/models/ApiDropV2PageWithoutCount";
 import type { ApiWaveOverviewPage } from "../../generated/models/ApiWaveOverviewPage";
 import type { ApiWaveDropsFeedV2 } from "../../generated/models/ApiWaveDropsFeedV2";
-import type { ApiXTdhGrantsPage } from "../../generated/models/ApiXTdhGrantsPage";
-import { ApiXTdhGrantStatus } from "../../generated/models/ApiXTdhGrantStatus";
-import { ApiXTdhGrantTargetChain } from "../../generated/models/ApiXTdhGrantTargetChain";
-import { ApiXTdhGrantTargetTokenMode } from "../../generated/models/ApiXTdhGrantTargetTokenMode";
 import { fetchWaveDiscoveryPage } from "./waveDiscoveryPagination";
-import type { ApiXTdhGrantTokensPage } from "../../generated/models/ApiXTdhGrantTokensPage";
 import { expectUrlState } from "../support/urlState";
-import { mediaResolverUrlPattern } from "../support/mediaResolverHosts";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 import { expectCompetitionScroll } from "../support/competitionScroll";
 import {
@@ -26,6 +21,7 @@ import {
   gotoDocumentWithTransientRetry,
   gotoReadyWithApiResponse,
   RESPONSE_TIMEOUT_MS,
+  waitForApiResponse,
 } from "../support/routeReadiness";
 
 import {
@@ -58,6 +54,8 @@ const PROFILE_FEED_DESCRIPTION =
 const APP_SECTIONS_LABEL =
   englishMessages["wave.navigation.appSections"] ?? "App sections";
 const PROFILE_FEED_TITLE = "Latest From Profile Waves";
+const WAVE_DETAIL_PATH =
+  /^\/waves\/(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|0x[0-9a-f]{64})$/i;
 const EMPTY_COMPETITION_ACTIVITY =
   englishMessages["competitions.emptyResource"] ?? "Nothing to show yet.";
 const WAVES_MOVE_ENTRIES_PAUSED = new RegExp(
@@ -82,11 +80,6 @@ const PROFILE_TAB_PATHS = [
     path: `/${PROFILE_HANDLE}/collected`,
     title: /collected|punk6529/i,
     activeTab: "Collected",
-  },
-  {
-    path: `/${PROFILE_HANDLE}/xtdh`,
-    title: /xtdh|punk6529/i,
-    activeTab: /xTDH/,
   },
 ];
 
@@ -201,425 +194,42 @@ function getProfileFeed(page: Page): Locator {
 }
 
 test.describe("Waves and profile read-only coverage @surface @medium @large @readonly", () => {
-  test("keeps received collection loading rows aligned with loaded content", async ({
+  test("shows the peer chat sign-in on its assigned public Wave without joining", async ({
     page,
-  }) => {
-    let releaseCollections: () => void;
-    const collectionsReady = new Promise<void>((resolve) => {
-      releaseCollections = resolve;
-    });
-    await page.route("**/api/xtdh/collections?**", async (route) => {
-      await collectionsReady;
-      await route.continue();
-    });
-    await gotoReady(page, `/${PROFILE_HANDLE}/xtdh?tab=received`);
-    const section = page
-      .getByRole("heading", { name: "xTDH Collections", exact: true })
-      .locator("xpath=ancestor::section[1]");
-    const controls = section.getByRole("region", {
-      name: "Sort and search received collections",
-    });
-    const skeleton = section.getByTestId("xtdh-collection-skeleton").first();
-    const measureCard = (element: HTMLElement) => {
-      const rect = element.getBoundingClientRect();
-      const sectionRect = element.closest("section")!.getBoundingClientRect();
-      const grid = element.lastElementChild!;
-      return {
-        x: rect.x,
-        y: rect.y - sectionRect.y,
-        width: rect.width,
-        columns: getComputedStyle(grid).gridTemplateColumns,
-        gridOffset: grid.getBoundingClientRect().x - rect.x,
-      };
-    };
-    let loadingLayout: ReturnType<typeof measureCard>;
-    try {
-      await expect(skeleton).toBeVisible();
-      await expect(controls.getByRole("textbox")).toBeDisabled();
-      const sortControl = controls
-        .getByRole("button", {
-          name: "Sort collections by: xTDH",
-          exact: true,
-        })
-        .or(controls.getByRole("tab", { name: "xTDH", exact: true }));
-      await expect(sortControl).toHaveCount(1);
-      await expect(sortControl).toBeDisabled();
-      await expect(sortControl).toHaveCSS("font-size", "14px");
-      const width = page.viewportSize()?.width ?? 1280;
-      let sortHeight = "44px";
-      if (width < 768) sortHeight = "40px";
-      else if (width >= 1024) sortHeight = "32px";
-      await expect(sortControl).toHaveCSS("height", sortHeight);
-      loadingLayout = await skeleton.evaluate(measureCard);
-      await expectNoHorizontalOverflow(page);
-      await captureSafeScreenshot(
-        page,
-        test.info(),
-        "received-collections-loading"
-      );
-    } finally {
-      releaseCollections!();
-    }
-    await expect(skeleton).toHaveCount(0);
-    await expect(controls.getByRole("textbox")).toBeEnabled();
-    const card = section
-      .getByRole("list")
-      .getByRole("button")
-      .first()
-      .locator(":scope > div");
-    await expect(card).toBeVisible();
-    const loadedLayout = await card.evaluate(measureCard);
-    expect(loadedLayout.width).toBeCloseTo(loadingLayout.width, 1);
-    expect(loadedLayout.x).toBeCloseTo(loadingLayout.x, 1);
-    expect(loadedLayout.y).toBeCloseTo(loadingLayout.y, 1);
-    expect(loadedLayout.columns).toBe(loadingLayout.columns);
-    expect(loadedLayout.gridOffset).toBeCloseTo(loadingLayout.gridOffset, 1);
-    await expectNoHorizontalOverflow(page);
-    await captureSafeScreenshot(
-      page,
-      test.info(),
-      "received-collections-loaded"
+    baseURL,
+  }, info) => {
+    const selected = designatedWave();
+    test.skip(
+      !selected ||
+        !baseURL ||
+        new URL(baseURL).origin !== "https://6529.io" ||
+        info.project.name !== "web-desktop-chromium",
+      "Requires the assigned public Wave on 6529.io."
     );
-  });
-
-  test("loads granted collection metadata through the desktop batch proxy fallback", async ({
-    page,
-  }) => {
-    const address = "0xa94161fbe69e08ff5a36dfafa61bdf29dd2fb928";
-    // Keep grants stable without creating any real grant. Metadata uses the real
-    // backend in deployed environments; local/PR coverage controls that boundary.
-    await page.route("**/api/xtdh/grants?**", (route) =>
-      route.fulfill({
-        json: {
-          count: 1,
-          page: 1,
-          next: false,
-          data: [
-            {
-              id: "alchemy-proxy-regression",
-              grantor: { handle: PROFILE_HANDLE },
-              target_chain: "ETHEREUM_MAINNET",
-              target_contract: address,
-              target_token_mode: "ALL",
-              target_tokens_count: 274,
-              rate: 3,
-              status: "GRANTED",
-              error_details: null,
-              created_at: 1791642831943,
-              updated_at: 1791642976046,
-              valid_from: 1791642976046,
-              valid_to: null,
-              is_irrevocable: false,
-              total_granted: 11,
-            },
-          ],
-        },
-      })
-    );
-    await page.route("**/api/alchemy/contracts", (route) =>
-      route.fulfill({ status: 500, json: { error: "Required" } })
-    );
-    const deployedEnvironment = ["staging", "production"].includes(
-      process.env["PLAYWRIGHT_ENV"] ?? "local"
-    );
-    if (!deployedEnvironment) {
-      await page.route("**/alchemy-proxy/contracts", (route) =>
-        route.fulfill({
-          json: {
-            contracts: [
-              {
-                address,
-                chain: "ethereum",
-                metadata: {
-                  address,
-                  _checksum: address,
-                  name: "Voxelglyph",
-                  tokenType: "ERC721",
-                  totalSupply: "273",
-                },
-              },
-            ],
-          },
-        })
-      );
-    }
-    const fallbackResponse = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === "/alchemy-proxy/contracts" &&
-        response.request().method() === "POST"
-    );
-    await gotoReady(page, `/${PROFILE_HANDLE}/xtdh?tab=granted`);
-    const response = await fallbackResponse;
-    expect(response.status()).toBe(200);
-    // The picker converts the lowercase grant address to its EIP-55 checksum.
-    expect(response.request().postDataJSON()).toEqual({
-      contracts: [
-        {
-          address: "0xA94161fBE69E08fF5a36DfAfa61BdF29DD2Fb928",
-          chain: "ethereum",
-        },
-      ],
-    });
-    await expect(page.getByText("Voxelglyph", { exact: true })).toBeVisible();
-    await expect(page.getByText("ERC721", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Contract details unavailable", { exact: true })
-    ).toHaveCount(0);
-    await expectNoHorizontalOverflow(page);
-    await captureSafeScreenshot(
-      page,
-      test.info(),
-      "granted-metadata-proxy-fallback"
-    );
-  });
-
-  test("renders grant thumbnails from both Alchemy CDNs with an intentional failure fallback", async ({
-    page,
-  }) => {
-    const alchemyThumbnail =
-      "https://nft2-cdn.alchemy.com/cdn-cgi/image/width=250,height=250,fit=scale-down/eth-mainnet/a3062b74e1b4d79fdab0ca1ec5a92615";
-    const cloudinaryThumbnail =
-      "https://res.cloudinary.com/alchemyapi/image/upload/thumbnailv2/eth-mainnet/136dc79022a5b971800cf8405adb5cea_ea0b833e";
-    const thumbnails = [
-      alchemyThumbnail,
-      cloudinaryThumbnail,
-      null,
-      null,
-      null,
-    ];
-    const tokenUri =
-      "https://arweave.net/fLAMSnWmzM9tAso6xMRSSPC2ZYaRoqjRnqGKaxk7vRQ";
-    let collectionImageUrl = "null";
-    let releaseMetadata: () => void;
-    const metadataReady = new Promise<void>((resolve) => {
-      releaseMetadata = resolve;
-    });
-    // Production and staging can have different (or no) grants for this profile.
-    // Control grant/token data while exercising the deployed disclosure, grid,
-    // real CDN responses and image optimizer in both environments.
-    const grantId = "thumbnail-fixture";
-    const tokens = ["1", "2", "3", "17", "18"].map((token) => ({
-      token,
-      xtdh: 1,
-    }));
-    const grantsPage: ApiXTdhGrantsPage = {
-      data: [
-        {
-          id: grantId,
-          grantor: {
-            id: "thumbnail-grantor",
-            chain_id: null,
-            handle: PROFILE_HANDLE,
-            primary_address: "0x0000000000000000000000000000000000000001",
-            pfp: null,
-            banner1_color: null,
-            banner2_color: null,
-            cic: 0,
-            rep: 0,
-            tdh: 0,
-            tdh_rate: 0,
-            xtdh: 0,
-            xtdh_rate: 0,
-            level: 0,
-            classification: ApiProfileClassification.Pseudonym,
-            sub_classification: null,
-            subscribed_actions: [],
-            archived: false,
-            active_main_stage_submission_ids: [],
-            winner_main_stage_drop_ids: [],
-            artist_of_prevote_cards: [],
-            profile_wave_id: null,
-            is_wave_creator: false,
-          },
-          target_chain: ApiXTdhGrantTargetChain.EthereumMainnet,
-          target_contract: "0x0c58ef43ff3032005e472cb5709f8908acb00205",
-          target_token_mode: ApiXTdhGrantTargetTokenMode.Include,
-          target_tokens_count: tokens.length,
-          target_collection_name: "Thumbnail fixture collection",
-          created_at: 1_760_000_000_000,
-          updated_at: 1_760_000_000_000,
-          valid_from: 1_760_000_000_000,
-          valid_to: null,
-          rate: 3,
-          error_details: null,
-          status: ApiXTdhGrantStatus.Granted,
-          is_irrevocable: false,
-          total_granted: 3,
-        },
-      ],
-      count: 1,
-      page: 1,
-      next: false,
-    };
-    const tokensPage: ApiXTdhGrantTokensPage = {
-      data: tokens,
-      count: tokens.length,
-      page: 1,
-      next: false,
-    };
-    await page.route("**/api/xtdh/grants?**", (route) =>
-      route.fulfill({ json: grantsPage })
-    );
-    const tokensRoute = `**/api/xtdh/grants/${grantId}/tokens?**`;
-    await page.route(tokensRoute, (route) =>
-      route.fulfill({ json: tokensPage })
-    );
-    await page.route("**/api/alchemy/contracts", (route) => {
-      const body = route.request().postDataJSON() as {
-        contracts: { address: string; chain: string }[];
-      };
-      return route.fulfill({
-        json: {
-          contracts: body.contracts.map((contract) => ({
-            ...contract,
-            metadata: {
-              address: contract.address,
-              name: "Thumbnail fixture collection",
-              tokenType: "ERC721",
-              openSeaMetadata: { imageUrl: collectionImageUrl },
-            },
-          })),
-        },
-      });
-    });
-    // Token metadata resolves through the deployed build's media resolver
-    // (media.6529.io in production, the separate content domain on staging).
-    await page.route(
-      mediaResolverUrlPattern(
-        "/arweave/fLAMSnWmzM9tAso6xMRSSPC2ZYaRoqjRnqGKaxk7vRQ"
-      ),
-      (route) =>
-        route.fulfill({
-          json: {
-            name: "Recovered original artwork",
-            image: cloudinaryThumbnail,
-          },
-        })
-    );
-    await page.route("**/api/alchemy/token-metadata", async (route) => {
-      await metadataReady;
-      const body = route.request().postDataJSON() as { tokenIds: string[] };
-      await route.fulfill({
-        json: {
-          tokens: body.tokenIds.map((tokenId, index) => ({
-            tokenId,
-            name: tokenId === "18" ? "#18" : `Thumbnail fixture ${index}`,
-            ...(tokenId === "18" ? { tokenUri } : {}),
-            image: { thumbnailUrl: thumbnails[index % thumbnails.length] },
-            ...(tokenId === "17"
-              ? {
-                  raw: {
-                    metadata: { original_image_url: cloudinaryThumbnail },
-                  },
-                }
-              : {}),
-          })),
-        },
-      });
-    });
-    await gotoReady(page, `/${PROFILE_HANDLE}/xtdh?tab=granted`);
-    await expect(page.getByText("NFT", { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole("img", {
-        name: "Thumbnail fixture collection",
-        exact: true,
-      })
-    ).toHaveCount(0);
-    await page
-      .getByRole("button", { name: /^Show [\d,]+ tokens$/ })
-      .first()
-      .click();
-    const tokenList = page.getByRole("list", { name: "Selected tokens" });
-    try {
-      await expect(
-        tokenList.getByLabel("Loading thumbnail").first()
-      ).toBeVisible();
-      await captureSafeScreenshot(page, test.info(), "grant-thumbnail-loading");
-    } finally {
-      releaseMetadata!();
-    }
-    for (const name of [
-      "Thumbnail fixture 0",
-      "Thumbnail fixture 1",
-      "Thumbnail fixture 3",
-      "Recovered original artwork",
-    ]) {
-      const image = tokenList.getByRole("img", { name, exact: true });
-      await image.scrollIntoViewIfNeeded();
-      await expect(image).toBeVisible();
-      await expect
-        .poll(
-          () =>
-            image.evaluate(
-              (element: HTMLImageElement) =>
-                element.complete && element.naturalWidth > 0
-            ),
-          { timeout: 30000 }
+    if (!selected) throw new Error("No public Wave assignment");
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      if (
+        new URL(request.url()).pathname.includes(
+          "/wave-peer/public-associations/"
         )
-        .toBe(true);
-    }
-    await expect(
-      tokenList
-        .getByText("#3", { exact: true })
-        .and(page.getByRole("list", { name: "Selected tokens" }).locator("div"))
-    ).toBeVisible();
-    const source = await tokenList
-      .getByRole("img", { name: "Thumbnail fixture 0", exact: true })
-      .getAttribute("src");
-    expect(new URL(source!, page.url()).pathname).toBe("/_next/image");
-    await expectNoHorizontalOverflow(page);
-
-    await captureSafeScreenshot(page, test.info(), "grant-thumbnail-artwork");
-
-    // A fresh browser load must also replace real collection/token image failures.
-    collectionImageUrl = alchemyThumbnail;
-    await page.route("**/_next/image?**", async (route) => {
-      const sourceUrl = new URL(route.request().url()).searchParams.get("url");
-      if (sourceUrl === alchemyThumbnail) {
-        await route.abort("failed");
-      } else {
-        await route.fallback();
+      ) {
+        requests.push(request.method());
       }
     });
-    await page.reload();
-    await waitForRouteReady(page);
-    await page
-      .getByRole("button", { name: /^Show [\d,]+ tokens$/ })
-      .first()
-      .click();
-    await expect(page.getByText("NFT", { exact: true })).toBeVisible();
+    await gotoReady(page, `/waves/${selected.waveUuid}`);
+    const signIn = page.getByRole("button", {
+      name: "Sign in for P2P",
+      exact: true,
+    });
+    // The peer button loads separately and waits for wallet state after the Wave header appears.
+    await expect(signIn).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(signIn).toBeEnabled();
     await expect(
-      page.getByRole("img", {
-        name: "Thumbnail fixture collection",
-        exact: true,
-      })
+      page.getByRole("button", { name: "Join on this device", exact: true })
     ).toHaveCount(0);
-    await expect(
-      tokenList.getByRole("img", { name: "Failed to load thumbnail" }).first()
-    ).toBeVisible();
-    await expect(
-      tokenList.getByRole("img", { name: "Thumbnail fixture 0", exact: true })
-    ).toHaveCount(0);
-    await expect(
-      tokenList.getByText("Thumbnail fixture 0", { exact: true })
-    ).toBeVisible();
     await expectNoHorizontalOverflow(page);
-    await captureSafeScreenshot(page, test.info(), "grant-thumbnail-error");
-
-    await page.route(tokensRoute, (route) =>
-      route.fulfill({ json: { data: [], count: 0, page: 1, next: false } })
-    );
-    await page.reload();
-    await waitForRouteReady(page);
-    await page
-      .getByRole("button", { name: /^Show [\d,]+ tokens$/ })
-      .first()
-      .click();
-    await expect(
-      page.getByText("No specific token IDs were returned for this grant.")
-    ).toBeVisible();
-    await expectNoHorizontalOverflow(page);
-    await captureSafeScreenshot(page, test.info(), "grant-token-empty");
+    expect(requests).toEqual([]);
   });
 
   for (const subscribed of [true, false]) {
@@ -944,18 +554,31 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       overview.getByRole("button", { name: "Refresh balance", exact: true })
     ).toHaveCount(0);
     await expect(page.getByRole("switch")).toHaveCount(0);
-    await overview
-      .getByRole("button", { name: "Forecast use", exact: true })
-      .click();
-    await expect(
-      page
-        .getByRole("tooltip")
-        .getByText(
-          "Projected from current eligibility, settings, balance, and the published Meme schedule.",
-          { exact: true }
-        )
-    ).toBeVisible();
+    const forecast = overview.getByRole("button", {
+      name: "Forecast use",
+      exact: true,
+    });
+    const basis = page
+      .getByRole("tooltip")
+      .getByText(
+        "Projected from current eligibility, settings, balance, and the published Meme schedule.",
+        { exact: true }
+      );
+    await forecast.click();
+    await expect(basis).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(basis).toBeHidden();
+    if (testInfo.project.use.hasTouch) {
+      const heading = overview.getByRole("heading", {
+        name: "Not set up",
+        exact: true,
+      });
+      await heading.tap();
+      await forecast.tap();
+      await expect(basis).toBeVisible();
+      await heading.tap();
+      await expect(basis).toBeHidden();
+    }
     await expectNoHorizontalOverflow(page);
     await captureSafeScreenshot(
       page,
@@ -2358,6 +1981,45 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     }
   });
 
+  test("direct desktop Waves entry renders a recent Wave and settles the profile feed", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-desktop-chromium",
+      "Desktop opens the profile feed and recent Waves side by side."
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Read the same response the UI uses so live changes cannot race a second fetch.
+    const [response] = await Promise.all([
+      waitForApiResponse(
+        page,
+        (url) =>
+          url.pathname === "/api/v2/curated-profile-wave-drops" &&
+          url.searchParams.get("page") === "1"
+      ),
+      getFirstWaveId(page),
+    ]);
+    const { data, next } = (await response.json()) as ApiDropV2PageWithoutCount;
+    const feed = getProfileFeed(page);
+    const post = feed
+      .getByRole("article")
+      .getByRole("button", { name: /^Open Drop #\d/ })
+      .filter({ visible: true })
+      .first();
+    if (data.length === 0) {
+      const empty = feed.getByRole("status").filter({
+        hasText: EN_US_MESSAGES["waves.profileFeed.emptyTitle"],
+      });
+      // An empty first page can still lead to posts on subsequent pages.
+      await expect(next ? empty.or(post) : empty).toBeVisible({
+        timeout: RESPONSE_TIMEOUT_MS,
+      });
+      return;
+    }
+    await expect(post).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(post).toBeEnabled();
+  });
+
   test("opens the Profile Waves Feed across the exact web breakpoint", async ({
     page,
   }) => {
@@ -2444,7 +2106,8 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     const profileFeed = getProfileFeed(page);
     const feedPostButtons = profileFeed
       .getByRole("article")
-      .locator('[role="button"][tabindex="0"]');
+      .locator('[data-horizontal-swipe-content="true"] > button')
+      .and(page.getByRole("button", { name: /^Open Drop #\d/ }));
     await expect(feedPostButtons.first()).toBeVisible({ timeout: 15000 });
     const feedScrollOffset = await profileFeed.evaluate((element) => {
       const maxScrollOffset = element.scrollHeight - element.clientHeight;
@@ -2454,22 +2117,21 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     });
     expect(feedScrollOffset).toBeGreaterThan(0);
 
-    // The virtualized masonry re-renders its cells after the scroll, so a
-    // matched cell can detach before it is measured. Measure against the feed
-    // itself and retry until a connected post intersects it.
-    let visibleFeedPostIndex = -1;
+    // Masonry can reorder its cells after the scroll. Read the name in the
+    // same sample as the intersection so focus and Enter target one Drop.
+    let visibleFeedPostName = "";
     await expect
       .poll(async () => {
         const profileFeedElement = await profileFeed.elementHandle();
         try {
-          visibleFeedPostIndex = await feedPostButtons.evaluateAll(
+          visibleFeedPostName = await feedPostButtons.evaluateAll(
             (buttons, feed) => {
               if (!feed?.isConnected) {
-                return -1;
+                return "";
               }
 
               const feedRect = feed.getBoundingClientRect();
-              return buttons.findIndex((button) => {
+              const post = buttons.find((button) => {
                 const rect = button.getBoundingClientRect();
                 return (
                   button.isConnected &&
@@ -2478,33 +2140,49 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
                   rect.top < feedRect.bottom
                 );
               });
+              return post?.getAttribute("aria-label") ?? "";
             },
             profileFeedElement
           );
         } finally {
           await profileFeedElement?.dispose();
         }
-        return visibleFeedPostIndex;
+        return visibleFeedPostName;
       })
-      .toBeGreaterThanOrEqual(0);
-    const visibleFeedPost = feedPostButtons.nth(visibleFeedPostIndex);
+      .toMatch(/^Open Drop #[1-9]\d*$/);
+    const visibleFeedPost = feedPostButtons.and(
+      page.getByRole("button", { name: visibleFeedPostName, exact: true })
+    );
+    const targetSerialNo = visibleFeedPostName.slice("Open Drop #".length);
+    await expect(
+      profileFeed
+        .getByRole("article")
+        .getByRole("button", { name: /^Open Drop #\d/ })
+        .locator("button, a, [tabindex]")
+    ).toHaveCount(0);
     await visibleFeedPost.focus();
+    await expect(visibleFeedPost).toBeFocused();
     // Chat treats serialNo as a one-time jump target and removes it from the
     // URL once mounted, sometimes within 100 ms of the navigation. Sampling
     // the address bar can miss that, so observe the committed navigation,
     // armed before Enter is pressed.
+    let openedWavePath = "";
     await Promise.all([
       page.waitForURL(
-        (url) =>
-          /^\/waves\/[0-9a-f-]{36}$/i.test(url.pathname) &&
-          Boolean(url.searchParams.get("serialNo")),
+        (url) => {
+          if (
+            !WAVE_DETAIL_PATH.test(url.pathname) ||
+            url.searchParams.get("serialNo") !== targetSerialNo
+          ) {
+            return false;
+          }
+          openedWavePath = url.pathname;
+          return true;
+        },
         { waitUntil: "commit", timeout: 20_000 }
       ),
-      visibleFeedPost.press("Enter"),
+      page.keyboard.press("Enter"),
     ]);
-    // The cleanup keeps the pathname, so the current URL names the same wave.
-    const openedWavePath = new URL(page.url()).pathname;
-    expect(openedWavePath).toMatch(/^\/waves\/[0-9a-f-]{36}$/i);
     // Next syncs that removal into its router in a transition. A Back press
     // before the transition commits lets the router write the wave URL over
     // the feed entry, so let the wave consume the target and go idle first.
@@ -2623,6 +2301,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     );
 
     await page.addInitScript(() => {
+      // Use Desktop's layout without installing a wallet bridge. A normal
+      // browser sizes Waves for pinch zoom and has no native title strip.
+      Object.defineProperty(navigator, "userAgent", {
+        value: navigator.userAgent + " Electron/35.0.0",
+        configurable: true,
+      });
       const applyTitleStrip = () => {
         const root = document.documentElement;
         if (!root) return false;
@@ -3138,12 +2822,9 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     expect(hydrationErrors).toEqual([]);
   });
 
-  test("waits for identity guidance hydration before accepting activation", async ({
+  test("renders the ID Statements heading without a help button before and after hydration", async ({
     page,
   }) => {
-    // Desktop-only SSR check: mobile requires hydrated tab navigation to reveal
-    // this panel, so it cannot expose the button while scripts are held. The
-    // existing profile-shell test still covers mobile guidance activation.
     test.skip(
       (page.viewportSize()?.width ?? 1280) < 1024,
       "The mobile statements panel requires hydrated tab navigation."
@@ -3158,29 +2839,25 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       }
       await route.continue();
     });
-    const guidanceButton = page.getByRole("button", {
+    const heading = page.getByRole("heading", {
+      name: /ID Statements$/,
+      level: 3,
+    });
+    const statementHelp = page.getByRole("button", {
       name: "About identity statements",
       exact: true,
     });
-    const guidance = page.getByRole("tooltip", {
-      name: /All statements are optional\./,
-    });
     try {
-      // Commit waits for the document response, allowing inspection of server
-      // markup while client scripts remain held at the browser boundary.
       await page.goto(`/${PROFILE_HANDLE}`, { waitUntil: "commit" });
-      await expect(guidanceButton).toBeVisible();
-      await expect(guidanceButton).toBeDisabled();
+      await expect(heading).toBeVisible();
+      await expect(statementHelp).toHaveCount(0);
     } finally {
       releaseScripts();
     }
-    await expect(guidanceButton).toBeEnabled();
-    await guidanceButton.click();
-    await expect(guidanceButton).toHaveAttribute("aria-expanded", "true");
-    await expect(guidance).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(guidanceButton).toHaveAttribute("aria-expanded", "false");
-    await expect(guidance).toHaveCount(0);
+    await page.waitForLoadState("load");
+    await expectProfileShell(page);
+    await expect(heading).toBeVisible();
+    await expect(statementHelp).toHaveCount(0);
   });
 
   test("renders the stable public profile shell read-only", async ({
@@ -3198,15 +2875,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(statements).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     }
     if (await statements.isVisible()) {
-      // Mobile section buttons contain labels; the count is in the content.
       await expect(statements).toHaveAccessibleName("ID Statements");
       await statements.click();
       await expect(statements).toHaveAttribute("aria-pressed", "true");
-      await expect(
-        page
-          .getByRole("region", { name: /ID Statements$/ })
-          .getByText(/^[0-9,]+ statements?$/)
-      ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      const panel = page.getByRole("region", { name: /ID Statements$/ });
+      await expect(panel).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(panel.getByText(/^[0-9,]+ statements?$/)).toHaveCount(0);
     }
     const statementsHeading = page.getByRole("heading", {
       name: /ID Statements$/,
@@ -3226,101 +2900,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     await expect(
       page.getByText("Consolidated Addresses", { exact: true })
     ).toHaveCount(0);
-    const guidanceButton = page.getByRole("button", {
-      name: "About identity statements",
-      exact: true,
-    });
-    await expect(guidanceButton).toBeEnabled();
-    await guidanceButton.scrollIntoViewIfNeeded();
-    await guidanceButton.click();
     await expect(
       page.getByRole("button", {
         name: "About identity statements",
         exact: true,
       })
-    ).toHaveAttribute("aria-expanded", "true");
-    // A scroll-into-view event can arrive after the opening click. It must
-    // not dismiss guidance when the trigger has already reached its position.
-    await page.evaluate(() => document.dispatchEvent(new Event("scroll")));
-    // Production also adjusted page scroll by 3px after guidance opened. A
-    // programmatic adjustment must reposition the popup instead of closing it.
-    const adjusted = await page.evaluate(async () => {
-      const scroller = document.scrollingElement;
-      if (!scroller) return false;
-      const before = scroller.scrollTop;
-      scroller.scrollBy({
-        top: before >= 3 ? -3 : 3,
-        behavior: "instant",
-      });
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      );
-      return scroller.scrollTop !== before;
-    });
-    expect(adjusted).toBe(true);
-    await page.mouse.move(0, 0);
-    await expect(
-      page.getByRole("button", {
-        name: "About identity statements",
-        exact: true,
-      })
-    ).toHaveAttribute("aria-expanded", "true");
-    // Statement-row tooltips can still be closing while guidance is open.
-    // Select its existing accessible name instead of every tooltip on the page.
-    const guidance = page.getByRole("tooltip", {
-      name: /All statements are optional\./,
-    });
-    await expect(guidance).toBeVisible();
-    const guidanceBox = await guidance.boundingBox();
-    expect(guidanceBox).not.toBeNull();
-    const viewport = page.viewportSize();
-    expect(viewport).not.toBeNull();
-    expect(guidanceBox!.x).toBeGreaterThanOrEqual(0);
-    expect(guidanceBox!.y).toBeGreaterThanOrEqual(0);
-    expect(guidanceBox!.x + guidanceBox!.width).toBeLessThanOrEqual(
-      viewport!.width
-    );
-    expect(guidanceBox!.y + guidanceBox!.height).toBeLessThanOrEqual(
-      viewport!.height
-    );
-    await expect(guidance.getByRole("listitem")).toHaveCount(4);
-    await expect(guidance).toContainText("All statements are optional.");
-    await expect(guidance).toContainText(
-      "All statements are fully and permanently public."
-    );
-    await expect(guidance).toContainText("Social accounts are self-declared.");
-    await expect(guidance).toContainText(
-      "The community will rate statement accuracy."
-    );
-    await page.keyboard.press("Escape");
-    await expect(guidance).toBeHidden();
-    await expect(guidance).toHaveCount(0);
-    await page
-      .getByRole("button", { name: "About identity statements", exact: true })
-      .click();
-    await expect(guidance).toBeVisible();
-    // A press outside closes it. The heading is level with the button, clear
-    // of the guidance above or below it.
-    await statementsHeading.click();
-    await expect(guidance).toBeHidden();
-    await expect(guidance).toHaveCount(0);
-
-    const helpButton = page.getByRole("button", {
-      name: "About identity statements",
-      exact: true,
-    });
-    for (const interaction of ["focus", "click"] as const) {
-      await statementsHeading.click();
-      if (interaction === "focus") {
-        await helpButton.focus();
-      } else {
-        await helpButton.click();
-      }
-      await expect(guidance).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(helpButton).toHaveAttribute("aria-expanded", "false");
-      await expect(guidance).toHaveCount(0);
-    }
+    ).toHaveCount(0);
   });
 
   test("renders the wallets card on the Wallets tab read-only", async ({
@@ -3333,7 +2918,10 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       (url) => url.pathname === `/${PROFILE_HANDLE}/wallets`
     );
     await expectProfileShell(page, "Wallets");
-    const walletChecker = page.getByRole("link", { name: "Wallet Checker" });
+    const walletChecker = page
+      .getByRole("heading", { name: "Wallets", level: 2, exact: true })
+      .locator("..")
+      .getByRole("link", { name: "Wallet Checker" });
     await expect(walletChecker).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(walletChecker).toHaveAttribute(
       "href",
@@ -3345,7 +2933,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     await expect(
       page.getByRole("heading", { name: "Each wallet", level: 3 })
     ).toBeVisible();
-    const walletCount = page.getByText(/^\d of 4 addresses$/).first();
+    // The list counts the wallets it lists; 6529.io's consolidation limit
+    // doesn't apply to an identity on the 6529 chain.
+    const walletCount = page
+      .getByRole("heading", { name: "Each wallet", level: 3 })
+      .locator("xpath=..")
+      .getByText(/^\d+ wallets?$/);
     await expect(walletCount).toBeVisible();
     await expect
       .poll(() =>
@@ -3359,7 +2952,74 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
         })
       )
       .toBeLessThanOrEqual(2);
+
+    const row = page
+      .getByRole("region", { name: "Wallets", exact: true })
+      .getByRole("listitem")
+      .first();
+    // On the web, OpenSea mounts after hydration even when the row hides
+    // its icons at phone widths. Wait for the toggle to be interactive.
+    await expect(
+      row.getByRole("link", { name: "Open on OpenSea", includeHidden: true })
+    ).toHaveCount(1);
+    const explorers = row.getByRole("link", {
+      name: /^Open on (Etherscan|OpenSea)$/,
+    });
+    // The wallet list switches at 36rem of usable width, after the sidebar and padding.
+    const usesInlineLayout = () =>
+      row.evaluate(
+        (element) =>
+          element.getBoundingClientRect().width >=
+          36 *
+            Number.parseFloat(
+              getComputedStyle(document.documentElement).fontSize
+            )
+      );
+    await expect(explorers).toHaveCount((await usesInlineLayout()) ? 2 : 0);
+    const chevron = row.getByRole("button", {
+      name: "Show wallet details",
+      exact: true,
+    });
+    await expect(chevron).toHaveCount(1);
+    await expect(chevron).toHaveAccessibleDescription(/Primary/);
+    // Check that the row's click target leaves the icon controls accessible.
+    for (const control of [...(await explorers.all()), chevron]) {
+      await expect(control).toHaveCSS("width", "28px");
+      await expect(control).toHaveCSS("height", "28px");
+      await control.click({ trial: true });
+    }
+    await row
+      .getByRole("button", { name: /Primary.*Show wallet details/ })
+      .press("Enter");
+    await expect(
+      row.getByRole("button", { name: "Copy full address" })
+    ).toBeVisible();
+    await expect(explorers).toHaveCount(2);
     await expectNoHorizontalOverflow(page);
+
+    // Keep the wallet open while the same links move between the two layouts.
+    for (const width of [640, 900, 1023]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(
+        row.getByRole("button", { name: "Hide wallet details", exact: true })
+      ).toHaveCount(1);
+      await expect(explorers).toHaveCount(2);
+      const inline = await usesInlineLayout();
+      await expect(explorers).toHaveText(
+        inline ? ["", ""] : ["Etherscan", "OpenSea"]
+      );
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+
+  test("opens the identity page from an old xTDH tab link", async ({
+    page,
+  }) => {
+    await gotoReady(page, `/${PROFILE_HANDLE}/xtdh?tab=granted`);
+
+    await expectUrlState(page, (url) => url.pathname === `/${PROFILE_HANDLE}`);
+    await expectProfileShell(page, "Identity");
+    await expectProfileTabLinks(page);
   });
 
   for (const tab of PROFILE_TAB_PATHS) {

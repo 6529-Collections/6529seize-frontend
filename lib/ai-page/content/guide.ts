@@ -1,11 +1,13 @@
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/ai-download";
 import type { AiRelease, AiSystem } from "../releaseFeed";
 
 // The install guide, from 6529 AI's own guides (its docs/install/macos.md,
 // windows.md, linux.md and getting-started.md), cut to what a person needs
 // to install it and chat. The test releases run models on the person's
 // own computer only and hide the network, so the guide leaves it out.
-// Text may hold **bold** for what the screen shows and `code`. en-US only
-// for now; see ops/docs/ai-download-page.md.
+// Text may hold **bold** for what the screen shows and `code`.
 
 export type AiGuideSystemKey = "mac" | "windows" | "linux";
 
@@ -57,6 +59,8 @@ function listedFileName(
   );
 }
 
+const APP_NAME = "**6529 AI**";
+
 /** A file's name in the release, or the name it has in every release. */
 function fileName(
   release: AiRelease | undefined,
@@ -68,23 +72,32 @@ function fileName(
 }
 
 function windowsOpenStep(
+  locale: MessageLocale,
   release: AiRelease | undefined,
   setup: string
 ): AiGuideStep {
   const signer = release?.files.find((file) => file.name === setup)?.signed;
+  const text = t(locale, "ai.guide.windowsOpenStep.text1", {
+    file1: `\`${setup}\``,
+  });
   if (!release) {
-    return { text: `Open \`${setup}\`.` };
+    return { text };
   }
   if (signer) {
     return {
-      text: `Open \`${setup}\`.`,
-      result: `Windows asks whether to let it make changes, and names the verified publisher **${signer}**. Choose **Yes**. If it names anyone else, don't run it.`,
+      text,
+      result: t(locale, "ai.guide.windowsOpenStep.result1", {
+        publisher1: `**${signer}**`,
+        screen2: "**Yes**",
+      }),
     };
   }
   return {
-    text: `Open \`${setup}\`.`,
-    result:
-      'It isn\'t signed, so Windows SmartScreen says "Windows protected your PC". Choose **More info**, check the file name, then **Run anyway**.',
+    text,
+    result: t(locale, "ai.guide.windowsOpenStep.result2", {
+      screen1: "**More info**",
+      screen2: "**Run anyway**",
+    }),
   };
 }
 
@@ -106,41 +119,53 @@ type AiLinuxPackage = {
   readonly tarball: string | null;
 };
 
-function macGuide(dmg: string): AiGuideSystem {
+function macGuide(locale: MessageLocale, dmg: string): AiGuideSystem {
   return {
     key: "mac",
     label: "Mac",
     needs: [
-      "Apple silicon (M1 or later). Macs with Intel processors can't run it.",
-      "macOS 13.3 or later.",
-      "0.2 GB for the app, and room for models: 0.6 GB to over 100 GB each.",
+      t(locale, "ai.guide.macGuide.needs1"),
+      t(locale, "ai.guide.macGuide.needs2"),
+      t(locale, "ai.guide.macGuide.needs3"),
     ],
     steps: [
       {
-        text: `Open \`${dmg}\`.`,
-        result: "A window shows **6529 AI** and **Applications**.",
+        text: t(locale, "ai.guide.windowsOpenStep.text1", {
+          file1: `\`${dmg}\``,
+        }),
+        result: t(locale, "ai.guide.macGuide.result1", {
+          screen1: APP_NAME,
+          screen2: "**Applications**",
+        }),
       },
       {
-        text: "Drag **6529 AI** onto **Applications**, then eject the disk image.",
+        text: t(locale, "ai.guide.macGuide.text2", {
+          screen1: APP_NAME,
+          screen2: "**Applications**",
+        }),
       },
       {
-        text: "Open **6529 AI** from Applications.",
-        result:
-          "macOS asks whether you're sure you want to open an app from the internet. Choose **Open**.",
+        text: t(locale, "ai.guide.macGuide.text3", { screen1: APP_NAME }),
+        result: t(locale, "ai.guide.macGuide.result2", { screen1: "**Open**" }),
       },
       {
-        text: "Choose **Alone**. Pick *Beside a validator* only if this Mac runs a 6529 validator.",
+        text: t(locale, "ai.guide.macGuide.text4", {
+          screen1: "**Alone**",
+          screen2: "*Beside a validator*",
+        }),
         screenshot: "placement",
-        result:
-          "macOS says 6529 AI added a background item. Your browser opens the 6529 AI page, signed in.",
+        result: t(locale, "ai.guide.macGuide.result3"),
       },
     ],
     openAgain: {
-      text: "Open **6529 AI** from Applications. It runs while you're logged in.",
+      text: t(locale, "ai.guide.macGuide.text5", { screen1: APP_NAME }),
     },
-    log: { label: "Log file", code: "~/Library/Logs/6529-ai.log" },
+    log: {
+      label: t(locale, "ai.guide.macGuide.label2"),
+      code: "~/Library/Logs/6529-ai.log",
+    },
     uninstall: {
-      text: "Run this in Terminal, then drag 6529 AI to the Trash. Add `--data` to delete your models too.",
+      text: t(locale, "ai.guide.macGuide.text6", { code1: "`--data`" }),
       code: [
         {
           label: "Terminal",
@@ -152,6 +177,7 @@ function macGuide(dmg: string): AiGuideSystem {
 }
 
 function windowsGuide(
+  locale: MessageLocale,
   release: AiRelease | undefined,
   setup: string
 ): AiGuideSystem {
@@ -159,57 +185,79 @@ function windowsGuide(
     key: "windows",
     label: "Windows",
     needs: [
-      "Windows 10 version 1809 or later, or Windows 11, 64-bit. Windows on ARM can't run it.",
-      "An Intel or AMD processor with AVX2: Intel since 2013, AMD since 2015.",
-      "0.4 GB for the app, and room for models: 0.6 GB to over 100 GB each.",
-      "For the GPU, its maker's current driver. Without one, models run on the processor.",
+      t(locale, "ai.guide.windowsGuide.needs1"),
+      t(locale, "ai.guide.windowsGuide.needs2"),
+      t(locale, "ai.guide.windowsGuide.needs3"),
+      t(locale, "ai.guide.windowsGuide.needs4"),
     ],
     steps: [
-      windowsOpenStep(release, setup),
+      windowsOpenStep(locale, release, setup),
       {
-        text: "Keep the folder it suggests.",
+        text: t(locale, "ai.guide.windowsGuide.text1"),
         result: "`" + String.raw`C:\Program Files\6529 AI` + "`",
       },
       {
-        text: "Choose **No: 6529 AI alone on this computer**. Pick *Yes* only if this computer runs a 6529 validator.",
+        text: t(locale, "ai.guide.windowsGuide.text2", {
+          screen1: "**No: 6529 AI alone on this computer**",
+          screen2: "*Yes*",
+        }),
       },
       {
-        text: "Keep its choice of where models run.",
-        result:
-          "**On the GPU, through Vulkan** when your GPU's driver has Vulkan, otherwise **On the CPU only**.",
+        text: t(locale, "ai.guide.windowsGuide.text3"),
+        result: t(locale, "ai.guide.windowsGuide.result2", {
+          screen1: "**On the GPU, through Vulkan**",
+          screen2: "**On the CPU only**",
+        }),
       },
       {
-        text: "Choose **Install**, then **Finish** with **Open the 6529 AI page** ticked.",
-        result:
-          "It takes under a minute. Your browser opens the 6529 AI page, signed in.",
+        text: t(locale, "ai.guide.windowsGuide.text4", {
+          screen1: "**Install**",
+          screen2: "**Finish**",
+          screen3: "**Open the 6529 AI page**",
+        }),
+        result: t(locale, "ai.guide.windowsGuide.result3"),
       },
     ],
     openAgain: {
-      text: "Choose **6529 AI** in the Start menu. It runs whenever the computer is on.",
+      text: t(locale, "ai.guide.windowsGuide.text5", {
+        screen1: APP_NAME,
+      }),
     },
     log: {
-      label: "Log file",
+      label: t(locale, "ai.guide.macGuide.label2"),
       code: String.raw`%LOCALAPPDATA%\6529-ai\logs\6529-ai.log`,
     },
     uninstall: {
-      text: "Open **Settings**, **Apps**, choose **6529 AI** and **Uninstall**. It asks whether to delete your models too.",
+      text: t(locale, "ai.guide.windowsGuide.text6", {
+        screen1: "**Settings**",
+        screen2: "**Apps**",
+        screen3: APP_NAME,
+        screen4: "**Uninstall**",
+      }),
     },
   };
 }
 
-function linuxGuide(linux: readonly AiLinuxPackage[]): AiGuideSystem {
+function linuxGuide(
+  locale: MessageLocale,
+  linux: readonly AiLinuxPackage[]
+): AiGuideSystem {
   return {
     key: "linux",
     label: "Linux",
     needs: [
-      "systemd and glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9 or newer.",
-      "x86-64 with AVX2, or 64-bit ARM with ARMv8.2: AWS Graviton 2 or later, Ampere Altra, Raspberry Pi 5.",
-      "For a CUDA package, x86-64 or ARM64, NVIDIA's driver 575 or later.",
-      "0.3 GB for the app (1.7 GB with CUDA), and room for models.",
+      t(locale, "ai.guide.linuxGuide.needs1"),
+      t(locale, "ai.guide.linuxGuide.needs2"),
+      t(locale, "ai.guide.linuxGuide.needs3"),
+      t(locale, "ai.guide.linuxGuide.needs4"),
     ],
     steps: [
       {
-        text: "In the folder you saved it to, install the package for your computer. `uname -m` prints `x86_64` or `aarch64`.",
+        text: t(locale, "ai.guide.linuxGuide.text1", {
+          code1: "`uname -m`",
+          code2: "`x86_64`",
+          code3: "`aarch64`",
+        }),
         code: linux.flatMap(({ label, deb }) =>
           deb
             ? [
@@ -220,23 +268,23 @@ function linuxGuide(linux: readonly AiLinuxPackage[]): AiGuideSystem {
               ]
             : []
         ),
-        result:
-          "apt asks whether a 6529 validator runs on this computer. Choose **alone**. Pick *validator* only if this computer runs one.",
+        result: t(locale, "ai.guide.linuxGuide.result1", {
+          screen1: "**alone**",
+          screen2: "*validator*",
+        }),
       },
       {
-        text: "Wait for the sign-in link.",
-        result:
-          "The install starts the service and prints a sign-in link, like this:",
+        text: t(locale, "ai.guide.linuxGuide.text2"),
+        result: t(locale, "ai.guide.linuxGuide.result2"),
         example: "http://127.0.0.1:<port>/login?token=…",
       },
       {
-        text: "Open the link in a browser on this computer.",
-        result:
-          "The 6529 AI page, signed in. The link works once, within 24 hours.",
+        text: t(locale, "ai.guide.linuxGuide.text3"),
+        result: t(locale, "ai.guide.linuxGuide.result3"),
       },
     ],
     openAgain: {
-      text: "For a new sign-in link:",
+      text: t(locale, "ai.guide.linuxGuide.text4"),
       code: [
         {
           label: "Terminal",
@@ -246,16 +294,25 @@ function linuxGuide(linux: readonly AiLinuxPackage[]): AiGuideSystem {
     },
     log: { label: "Terminal", code: "journalctl -u 6529-ai" },
     uninstall: {
-      text: "Remove keeps your models and settings; purge deletes them. For a CUDA package, x86-64 or ARM64, use `6529-ai-cuda`.",
+      text: t(locale, "ai.guide.linuxGuide.text5", { code1: "`6529-ai-cuda`" }),
       code: [
-        { label: "Keep models", code: "sudo apt remove 6529-ai" },
-        { label: "Delete models", code: "sudo apt purge 6529-ai" },
+        {
+          label: t(locale, "ai.guide.linuxGuide.label4"),
+          code: "sudo apt remove 6529-ai",
+        },
+        {
+          label: t(locale, "ai.guide.linuxGuide.label5"),
+          code: "sudo apt purge 6529-ai",
+        },
       ],
     },
     more: {
-      title: "Another distribution",
+      title: t(locale, "ai.guide.linuxGuide.title1"),
       step: {
-        text: "The `.tar.gz` installs the same files on any Linux with systemd. Download it from **Downloads**, then:",
+        text: t(locale, "ai.guide.linuxGuide.text6", {
+          code1: "`.tar.gz`",
+          screen2: "**Downloads**",
+        }),
         code: linux.flatMap(({ label, tarball }) =>
           tarball
             ? [
@@ -266,8 +323,10 @@ function linuxGuide(linux: readonly AiLinuxPackage[]): AiGuideSystem {
               ]
             : []
         ),
-        result:
-          "To uninstall, run `sudo /opt/6529-ai/share/uninstall.sh`, with `--purge` to delete your models.",
+        result: t(locale, "ai.guide.linuxGuide.result4", {
+          code1: "`sudo /opt/6529-ai/share/uninstall.sh`",
+          code2: "`--purge`",
+        }),
       },
     },
   };
@@ -289,7 +348,8 @@ function armCudaPackages(release: AiRelease | undefined): AiLinuxPackage[] {
  * `<version>` in them while there is none.
  */
 export function getAiGuideSystems(
-  release: AiRelease | undefined
+  release: AiRelease | undefined,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): readonly AiGuideSystem[] {
   const version = release?.version ?? "<version>";
   const dmg = fileName(
@@ -353,23 +413,34 @@ export function getAiGuideSystems(
     ...armCudaPackages(release),
   ];
 
-  return [macGuide(dmg), windowsGuide(release, setup), linuxGuide(linux)];
+  return [
+    macGuide(locale, dmg),
+    windowsGuide(locale, release, setup),
+    linuxGuide(locale, linux),
+  ];
 }
 
 /** The first chat, the same on every system. */
-export const AI_FIRST_CHAT: readonly AiGuideStep[] = [
-  {
-    text: "On the 6529 AI page, press **Get started**.",
-    result:
-      "The **Start** page shows how big a model this computer can run, and models that fit.",
-  },
-  {
-    text: "Press **Fetch and serve** on a model.",
-    result:
-      "The row says **Fetching** while it downloads, then **Serving** when it's ready.",
-  },
-  {
-    text: "Press **Open chat**, pick the model, and send a message.",
-    result: "The model on this computer answers. Chats stay in this browser.",
-  },
-];
+export function getAiFirstChat(locale: MessageLocale): readonly AiGuideStep[] {
+  return [
+    {
+      text: t(locale, "ai.guide.firstChat.text1", {
+        screen1: "**Get started**",
+      }),
+      result: t(locale, "ai.guide.firstChat.result1", { screen1: "**Start**" }),
+    },
+    {
+      text: t(locale, "ai.guide.firstChat.text2", {
+        screen1: "**Fetch and serve**",
+      }),
+      result: t(locale, "ai.guide.firstChat.result2", {
+        screen1: "**Fetching**",
+        screen2: "**Serving**",
+      }),
+    },
+    {
+      text: t(locale, "ai.guide.firstChat.text3", { screen1: "**Open chat**" }),
+      result: t(locale, "ai.guide.firstChat.result3"),
+    },
+  ];
+}

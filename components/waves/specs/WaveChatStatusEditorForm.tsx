@@ -1,4 +1,5 @@
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import WaveSettingEditorActions from "./WaveSettingEditorActions";
 
@@ -17,10 +18,8 @@ export default function WaveChatStatusEditorForm({
   onCheckedChange,
   onSave,
 }: WaveChatStatusEditorFormProps) {
-  const enableChatLabel = t(
-    DEFAULT_LOCALE,
-    "waves.chatSettings.status.enableLabel"
-  );
+  const locale = useBrowserLocale();
+  const enableChatLabel = t(locale, "waves.chatSettings.status.enableLabel");
 
   return (
     <form
@@ -43,7 +42,7 @@ export default function WaveChatStatusEditorForm({
         <span>{enableChatLabel}</span>
       </label>
       <p className="tw-mb-0 tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-500">
-        {t(DEFAULT_LOCALE, "waves.chatSettings.status.enableHelp")}
+        {t(locale, "waves.chatSettings.status.enableHelp")}
       </p>
 
       <WaveSettingEditorActions disabled={disabled} onCancel={onCancel} />

@@ -1,3 +1,6 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   CheckCircleIcon,
   GlobeAltIcon,
@@ -5,14 +8,14 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { formatDate } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import {
-  AI_FIXED_BUGS,
+  getAiFixedBugs,
   AI_FIXED_IN,
-  AI_KNOWN_BUGS,
-  AI_KNOWN_ISSUES,
+  getAiKnownBugs,
+  getAiKnownIssues,
   AI_KNOWN_ISSUES_UPDATED,
   type AiKnownIssueGroup,
 } from "@/lib/ai-page/content/knownIssues";
@@ -22,8 +25,6 @@ import AiReportProblem from "./AiReportProblem";
 import AiSystemLogo from "./AiSystemLogo";
 import InlineText from "./InlineText";
 
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 const UPDATED_DATE: Intl.DateTimeFormatOptions = {
   year: "numeric",
   month: "long",
@@ -59,34 +60,36 @@ export default function AiKnownIssuesPage({
   /** The newest release's version, for the eyebrow. */
   readonly version: string | undefined;
 }) {
-  const workaround = t(LOCALE, "ai.knownIssues.workaround");
+  const locale = useBrowserLocale();
+  const workaround = t(locale, "ai.knownIssues.workaround");
   return (
     <AiPageFrame
+      locale={locale}
       current="known-issues"
-      eyebrow={t(LOCALE, "ai.knownIssues.eyebrow")}
+      eyebrow={t(locale, "ai.knownIssues.eyebrow")}
       version={version}
-      title={t(LOCALE, "ai.knownIssues.title")}
-      lead={t(LOCALE, "ai.knownIssues.lead")}
+      title={t(locale, "ai.knownIssues.title")}
+      lead={t(locale, "ai.knownIssues.lead")}
       notice={false}
     >
       <div className="tw-flex tw-flex-col tw-gap-2">
         <p className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-500">
-          {t(LOCALE, "ai.knownIssues.updated", {
-            date: formatDate(LOCALE, AI_KNOWN_ISSUES_UPDATED, UPDATED_DATE),
+          {t(locale, "ai.knownIssues.updated", {
+            date: formatDate(locale, AI_KNOWN_ISSUES_UPDATED, UPDATED_DATE),
           })}
         </p>
-        <AiReportProblem compact />
+        <AiReportProblem locale={locale} compact />
       </div>
 
       <section aria-labelledby="known-bugs" className="tw-mt-10">
         <h2 id="known-bugs" className={`tw-mb-1 ${AI_H2}`}>
-          {t(LOCALE, "ai.knownIssues.bugs")}
+          {t(locale, "ai.knownIssues.bugs")}
         </h2>
         <p className={`tw-mb-5 tw-mt-0 ${AI_MUTED}`}>
-          {t(LOCALE, "ai.knownIssues.bugsLead")}
+          {t(locale, "ai.knownIssues.bugsLead")}
         </p>
         <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
-          {AI_KNOWN_BUGS.map((bug) => (
+          {getAiKnownBugs(locale).map((bug) => (
             <li
               key={bug.symptom}
               className={`${AI_CARD} tw-flex tw-gap-3.5 tw-p-4 sm:tw-p-5`}
@@ -103,7 +106,7 @@ export default function AiKnownIssuesPage({
                   />
                   <span className="tw-min-w-0">
                     <span className="tw-font-medium tw-text-iron-100">
-                      {t(LOCALE, "ai.knownIssues.fix")}:{" "}
+                      {t(locale, "ai.knownIssues.fix")}:{" "}
                     </span>
                     <InlineText text={bug.fix} />
                   </span>
@@ -112,6 +115,7 @@ export default function AiKnownIssuesPage({
                   <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-pl-6">
                     {bug.code.map((block) => (
                       <AiCodeBlock
+                        locale={locale}
                         key={block.code}
                         code={block.code}
                         label={block.label}
@@ -121,7 +125,7 @@ export default function AiKnownIssuesPage({
                 )}
                 <p className="tw-m-0 tw-text-[13px] tw-leading-5 tw-text-iron-500">
                   <span className="tw-font-medium tw-text-iron-400">
-                    {t(LOCALE, "ai.knownIssues.cause")}:{" "}
+                    {t(locale, "ai.knownIssues.cause")}:{" "}
                   </span>
                   <InlineText text={bug.cause} />
                 </p>
@@ -143,10 +147,10 @@ export default function AiKnownIssuesPage({
             aria-hidden="true"
             className="tw-size-5 tw-flex-none tw-text-emerald-400"
           />
-          {t(LOCALE, "ai.knownIssues.fixed", { version: AI_FIXED_IN })}
+          {t(locale, "ai.knownIssues.fixed", { version: AI_FIXED_IN })}
         </h3>
         <ul className="tw-mb-0 tw-mt-2 tw-flex tw-flex-col tw-gap-1.5 tw-pl-12">
-          {AI_FIXED_BUGS.map((fixed) => (
+          {getAiFixedBugs(locale).map((fixed) => (
             <li
               key={fixed}
               className="tw-text-sm tw-leading-6 tw-text-iron-300 marker:tw-text-iron-600"
@@ -156,18 +160,18 @@ export default function AiKnownIssuesPage({
           ))}
         </ul>
         <p className="tw-mb-0 tw-mt-2 tw-pl-7 tw-text-[13px] tw-leading-5 tw-text-iron-500">
-          <InlineText text={t(LOCALE, "ai.knownIssues.fixedUpdate")} />
+          <InlineText text={t(locale, "ai.knownIssues.fixedUpdate")} />
         </p>
       </section>
 
       <h2 id="not-tested" className={`tw-mb-1 tw-mt-14 ${AI_H2}`}>
-        {t(LOCALE, "ai.knownIssues.notTested")}
+        {t(locale, "ai.knownIssues.notTested")}
       </h2>
       <p className={`tw-mb-5 tw-mt-0 ${AI_MUTED}`}>
-        {t(LOCALE, "ai.knownIssues.notTestedLead")}
+        {t(locale, "ai.knownIssues.notTestedLead")}
       </p>
       <div className="tw-flex tw-flex-col tw-gap-4">
-        {AI_KNOWN_ISSUES.map((group) => (
+        {getAiKnownIssues(locale).map((group) => (
           <section
             key={group.key}
             aria-labelledby={`issues-${group.key}`}
@@ -209,6 +213,7 @@ export default function AiKnownIssuesPage({
                     <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-2 sm:tw-pl-6">
                       {item.code.map((block) => (
                         <AiCodeBlock
+                          locale={locale}
                           key={block.code}
                           code={block.code}
                           label={block.label}
@@ -224,7 +229,7 @@ export default function AiKnownIssuesPage({
       </div>
 
       <div className="tw-mt-10">
-        <AiReportProblem />
+        <AiReportProblem locale={locale} />
       </div>
     </AiPageFrame>
   );

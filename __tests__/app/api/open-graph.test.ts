@@ -15,6 +15,7 @@ jest.mock("undici", () => ({
   fetch: (...args: unknown[]) => mockUndiciFetch(...args),
 }));
 
+import { buildFarcasterEmbedResponse } from "@/app/api/open-graph/farcaster/service";
 import {
   buildGoogleWorkspaceResponse,
   buildResponse,
@@ -102,6 +103,41 @@ describe("open-graph route helpers", () => {
     );
     expect(result.favicon).toBe("https://example.com/favicon.ico");
     expect(result.contentType).toBe("text/html");
+  });
+
+  it("preserves metadata key priority, document order and HTML attribute matching", () => {
+    const html = `
+      <meta name="twitter:title" content="Fallback">
+      <meta property="og:title" content="">
+      <meta itemprop=" OG:Title " content="Fish &amp; Chips">
+      <meta property="og:title" content="Last">
+      <link rel="noncanonical" href="/other">
+      <link rel="alternate CANONICAL" href="/first">
+      <link rel="canonical" href="/second">
+      <script type="application/ld+json ">{"description":"Other"}</script>
+      <script type="Application/LD+JSON">{"description":"A &amp; B"}</script>
+    `;
+
+    expect(buildResponse(baseUrl, html, "text/html")).toMatchObject({
+      title: "Fish & Chips",
+      url: "https://example.com/first",
+      description: "A &amp; B",
+    });
+  });
+
+  it("uses the first matching frame image in document order for Farcaster", async () => {
+    const html = `
+      <meta name="fc:frame" content="vNext">
+      <meta property="og:image" content="/first.jpg">
+      <meta name="fc:frame:image" content="/later.jpg">
+    `;
+    const preview = await buildFarcasterEmbedResponse(
+      baseUrl,
+      html,
+      buildResponse(baseUrl, html, "text/html"),
+      { assertPublicUrl: async () => undefined }
+    );
+    expect(preview?.imageUrl).toBe("https://example.com/first.jpg");
   });
 
   it("applies Twitter image alt only when the Twitter image is primary", () => {

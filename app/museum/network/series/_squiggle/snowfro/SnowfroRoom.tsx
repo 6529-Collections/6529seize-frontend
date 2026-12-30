@@ -1,17 +1,21 @@
+import {
+  museumUnixDay,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { DAY_ZERO_START } from "@/lib/museum/squiggle/facts";
-import { unixDay, unixTime } from "@/lib/museum/squiggle/format";
+import { SquiggleTime } from "../SquiggleValues";
 import { MUSEUM_WORK_ID } from "../lore/loreModel";
 import {
   CollectionLink,
   CrossLink,
   Kind,
-  locale,
   mintSource,
   pauseSource,
   Quote,
@@ -44,8 +48,8 @@ function Said({ quote, from }: Readonly<{ quote: MessageKey; from: Cited }>) {
   const cite = CITE_KEYS[from];
   return (
     <Quote
-      text={t(locale, quote)}
-      cite={cite === undefined ? "" : t(locale, cite)}
+      text={t(DEFAULT_LOCALE, quote)}
+      cite={cite === undefined ? "" : museumText(cite)}
       href={SNOWFRO_SOURCES[from].href}
     />
   );
@@ -73,7 +77,7 @@ export function SnowfroRoom({
                 href={museumRoutes.artist(SNOWFRO_ARTIST_SLUG)}
                 className={TEXT_LINK}
               >
-                {t(locale, "museum.squiggle.snowfro.artistName")}
+                {museumText("museum.squiggle.snowfro.artistName")}
               </Link>
             ),
           })}
@@ -86,7 +90,7 @@ export function SnowfroRoom({
 
       <Story
         id="snowfro-origin"
-        heading={t(locale, "museum.squiggle.snowfro.origin.heading")}
+        heading={museumText("museum.squiggle.snowfro.origin.heading")}
         sources={[
           textSource(SNOWFRO_SOURCES.link),
           textSource(SNOWFRO_SOURCES.lacmaUnframed),
@@ -97,16 +101,16 @@ export function SnowfroRoom({
           ? {}
           : { figures: [<TokenFigure key={0} token={tokens[0]} />] })}
       >
-        <p>{t(locale, "museum.squiggle.snowfro.origin.p1")}</p>
+        <p>{museumText("museum.squiggle.snowfro.origin.p1")}</p>
         <Said quote="museum.squiggle.snowfro.origin.q1" from="link" />
-        <p>{t(locale, "museum.squiggle.snowfro.origin.p2")}</p>
+        <p>{museumText("museum.squiggle.snowfro.origin.p2")}</p>
         <Said quote="museum.squiggle.snowfro.origin.q2" from="nftEvening" />
         {tokens === undefined ? null : (
           <p>
             {rich("museum.squiggle.snowfro.origin.chain", {
               token: tokenLink(0),
-              date: unixDay(tokens[0].mintUnix),
-              time: unixTime(tokens[0].mintUnix),
+              date: museumUnixDay(tokens[0].mintUnix),
+              time: <SquiggleTime unix={tokens[0].mintUnix} />,
             })}
           </p>
         )}
@@ -114,22 +118,22 @@ export function SnowfroRoom({
 
       <Story
         id="snowfro-art-blocks"
-        heading={t(locale, "museum.squiggle.snowfro.artBlocks.heading")}
+        heading={museumText("museum.squiggle.snowfro.artBlocks.heading")}
         sources={[
           textSource(SNOWFRO_SOURCES.link),
           textSource(SNOWFRO_SOURCES.threeYear),
         ]}
       >
-        <p>{t(locale, "museum.squiggle.snowfro.artBlocks.p1")}</p>
+        <p>{museumText("museum.squiggle.snowfro.artBlocks.p1")}</p>
         <Said quote="museum.squiggle.snowfro.artBlocks.q1" from="link" />
-        <p>{t(locale, "museum.squiggle.snowfro.artBlocks.p2")}</p>
+        <p>{museumText("museum.squiggle.snowfro.artBlocks.p2")}</p>
         <Said quote="museum.squiggle.snowfro.artBlocks.q2" from="threeYear" />
         <p>
           {rich("museum.squiggle.snowfro.artBlocks.p3", {
-            launch: unixDay(DAY_ZERO_START),
+            launch: museumUnixDay(DAY_ZERO_START),
             projects: (
               <Link href={squiggleRoutes.room("day-0")} className={TEXT_LINK}>
-                {t(locale, "museum.squiggle.snowfro.artBlocks.projects")}
+                {museumText("museum.squiggle.snowfro.artBlocks.projects")}
               </Link>
             ),
           })}
@@ -138,22 +142,22 @@ export function SnowfroRoom({
 
       <Story
         id="snowfro-click"
-        heading={t(locale, "museum.squiggle.snowfro.click.heading")}
+        heading={museumText("museum.squiggle.snowfro.click.heading")}
         sources={[
           textSource(SNOWFRO_SOURCES.lacmaUnframed),
           textSource(SNOWFRO_SOURCES.podcast),
         ]}
       >
-        <p>{t(locale, "museum.squiggle.snowfro.click.p1")}</p>
+        <p>{museumText("museum.squiggle.snowfro.click.p1")}</p>
         <Said quote="museum.squiggle.snowfro.click.q1" from="lacmaUnframed" />
-        <p>{t(locale, "museum.squiggle.snowfro.click.p2")}</p>
+        <p>{museumText("museum.squiggle.snowfro.click.p2")}</p>
         <Said quote="museum.squiggle.snowfro.click.q2" from="podcast" />
-        <p>{t(locale, "museum.squiggle.snowfro.click.p3")}</p>
+        <p>{museumText("museum.squiggle.snowfro.click.p3")}</p>
       </Story>
 
       <Story
         id="snowfro-pause"
-        heading={t(locale, "museum.squiggle.snowfro.pause.heading")}
+        heading={museumText("museum.squiggle.snowfro.pause.heading")}
         sources={[
           ...(pause === undefined ? [] : [pauseSource(pause)]),
           textSource(SNOWFRO_SOURCES.podcast),
@@ -162,24 +166,24 @@ export function SnowfroRoom({
       >
         {pause === undefined ? null : (
           <p>
-            {t(locale, "museum.squiggle.snowfro.pause.chain", {
-              date: unixDay(pause.unix),
-              minted: formatInteger(locale, pause.publicCount),
-              total: formatInteger(locale, pause.total),
+            {museumText("museum.squiggle.snowfro.pause.chain", {
+              date: museumUnixDay(pause.unix),
+              minted: museumInteger(pause.publicCount),
+              total: museumInteger(pause.total),
             })}
           </p>
         )}
-        <p>{t(locale, "museum.squiggle.snowfro.pause.p1")}</p>
-        <p>{t(locale, "museum.squiggle.snowfro.pause.p2")}</p>
+        <p>{museumText("museum.squiggle.snowfro.pause.p1")}</p>
+        <p>{museumText("museum.squiggle.snowfro.pause.p2")}</p>
         <Said quote="museum.squiggle.snowfro.pause.q1" from="coindesk" />
         <CrossLink href={`${squiggleRoutes.room("lore")}#lore-pause`}>
-          {t(locale, "museum.squiggle.snowfro.pause.loreLink")}
+          {museumText("museum.squiggle.snowfro.pause.loreLink")}
         </CrossLink>
       </Story>
 
       <Story
         id="snowfro-gifts"
-        heading={t(locale, "museum.squiggle.snowfro.gifts.heading")}
+        heading={museumText("museum.squiggle.snowfro.gifts.heading")}
         sources={[
           textSource(SNOWFRO_SOURCES.coindesk),
           textSource(SNOWFRO_SOURCES.metaversalist),
@@ -190,7 +194,7 @@ export function SnowfroRoom({
           ? {}
           : { figures: [<TokenFigure key={9998} token={tokens[9998]} />] })}
       >
-        <p>{t(locale, "museum.squiggle.snowfro.gifts.p1")}</p>
+        <p>{museumText("museum.squiggle.snowfro.gifts.p1")}</p>
         <Said quote="museum.squiggle.snowfro.gifts.q1" from="coindesk" />
         <p>
           {rich("museum.squiggle.snowfro.gifts.p2", {
@@ -198,13 +202,13 @@ export function SnowfroRoom({
             t9999: tokenLink(9999),
           })}
         </p>
-        <p>{t(locale, "museum.squiggle.snowfro.gifts.p3")}</p>
+        <p>{museumText("museum.squiggle.snowfro.gifts.p3")}</p>
         <Said quote="museum.squiggle.snowfro.gifts.q2" from="brightMoments" />
       </Story>
 
       <Story
         id="snowfro-museums"
-        heading={t(locale, "museum.squiggle.snowfro.museums.heading")}
+        heading={museumText("museum.squiggle.snowfro.museums.heading")}
         sources={[
           textSource(SNOWFRO_SOURCES.lacmaRecord),
           textSource(SNOWFRO_SOURCES.lacmaUnframed),
@@ -224,8 +228,8 @@ export function SnowfroRoom({
           <p>
             {rich("museum.squiggle.snowfro.museums.p1", {
               t9999: tokenLink(9999),
-              date: unixDay(tokens[9999].mintUnix),
-              time: unixTime(tokens[9999].mintUnix),
+              date: museumUnixDay(tokens[9999].mintUnix),
+              time: <SquiggleTime unix={tokens[9999].mintUnix} />,
             })}
           </p>
         )}
@@ -236,13 +240,13 @@ export function SnowfroRoom({
           })}
         </p>
         <CrossLink href={`${squiggleRoutes.room("lore")}#lore-museums`}>
-          {t(locale, "museum.squiggle.snowfro.museums.loreLink")}
+          {museumText("museum.squiggle.snowfro.museums.loreLink")}
         </CrossLink>
       </Story>
 
       <Story
         id="snowfro-ribbed"
-        heading={t(locale, "museum.squiggle.snowfro.ribbed.heading")}
+        heading={museumText("museum.squiggle.snowfro.ribbed.heading")}
         sources={[textSource(SNOWFRO_SOURCES.podcast)]}
         {...(tokens === undefined
           ? {}
@@ -258,15 +262,15 @@ export function SnowfroRoom({
               ],
             })}
       >
-        <p>{t(locale, "museum.squiggle.snowfro.ribbed.p1")}</p>
+        <p>{museumText("museum.squiggle.snowfro.ribbed.p1")}</p>
         <Said quote="museum.squiggle.snowfro.ribbed.q1" from="podcast" />
-        <p>{t(locale, "museum.squiggle.snowfro.ribbed.p2")}</p>
+        <p>{museumText("museum.squiggle.snowfro.ribbed.p2")}</p>
         <Said quote="museum.squiggle.snowfro.ribbed.q2" from="podcast" />
         {chain === null ? null : (
           <p>
             {rich("museum.squiggle.snowfro.ribbed.chain", {
-              count: formatInteger(locale, chain.ribbedCount),
-              total: formatInteger(locale, chain.pause.total),
+              count: museumInteger(chain.ribbedCount),
+              total: museumInteger(chain.pause.total),
               token: tokenLink(6529),
             })}
           </p>
@@ -275,13 +279,13 @@ export function SnowfroRoom({
 
       <Story
         id="snowfro-favourites"
-        heading={t(locale, "museum.squiggle.snowfro.favourites.heading")}
+        heading={museumText("museum.squiggle.snowfro.favourites.heading")}
         sources={[textSource(SNOWFRO_SOURCES.podcast)]}
         {...(tokens === undefined
           ? {}
           : { figures: [<TokenFigure key={1981} token={tokens[1981]} />] })}
       >
-        <p>{t(locale, "museum.squiggle.snowfro.favourites.p1")}</p>
+        <p>{museumText("museum.squiggle.snowfro.favourites.p1")}</p>
         <Said quote="museum.squiggle.snowfro.favourites.q1" from="podcast" />
         <p>
           {rich("museum.squiggle.snowfro.favourites.p2", {

@@ -1,5 +1,11 @@
 "use client";
 
+import "@/i18n/namespaces/wave-results-panel";
+import "@/i18n/namespaces/wave-feedback";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { tRich, t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
@@ -15,7 +21,7 @@ import {
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { Time } from "@/helpers/time";
 import { calculateTimeLeft } from "@/helpers/waves/time.utils";
 import type { ApprovalWaveCloseStatus } from "@/helpers/waves/approve-wave.helpers";
@@ -36,24 +42,37 @@ interface WaveApprovalStatusBarProps {
   readonly wave: ApiWave;
 }
 
-const formatTimeLeft = (targetTime: number, currentMillis: number): string => {
+const formatTimeLeft = (
+  locale: SupportedLocale,
+  targetTime: number,
+  currentMillis: number
+): string => {
   const timeLeft = calculateTimeLeft(targetTime, currentMillis);
 
   if (timeLeft.days > 0) {
-    return `${timeLeft.days}d ${timeLeft.hours}h left`;
+    return t(locale, "waveFeedback.approvalStatus.daysLeft", {
+      days: formatInteger(locale, timeLeft.days),
+      hours: formatInteger(locale, timeLeft.hours),
+    });
   }
 
   if (timeLeft.hours > 0) {
-    return `${timeLeft.hours}h ${timeLeft.minutes}m left`;
+    return t(locale, "waveFeedback.approvalStatus.hoursLeft", {
+      hours: formatInteger(locale, timeLeft.hours),
+      minutes: formatInteger(locale, timeLeft.minutes),
+    });
   }
 
-  return `${timeLeft.minutes}m left`;
+  return t(locale, "waveFeedback.approvalStatus.minutesLeft", {
+    minutes: formatInteger(locale, timeLeft.minutes),
+  });
 };
 
 const MINUTE_IN_MS = 60 * 1000;
 const MINUTES_IN_HOUR = 60;
 
 const formatDurationCore = (
+  locale: SupportedLocale,
   durationMs: number | null | undefined
 ): string | null => {
   if (
@@ -66,42 +85,47 @@ const formatDurationCore = (
 
   const totalMinutes = Math.floor(durationMs / MINUTE_IN_MS);
   if (totalMinutes <= 0) {
-    return "<1m";
+    return t(locale, "waveFeedback.approvalStatus.underMinute");
   }
 
   const hours = Math.floor(totalMinutes / MINUTES_IN_HOUR);
   const minutes = totalMinutes % MINUTES_IN_HOUR;
 
   if (hours > 0 && minutes > 0) {
-    return `${hours}h ${minutes}m`;
+    return t(locale, "waveFeedback.approvalStatus.hoursMinutes", {
+      hours: formatInteger(locale, hours),
+      minutes: formatInteger(locale, minutes),
+    });
   }
 
   if (hours > 0) {
-    return `${hours}h`;
+    return t(locale, "waveFeedback.approvalStatus.hours", {
+      hours: formatInteger(locale, hours),
+    });
   }
 
-  return `${minutes}m`;
+  return t(locale, "waveFeedback.approvalStatus.minutes", {
+    minutes: formatInteger(locale, minutes),
+  });
 };
 
 const formatWinningThresholdMinDuration = (
+  locale: SupportedLocale,
   durationMs: number | null | undefined
-): string => formatDurationCore(durationMs) ?? "Immediate";
+): string =>
+  formatDurationCore(locale, durationMs) ??
+  t(locale, "waveFeedback.schedule.immediate");
 
 const formatTimeWeightedDuration = (
+  locale: SupportedLocale,
   durationMs: number | null | undefined
-): string | null => formatDurationCore(durationMs);
+): string | null => formatDurationCore(locale, durationMs);
 
 const getCurrentMillisForStatusRender = (
   _clockTick: number,
   _endTime: number | null,
   _closeStatus: ApprovalWaveCloseStatus
 ): number => Time.currentMillis();
-const approvalStatusErrorMessage =
-  "Unable to check approval status. " +
-  "Voting and create controls are paused until the check succeeds.";
-const approvalCountErrorMessage = "Unable to load approved count.";
-const APPROVAL_RULES_TITLE = "Approval rules";
-const FALLBACK_CREDIT_LABEL = "credit";
 const subscribeToClientRender = () => () => {};
 const getClientRenderSnapshot = () => true;
 const getServerRenderSnapshot = () => false;
@@ -126,11 +150,11 @@ const ApprovalStatusItem: FC<ApprovalStatusItemProps> = ({
         : ""
     }`}
   >
-    <span className="tw-shrink-0 tw-whitespace-nowrap tw-font-medium tw-text-iron-500">
+    <span className="tw-min-w-0 tw-break-words tw-font-medium tw-text-iron-400">
       {label}
     </span>{" "}
     <span
-      className={`tw-min-w-0 tw-text-right tw-font-semibold md:tw-text-left ${valueClassName}`}
+      className={`tw-min-w-0 tw-break-words tw-text-right tw-font-semibold md:tw-text-left ${valueClassName}`}
     >
       {value}
     </span>
@@ -147,68 +171,64 @@ interface ApprovalRulesHelpProps {
   readonly thresholdLabel: string;
 }
 
-const getApprovalThresholdRuleText = ({
-  creditNoun,
-  holdTimeLabel,
-  isTimeWeighted,
-  requiresHoldTime,
-  thresholdLabel,
-}: Pick<
-  ApprovalRulesHelpProps,
-  | "creditNoun"
-  | "holdTimeLabel"
-  | "isTimeWeighted"
-  | "requiresHoldTime"
-  | "thresholdLabel"
->): ReactNode => {
+const getApprovalThresholdRuleText = (
+  locale: SupportedLocale,
+  {
+    creditNoun,
+    holdTimeLabel,
+    isTimeWeighted,
+    requiresHoldTime,
+    thresholdLabel,
+  }: Pick<
+    ApprovalRulesHelpProps,
+    | "creditNoun"
+    | "holdTimeLabel"
+    | "isTimeWeighted"
+    | "requiresHoldTime"
+    | "thresholdLabel"
+  >
+): string => {
   if (isTimeWeighted && requiresHoldTime) {
-    return (
-      <>
-        A drop is approved when its time-weighted score reaches {thresholdLabel}{" "}
-        {creditNoun} and keeps at least that much credit for {holdTimeLabel}.
-      </>
-    );
+    return t(locale, "waveFeedback.approvalStatus.weightedHoldRule", {
+      creditNoun,
+      threshold: thresholdLabel,
+      duration: holdTimeLabel,
+    });
   }
 
   if (isTimeWeighted) {
-    return (
-      <>
-        A drop is approved when its time-weighted score reaches {thresholdLabel}{" "}
-        {creditNoun}.
-      </>
-    );
+    return t(locale, "waveFeedback.approvalStatus.weightedRule", {
+      creditNoun,
+      threshold: thresholdLabel,
+    });
   }
 
   if (requiresHoldTime) {
-    return (
-      <>
-        A drop is approved when it reaches {thresholdLabel} {creditNoun} and
-        keeps at least that much credit for {holdTimeLabel}.
-      </>
-    );
+    return t(locale, "waveFeedback.approvalStatus.holdRule", {
+      creditNoun,
+      threshold: thresholdLabel,
+      duration: holdTimeLabel,
+    });
   }
 
-  return (
-    <>
-      A drop is approved as soon as it reaches {thresholdLabel} {creditNoun}.
-    </>
-  );
+  return t(locale, "waveFeedback.approvalStatus.immediateRule", {
+    creditNoun,
+    threshold: thresholdLabel,
+  });
 };
 
 const getVoteScoringDescription = (
+  locale: SupportedLocale,
   isTimeWeighted: boolean,
   scoringDurationLabel: string | null
-): ReactNode => {
+): string => {
   if (isTimeWeighted && scoringDurationLabel !== null) {
-    return (
-      <>
-        Approval uses a {scoringDurationLabel} average. New votes gain influence
-        gradually, so votes given now can be higher than the approval score.
-      </>
-    );
+    return t(locale, "waveFeedback.approvalStatus.weightedScoring", {
+      duration: scoringDurationLabel,
+    });
   }
 
-  return <>Votes count immediately in the approval score.</>;
+  return t(locale, "waveFeedback.approvalStatus.immediateScoring");
 };
 
 const ApprovalRulesHelp: FC<ApprovalRulesHelpProps> = ({
@@ -219,72 +239,87 @@ const ApprovalRulesHelp: FC<ApprovalRulesHelpProps> = ({
   requiresHoldTime,
   thresholdIsSet,
   thresholdLabel,
-}) => (
-  <div className="tw-w-80 tw-max-w-[calc(100vw-2rem)] tw-text-sm tw-leading-5 tw-text-iron-200">
-    <div className="tw-space-y-2">
-      {thresholdIsSet ? (
-        <p className="tw-mb-0">
-          This wave uses {creditNoun}.{" "}
-          {getApprovalThresholdRuleText({
-            creditNoun,
-            holdTimeLabel,
-            isTimeWeighted,
-            requiresHoldTime,
-            thresholdLabel,
-          })}
-        </p>
-      ) : (
-        <p className="tw-mb-0">This wave has no credit threshold set yet.</p>
-      )}
-    </div>
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-w-80 tw-max-w-[calc(100vw-2rem)] tw-text-sm tw-leading-5 tw-text-iron-200">
+      <div className="tw-space-y-2">
+        {thresholdIsSet ? (
+          <p className="tw-mb-0">
+            {getApprovalThresholdRuleText(locale, {
+              creditNoun,
+              holdTimeLabel,
+              isTimeWeighted,
+              requiresHoldTime,
+              thresholdLabel,
+            })}
+          </p>
+        ) : (
+          <p className="tw-mb-0">
+            {t(locale, "waves.resultsPanel.approvalHelp.noThreshold")}
+          </p>
+        )}
+      </div>
 
-    <dl className="tw-mb-0 tw-mt-4 tw-space-y-3">
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Credit needed
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          How much {creditNoun} a drop must reach before it can be approved.
-        </dd>
-      </div>
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Vote scoring
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          {getVoteScoringDescription(isTimeWeighted, scoringDurationLabel)}
-        </dd>
-      </div>
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Hold time
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          How long a drop must stay at or above the credit needed. If it falls
-          below, the timer starts again.
-        </dd>
-      </div>
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Approved drops
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          How many drops are already approved. If there is a cap, this shows
-          approved / max.
-        </dd>
-      </div>
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Approval window
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          Open means drops can still be approved. It closes when the end time
-          passes or the max approvals are reached.
-        </dd>
-      </div>
-    </dl>
-  </div>
-);
+      <dl className="tw-mb-0 tw-mt-4 tw-space-y-3">
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.creditNeeded")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {tRich<ReactNode>(
+              locale,
+              "waveResultsPanel.dropApprovalThresholdDescription",
+              { value: creditNoun }
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.voteScoring")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {getVoteScoringDescription(
+              locale,
+              isTimeWeighted,
+              scoringDurationLabel
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.holdTime")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {t(locale, "waves.resultsPanel.approvalHelp.holdTimeDescription")}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.approvedDrops")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {t(
+              locale,
+              "waves.resultsPanel.approvalHelp.approvedDropsDescription"
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.approvalWindow")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {t(
+              locale,
+              "waves.resultsPanel.approvalHelp.approvalWindowDescription"
+            )}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+};
 
 interface ApprovalRulesButtonProps {
   readonly phone?: boolean | undefined;
@@ -300,22 +335,25 @@ const ApprovalRulesButton: FC<ApprovalRulesButtonProps> = ({
   "aria-expanded": ariaExpanded,
   "aria-haspopup": ariaHasPopup,
   onClick,
-}) => (
-  <IconButton
-    type="button"
-    aria-label={APPROVAL_RULES_TITLE}
-    aria-controls={ariaControls}
-    aria-expanded={ariaExpanded}
-    aria-haspopup={ariaHasPopup}
-    onClick={onClick}
-    size={phone ? 28 : 24}
-    variant="ghost"
-    shape={phone ? "rounded" : "circle"}
-    className={phone ? "-tw-mr-1 -tw-mt-1" : undefined}
-  >
-    <FontAwesomeIcon icon={faInfoCircle} className="tw-size-3.5" />
-  </IconButton>
-);
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <IconButton
+      type="button"
+      aria-label={t(locale, "waveFeedback.approvalStatus.rulesTitle")}
+      aria-controls={ariaControls}
+      aria-expanded={ariaExpanded}
+      aria-haspopup={ariaHasPopup}
+      onClick={onClick}
+      size={phone ? 28 : 24}
+      variant="ghost"
+      shape={phone ? "rounded" : "circle"}
+      className={phone ? "-tw-mr-1 -tw-mt-1" : undefined}
+    >
+      <FontAwesomeIcon icon={faInfoCircle} className="tw-size-3.5" />
+    </IconButton>
+  );
+};
 
 function ApprovalRulesTrigger({
   phone,
@@ -355,49 +393,51 @@ function ApprovalRulesTrigger({
 }
 
 const formatWinningThreshold = (
+  locale: SupportedLocale,
   winningThreshold: number | null | undefined
-): string => {
+): string | null => {
   if (
     typeof winningThreshold === "number" &&
     Number.isFinite(winningThreshold)
   ) {
-    return formatNumberWithCommas(winningThreshold);
+    return formatDecimalString(locale, String(winningThreshold));
   }
 
-  return "Not set";
+  return null;
 };
 
 const getCreditLabel = (
+  locale: SupportedLocale,
   creditType: ApiWave["voting"]["credit_type"]
-): string => {
+): string | null => {
+  if (creditType === ApiWaveCreditType.CardSetTdh) {
+    return t(locale, "waveFeedback.voting.cardSetTdh");
+  }
   const votingLabels: Partial<
     Record<ApiWave["voting"]["credit_type"], string>
   > = WAVE_VOTING_LABELS;
 
-  return votingLabels[creditType] ?? FALLBACK_CREDIT_LABEL;
-};
-
-const getCreditNoun = (creditLabel: string): string => {
-  if (creditLabel === FALLBACK_CREDIT_LABEL) {
-    return FALLBACK_CREDIT_LABEL;
-  }
-
-  return `${creditLabel} credit`;
+  return votingLabels[creditType] ?? null;
 };
 
 const getThresholdValueLabel = (
+  locale: SupportedLocale,
   thresholdIsSet: boolean,
   thresholdLabel: string,
   creditLabel: string
 ): string => {
   if (thresholdIsSet) {
-    return `${thresholdLabel} ${creditLabel}`;
+    return t(locale, "waveFeedback.approvalStatus.threshold", {
+      threshold: thresholdLabel,
+      credit: creditLabel,
+    });
   }
 
   return thresholdLabel;
 };
 
 interface ApprovedLabelArgs {
+  readonly locale: SupportedLocale;
   readonly approvedCount: number | null;
   readonly isApprovalStatusError: boolean;
   readonly isCountOnlyError: boolean;
@@ -405,29 +445,32 @@ interface ApprovedLabelArgs {
 }
 
 const getApprovedLabel = ({
+  locale,
   approvedCount,
   isApprovalStatusError,
   isCountOnlyError,
   maxWinners,
 }: ApprovedLabelArgs): string => {
   if (isApprovalStatusError || isCountOnlyError) {
-    return "Unavailable";
+    return t(locale, "common.unavailable");
   }
 
   if (approvedCount === null) {
-    return "Checking";
+    return t(locale, "waveFeedback.approvalStatus.checking");
   }
 
   if (typeof maxWinners === "number" && Number.isFinite(maxWinners)) {
-    const approved = formatNumberWithCommas(approvedCount);
-    const max = formatNumberWithCommas(maxWinners);
-    return `${approved} / ${max}`;
+    return t(locale, "waveFeedback.approvalStatus.countOfMax", {
+      approved: formatInteger(locale, approvedCount),
+      max: formatInteger(locale, maxWinners),
+    });
   }
 
-  return formatNumberWithCommas(approvedCount);
+  return formatInteger(locale, approvedCount);
 };
 
 interface ApprovalStatusLabelArgs {
+  readonly locale: SupportedLocale;
   readonly approvedCount: number | null;
   readonly closeStatus: ApprovalWaveCloseStatus;
   readonly currentMillis: number;
@@ -437,6 +480,7 @@ interface ApprovalStatusLabelArgs {
 }
 
 const getApprovalStatusLabel = ({
+  locale,
   approvedCount,
   closeStatus,
   currentMillis,
@@ -445,26 +489,26 @@ const getApprovalStatusLabel = ({
   isCountOnlyError,
 }: ApprovalStatusLabelArgs): string => {
   if (closeStatus === "max_reached") {
-    return "Max approvals reached";
+    return t(locale, "waveFeedback.approvalStatus.maxReached");
   }
 
   if (closeStatus === "ended") {
-    return "Approval window ended";
+    return t(locale, "waveFeedback.approvalStatus.ended");
   }
 
   if (isApprovalStatusError) {
-    return "Unable to check approvals";
+    return t(locale, "waveFeedback.approvalStatus.checkFailed");
   }
 
   if (approvedCount === null && !isCountOnlyError) {
-    return "Checking";
+    return t(locale, "waveFeedback.approvalStatus.checking");
   }
 
   if (endTime !== null) {
-    return formatTimeLeft(endTime, currentMillis);
+    return formatTimeLeft(locale, endTime, currentMillis);
   }
 
-  return "Open";
+  return t(locale, "waveFeedback.schedule.open");
 };
 
 const getApprovalStatusTextClassName = (
@@ -483,15 +527,16 @@ const getApprovalStatusTextClassName = (
 };
 
 const getApprovalErrorMessage = (
+  locale: SupportedLocale,
   isApprovalStatusError: boolean,
   isCountOnlyError: boolean
 ): string | null => {
   if (isApprovalStatusError) {
-    return approvalStatusErrorMessage;
+    return t(locale, "waveFeedback.approvalStatus.statusError");
   }
 
   if (isCountOnlyError) {
-    return approvalCountErrorMessage;
+    return t(locale, "waveFeedback.approvalStatus.countError");
   }
 
   return null;
@@ -530,6 +575,7 @@ export default function WaveApprovalStatusBar({
   retryApprovalStatus = null,
   wave,
 }: WaveApprovalStatusBarProps) {
+  const locale = useBrowserLocale();
   const { hasTouchScreen, isMobileDevice } = useDeviceInfo();
   const isClientHydrated = useSyncExternalStore(
     subscribeToClientRender,
@@ -542,6 +588,7 @@ export default function WaveApprovalStatusBar({
   const winningThresholdMinDuration =
     wave.wave.winning_threshold_min_duration_ms;
   const timeWeightedDurationLabel = formatTimeWeightedDuration(
+    locale,
     wave.wave.time_lock_ms
   );
   const isTimeWeighted = timeWeightedDurationLabel !== null;
@@ -559,29 +606,41 @@ export default function WaveApprovalStatusBar({
     closeStatus !== null || endTime === null ? null : 1000
   );
 
-  const thresholdLabel = formatWinningThreshold(winningThreshold);
-  const thresholdIsSet = thresholdLabel !== "Not set";
+  const threshold = formatWinningThreshold(locale, winningThreshold);
+  const thresholdIsSet = threshold !== null;
+  const thresholdLabel = threshold ?? t(locale, "waveFeedback.schedule.unset");
   const thresholdMinDurationLabel = formatWinningThresholdMinDuration(
+    locale,
     winningThresholdMinDuration
   );
   const requiresHoldTime =
     typeof winningThresholdMinDuration === "number" &&
     Number.isFinite(winningThresholdMinDuration) &&
     winningThresholdMinDuration > 0;
-  const creditLabel = getCreditLabel(wave.voting.credit_type);
-  const creditNoun = getCreditNoun(creditLabel);
+  const typeLabel = getCreditLabel(locale, wave.voting.credit_type);
+  const creditLabel =
+    typeLabel ?? t(locale, "waveFeedback.approvalStatus.credit");
+  const creditNoun =
+    typeLabel === null
+      ? creditLabel
+      : t(locale, "waveFeedback.approvalStatus.creditNoun", {
+          label: typeLabel,
+        });
   const thresholdValueLabel = getThresholdValueLabel(
+    locale,
     thresholdIsSet,
     thresholdLabel,
     creditLabel
   );
   const approvedLabel = getApprovedLabel({
+    locale,
     approvedCount,
     isApprovalStatusError,
     isCountOnlyError,
     maxWinners,
   });
   const statusLabel = getApprovalStatusLabel({
+    locale,
     approvedCount,
     closeStatus,
     currentMillis,
@@ -594,6 +653,7 @@ export default function WaveApprovalStatusBar({
     closeStatus
   );
   const errorMessage = getApprovalErrorMessage(
+    locale,
     isApprovalStatusError,
     isCountOnlyError
   );
@@ -626,26 +686,29 @@ export default function WaveApprovalStatusBar({
     <div className="tw-mt-1 tw-flex tw-flex-none tw-items-stretch tw-gap-2 md:tw-mt-2">
       <div
         role="group"
-        aria-label="Approval status"
+        aria-label={t(
+          locale,
+          "waves.resultsPanel.approvalHelp.approvalStatusLabel"
+        )}
         className="tw-min-w-0 tw-flex-1 tw-rounded-xl tw-bg-iron-950 tw-py-3 tw-pl-4 tw-pr-3 max-md:tw-grid max-md:tw-grid-cols-[minmax(0,1fr)_auto] max-md:tw-items-start max-md:tw-gap-x-3 md:tw-rounded-lg md:tw-border md:tw-border-solid md:tw-border-iron-800 md:tw-px-3 md:tw-py-2"
       >
-        <div className="tw-flex tw-flex-col tw-gap-y-1 md:tw-flex-row md:tw-flex-wrap md:tw-items-center md:tw-gap-x-3 md:tw-gap-y-1">
+        <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-y-1 md:tw-flex-row md:tw-flex-wrap md:tw-items-center md:tw-gap-x-3 md:tw-gap-y-1">
           <ApprovalStatusItem
-            label="Credit needed"
+            label={t(locale, "waves.resultsPanel.approvalHelp.creditNeeded")}
             value={thresholdValueLabel}
           />
           <ApprovalStatusItem
-            label="Hold time"
+            label={t(locale, "waves.resultsPanel.approvalHelp.holdTime")}
             value={thresholdMinDurationLabel}
             withSeparator
           />
           <ApprovalStatusItem
-            label="Approved drops"
+            label={t(locale, "waves.resultsPanel.approvalHelp.approvedDrops")}
             value={approvedLabel}
             withSeparator
           />
           <ApprovalStatusItem
-            label="Approval window"
+            label={t(locale, "waves.resultsPanel.approvalHelp.approvalWindow")}
             value={statusLabel}
             valueClassName={statusTextClassName}
             withSeparator
@@ -656,28 +719,38 @@ export default function WaveApprovalStatusBar({
         </div>
         {timeWeightedDurationLabel !== null && (
           <p className="tw-col-span-2 tw-mb-0 tw-mt-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 tw-text-[13px] tw-font-medium tw-leading-5 tw-text-iron-400 md:tw-mt-2 md:tw-border-iron-800 md:tw-pt-2 md:tw-text-xs">
-            Time-weighted scoring is on: approval uses a{" "}
-            {timeWeightedDurationLabel} average, not the raw votes-given-now{" "}
-            total.
+            {tRich<ReactNode>(
+              locale,
+              "waveResultsPanel.timeWeightedScoringEnabledNotice",
+              { label: timeWeightedDurationLabel }
+            )}
           </p>
         )}
-        {errorMessage && (
-          <div className="tw-col-span-2 tw-mt-3 tw-flex tw-items-center tw-justify-between tw-gap-2">
-            <p className="tw-mb-0 tw-text-xs tw-font-medium tw-text-iron-400">
-              {errorMessage}
-            </p>
-            {retryError && (
-              <Button
-                onClick={retryError}
-                variant="tertiary"
-                size="xs"
-                className="tw-shrink-0"
-              >
-                Try again
-              </Button>
-            )}
-          </div>
-        )}
+        <div
+          className={
+            errorMessage
+              ? "tw-col-span-2 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2"
+              : "tw-sr-only"
+          }
+        >
+          <p
+            role="status"
+            aria-atomic="true"
+            className="tw-mb-0 tw-break-words tw-text-xs tw-font-medium tw-text-iron-400"
+          >
+            {errorMessage}
+          </p>
+          {errorMessage && retryError && (
+            <Button
+              onClick={retryError}
+              variant="tertiary"
+              size="xs"
+              className="tw-shrink-0"
+            >
+              {t(locale, "common.tryAgain")}
+            </Button>
+          )}
+        </div>
         <div
           data-testid="approval-status-actions"
           className="tw-col-span-2 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 empty:tw-hidden md:tw-hidden"
@@ -692,7 +765,7 @@ export default function WaveApprovalStatusBar({
         <MobileWrapperDialog
           isOpen={isHelpOpen}
           onClose={() => setIsHelpOpen(false)}
-          title={APPROVAL_RULES_TITLE}
+          title={t(locale, "waveFeedback.approvalStatus.rulesTitle")}
         >
           <div id={approvalRulesHelpId} className="tw-px-4 tw-pb-2 tw-pt-3">
             {approvalRulesHelp}

@@ -337,10 +337,10 @@ describe("runner benchmark workflow boundary", () => {
     expect(candidateSource).toContain("repeat_count");
     expect(candidateSource).toContain("steps.normalized.outputs.profile");
     expect(candidateSource).toContain(
-      "corepack prepare pnpm@10.33.0 --activate"
+      "corepack prepare pnpm@11.29.1 --activate"
     );
     expect(
-      candidateSource.match(/test "\$\(pnpm --version\)" = "10\.33\.0"/g)
+      candidateSource.match(/test "\$\(pnpm --version\)" = "11\.29\.1"/g)
     ).toHaveLength(2);
     expect(candidateSource).toContain("Unexpected normalized output key");
     expect(candidateSource).toContain('test("^[^=\\\\r\\\\n]*$")');

@@ -1,8 +1,13 @@
 "use client";
+import { formatDate } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import AllowlistToolLoader from "@/components/allowlist-tool/common/AllowlistToolLoader";
 import { distributionPlanApiDelete } from "@/services/distribution-plan-api";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -13,19 +18,16 @@ export default function DistributionPlanToolPlansTableItem({
   plan: AllowlistDescription;
   onDeleted: (id: string) => void;
 }) {
-  const router = useRouter();
-  const goToDistributionPlan = (id: string) => {
-    router.push(`/emma/plans/${id}`);
-  };
+  const locale = useBrowserLocale();
 
-  const getDate = (timestamp: number): string => {
-    const date = new Date(timestamp);
-    const day = date.getDate().toString().padStart(2, "0");
-    const month = (date.getMonth() + 1).toString().padStart(2, "0");
-    const year = date.getFullYear().toString().slice(-2);
-    return `${day}/${month}/${year}`;
-  };
-  const date = getDate(plan.createdAt);
+  const router = useRouter();
+  const planHref = `/emma/plans/${plan.id}`;
+
+  const date = formatDate(locale, plan.createdAt, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
 
   const [loadingDelete, setLoadingDelete] = useState<boolean>(false);
   const onDelete = async () => {
@@ -42,14 +44,21 @@ export default function DistributionPlanToolPlansTableItem({
   return (
     <tr
       role="row"
-      onClick={() => goToDistributionPlan(plan.id)}
+      onClick={() => router.push(planHref)}
       className="tw-grid tw-cursor-pointer tw-grid-cols-[minmax(0,1fr)_auto] tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800/60 sm:tw-table-row"
     >
       <td
         role="cell"
         className="tw-col-span-2 tw-whitespace-normal tw-break-words tw-px-2 tw-py-4 tw-text-xs tw-font-normal tw-text-iron-300 sm:tw-px-3 sm:tw-pl-6"
       >
-        {plan.name}
+        <Link
+          href={planHref}
+          prefetch={false}
+          onClick={(e) => e.stopPropagation()}
+          className="tw-text-inherit tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
+        >
+          {plan.name.trim() ? plan.name : plan.id}
+        </Link>
       </td>
       <td
         role="cell"
@@ -74,7 +83,7 @@ export default function DistributionPlanToolPlansTableItem({
           }}
           disabled={loadingDelete}
           type="button"
-          title="Delete"
+          title={t(locale, "emma.deleteAction")}
           className="tw-group tw-rounded-full tw-border-none tw-bg-iron-400/10 tw-p-2 tw-text-xs tw-font-medium tw-text-iron-400 tw-ring-1 tw-ring-inset tw-ring-iron-400/20"
         >
           {loadingDelete ? (

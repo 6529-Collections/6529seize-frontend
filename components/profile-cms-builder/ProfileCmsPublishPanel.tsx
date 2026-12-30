@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-cms-builder";
 import { useEffect, useRef, useState } from "react";
 import { publicEnv } from "@/config/env";
 

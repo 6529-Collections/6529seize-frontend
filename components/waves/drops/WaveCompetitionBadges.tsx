@@ -4,6 +4,7 @@ import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import { faFlag, faMedal } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -25,11 +26,11 @@ type BadgeKind = "participant" | "winner";
 
 const BADGE_SIZE_CLASSES = {
   default: {
-    button: "tw-size-5",
+    button: "tw-size-6",
     icon: "tw-size-2.5",
   },
   compact: {
-    button: "tw-size-[18px]",
+    button: "tw-size-6",
     icon: "tw-size-[9px]",
   },
 } as const;

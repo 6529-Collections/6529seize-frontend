@@ -12,7 +12,8 @@ import {
 } from "@/lib/provenance-core/governance";
 import { errorText, signingProblems } from "@/lib/provenance-governance/checks";
 
-const pin = registryPins[0]!;
+// The Museum's Sepolia test registry: the chain below answers as Sepolia.
+const pin = registryPins.find((p) => p.chainId === 11155111)!;
 const [freeze] = buildGovernanceSafeTxs(pin, [{ kind: "freeze" }], 19n);
 const [accept] = buildGovernanceSafeTxs(
   pin,

@@ -195,7 +195,7 @@ describe("ArtBlocksTokenCard", () => {
     });
     expect(buttons.length).toBeGreaterThan(0);
     expect(
-      screen.getByRole("link", { name: "Open this token on Art Blocks" })
+      screen.getByRole("link", { name: "Open on Art Blocks" })
     ).toHaveAttribute("href", "https://www.artblocks.io/token/11");
   });
 });

@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { useMemo, useState, type ChangeEvent } from "react";
 
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";

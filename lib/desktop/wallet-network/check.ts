@@ -9,9 +9,13 @@
  *
  * This module reads the header and hands the body to its operation's rule:
  * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
- * leaving and joining), `checkWaves.ts` (votes, polls, entries, settles),
- * `checkTransfer.ts` and `checkDelegation.ts`. `checkValues.ts` holds the
- * value readers and types they share.
+ * leaving, joining and cancelling a waiting change), `checkWaves.ts` (votes,
+ * polls, entries, settles, wave settings, disqualifying an entry, making a
+ * wave),
+ * `checkDecisions.ts` (pause, resume and archive),
+ * `checkGroups.ts` (making and changing a group), `checkTransfer.ts` and
+ * `checkDelegation.ts` and `checkProxyTdh.ts`. `checkValues.ts` holds the value readers and types
+ * they share.
  */
 
 import type { Address, Hex } from "viem";
@@ -28,10 +32,19 @@ import {
   type NetworkGrant,
   type NetworkHeader,
   type NetworkTitle,
+  type NetworkDecisionAdmin,
   type NetworkDelegation,
+  type NetworkProxyTdh,
+  type NetworkWavePolicy,
   type Summary,
 } from "./checkValues";
+import {
+  decisionArchive,
+  wavePauseRemove,
+  wavePauseSet,
+} from "./checkDecisions";
 import { delegationRevoke, delegationSet } from "./checkDelegation";
+import { groupCreate, groupReplace } from "./checkGroups";
 import {
   capabilityGrant,
   capabilityRevoke,
@@ -39,16 +52,22 @@ import {
   identityCreate,
   identityJoin,
   identityRemove,
+  policyCancel,
   profileReplace,
   ratingSet,
 } from "./checkIdentity";
+import { ptdhGrant, ptdhRevoke, ptdhEndSet, ptdhRate } from "./checkProxyTdh";
 import { balanceTransfer } from "./checkTransfer";
 import {
+  moderationDecide,
   pollBallotSet,
   settlementRequest,
   submissionCreate,
+  submissionEdit,
   submissionWithdraw,
   voteSet,
+  waveCreate,
+  wavePolicyReplace,
 } from "./checkWaves";
 import {
   NETWORK_LIMITS,
@@ -81,7 +100,7 @@ const HEADER_FIELDS = [
 const SELF_PAID_FEE_MODES = new Set([0n, 3n]);
 const WALLET_KEY_TYPE = 1n;
 /** How far ahead of the page's clock a header may start (clock skew). */
-const MAX_START_AHEAD_MS = 10n * 60_000n;
+export const MAX_START_AHEAD_MS = 10n * 60_000n;
 
 /**
  * The operations signed with principal zero: creating an identity, a
@@ -99,10 +118,16 @@ const PRINCIPAL_ZERO_OPERATIONS: ReadonlySet<string> = new Set([
  * The operations signed with either: a delegation is the wallet's own
  * record (principal zero) or its identity's (principal p), as the chain
  * takes both.
+ *
+ * A grant requires an identity. A wallet holding a grant on its own
+ * can also end it, shorten it or rate through it with principal zero.
  */
 const PRINCIPAL_EITHER_OPERATIONS: ReadonlySet<string> = new Set([
   "DelegationSet",
   "DelegationRevoke",
+  "PtdhRevoke",
+  "PtdhEndSet",
+  "PtdhRate",
 ]);
 
 /** Which principal an operation's header may name. */
@@ -126,7 +151,7 @@ function readHeader(
   nowMs: number | null
 ): NetworkHeader {
   const header = struct(value, HEADER_FIELDS);
-  uint(header["ruleVersion"], 32);
+  const ruleVersion = uint(header["ruleVersion"], 32);
   const principal = word(header["principal"]);
   const keyId = word(header["keyId"]);
   const walletWord = `0x${"00".repeat(12)}${wallet.slice(2).toLowerCase()}`;
@@ -157,6 +182,7 @@ function readHeader(
         notBefore <= BigInt(nowMs) + MAX_START_AHEAD_MS));
   if (!ok) return fail();
   return {
+    ruleVersion,
     principal: principalZero ? null : principal,
     nonceLane,
     maxFee,
@@ -188,7 +214,7 @@ function readBody(
     case "IdentityCreate":
       return identityCreate(body);
     case "HandleClaim":
-      return handleClaim(body);
+      return handleClaim(body, header.ruleVersion);
     case "ProfileReplace":
       return profileReplace(body);
     case "RatingSet":
@@ -217,6 +243,34 @@ function readBody(
       return delegationSet(body, header, wallet, nowMs);
     case "DelegationRevoke":
       return delegationRevoke(body, header, wallet);
+    case "WavePolicyReplace":
+      return wavePolicyReplace(body);
+    case "PolicyCancel":
+      return policyCancel(body);
+    case "SubmissionEdit":
+      return submissionEdit(body);
+    case "WavePauseSet":
+      return wavePauseSet(body, header);
+    case "WavePauseRemove":
+      return wavePauseRemove(body);
+    case "DecisionArchive":
+      return decisionArchive(body);
+    case "GroupCreate":
+      return groupCreate(body);
+    case "GroupReplace":
+      return groupReplace(body);
+    case "ModerationDecide":
+      return moderationDecide(body);
+    case "WaveCreate":
+      return waveCreate(body);
+    case "PtdhGrant":
+      return ptdhGrant(body, header, wallet, nowMs);
+    case "PtdhRevoke":
+      return ptdhRevoke(body);
+    case "PtdhEndSet":
+      return ptdhEndSet(body, nowMs);
+    case "PtdhRate":
+      return ptdhRate(body, header.principal);
   }
 }
 
@@ -242,6 +296,12 @@ export interface NetworkSignature {
   readonly joining: Hex | null;
   /** A delegation's set or revoke; null for every other change. */
   readonly delegation: NetworkDelegation | null;
+  /** A wave settings change; null for every other change. */
+  readonly wave: NetworkWavePolicy | null;
+  /** A decision's pause, resume or archive; null for every other change. */
+  readonly decisionAdmin: NetworkDecisionAdmin | null;
+  /** A proxy TDH grant or end; null for every other change. */
+  readonly proxyTdh: NetworkProxyTdh | null;
 }
 
 type NetworkCheck =
@@ -287,6 +347,9 @@ export function checkNetworkMessage(
           recipient: null,
           joining: null,
           delegation: null,
+          wave: null,
+          decisionAdmin: null,
+          proxyTdh: null,
         },
       };
     }
@@ -334,6 +397,9 @@ export function checkNetworkMessage(
         recipient: read.recipient ?? null,
         joining: read.joining ?? null,
         delegation: read.delegation ?? null,
+        wave: read.wave ?? null,
+        decisionAdmin: read.decisionAdmin ?? null,
+        proxyTdh: read.proxyTdh ?? null,
       },
     };
   } catch {

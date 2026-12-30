@@ -1,5 +1,5 @@
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
-import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 import { getUserProfileTabsMessage } from "./user-tabs.messages";
 
 export type UserPageVisibilityContext = {
@@ -61,13 +61,6 @@ const TAB_DEFINITIONS = [
       !hideSubscriptions,
   },
   {
-    id: "xtdh",
-    titleKey: "user.profile.tabs.xtdh",
-    route: "xtdh",
-    badgeKey: "user.profile.tabs.badges.beta",
-    isVisible: () => !isIdentityPageXtdhHidden(),
-  },
-  {
     id: "proxy",
     titleKey: "user.profile.tabs.proxy",
     route: "proxy",
@@ -103,12 +96,22 @@ export type UserPageTabConfig = Omit<
   readonly badge?: string | undefined;
 };
 
-export const USER_PAGE_TABS = USER_PAGE_TAB_DEFINITIONS.map((tab) => ({
-  ...tab,
-  title: getUserProfileTabsMessage(tab.titleKey),
-  metaLabel: getUserProfileTabsMessage(tab.metaLabelKey ?? tab.titleKey),
-  badge: tab.badgeKey ? getUserProfileTabsMessage(tab.badgeKey) : undefined,
-})) as readonly UserPageTabConfig[];
+export function getUserPageTabs(locale: MessageLocale) {
+  return USER_PAGE_TAB_DEFINITIONS.map((tab) => ({
+    ...tab,
+    title: getUserProfileTabsMessage(tab.titleKey, locale),
+    metaLabel: getUserProfileTabsMessage(
+      tab.metaLabelKey ?? tab.titleKey,
+      locale
+    ),
+    badge: tab.badgeKey
+      ? getUserProfileTabsMessage(tab.badgeKey, locale)
+      : undefined,
+  })) as readonly UserPageTabConfig[];
+}
+
+// Server metadata and route lookups have no browser language.
+export const USER_PAGE_TABS = getUserPageTabs(DEFAULT_LOCALE);
 
 export const USER_PAGE_TAB_MAP: Record<UserPageTabKey, UserPageTabConfig> =
   USER_PAGE_TABS.reduce(

@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, waitFor } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { act, render, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import React from "react";
 import UserPageHeaderStats from "@/components/user/user-page-header/stats/UserPageHeaderStats";
@@ -128,6 +130,32 @@ describe("UserPageHeaderStats", () => {
     expect(statsRowProps.tdhDay).toBe(expected);
   });
 
+  it("passes the selected language to counts and dates together", async () => {
+    await loadLocaleMessages("fr-FR");
+    renderStats(
+      <UserPageHeaderStats
+        profile={
+          {
+            id: "profile-1",
+            wallets: [{ wallet: "0xa1" }],
+          } as React.ComponentProps<typeof UserPageHeaderStats>["profile"]
+        }
+        handleOrWallet="Bob"
+        followersCount={42}
+      />
+    );
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(statsRowProps.locale).toBe("fr-FR");
+      expect(statsRowProps.tdhDayNames).toEqual(weekdayDateNames("fr-FR"));
+      await waitFor(() =>
+        expect(statsRowProps.raters).toEqual({ rep: 497, nic: 141 })
+      );
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+  });
+
   it("passes correct props to UserStatsRow and UserPageFollowersModal", async () => {
     const profile: any = {
       id: "profile-1",
@@ -152,14 +180,15 @@ describe("UserPageHeaderStats", () => {
         handle: "bob",
         tdh: 10,
         tdh_rate: 3,
-        xtdh: 5,
-        xtdh_rate: 7,
         rep: 20,
         cic: 15,
         followersCount: 4,
         size: "MEDIUM",
       })
     );
+    // The header shows no xTDH, though the profile has it.
+    expect(statsRowProps).not.toHaveProperty("xtdh");
+    expect(statsRowProps).not.toHaveProperty("xtdh_rate");
     expect(typeof statsRowProps.onFollowersClick).toBe("function");
 
     expect(getByTestId("followers-modal")).toBeInTheDocument();

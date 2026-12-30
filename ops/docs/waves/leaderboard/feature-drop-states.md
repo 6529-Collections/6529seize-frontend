@@ -35,11 +35,21 @@ This page covers:
 
 ## Common Scenarios
 
+- On a standard `Leaderboard` list card, press Tab until the card has focus,
+  then Enter or Space to open the drop. Screen readers announce `Open`
+  followed by the drop title or number when available. Profile links and
+  voting controls work independently. On proposal cards, use `Read full`.
 - On phones, a Main Stage submission shows the title, artist and submission details,
   vote totals, then the description below the artwork. Use **Read more** to
   expand descriptions longer than five lines or **Show less** to collapse them.
-- When the inline **Vote** button is available, scrolling its card above the
-  header brings up the same **Vote** action and full totals at the bottom.
+- Select **Vote** for a first vote. In the Memes gallery, select the blue
+  button showing your amount, such as **You: 69 TDH**, to change it.
+  In the Memes list, look for **Your vote** by the totals and select
+  **Edit vote** beside the voter count. On other leaderboard cards, select
+  **Edit vote** beside your amount.
+  Resetting your vote to zero brings back **Vote**.
+- When you scroll the voting controls above the header on Main Stage,
+  the totals and **Vote** appear at the bottom. Select **Vote** to see your amount.
   Scroll back to the inline card to hide the bottom bar.
 - Completed submission cards retain their score and voter summary. Select the
   voter count to inspect voters or the vote log; voting remains closed.
@@ -61,6 +71,10 @@ This page covers:
 - Curation list empty state shows `No curated drops yet`.
 - Memes list empty state shows `No artwork submissions yet`.
 - Grid and gallery empty state shows `No drops to show`.
+- If the compact sidebar leaderboard shows `Outcome`, tab to the button to
+  see the rewards for that rank without opening the drop. Escape closes the
+  details and keeps focus on the button. Press Enter or Space to reopen them.
+  You can also hover over the button or tap it. Tap again to close the details.
 - Sidebar compact leaderboard shows `No drops have been made yet in this wave`
   after loading completes with zero rows.
 - List and sidebar pagination auto-loads on scroll and shows a thin loading bar.

@@ -1,3 +1,7 @@
+import {
+  type DisplayLink,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import { compareLocalized } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -47,10 +51,15 @@ export function aboutTextDescription(text: CatalogueAboutText): string {
 
 /** One line of "How the Museum works": a kind of text, what it holds, its links. */
 interface WorksGroup {
-  readonly key: "foundingNote" | "policies" | "statements" | "standards";
+  readonly key:
+    | "foundingNote"
+    | "policies"
+    | "statements"
+    | "standards"
+    | "questions";
   readonly term: MessageKey;
   readonly body: MessageKey;
-  readonly links: readonly CatalogueLink[];
+  readonly links: readonly DisplayLink[];
 }
 
 const byTitle = (left: { title: string }, right: { title: string }) =>
@@ -108,8 +117,9 @@ export function standardsAreGrouped(
 
 /**
  * "How the Museum works", one line per kind of text: the founding note, the
- * policies a decision adopted, the statements, and the standards, which are
- * listed with the reports on a page of their own. A kind
+ * policies a decision adopted, the statements, the standards, which are
+ * listed with the reports on a page of their own, and the Questions page,
+ * which is always there. A kind
  * with no text is left out. The About
  * statement is the About page itself, so it is not among the statements.
  */
@@ -148,10 +158,21 @@ export function howTheMuseumWorks(
           ? []
           : [
               {
-                label: t(locale, "museum.catalogue.about.standards.link"),
+                label: museumText("museum.catalogue.about.standards.link"),
                 href: museumRoutes.aboutStandards,
               },
             ],
+    },
+    {
+      key: "questions",
+      term: "museum.catalogue.about.page.works.questions.term",
+      body: "museum.catalogue.about.page.works.questions.body",
+      links: [
+        {
+          label: museumText("museum.catalogue.about.page.works.questions.link"),
+          href: museumRoutes.faq,
+        },
+      ],
     },
   ];
   return groups.filter((group) => group.links.length > 0);
@@ -161,7 +182,7 @@ export function howTheMuseumWorks(
 interface WorksLine {
   readonly term: string;
   readonly markdown: string;
-  readonly links: readonly CatalogueLink[];
+  readonly links: readonly DisplayLink[];
 }
 
 /**

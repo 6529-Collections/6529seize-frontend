@@ -9,6 +9,10 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import LaunchAutomationSettings from "@/components/drop-forge/automation/LaunchAutomationSettings";
 import {
+  getLaunchAutomationHelpSchedule,
+  getLaunchHelpClock,
+} from "@/components/drop-forge/automation/launchAutomationHelpSchedule";
+import {
   getForgeSettings,
   saveForgeSettings,
 } from "@/services/api/drop-forge-settings";
@@ -76,11 +80,37 @@ it("opens and closes help without expanding the settings", async () => {
   const title = "How Launch Automation works";
   fireEvent.click(screen.getByRole("button", { name: title }));
   const dialog = await screen.findByRole("dialog", { name: title });
+  const timeline = within(dialog).getByRole("button", {
+    name: "Mint-day timeline",
+  });
+  for (const heading of within(dialog).getAllByRole("heading", { level: 3 })) {
+    expect(within(heading).getByRole("button")).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+  }
+  expect(within(dialog).queryByRole("table")).not.toBeInTheDocument();
+  fireEvent.click(timeline);
+  expect(timeline).toHaveAttribute("aria-expanded", "true");
+  expect(within(dialog).getByRole("table")).toBeVisible();
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Pause and manual controls" })
+  );
+  expect(timeline).toHaveAttribute("aria-expanded", "false");
   expect(
-    within(dialog).getByText(/Off pauses new automated actions/)
+    within(dialog).getByText(
+      /Turning automation off stops new automatic transactions/
+    )
   ).toBeVisible();
+  fireEvent.click(
+    within(dialog).getByRole("button", {
+      name: "Prepare in EMMA and start in Craft",
+    })
+  );
   expect(
-    within(dialog).getByText(/choose Prepare manually or Process and Finalize/)
+    within(dialog).getByText(
+      /Choose Process and Finalize to prepare subscriber lists/
+    )
   ).toBeVisible();
   fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
 
@@ -88,6 +118,90 @@ it("opens and closes help without expanding the settings", async () => {
   expect(
     screen.getByRole("button", { name: "Launch Automation" })
   ).toHaveAttribute("aria-expanded", "false");
+});
+
+it("keeps the time display across dialog mounts and shows Mint Watch help on request", async () => {
+  localStorage.removeItem("drop-forge.launch-help.time-display");
+  const now = jest
+    .spyOn(Date, "now")
+    .mockReturnValue(Date.parse("2026-12-14T12:00:00Z"));
+  const title = "How Launch Automation works";
+  const openHelp = async () => {
+    fireEvent.click(screen.getByRole("button", { name: title }));
+    return within(await screen.findByRole("dialog", { name: title }));
+  };
+  try {
+    const first = show(false);
+    const help = await openHelp();
+    const timeDisplay = within(
+      help.getByRole("group", { name: "Time display" })
+    );
+    expect(
+      timeDisplay.getByRole("button", { name: "Local Time" })
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(help.getByRole("status")).toHaveTextContent(/^UTC(?:[+-].+)?$/);
+    fireEvent.click(help.getByRole("button", { name: "Mint-day timeline" }));
+    const scrollRegion = help.getByRole("region", {
+      name: "Mint-day timeline",
+    });
+    expect(scrollRegion).toHaveAttribute("tabindex", "0");
+    const timeline = within(scrollRegion);
+    expect(
+      timeline.getByRole("columnheader", { name: "Mint Phase" })
+    ).toBeVisible();
+    const watchHeader = timeline.getByRole("columnheader", {
+      name: /^Mint Watch/,
+    });
+    fireEvent.click(
+      within(watchHeader).getByRole("button", { name: "What is Mint Watch?" })
+    );
+    expect(
+      await screen.findByText(/checks on-chain readiness and required airdrops/)
+    ).toBeVisible();
+    fireEvent.click(timeDisplay.getByRole("button", { name: "UTC" }));
+    expect(help.queryByRole("status")).not.toBeInTheDocument();
+    expect(help.getByText("15:20")).toBeVisible();
+    fireEvent.click(
+      help.getByRole("button", { name: "Wallet blocks and retries" })
+    );
+    expect(help.getByText(/normally targets 15:00/)).toBeVisible();
+    fireEvent.click(
+      help.getByRole("button", { name: "Research and artist payment" })
+    );
+    expect(help.getByText(/can start from 16:00/)).toBeVisible();
+    first.unmount();
+
+    show(false);
+    const reopened = await openHelp();
+    expect(reopened.getByRole("button", { name: "UTC" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(reopened.queryByRole("status")).not.toBeInTheDocument();
+    fireEvent.click(
+      reopened.getByRole("button", { name: "Mint-day timeline" })
+    );
+    expect(reopened.getByText("15:20")).toBeVisible();
+  } finally {
+    now.mockRestore();
+    localStorage.removeItem("drop-forge.launch-help.time-display");
+  }
+});
+
+it("converts summer mint schedules and includes the date when a local time crosses midnight", () => {
+  const schedule = getLaunchAutomationHelpSchedule(
+    new Date("2026-07-06T09:00:00Z")
+  );
+  const utc = getLaunchHelpClock("en-US", schedule.mintStart, "UTC");
+  const cyprus = getLaunchHelpClock(
+    "en-US",
+    schedule.mintStart,
+    "Asia/Nicosia"
+  );
+  const tokyo = getLaunchHelpClock("en-US", schedule.mintStart, "Asia/Tokyo");
+  expect(utc.time(schedule.rows[0].watch)).toBe("14:20");
+  expect(cyprus.time(schedule.rows[0].watch)).toBe("17:20");
+  expect(tokyo.time(schedule.rows[3].watch)).toBe("01:22 · Jul 7, 2026");
 });
 
 it("starts collapsed, then shows the settings and operational wallet", async () => {

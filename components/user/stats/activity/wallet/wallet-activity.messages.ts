@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { t, type MessageKey } from "@/i18n/messages";
 import { UserPageStatsActivityWalletFilterType } from "./UserPageStatsActivityWallet.types";
 

@@ -21,7 +21,7 @@ controls.
   title to open it. Long Wave names truncate on one line. On mobile web and in
   the app, source post and joined counts appear on their own line with thousands
   separators.
-- Use `Manage curations` from a post's Wave action menu to add or remove that
+- Use `Manage Curations` from a post's Wave action menu to add or remove that
   post from a named Curation you can manage.
 
 ## User Journey
@@ -37,6 +37,26 @@ controls.
 7. Use `Manage` to edit, reorder, or delete the selected Curation. Use
    `Choose another Curation` to select or create another Curation from the
    same source.
+
+After Waves move to the 6529 Network, guided setup asks your wallet to sign
+twice. Each request costs a fee in $fake6529. The first creates a public
+group with your primary wallet as its only member. The second creates a
+public Wave where anyone can post. Only you can curate at first. The
+Curation and the connection to your profile stay on 6529.io.
+
+If your profile already shows a Wave, open `Manage` and choose `Use another
+source Wave`. Select `Create Curation` and confirm which Wave and Curation
+you are replacing before signing. Your previous Wave and posts stay intact.
+You can also choose a public Wave you created on the Network and select or
+create a Curation there. An older Wave can stay on your profile until you
+replace it. After replacement you cannot select that older Wave again.
+
+If setup stops, return to the same profile in the same browser and select
+`Create Curation`, then `Continue setup`. Keep your site data until setup
+finishes. The site checks your saved requests and waits for the Wave to
+appear before connecting the Curation. If a request expires or the network
+refuses it, check the message before signing again. A new request can cost
+another fee.
 
 If your account can curate the selected Curation, `Organize posts` appears in
 `Manage` under `This Curation` when it contains at least two posts. The same
@@ -66,7 +86,7 @@ leave without submitting. Their desktop dialogs also offer Cancel.
   the input, and the `Advanced permissions` chevron expands the criteria and
   member preview. The same arrangement applies when editing a Curation.
 - **Empty Curation:** `Add your first post` opens the post composer.
-- **Existing post:** from its Wave menu, choose `Manage curations`, then add or
+- **Existing post:** from its Wave menu, choose `Manage Curations`, then add or
   remove the post from an eligible named Curation.
 - **Profile post actions:** open the card menu to open the original Wave, edit
   the post when you are its author, or remove it from the Curation. Removal is
@@ -123,9 +143,13 @@ leave without submitting. Their desktop dialogs also offer Cancel.
   actionable error feedback.
 - Loading and API failures expose retry actions without discarding the current
   profile selection.
-- If a new post is created but cannot be added to the Curation, the dialog
-  keeps the successful post and offers `Retry add`; retrying does not publish a
-  second post.
+- A post can be saved in the source Wave before it appears in the Curation.
+  If the site receives a saved post ID without the post itself, it checks the
+  Wave and author before adding it.
+- Use `Retry add` to retry only the remaining additions without posting again.
+  Posts already added are left alone.
+- When the site confirms a post was saved but cannot retrieve its ID, open the
+  post in the source Wave and choose `Manage Curations`. Do not post it again.
 - Failed removal or membership changes keep their dialog open and can be
   retried.
 

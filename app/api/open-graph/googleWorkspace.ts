@@ -403,9 +403,9 @@ function buildTitleCandidates(html: string | null): Array<string | undefined> {
   if (!html) {
     return [];
   }
-  const $ = loadHtmlMetadata(html);
+  const tags = loadHtmlMetadata(html);
 
-  return [extractFirstMetaContent($, TITLE_KEYS), extractTitleTag($)];
+  return [extractFirstMetaContent(tags, TITLE_KEYS), extractTitleTag(tags)];
 }
 
 function pickGoogleTitle(

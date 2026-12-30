@@ -3,17 +3,23 @@ import type { SupportedLocale } from "@/i18n/locales";
 import type { ApiDropMedia } from "@/generated/models/ApiDropMedia";
 import type { ApiAttachment } from "@/generated/models/ApiAttachment";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
-import {
-  multipartUploadCore,
-  multipartAttachmentUploadCore,
-  getContentType,
-} from "@/services/uploads/multipartUploadCore";
+import { getContentType } from "@/services/uploads/mediaUploadMimeType";
 import {
   isAttachmentUploadFile,
   validateAttachmentUploadFile,
 } from "@/services/uploads/attachmentUploadMimeType";
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
+
+// Keep the upload transport off the initial Wave page. A caller can cancel
+// while its chunk loads, before the first upload request starts.
+const loadUploadCore = () => import("@/services/uploads/multipartUploadCore");
+
+function checkUploadSignal(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw new DOMException("Upload aborted", "AbortError");
+  }
+}
 
 interface MultiPartUploadParams {
   locale?: SupportedLocale | undefined;
@@ -69,9 +75,7 @@ export async function multiPartUpload({
   signal,
   locale,
 }: MultiPartUploadParams): Promise<ApiDropMedia> {
-  if (signal?.aborted) {
-    throw new DOMException("Upload aborted", "AbortError");
-  }
+  checkUploadSignal(signal);
   const prepared =
     path === "drop" ? getPreparedDropImage(file, purpose) : undefined;
   if (prepared) {
@@ -86,6 +90,8 @@ export async function multiPartUpload({
 
   assertNonEmptyFile(file, onProgress);
 
+  const { multipartUploadCore } = await loadUploadCore();
+  checkUploadSignal(signal);
   const completion = await multipartUploadCore({
     file,
     endpoints: {
@@ -133,6 +139,8 @@ export async function multiPartAttachmentUpload({
 
   assertNonEmptyFile(file, onProgress);
 
+  const { multipartAttachmentUploadCore } = await loadUploadCore();
+  checkUploadSignal(signal);
   return await multipartAttachmentUploadCore({
     file,
     endpoints: {

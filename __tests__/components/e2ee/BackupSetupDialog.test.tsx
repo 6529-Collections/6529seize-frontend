@@ -17,6 +17,7 @@ function fakeManager() {
   let current: E2eeBackupSnapshot = {
     phase: "off",
     backupCreatedAt: null,
+    statusCheckedAt: null,
     backupUpdatedAt: null,
     usedBytes: 0,
     quotaBytes: 0,

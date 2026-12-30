@@ -15,11 +15,13 @@ export default function UserPageCombinedActivityLog({
   matter,
   withMatterFilter = true,
   layout = "desktop",
+  headingClassName,
 }: {
   readonly initialActivityLogParams: ActivityLogParams;
   readonly matter?: RateMatter | null;
   readonly withMatterFilter?: boolean;
   readonly layout?: "desktop" | "mobile";
+  readonly headingClassName?: string;
 }) {
   const locale = useBrowserLocale();
   const hasHydrated = useHasHydrated();
@@ -43,7 +45,12 @@ export default function UserPageCombinedActivityLog({
           withMatterFilter={withMatterFilter}
           enabled={enabled}
         >
-          <h3 className="tw-m-0 tw-whitespace-nowrap tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500 lg:tw-text-xl lg:tw-normal-case lg:tw-tracking-normal lg:tw-text-iron-100">
+          <h3
+            className={
+              headingClassName ??
+              "tw-m-0 tw-whitespace-nowrap tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500 lg:tw-text-xl lg:tw-normal-case lg:tw-tracking-normal lg:tw-text-iron-100"
+            }
+          >
             {t(locale, "profileActivity.heading")}
           </h3>
         </ProfileActivityLogs>

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import UserCICAndLevel, {
   UserCICAndLevelSize,
@@ -99,6 +102,7 @@ function EndedParticipationDropInner({
   embedDepth,
   maxEmbedDepth,
 }: EndedParticipationDropProps) {
+  const locale = useBrowserLocale();
   const timeAgoShort = useTimeAgoShort();
   const isActiveDrop = activeDrop?.drop.id === drop.id;
   const router = useRouter();
@@ -251,7 +255,9 @@ function EndedParticipationDropInner({
           )}
         </div>
         <div className="tw-flex tw-w-fit tw-items-center tw-whitespace-nowrap tw-rounded-md tw-border tw-border-solid tw-border-iron-500/25 tw-bg-iron-600/10 tw-px-2 tw-py-0.5 tw-font-medium tw-text-iron-500">
-          <span className="tw-text-xs">Participant</span>
+          <span className="tw-text-xs">
+            {t(locale, "waves.dropControls.dropVoting.participantLabel")}
+          </span>
         </div>
       </div>
     );

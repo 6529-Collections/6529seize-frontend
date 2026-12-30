@@ -1,10 +1,16 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 import { postDropUpdate } from "@/services/api/signed-drop-writes";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import type { ApiUpdateDropRequest } from "@/generated/models/ApiUpdateDropRequest";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -18,16 +24,21 @@ interface DropUpdateMutationParams {
   dropId: string;
   request: ApiUpdateDropRequest;
   currentDrop: ApiDrop;
+  readonly onSaved?: () => void;
 }
 
-export const useDropUpdateMutation = () => {
+export const useDropUpdateMutation = (rowDropId: string) => {
   const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const { invalidateDrops } = useContext(ReactQueryWrapperContext);
   const myStreamContext = useMyStreamActions();
   const queryClient = useQueryClient();
 
-  return useMutation({
+  // The row can be virtualized away and remounted during an outstanding save.
+  const mutationKey = ["update-drop", rowDropId];
+  const isSaving = useIsMutating({ mutationKey }) > 0;
+  const mutation = useMutation({
+    mutationKey,
     mutationFn: async ({
       dropId,
       request,
@@ -36,9 +47,11 @@ export const useDropUpdateMutation = () => {
       await postDropUpdate({ dropId, waveId: currentDrop.wave.id }, request, {
         errorMode: "structured",
       }),
-    onSuccess: (updatedDrop, { dropId }) => {
+    onSuccess: (updatedDrop, { dropId, onSaved }) => {
+      // Unlike per-call callbacks this runs even after a virtualized row unmounts.
+      onSaved?.();
       setToast({
-        message: "Drop updated.",
+        title: t(locale, "waves.dropControls.dropActions.updated"),
         type: "success",
       });
 
@@ -73,16 +86,16 @@ export const useDropUpdateMutation = () => {
         error instanceof Error ? error.message : String(error);
       if (errorMessage.includes("can't be edited after")) {
         setToast({
-          message:
-            "This drop can no longer be edited. Drops can only be edited within 5 minutes of creation.",
+          message: t(locale, "waveDropControls.update.expired"),
           type: "error",
         });
       } else {
         setToast({
-          message: "Couldn't update this drop. Please try again.",
+          message: t(locale, "waveDropControls.update.failed"),
           type: "error",
         });
       }
     },
   });
+  return { ...mutation, isSaving };
 };

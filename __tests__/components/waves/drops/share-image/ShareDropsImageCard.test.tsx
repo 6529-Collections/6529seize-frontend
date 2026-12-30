@@ -61,3 +61,42 @@ describe("ShareDropsImageCard reactions", () => {
     expect(screen.getByText("🔥").parentElement).toHaveTextContent("2");
   });
 });
+
+describe("ShareDropsImageCard level badge", () => {
+  const renderLevel = (level: number) =>
+    render(
+      <ShareDropsImageCard
+        wave={{ id: "wave-1", name: "Sample Wave", picture: null } as never}
+        drops={[{ ...DROP, author: { ...DROP.author, level } }]}
+        messages={[]}
+        time={{ mode: "utc" }}
+        include={{ waveHeader: true, reactions: false }}
+        locale="en-US"
+      />
+    );
+
+  it("draws a two-digit level in the 19px circle", () => {
+    renderLevel(27);
+
+    expect(screen.getByText("27")).toHaveClass(
+      "tw-h-[19px]",
+      "tw-w-[19px]",
+      "tw-text-[9px]",
+      "tw-rounded-full"
+    );
+  });
+
+  it("draws a three-digit level in a pill of the same height and font", () => {
+    renderLevel(134);
+
+    const badge = screen.getByText("134");
+    expect(badge).toHaveClass(
+      "tw-h-[19px]",
+      "tw-min-w-[19px]",
+      "tw-px-1",
+      "tw-text-[9px]",
+      "tw-rounded-full"
+    );
+    expect(badge).not.toHaveClass("tw-w-[19px]");
+  });
+});

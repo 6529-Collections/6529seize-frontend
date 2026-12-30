@@ -1,11 +1,11 @@
 "use client";
+import "@/i18n/namespaces/emma";
 
 import Pagination from "@/components/pagination/Pagination";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useEffect, useState } from "react";
 
-import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
@@ -15,6 +15,7 @@ import {
   DownloadsTable,
 } from "./CommunityDownloadsHelpers";
 import { formatDownloadDate } from "./communityDownloadsDate";
+import { useDownloadTitle } from "./useDownloadTitle";
 
 const PAGE_SIZE = 25;
 
@@ -27,7 +28,7 @@ interface SubscriptionDownload {
 
 export default function CommunityDownloadsSubscriptions() {
   const locale = useBrowserLocale();
-  useSetTitle("Meme Subscriptions | Open Data");
+  const title = useDownloadTitle(locale, "emma.labelMemeSubscriptions");
 
   const [downloads, setDownloads] = useState<SubscriptionDownload[]>();
   const [totalResults, setTotalResults] = useState(0);
@@ -47,7 +48,7 @@ export default function CommunityDownloadsSubscriptions() {
   }, [page]);
 
   return (
-    <DownloadsLayout title="Meme Subscriptions">
+    <DownloadsLayout title={title}>
       <DownloadsTable
         data={downloads}
         columns={[

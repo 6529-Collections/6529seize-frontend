@@ -97,9 +97,9 @@ export const TECH_WEEKLY_PR_REPORT = {
     },
     {
       key: "reviewbot",
-      name: "6529reviewbot",
-      repoFullName: "6529-Collections/6529reviewbot",
-      githubUrl: "https://github.com/6529-Collections/6529reviewbot",
+      name: "6529-reviewbot",
+      repoFullName: "6529-Collections/6529-reviewbot",
+      githubUrl: "https://github.com/6529-Collections/6529-reviewbot",
       prCount: 22,
       stateSummary: "all merged",
       focus:
@@ -159,9 +159,9 @@ const PREVIOUS_TECH_WEEKLY_PR_REPORT = {
     },
     {
       key: "reviewbot",
-      name: "6529reviewbot",
-      repoFullName: "6529-Collections/6529reviewbot",
-      githubUrl: "https://github.com/6529-Collections/6529reviewbot",
+      name: "6529-reviewbot",
+      repoFullName: "6529-Collections/6529-reviewbot",
+      githubUrl: "https://github.com/6529-Collections/6529-reviewbot",
       prCount: 349,
       stateSummary: "all merged",
       focus: "Standalone GitHub App launch, budgets, dogfood, hotfixes",

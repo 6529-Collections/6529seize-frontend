@@ -15,30 +15,33 @@ describe("Messages page", () => {
     jest.clearAllMocks();
   });
 
-  it("redirects legacy message query routes to canonical message paths", async () => {
-    (redirect as jest.Mock).mockImplementation(() => {
-      throw new Error("NEXT_REDIRECT");
-    });
+  it.each(["dm-wave-123", `0x${"a".repeat(64)}`])(
+    "redirects ?wave=%s to the wave path before rendering the inbox",
+    async (wave) => {
+      jest.mocked(redirect).mockImplementation(() => {
+        throw new Error("NEXT_REDIRECT");
+      });
 
-    await expect(
-      MessagesPage({
-        searchParams: Promise.resolve({
-          wave: "dm-wave-123",
-          drop: "drop-1",
-          divider: "7",
-        }),
-      } as any)
-    ).rejects.toThrow("NEXT_REDIRECT");
+      await expect(
+        MessagesPage({
+          searchParams: Promise.resolve({
+            wave,
+            drop: "drop-1",
+            divider: "7",
+          }),
+        })
+      ).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(redirect).toHaveBeenCalledWith(
-      "/messages/dm-wave-123?drop=drop-1&divider=7"
-    );
-  });
+      expect(redirect).toHaveBeenCalledWith(
+        `/messages/${wave}?drop=drop-1&divider=7`
+      );
+    }
+  );
 
   it("renders messages page when no legacy wave query exists", async () => {
     const result = await MessagesPage({
       searchParams: Promise.resolve({ drop: "drop-1" }),
-    } as any);
+    });
 
     expect(redirect).not.toHaveBeenCalled();
     expect(result).toBeTruthy();

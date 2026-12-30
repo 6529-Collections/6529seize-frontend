@@ -8,6 +8,13 @@ import {
 import { DesktopAppDownloads } from "@/components/apps/DesktopAppDownloads";
 import type { DesktopAppVersion } from "@/components/apps/appDownloads";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+
 const refetch = jest.fn();
 let query: {
   data?: DesktopAppVersion[];
@@ -61,6 +68,7 @@ const app: DesktopAppVersion = {
 describe("DesktopAppDownloads", () => {
   beforeEach(() => {
     jest.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     refetch.mockReset();
     query = { data: [app], refetch };
   });
@@ -92,6 +100,31 @@ describe("DesktopAppDownloads", () => {
       screen.queryByText(/DMG installer|EXE installer/)
     ).not.toBeInTheDocument();
   });
+  it.each(["es-ES", "tr-TR", "ja-JP", "de-DE"] as const)(
+    "includes each visible action and its release details in %s link names",
+    (locale) => {
+      jest.mocked(useBrowserLocale).mockReturnValue(locale);
+      render(<DesktopAppDownloads />);
+
+      const mirror = t(locale, "apps.desktop.mirror");
+      const download = t(locale, "apps.desktop.download");
+      const file = t(locale, "apps.desktop.file.intel");
+      const links = screen.getAllByRole("link");
+      const legacyLinks = links.filter((link) =>
+        /legacy.dmg|mirror/.test(link.getAttribute("href") ?? "")
+      );
+      expect(legacyLinks).toHaveLength(2);
+      for (const link of legacyLinks) {
+        const action = link.textContent === download ? download : mirror;
+        expect(link).toHaveTextContent(action);
+        expect(link).toHaveAccessibleName(expect.stringContaining(action));
+        expect(link).toHaveAccessibleName(expect.stringContaining("macOS"));
+        expect(link).toHaveAccessibleName(expect.stringContaining("0.3.15"));
+        expect(link).toHaveAccessibleName(expect.stringContaining(file));
+      }
+    }
+  );
+
   it.each([
     ["Win32", "Windows"],
     ["MacIntel", "macOS"],

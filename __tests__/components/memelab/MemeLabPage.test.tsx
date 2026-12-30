@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import {
   memeLabCard,
   memeLabMarketData,
@@ -6,6 +7,7 @@ import {
 import { ApiMemeLabTokenTypeEnum } from "@/generated/models/ApiMemeLab";
 import type { ApiMemeLabStats } from "@/generated/models/ApiMemeLabStats";
 import { SeizeConnectProvider } from "@/components/auth/SeizeConnectContext";
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import MemeLabPageComponent from "@/components/memelab/MemeLabPage";
 import { MEME_FOCUS } from "@/components/the-memes/MemeShared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -408,6 +410,38 @@ function setupMockApiCalls(
 }
 
 describe("MemeLabPageComponent", () => {
+  it("preserves five decimal places in translated ETH prices", async () => {
+    setupMockApiCalls(1, {
+      mint_price: 1234.01234,
+    });
+    renderWithQueryClient(<MemeLabPageComponent nftId="1" locale="de-DE" />);
+    expect(await screen.findByText("1.234,01234")).toBeVisible();
+  });
+
+  it("keeps explicit English in Meme Lab navigation", async () => {
+    setupMockApiCalls(1, {
+      market_data: memeLabMarketData({ has_distribution: true }),
+    });
+    renderWithQueryClient(
+      <LocalizedRoute requestedLocale="en-US">
+        <MemeLabPageComponent nftId="1" />
+      </LocalizedRoute>
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Test Collection" })
+    ).toHaveAttribute(
+      "href",
+      "/meme-lab/collection/Test-Collection?locale=en-US"
+    );
+    expect(
+      screen.getByRole("link", { name: "Back to Meme Lab" })
+    ).toHaveAttribute("href", "/meme-lab?locale=en-US");
+    expect(
+      screen.getByRole("link", { name: "Distribution Plan" })
+    ).toHaveAttribute("href", "/meme-lab/1/distribution?locale=en-US");
+  });
+
   it("renders without crashing", async () => {
     setupMockApiCalls();
 
@@ -829,6 +863,37 @@ describe("MemeLabPageComponent", () => {
     });
   });
 
+  it("localizes asset controls without changing their metadata targets", async () => {
+    mockSearchParamsWithFocus(MEME_FOCUS.THE_ART, "de-DE");
+    const image = "https://top-level.example/image.png";
+    setupMockApiCalls(1, {
+      media: { image, animation: "https://top-level.example/animation.mp4" },
+      metadata: {
+        attributes: [],
+        image_details: { format: "PNG" },
+        animation_details: { format: "MP4" },
+      },
+    });
+
+    await act(async () => {
+      renderWithQueryClient(<MemeLabPageComponent nftId="1" locale="de-DE" />);
+    });
+
+    const link = await screen.findByRole("link", {
+      name: t("de-DE", "theMemes.detail.art.links.openImage"),
+    });
+    expect(link).not.toHaveAccessibleName("Open image in new tab");
+    expect(link).toHaveTextContent(
+      t("de-DE", "theMemes.detail.art.links.open")
+    );
+    expect(link).toHaveAttribute("href", image);
+    expect(
+      screen.getByRole("link", {
+        name: t("de-DE", "collectionControls.assets.openJson"),
+      })
+    ).toHaveAttribute("href", "https://metadata.example/lab.json");
+  });
+
   it("prefers metadata animation_url over top-level animation for art links", async () => {
     mockSearchParamsWithFocus(MEME_FOCUS.THE_ART);
 
@@ -1190,16 +1255,21 @@ describe("MemeLabPageComponent", () => {
       });
 
       expect(
-        screen.getByRole("link", { name: "Back to Meme Lab" })
+        screen.getByRole("link", {
+          name: t("de-DE", "memeLab.detail.backLink.ariaLabel"),
+        })
       ).toHaveAttribute("href", "/meme-lab?locale=de-DE");
+      const mintDay = new Intl.DateTimeFormat(
+        "de-DE",
+        MEME_LAB_TEST_MINT_DATE_FORMAT
+      ).format(new Date("2023-01-01"));
       expect(
-        screen.getByText(
-          new Intl.DateTimeFormat(
-            "de-DE",
-            MEME_LAB_TEST_MINT_DATE_FORMAT
-          ).format(new Date("2023-01-01"))
+        within(screen.getByTestId("meme-lab-card-live-details")).getByText(
+          mintDay
         )
       ).toBeInTheDocument();
+      // The header and the artwork details both show the selected locale.
+      expect(screen.getAllByText(mintDay)).toHaveLength(2);
       expect(
         screen.getByRole("link", { name: "Test Collection" })
       ).toHaveAttribute(
@@ -1208,7 +1278,11 @@ describe("MemeLabPageComponent", () => {
       );
 
       await act(async () => {
-        screen.getByRole("button", { name: "Collectors" }).click();
+        screen
+          .getByRole("button", {
+            name: t("de-DE", "memeLab.detail.tabs.collectors"),
+          })
+          .click();
       });
 
       await waitFor(() => {
@@ -1232,7 +1306,9 @@ describe("MemeLabPageComponent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("heading", { name: "The Memes References" })
+          screen.getByRole("heading", {
+            name: t("de-DE", "memeLab.detail.references.title"),
+          })
         ).toBeInTheDocument();
       });
       expect(mockPrintMemeReferences).toHaveBeenCalledWith(
@@ -1240,7 +1316,8 @@ describe("MemeLabPageComponent", () => {
         "the-memes",
         true,
         true,
-        "de-DE"
+        "de-DE",
+        { locale: "de-DE", keepDefaultLocale: false }
       );
     });
   });

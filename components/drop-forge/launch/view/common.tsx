@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/drop-forge";
 import {
   ArrowLeftIcon,
   ArrowTopRightOnSquareIcon,
@@ -14,7 +17,7 @@ import DropForgeTestnetIndicator from "@/components/drop-forge/DropForgeTestnetI
 import { getDropForgeStorageLocationInfo } from "@/components/drop-forge/drop-forge-storage-location.helpers";
 import type { DropForgeLaunchClaimPermissionFallbackViewProps } from "@/components/drop-forge/launch/view/types";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 export const BTN_SUBSCRIPTIONS_AIRDROP =
   "tw-h-12 tw-w-full lg:tw-w-64 tw-rounded-lg tw-border-0 tw-ring-1 tw-ring-inset tw-ring-primary-400/60 tw-bg-primary-500 tw-px-5 tw-text-base tw-font-semibold tw-text-white tw-transition-colors tw-duration-150 enabled:hover:tw-bg-primary-600 enabled:hover:tw-ring-primary-300 enabled:active:tw-bg-primary-700 enabled:active:tw-ring-primary-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-50";
@@ -42,13 +45,16 @@ export function DropForgePhaseDateTimeField({
   changedFieldBoxClassName: string;
   changedFieldBoxLabelClassName: string;
 }>) {
+  const dateTimeId = useId();
   return (
     <DropForgeFieldBox
       label={label}
+      htmlFor={dateTimeId}
       className={changed ? changedFieldBoxClassName : ""}
       labelClassName={changed ? changedFieldBoxLabelClassName : ""}
     >
       <input
+        id={dateTimeId}
         type="datetime-local"
         value={isPhaseSelected ? value : ""}
         onChange={(e) => onChange(e.target.value)}
@@ -95,6 +101,8 @@ export function DropForgeLaunchClaimHeader({
   craftHref: string;
   showAutoLaunch: boolean;
 }>) {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-mb-6">
       <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center sm:tw-gap-4">
@@ -103,14 +111,14 @@ export function DropForgeLaunchClaimHeader({
           className="tw-inline-flex tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-text-iron-400 tw-no-underline hover:tw-text-iron-50 sm:tw-w-auto sm:tw-justify-start"
         >
           <ArrowLeftIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
-          Back to Launch list
+          {t(locale, "dropForge.backToLaunchListAction")}
         </Link>
         <Link
           href={craftHref}
           className="tw-inline-flex tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-text-iron-400 tw-no-underline hover:tw-text-iron-50 sm:tw-ml-auto sm:tw-w-auto sm:tw-justify-start"
         >
           <ArrowTopRightOnSquareIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
-          Go to Craft
+          {t(locale, "dropForge.goToCraftAction")}
         </Link>
       </div>
       <div className="tw-mt-2 tw-flex tw-flex-col tw-items-center tw-gap-3 sm:tw-flex-row sm:tw-items-start sm:tw-justify-between">
@@ -210,13 +218,17 @@ function DropForgeActionCompletionToggle({
   ariaLabel: string;
   onToggle: (action: string, completed: boolean) => Promise<void>;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   if (!action) {
     return null;
   }
 
   return (
     <div className="tw-inline-flex tw-items-center tw-gap-3">
-      <span className="tw-text-sm tw-text-iron-400">Completed</span>
+      <span className="tw-text-sm tw-text-iron-400">
+        {t(uiLocale, "dropForge.completedStatus")}
+      </span>
       <Toggle
         checked={action.completed}
         disabled={disabled}

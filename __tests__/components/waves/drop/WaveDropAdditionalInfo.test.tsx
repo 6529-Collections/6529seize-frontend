@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { forwardRef, type ComponentProps } from "react";
 import {
   fireEvent,
@@ -382,7 +383,7 @@ describe("WaveDropAdditionalInfo", () => {
   });
 
   it.each(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"] as const)(
-    "keeps headings and distinct image names available through %s fallback",
+    "keeps headings and distinct image names available with %s translations or fallback",
     (locale) => {
       jest.mocked(useBrowserLocale).mockReturnValue(locale);
       render(
@@ -411,34 +412,44 @@ describe("WaveDropAdditionalInfo", () => {
         />
       );
       for (const heading of [
-        "Preview Image",
-        "Promo Video",
-        "Additional Media",
-        "About the Artist",
-        "Artwork Commentary",
+        t(locale, "drop.additionalInfo.previewImage"),
+        t(locale, "drop.additionalInfo.promoVideo"),
+        t(locale, "drop.additionalInfo.additionalMedia"),
+        t(locale, "drop.additionalInfo.aboutArtist"),
+        t(locale, "drop.additionalInfo.commentary"),
       ]) {
         expect(
           screen.getByRole("heading", { name: heading })
         ).toBeInTheDocument();
       }
-      for (const name of [
-        "Preview image",
-        "Additional media 1",
-        "Additional media 2",
-      ]) {
+      const imageNames = [
+        t(locale, "drop.additionalInfo.previewImageAlt"),
+        t(locale, "drop.additionalInfo.mediaAlt", { index: 1 }),
+        t(locale, "drop.additionalInfo.mediaAlt", { index: 2 }),
+      ];
+      expect(new Set(imageNames).size).toBe(3);
+      for (const name of imageNames) {
         expect(screen.getByRole("img", { name })).toBeInTheDocument();
       }
       expect(
-        screen.getByRole("button", { name: "Open preview image" })
+        screen.getByRole("button", {
+          name: t(locale, "drop.additionalInfo.openPreviewImage"),
+        })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Open additional media 1" })
+        screen.getByRole("button", {
+          name: t(locale, "drop.additionalInfo.openMedia", { index: 1 }),
+        })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Open additional media 2" })
+        screen.getByRole("button", {
+          name: t(locale, "drop.additionalInfo.openMedia", { index: 2 }),
+        })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Open in new tab" })
+        screen.getByRole("button", {
+          name: t(locale, "theMemes.detail.art.media.openInNewTab"),
+        })
       ).toBeInTheDocument();
     }
   );

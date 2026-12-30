@@ -367,7 +367,9 @@ must sign, and sale proceeds go to that wallet.
 Choose 1, 7 or 30 days, or **Custom…**. On mobile layouts, expiry choices open
 in a bottom sheet. A custom expiry uses the
 displayed local time zone and preserves the exact date and time you choose.
-It must be at least five minutes away and within the supported 30-day window.
+Choose at least one hour for offers and at least five minutes for listings.
+Both have a 30-day limit. Allow time to review and sign your offer. If the
+expiry is too close when you prepare it, choose a later time and review it again.
 Invalid calendar dates and local times that are missing or repeated during a
 daylight-saving change require another time. Refreshing a quote does not move
 the order's expiry. An expired signed order cannot be extended by refreshing.

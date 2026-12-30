@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useEffect, useState } from "react";
 import { FunctionSelectors } from "../nextgen_contracts";
 import {
@@ -48,6 +51,7 @@ function getFunctionSelector(type: ProposalType) {
 export default function NextGenAdminProposeAddressesAndPercentages(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -98,25 +102,43 @@ export default function NextGenAdminProposeAddressesAndPercentages(
     contractWrite.reset();
     const errors = [];
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (!address1) {
-      errors.push("Primary address 1 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.primaryAddress", {
+          index: "1",
+        })
+      );
     }
     if (!address2) {
-      errors.push("Primary address 2 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.primaryAddress", {
+          index: "2",
+        })
+      );
     }
     if (!address3) {
-      errors.push("Primary address 3 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.primaryAddress", {
+          index: "3",
+        })
+      );
     }
     if (!percentage1) {
-      errors.push("Percentage 1 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.percent", { index: "1" })
+      );
     }
     if (!percentage2) {
-      errors.push("Percentage 2 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.percent", { index: "2" })
+      );
     }
     if (!percentage3) {
-      errors.push("Percentage 3 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.percent", { index: "3" })
+      );
     }
     if (errors.length > 0) {
       setErrors(errors);
@@ -155,7 +177,11 @@ export default function NextGenAdminProposeAddressesAndPercentages(
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
         close={props.close}
-        title={`Propose ${props.type} Addresses and Percentages`}
+        title={
+          props.type === ProposalType.PRIMARY
+            ? t(locale, "nextgenActions.admin.form.proposePrimary")
+            : t(locale, "nextgenActions.admin.form.proposeSecondary")
+        }
       />
       <Row className="tw-pt-4">
         <Col>
@@ -168,32 +194,80 @@ export default function NextGenAdminProposeAddressesAndPercentages(
               }}
             />
             <NextGenAdminTextFormGroup
-              title={`${props.type} Address 1`}
+              title={
+                props.type === ProposalType.PRIMARY
+                  ? t(locale, "nextgenActions.admin.form.primaryAddress", {
+                      index: "1",
+                    })
+                  : t(locale, "nextgenActions.admin.form.secondaryAddress", {
+                      index: "1",
+                    })
+              }
               value={address1}
               setValue={setAddress1}
             />
             <NextGenAdminTextFormGroup
-              title={`${props.type} Address 2`}
+              title={
+                props.type === ProposalType.PRIMARY
+                  ? t(locale, "nextgenActions.admin.form.primaryAddress", {
+                      index: "2",
+                    })
+                  : t(locale, "nextgenActions.admin.form.secondaryAddress", {
+                      index: "2",
+                    })
+              }
               value={address2}
               setValue={setAddress2}
             />
             <NextGenAdminTextFormGroup
-              title={`${props.type} Address 3`}
+              title={
+                props.type === ProposalType.PRIMARY
+                  ? t(locale, "nextgenActions.admin.form.primaryAddress", {
+                      index: "3",
+                    })
+                  : t(locale, "nextgenActions.admin.form.secondaryAddress", {
+                      index: "3",
+                    })
+              }
               value={address3}
               setValue={setAddress3}
             />
             <NextGenAdminTextFormGroup
-              title={`${props.type} Percentage 1`}
+              title={
+                props.type === ProposalType.PRIMARY
+                  ? t(locale, "nextgenActions.admin.form.primaryPercent", {
+                      index: "1",
+                    })
+                  : t(locale, "nextgenActions.admin.form.secondaryPercent", {
+                      index: "1",
+                    })
+              }
               value={percentage1}
               setValue={setPercentage1}
             />
             <NextGenAdminTextFormGroup
-              title={`${props.type} Percentage 2`}
+              title={
+                props.type === ProposalType.PRIMARY
+                  ? t(locale, "nextgenActions.admin.form.primaryPercent", {
+                      index: "2",
+                    })
+                  : t(locale, "nextgenActions.admin.form.secondaryPercent", {
+                      index: "2",
+                    })
+              }
               value={percentage2}
               setValue={setPercentage2}
             />
             <NextGenAdminTextFormGroup
-              title={`${props.type} Percentage 3`}
+              title={
+                props.type === ProposalType.PRIMARY
+                  ? t(locale, "nextgenActions.admin.form.primaryPercent", {
+                      index: "3",
+                    })
+                  : t(locale, "nextgenActions.admin.form.secondaryPercent", {
+                      index: "3",
+                    })
+              }
               value={percentage3}
               setValue={setPercentage3}
             />
@@ -203,7 +277,7 @@ export default function NextGenAdminProposeAddressesAndPercentages(
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

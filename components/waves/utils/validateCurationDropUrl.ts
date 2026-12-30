@@ -1,49 +1,72 @@
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
+
 type CurationUrlValidationResult = {
   error: true;
   helperText: string;
 } | null;
 
-const URL_ONLY_HELPER_TEXT = "Enter URL only (no extra text).";
-const INVALID_URL_HELPER_TEXT = "Enter a valid HTTPS URL.";
-const ALLOWED_URL_HELPER_TEXT =
-  "URL must match a supported curation link format.";
-
 type SupportedCurationUrlExample = {
-  readonly label: string;
+  readonly labelKey: MessageKey;
   readonly example: string;
 };
 
-const toSupportedCurationUrlExample = ([label, example]: readonly [
-  string,
+const toSupportedCurationUrlExample = ([labelKey, example]: readonly [
+  MessageKey,
   string,
 ]): SupportedCurationUrlExample => ({
-  label,
+  labelKey,
   example,
 });
 
 export const SUPPORTED_CURATION_URL_EXAMPLES: readonly SupportedCurationUrlExample[] =
   (
     [
-      ["SuperRare artwork", "https://superrare.com/artwork/eth/0x.../123"],
-      ["Transient NFT", "https://transient.xyz/nfts/ethereum/0x.../123"],
-      ["Transient mint", "https://transient.xyz/mint/your-drop-slug"],
-      ["Manifold listing", "https://manifold.xyz/@creator/id/123"],
-      ["Foundation mint", "https://foundation.app/mint/eth/0x.../123"],
-      ["gammaio ordinal", "https://gamma.io/ordinals/abc123i0"],
       [
-        "gammaio print details",
+        "waveComposition.curation.example.superRareArtwork",
+        "https://superrare.com/artwork/eth/0x.../123",
+      ],
+      [
+        "waveComposition.curation.example.transientNft",
+        "https://transient.xyz/nfts/ethereum/0x.../123",
+      ],
+      [
+        "waveComposition.curation.example.transientMint",
+        "https://transient.xyz/mint/your-drop-slug",
+      ],
+      [
+        "waveComposition.curation.example.manifoldListing",
+        "https://manifold.xyz/@creator/id/123",
+      ],
+      [
+        "waveComposition.curation.example.foundationMint",
+        "https://foundation.app/mint/eth/0x.../123",
+      ],
+      [
+        "waveComposition.curation.example.gammaOrdinal",
+        "https://gamma.io/ordinals/abc123i0",
+      ],
+      [
+        "waveComposition.curation.example.gammaPrint",
         "https://gamma.io/ordinals/prints/your-print-id/details",
       ],
       [
-        "gammaio collection token",
+        "waveComposition.curation.example.gammaCollection",
         "https://gamma.io/collections/collection-slug/123",
       ],
       [
-        "gammaio Stacks NFT",
+        "waveComposition.curation.example.gammaStacks",
         "https://gamma.io/stacks/nfts/SP...collection_123",
       ],
-      ["OpenSea item", "https://opensea.io/item/ethereum/0x.../123"],
-      ["OpenSea asset", "https://opensea.io/assets/ethereum/0x.../123"],
+      [
+        "waveComposition.curation.example.openSeaItem",
+        "https://opensea.io/item/ethereum/0x.../123",
+      ],
+      [
+        "waveComposition.curation.example.openSeaAsset",
+        "https://opensea.io/assets/ethereum/0x.../123",
+      ],
     ] as const
   ).map(toSupportedCurationUrlExample);
 
@@ -186,20 +209,14 @@ export const normalizeCurationDropInput = (value: string): string | null => {
 };
 
 export const validateCurationDropInput = (
-  value: string
+  value: string,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): CurationUrlValidationResult => {
   const trimmed = value.trim();
-  if (!trimmed.length) {
+  if (!trimmed.length || HAS_WHITESPACE_REGEX.test(trimmed)) {
     return {
       error: true,
-      helperText: URL_ONLY_HELPER_TEXT,
-    };
-  }
-
-  if (HAS_WHITESPACE_REGEX.test(trimmed)) {
-    return {
-      error: true,
-      helperText: URL_ONLY_HELPER_TEXT,
+      helperText: t(locale, "waveComposition.curation.urlOnly"),
     };
   }
 
@@ -207,14 +224,14 @@ export const validateCurationDropInput = (
   if (!parsedUrl) {
     return {
       error: true,
-      helperText: INVALID_URL_HELPER_TEXT,
+      helperText: t(locale, "waveComposition.curation.invalidUrl"),
     };
   }
 
   if (!isAllowedCurationUrl(parsedUrl)) {
     return {
       error: true,
-      helperText: ALLOWED_URL_HELPER_TEXT,
+      helperText: t(locale, "waveComposition.curation.unsupportedUrl"),
     };
   }
 

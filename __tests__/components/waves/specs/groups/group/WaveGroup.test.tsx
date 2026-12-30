@@ -17,6 +17,11 @@ jest.mock(
 );
 
 jest.mock("@/helpers/waves/waves.helpers", () => ({ canEditWave: jest.fn() }));
+// The 6529 Network's answer for a moved wave; 6529.io's rule elsewhere.
+const mockChain = { onChain: false, canSign: false, controller: false };
+jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
+  useWaveChainSettings: () => mockChain,
+}));
 jest.mock("@/hooks/isMobileDevice", () => ({
   __esModule: true,
   default: jest.fn(),
@@ -45,6 +50,11 @@ describe("WaveGroup", () => {
   beforeEach(() => {
     canEditWave.mockReturnValue(true);
     useIsMobileDevice.mockReturnValue(false);
+    Object.assign(mockChain, {
+      onChain: false,
+      canSign: false,
+      controller: false,
+    });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -82,5 +92,50 @@ describe("WaveGroup", () => {
     );
 
     expect(screen.getByText("Public")).toBeInTheDocument();
+  });
+
+  describe("in a wave on the 6529 Network", () => {
+    const scope = { group: { is_direct_message: false } } as any;
+
+    it("shows the control to someone the chain lets sign, whatever 6529.io says", () => {
+      canEditWave.mockReturnValue(false);
+      Object.assign(mockChain, { onChain: true, canSign: true });
+      render(<WaveGroup {...baseProps} scope={scope} />, { wrapper });
+      expect(screen.getByTestId("edit")).toBeInTheDocument();
+    });
+
+    it("hides it from someone the chain doesn't let sign, whatever 6529.io says", () => {
+      Object.assign(mockChain, { onChain: true, canSign: false });
+      render(<WaveGroup {...baseProps} scope={scope} />, { wrapper });
+      expect(screen.queryByTestId("edit")).toBeNull();
+    });
+
+    it("shows the admin group's control to the wave's controller alone", () => {
+      Object.assign(mockChain, { onChain: true, canSign: true });
+      const { rerender } = render(
+        <WaveGroup {...baseProps} type={WaveGroupType.ADMIN} scope={scope} />,
+        { wrapper }
+      );
+      expect(screen.queryByTestId("edit")).toBeNull();
+
+      mockChain.controller = true;
+      rerender(
+        <WaveGroup {...baseProps} type={WaveGroupType.ADMIN} scope={scope} />
+      );
+      expect(screen.getByTestId("edit")).toBeInTheDocument();
+    });
+
+    it("hides it while acting as a proxy", () => {
+      Object.assign(mockChain, { onChain: true, canSign: true });
+      const proxied = ({ children }: any) => (
+        <AuthContext.Provider
+          value={{ ...auth, activeProfileProxy: { id: "proxy" } }}
+        >
+          {children}
+        </AuthContext.Provider>
+      );
+      render(<WaveGroup {...baseProps} scope={scope} />, { wrapper: proxied });
+      expect(screen.queryByTestId("edit")).toBeNull();
+    });
   });
 });

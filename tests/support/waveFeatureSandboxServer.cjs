@@ -8,6 +8,23 @@ const tailwind = require("tailwindcss");
 const loadConfig = require("tailwindcss/loadConfig");
 const root = path.resolve(__dirname, "../..");
 const fixture = path.join(__dirname, "waveFeatureFixture.tsx");
+const peerFixture = path.join(__dirname, "waveFeaturePeerFixture.tsx");
+const peerBoundaries = new Set([
+  "@/hooks/useBrowserLocale",
+  "@/hooks/useDisplayTimeZone",
+  "@/hooks/useAndroidBackLayer",
+  "@/components/brain/my-stream/layout/LayoutContext",
+  "./useCapacitor",
+  "@/lib/device-signing/device-key-store",
+  "@/lib/wave-peer/public-account",
+  "@/lib/wave-peer/public-packet",
+  "./public-device",
+  "./public-enrollment",
+  "./public-head",
+  "./public-publish",
+  "./public-relay",
+  "./public-timeline",
+]);
 const port = Number(process.env.PORT || 3302);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error(
@@ -99,10 +116,10 @@ const events = [];
 const people = [];
 const groups = [];
 
-async function start() {
-  const result = await esbuild.build({
+function buildFixture(entry) {
+  return esbuild.build({
     absWorkingDir: root,
-    entryPoints: [fixture],
+    entryPoints: [entry],
     bundle: true,
     write: false,
     format: "iife",
@@ -114,6 +131,8 @@ async function start() {
         name: "synthetic-wave-feature-boundaries",
         setup(build) {
           build.onResolve({ filter: /.*/ }, (args) => {
+            if (entry === peerFixture && peerBoundaries.has(args.path))
+              return { path: peerFixture };
             if (args.path.endsWith("/ContentTabContext"))
               return {
                 path: "@/components/brain/ContentTabContext",
@@ -160,6 +179,11 @@ async function start() {
       },
     ],
   });
+}
+
+async function start() {
+  const result = await buildFixture(fixture);
+  const peer = await buildFixture(peerFixture);
   const config = loadConfig(path.join(root, "tailwind.config.ts"));
   const css = await postcss([
     tailwind({
@@ -168,6 +192,9 @@ async function start() {
         "components/brain/left-sidebar/waves/**/*.{ts,tsx}",
         "components/brain/my-stream/MyStreamWave*Tabs.tsx",
         "components/brain/my-stream/MyStreamWaveTabOption.tsx",
+        "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
+        "components/e2ee/ui/E2eeDialog.tsx",
+        "components/utils/button/**/*.{ts,tsx}",
         "components/common/TabToggle.tsx",
         "components/common/TabCountBadge.tsx",
         "components/utils/select/**/*.{ts,tsx}",
@@ -201,9 +228,9 @@ async function start() {
   };
   const server = http.createServer(async (req, res) => {
     const pathname = new URL(req.url, `http://127.0.0.1:${port}`).pathname;
-    if (pathname === "/fixture.js") {
+    if (pathname === "/fixture.js" || pathname === "/peer.js") {
       res.setHeader("Content-Type", "text/javascript");
-      res.end(result.outputFiles[0].text);
+      res.end((pathname === "/peer.js" ? peer : result).outputFiles[0].text);
       return;
     }
     if (pathname === "/fixture.css") {
@@ -231,7 +258,7 @@ async function start() {
     }
     res.setHeader("Content-Type", "text/html");
     res.end(
-      '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic Wave feature fixture</title><link rel="stylesheet" href="/fixture.css"><style>body{background:#111;color:white;font-family:system-ui;margin:20px}main{max-width:800px}#sort-controls{margin:20px 0}</style></head><body><div id="root"></div><script src="/fixture.js"></script></body></html>'
+      `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic Wave feature fixture</title><link rel="stylesheet" href="/fixture.css"><style>body{background:#111;color:white;font-family:system-ui;margin:20px}main{max-width:800px}#sort-controls{margin:20px 0}</style></head><body><div id="root"></div><script src="${pathname === "/waves/peer-recovery" ? "/peer.js" : "/fixture.js"}"></script></body></html>`
     );
   });
   server.listen(port, "127.0.0.1", () =>

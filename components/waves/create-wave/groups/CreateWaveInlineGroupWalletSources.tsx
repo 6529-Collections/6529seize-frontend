@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { ArrowUpTrayIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import type { DragEvent } from "react";
@@ -13,6 +14,7 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import EmmaListSearch from "@/components/utils/input/emma/EmmaListSearch";
 import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { parseGroupWalletCsv } from "@/helpers/groups/group-wallet-csv";
 import { distributionPlanApiFetch } from "@/services/distribution-plan-api";
@@ -63,10 +65,10 @@ function SourceCount({
   readonly sourceName?: string | undefined;
 }) {
   const locale = useBrowserLocale();
-  const key =
-    count === 1
-      ? "waves.create.groups.inlineIdentities.sources.count.one"
-      : "waves.create.groups.inlineIdentities.sources.count.other";
+  const key = selectCountKey(locale, count, {
+    one: "waves.create.groups.inlineIdentities.sources.count.one",
+    other: "waves.create.groups.inlineIdentities.sources.count.other",
+  });
 
   return (
     <p

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import CompetitionVoters from "@/components/competitions/CompetitionVoters";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -11,10 +11,16 @@ jest.mock("@/contexts/CompetitionContext", () => ({
     competition: { id: "c1", wave_id: "w1", voting: { credit_type: "REP" } },
   }),
 }));
-jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
-  useCompetitionResource: () => ({
+const mockMore = jest.fn();
+let mockRefresh = false;
+let mockFailedEmpty = false;
+jest.mock("@/hooks/competitions/useDecisionVotes", () => ({
+  useDecisionVoters: () => ({
     isPending: false,
-    isError: false,
+    isError: mockFailedEmpty,
+    isRefetching: mockRefresh,
+    freshness: null,
+    restart: jest.fn(),
     data: {
       pages: [
         {
@@ -26,9 +32,10 @@ jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
         },
       ],
     },
-    hasNextPage: false,
+    ...(mockFailedEmpty ? { data: { pages: [{ data: [] }] } } : {}),
+    hasNextPage: mockRefresh,
     isFetchingNextPage: false,
-    fetchNextPage: jest.fn(),
+    fetchNextPage: mockMore,
   }),
 }));
 jest.mock(
@@ -96,6 +103,9 @@ const renderVoters = () =>
   );
 
 beforeEach(() => {
+  mockRefresh = false;
+  mockFailedEmpty = false;
+  mockMore.mockClear();
   observers = [];
   mockFetch.mockReset();
   mockFetch.mockImplementation(async ({ endpoint }: { endpoint: string }) => ({
@@ -109,6 +119,24 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.IntersectionObserver = originalIntersectionObserver;
+});
+
+it("shows only the error after an empty voter list fails to refresh", () => {
+  mockFailedEmpty = true;
+  renderVoters();
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it("keeps the paging control focusable but inert during refresh", () => {
+  mockRefresh = true;
+  renderVoters();
+  const more = screen.getByRole("button", { name: /more/i });
+  more.focus();
+  expect(more).toHaveFocus();
+  expect(more).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(more);
+  expect(mockMore).not.toHaveBeenCalled();
 });
 
 it("looks up voter identities only for rows near the viewport", async () => {

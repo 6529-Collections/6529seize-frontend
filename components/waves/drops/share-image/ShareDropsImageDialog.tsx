@@ -29,11 +29,13 @@ import {
 } from "@/helpers/waves/drop-clipboard.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { isWaveDirectMessage } from "@/helpers/waves/wave.helpers";
+import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { getSaveToDeviceMessage } from "@/hooks/useNativeSaveToDevice";
 import { canSaveToDeviceInNativeApp } from "@/helpers/native-media-save.helpers";
+import "@/i18n/namespaces/share-drops-image";
 import { t } from "@/i18n/messages";
 import {
   getDeviceTimeZone,
@@ -153,6 +155,7 @@ export default function ShareDropsImageDialog({
   const [textStatus, setTextStatus] = useState<"idle" | "copied" | "failed">(
     "idle"
   );
+  useAndroidBackLayer(true, dialogRef, onBack);
   useBodyScrollLock({ reserveScrollbarGap: true });
 
   const deviceTimeZone = useMemo(() => getDeviceTimeZone(), []);

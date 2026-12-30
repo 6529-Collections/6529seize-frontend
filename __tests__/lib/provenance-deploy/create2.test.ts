@@ -44,7 +44,10 @@ describe("the pinned creation code", () => {
   it("names the release the snapshot pins", () => {
     expect(creation.tag).toBe(REGISTRY_RELEASE.tag);
     expect(creation.commit).toBe(REGISTRY_RELEASE.commit);
-    expect(REGISTRY_RELEASE.tag).toBe("v1.0.0-beta.3");
+    expect(REGISTRY_RELEASE.tag).toBe("v1.0.0");
+    expect(REGISTRY_RELEASE.commit).toBe(
+      "0x9874d94d23e221c0d42baa84f4059ee43f90a1fc".slice(2)
+    );
   });
 
   it("is the snapshot whose sha256 the toolkit pins", () => {
@@ -62,9 +65,11 @@ describe("the pinned creation code", () => {
 });
 
 describe("CREATE2 address", () => {
-  it("reproduces the Museum registry's salt, init code hash and address", () => {
+  it("reproduces the Sepolia Museum registry's salt, init code hash and address", () => {
+    // Its salt names the release it was deployed from, v1.0.0-beta.3, whose code the pinned
+    // v1.0.0 release repeats byte for byte.
     expect(
-      saltPhrase("6529networkmuseum", "sepolia", REGISTRY_RELEASE.tag)
+      saltPhrase("6529networkmuseum", "sepolia", "v1.0.0-beta.3")
     ).toBe(MUSEUM.saltPreimage);
     expect(saltFromPhrase(MUSEUM.saltPreimage)).toBe(MUSEUM.salt);
     expect(initCodeHash(code, MUSEUM.owner)).toBe(MUSEUM.initCodeHash);

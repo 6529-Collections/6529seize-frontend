@@ -1,4 +1,7 @@
 "use client";
+import { tRich } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
@@ -25,6 +28,8 @@ export default function NotificationPriorityAlert({
   readonly onReply: (param: DropInteractionParams) => void;
   readonly onDropContentClick?: ((drop: ExtendedDrop) => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const { createReplyClickHandler, createQuoteClickHandler } =
     useWaveNavigation();
 
@@ -38,10 +43,16 @@ export default function NotificationPriorityAlert({
         />
       }
     >
-      <span className="tw-text-sm tw-font-normal tw-text-iron-50">
-        <span className="tw-text-iron-400">sent a priority alert 🚨</span>{" "}
-        <NotificationTimestamp createdAt={notification.created_at} />
-      </span>
+      {(actor) => (
+        <span className="tw-text-sm tw-font-normal tw-text-iron-50">
+          <span className="tw-text-iron-400">
+            {tRich(locale, "waveStreamControls.notificationPriorityAlertSent", {
+              actor,
+            })}
+          </span>{" "}
+          <NotificationTimestamp createdAt={notification.created_at} />
+        </span>
+      )}
     </NotificationHeader>
   );
 

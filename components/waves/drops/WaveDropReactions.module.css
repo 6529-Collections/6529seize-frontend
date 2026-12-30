@@ -26,10 +26,12 @@
   display: inline-block;
 }
 
-.reactionSlideUp {
-  animation: reaction-slide-up 0.1s ease-out;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .reactionSlideUp {
+    animation: reaction-slide-up 0.1s ease-out;
+  }
 
-.reactionSlideDown {
-  animation: reaction-slide-down 0.1s ease-out;
+  .reactionSlideDown {
+    animation: reaction-slide-down 0.1s ease-out;
+  }
 }

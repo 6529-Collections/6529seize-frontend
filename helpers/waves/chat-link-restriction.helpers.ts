@@ -1,7 +1,11 @@
+import "@/i18n/namespaces/wave-feedback";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 
-export const CHAT_LINK_RESTRICTION_MESSAGE =
-  "Links are not allowed in this wave";
+export const getChatLinkRestrictionMessage = (
+  locale: SupportedLocale
+): string => t(locale, "waveFeedback.validation.linksDisabled");
 
 export const areHandlesEqual = (
   left: string | null | undefined,

@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import {
+  connectionSetupSchema,
   openConnectionSetup,
   sealConnectionSetup,
   type ConnectionSetupBundle,
@@ -26,6 +27,23 @@ const bundle: ConnectionSetupBundle = {
     device_label: "6529 Desktop",
   },
 };
+
+it("accepts legacy profile identifiers and enforces the grant scope limit", () => {
+  const profileId = "11111111-1111-1111-1111-111111111111";
+  const setup = { ...bundle, profileId };
+  expect(connectionSetupSchema.parse(setup)).toEqual(setup);
+  expect(
+    connectionSetupSchema.safeParse({ ...setup, profileId: "invalid" }).success
+  ).toBe(false);
+  const grant = bundle.request.grant;
+  const request = {
+    ...bundle.request,
+    grant: { ...grant, scopes: [...grant.scopes, "extra"] },
+  };
+  expect(connectionSetupSchema.safeParse({ ...setup, request }).success).toBe(
+    false
+  );
+});
 
 it("round trips a v2 grant's suite set (D172)", async () => {
   const v2: ConnectionSetupBundle = {

@@ -1,5 +1,6 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -7,7 +8,6 @@ import {
   LIST_LINK,
   QUIET_BUTTON,
 } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
@@ -18,15 +18,13 @@ import type {
 import { byteKey, byteRole, ROLE_FAMILY, type RoleFamily } from "./stepModel";
 import { byteCellLabel, byteDecision } from "./stepText";
 
-const locale = DEFAULT_LOCALE;
-
 /** The top bar of a cell and the key's swatch, by family. */
 const BAR: Readonly<Record<RoleFamily, string>> = {
   heights: "tw-border-t-sky-400",
   type: "tw-border-t-rose-400",
   shape: "tw-border-t-emerald-400",
   colour: "tw-border-t-amber-300",
-  unread: "tw-border-t-iron-600",
+  unread: "tw-border-t-iron-500",
 };
 
 /** A cell's border, ground and text: chosen, lit by the step, or neither. */
@@ -60,7 +58,10 @@ export function typeHref(type: SquiggleType): string {
   return `${squiggleRoutes.room("types")}#type-${type.toLowerCase()}`;
 }
 
-export function typeLinkText(type: SquiggleType): string {
+export function typeLinkText(
+  type: SquiggleType,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   return t(locale, "museum.squiggle.steps.type.link", {
     type,
     room: t(locale, "museum.squiggle.room.types"),
@@ -72,10 +73,9 @@ function hex(value: number): string {
 }
 
 /**
- * The hash's thirty-two bytes as a grid of choices, eight to a row (four on
- * a phone), coloured by what each sets and lit when the step reads it.
- * Arrow keys move the choice; the chosen byte is the one the panel below
- * explains and changes.
+ * The hash's thirty-two bytes in rows of two, four or eight, coloured by
+ * what each sets and lit when the step reads it.
+ * Arrow keys select the byte that the panel below explains and edits.
  */
 export function ByteGrid({
   params,
@@ -91,11 +91,13 @@ export function ByteGrid({
   lit: ReadonlySet<number>;
   onSelect: (index: number) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const cells = useRef<Array<HTMLButtonElement | null>>([]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const columns =
-      window.matchMedia("(min-width: 640px)").matches === true ? 8 : 4;
+    const { gridTemplateColumns } = getComputedStyle(event.currentTarget);
+    const columns = gridTemplateColumns.split(" ").length;
     const moves: Record<string, number> = {
       ArrowLeft: -1,
       ArrowRight: 1,
@@ -114,12 +116,12 @@ export function ByteGrid({
   };
 
   return (
-    <div className="tw-min-w-0">
+    <div className="tw-min-w-0 tw-@container">
       <div
         role="radiogroup"
         aria-label={t(locale, "museum.squiggle.steps.bytes.grid")}
         onKeyDown={onKeyDown}
-        className="tw-grid tw-grid-cols-4 tw-gap-1.5 sm:tw-grid-cols-8"
+        className="tw-grid tw-grid-cols-2 tw-gap-1.5 @[10rem]:tw-grid-cols-4 sm:@[20rem]:tw-grid-cols-8"
       >
         {params.bytes.map((value, index) => {
           const family = ROLE_FAMILY[byteRole(params, index)];
@@ -135,7 +137,12 @@ export function ByteGrid({
               type="button"
               role="radio"
               aria-checked={isSelected}
-              aria-label={byteCellLabel(params, index, original[index]!)}
+              aria-label={byteCellLabel(
+                params,
+                index,
+                original[index]!,
+                locale
+              )}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelect(index)}
               className={`tw-relative tw-flex tw-min-h-14 tw-min-w-0 tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-rounded-sm tw-border tw-border-t-[3px] tw-border-solid tw-px-0.5 tw-py-1.5 ${BAR[family]} ${cellStateClass(
@@ -145,7 +152,7 @@ export function ByteGrid({
             >
               <span
                 aria-hidden="true"
-                className="tw-text-[0.6875rem] tw-tabular-nums tw-leading-none tw-text-iron-500"
+                className="tw-text-[0.6875rem] tw-tabular-nums tw-leading-none tw-text-iron-400"
               >
                 {index}
               </span>
@@ -216,6 +223,8 @@ export function ByteDetail({
   original: number;
   onChange: (index: number, value: number) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const inputId = useId();
   const value = params.bytes[index]!;
   // What the visitor is typing, kept until it leaves the field.
@@ -225,28 +234,28 @@ export function ByteDetail({
   return (
     <div className="tw-mt-5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-4">
       <p className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100">
-        {byteDecision(params, index)}
+        {byteDecision(params, index, locale)}
       </p>
       {types.length === 0 ? null : (
         <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0 tw-text-sm">
           {types.map((type) => (
             <li key={type}>
               <Link href={typeHref(type)} className={LIST_LINK}>
-                {typeLinkText(type)}
+                {typeLinkText(type, locale)}
               </Link>
             </li>
           ))}
         </ul>
       )}
       <div className="tw-mt-4 tw-flex tw-flex-wrap tw-items-end tw-gap-2">
-        <div className="tw-flex tw-flex-col tw-gap-1.5">
+        <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-col tw-gap-1.5">
           <label
             htmlFor={inputId}
             className="tw-text-sm tw-font-semibold tw-text-iron-100"
           >
             {t(locale, "museum.squiggle.steps.edit.label", { number: index })}
           </label>
-          <div className="tw-flex tw-items-center tw-gap-2">
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             <button
               type="button"
               onClick={() => {
@@ -278,7 +287,7 @@ export function ByteDetail({
                 }
               }}
               onBlur={() => setDraft(null)}
-              className="tw-min-h-11 tw-w-20 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-text-base tw-tabular-nums tw-text-iron-50 focus-visible:tw-border-primary-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              className="tw-min-h-11 tw-w-20 tw-rounded-md tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-950 tw-px-3 tw-text-base tw-tabular-nums tw-text-iron-50 focus-visible:tw-border-primary-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
             />
             <button
               type="button"

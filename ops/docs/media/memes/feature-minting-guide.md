@@ -86,8 +86,8 @@ works`, `Eligibility`, or `Help and history`.
 - The February 2023 text is deliberately bounded and dated historical context.
   Current allocation categories still require a card's published Distribution
   Plan or product-owner confirmation.
-- The page's current message source is `en-US`; supported locales use the
-  repository's normal English fallback until reviewed translations are added.
+- The minting guide uses US English even when the navigation uses another
+  language.
 
 ## Related Pages
 

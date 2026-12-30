@@ -4,6 +4,11 @@ import { Fragment, type ReactNode } from "react";
 
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import {
+  delegationUseCaseLabel,
+  delegationCollectionLabel,
+} from "../delegation-labels";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import type {
   ContractDelegation,
@@ -65,7 +70,8 @@ export function DelegationsTable(
               colSpan={4}
               className="tw-px-1 tw-pb-1 tw-pt-3 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400"
             >
-              #{del.useCase.use_case} - {del.useCase.display}
+              #{del.useCase.use_case} -{" "}
+              {delegationUseCaseLabel(locale, del.useCase)}
             </td>
           </tr>
           {del.wallets.map((w, walletIndex) => {
@@ -105,7 +111,7 @@ export function DelegationsTable(
           >
             <span className="tw-text-base tw-text-error">
               {t(locale, "delegation.collection.readError.message", {
-                collection: collection.title,
+                collection: delegationCollectionLabel(locale, collection.title),
               })}
             </span>
             <button
@@ -132,7 +138,7 @@ export function DelegationsTable(
               `delegation.collection.direction.${direction}`
             ),
             scope,
-            collection: collection.title,
+            collection: delegationCollectionLabel(locale, collection.title),
           })}
         </td>
       </tr>
@@ -150,7 +156,7 @@ export function DelegationsTable(
               `delegation.collection.direction.${direction}`
             ),
             scope,
-            collection: collection.title,
+            collection: delegationCollectionLabel(locale, collection.title),
           })}
         </td>
       </tr>

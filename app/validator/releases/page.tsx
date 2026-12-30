@@ -6,7 +6,10 @@ import {
   getLockedView,
   getValidatorMetadata,
 } from "@/lib/validator-page/pageAccess";
-import { getReleaseFeedSnapshot } from "@/lib/validator-page/releaseFeed";
+import {
+  getOfferedRelease,
+  getReleaseFeedSnapshot,
+} from "@/lib/validator-page/releaseFeed";
 
 export default async function ValidatorReleasesRoute() {
   await connection();
@@ -15,7 +18,14 @@ export default async function ValidatorReleasesRoute() {
     return locked;
   }
   const snapshot = await getReleaseFeedSnapshot();
-  return <ValidatorReleaseHistory snapshot={snapshot} />;
+  const offered = getOfferedRelease(snapshot.releases);
+  return (
+    <ValidatorReleaseHistory
+      releases={snapshot.releases}
+      offeredIndex={offered ? snapshot.releases.indexOf(offered) : -1}
+      failed={snapshot.state === "error"}
+    />
+  );
 }
 
 export const metadata: Metadata = getValidatorMetadata(

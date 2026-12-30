@@ -489,7 +489,7 @@ export const getCreateNewWaveBody = ({
       scope: {
         group_id: config.groups.canVote,
       },
-      credit_type: config.voting.type ?? ApiWaveCreditType.TdhPlusXtdh,
+      credit_type: config.voting.type ?? ApiWaveCreditType.Tdh,
       credit_scope: config.voting.creditScope ?? ApiWaveCreditScope.Wave,
       credit_category: config.voting.category,
       creditor_id: config.voting.profileId,

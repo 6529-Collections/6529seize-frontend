@@ -9,6 +9,7 @@ import { waveMoveSignal } from "@/lib/waves-move/scope";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
+  isChainPollsEnabled,
   isChainWavesEnabled,
   isWavesWriteClosed,
   type WavesChainWrite,
@@ -97,10 +98,10 @@ export function useWavesMovePhase(): WavesMovePhase {
  * Whether a waves write is closed, following the clock: from the freeze,
  * until it opens again on the 6529 Network. With `kind`, the write opens at
  * the switch-on in builds with the chain flows on, at the call sites whose
- * change sends it there; without a kind (new polls, and anything not yet
- * sent to the 6529 Network) it stays closed. Inside a wave that stays on
- * 6529.io nothing is closed; while a page still checks its wave
- * (`useWavesMoveWriteCheck`), the wave isn't taken as staying.
+ * change sends it there; without a kind (a write not yet sent to the 6529
+ * Network) it stays closed. Inside a wave that stays on 6529.io nothing is
+ * closed; while a page still checks its wave (`useWavesMoveWriteCheck`), the
+ * wave isn't taken as staying.
  */
 export function useWavesWritesPaused(kind?: WavesChainWrite): boolean {
   const phase = useWavesMovePhase();
@@ -118,6 +119,14 @@ export function useChainWavesActive(): boolean {
   const phase = useWavesMovePhase();
   const scope = useWavesMoveScope();
   return scope !== "stays" && phase === "moved" && isChainWavesEnabled();
+}
+
+/**
+ * Whether new polls made here go to the 6529 Network now: waves writes do
+ * (above), and this build makes polls there (isChainPollsEnabled).
+ */
+export function useChainPollsActive(): boolean {
+  return useChainWavesActive() && isChainPollsEnabled();
 }
 
 /**
@@ -140,6 +149,16 @@ export function useWaveMovedToChain(wave?: unknown): boolean {
  */
 export function useWaveCreationPaused(): boolean {
   return isWavesWritePausedPhase(useWavesMovePhase());
+}
+
+/**
+ * Whether new waves and subwaves are made on the 6529 Network now: from the
+ * switch-on, in builds with the chain flows on, wherever the form opens.
+ * This includes the public source wave for a profile Curation.
+ */
+export function useWaveCreationOnChain(): boolean {
+  const phase = useWavesMovePhase();
+  return phase === "moved" && !isWavesWriteClosed(phase, "newWaves");
 }
 
 /**

@@ -50,6 +50,8 @@ export type AppKitModalBridgeStore = {
   readonly failBootstrap: () => void;
   readonly getSnapshot: () => AppKitModalState;
   readonly getAccountSnapshot: () => AppKitAccountState;
+  readonly getOpener: () => HTMLElement | null;
+  readonly setOpener: (element: HTMLElement | null) => void;
   readonly setAccount: (account: AppKitAccountState) => void;
   readonly setDisconnect: (disconnect: DisconnectAppKit | null) => void;
   readonly setOpen: (open: OpenAppKitModal | null) => void;
@@ -85,6 +87,7 @@ function getEmptyAppKitAccountState(): AppKitAccountState {
 export function createAppKitModalBridgeStore(): AppKitModalBridgeStore {
   let snapshot = EMPTY_APPKIT_MODAL_STATE;
   let accountSnapshot = EMPTY_APPKIT_ACCOUNT_STATE;
+  let opener: HTMLElement | null = null;
   let disconnectAppKit: DisconnectAppKit | null = null;
   let openAppKit: OpenAppKitModal | null = null;
   let closeAppKit: CloseAppKitModal | null = null;
@@ -107,6 +110,7 @@ export function createAppKitModalBridgeStore(): AppKitModalBridgeStore {
     }
 
     failure = error;
+    opener = null;
     openAppKit = null;
     closeAppKit = null;
     disconnectAppKit = null;
@@ -142,6 +146,10 @@ export function createAppKitModalBridgeStore(): AppKitModalBridgeStore {
     },
     getSnapshot: () => snapshot,
     getAccountSnapshot: () => accountSnapshot,
+    getOpener: () => opener,
+    setOpener: (element) => {
+      if (!failure && !snapshot.isOpen) opener = element;
+    },
     setAccount: (account) => {
       if (
         failure ||
@@ -198,6 +206,7 @@ export function createAppKitModalBridgeStore(): AppKitModalBridgeStore {
       }
 
       snapshot = nextState;
+      if (!nextState.isOpen) opener = null;
       for (const listener of listeners) {
         listener();
       }

@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import Buidl from '@/app/buidl/page';
 import { AuthContext } from '@/components/auth/Auth';
 
@@ -25,6 +25,6 @@ describe('Buidl page', () => {
         <Buidl />
       </AuthContext.Provider>
     );
-    // Component renders successfully (no specific UI element to test for this static page)
+    expect(screen.getByAltText('')).toHaveAttribute('src', '/SummerGlasses.svg');
   });
 });

@@ -7,6 +7,7 @@ import {
 } from "@/constants/constants";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import {
   getParams,

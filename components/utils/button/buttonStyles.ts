@@ -46,13 +46,13 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   filter:
     "tw-border-white/5 tw-bg-iron-900 tw-text-iron-300 desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-iron-800 desktop-hover:hover:tw-text-iron-50 active:tw-bg-iron-800",
   success:
-    "tw-border-emerald-600 tw-bg-emerald-600 tw-text-white desktop-hover:hover:tw-border-emerald-500 desktop-hover:hover:tw-bg-emerald-500 active:tw-border-emerald-700 active:tw-bg-emerald-700",
+    "tw-border-emerald-700 tw-bg-emerald-700 tw-text-white desktop-hover:hover:tw-border-emerald-800 desktop-hover:hover:tw-bg-emerald-800 active:tw-border-emerald-800 active:tw-bg-emerald-800",
   positiveToggle:
     "tw-border-iron-700 tw-bg-iron-900 tw-text-iron-400 desktop-hover:hover:tw-border-iron-650 desktop-hover:hover:tw-bg-iron-800 desktop-hover:hover:tw-text-iron-300 active:tw-bg-iron-800 aria-pressed:tw-border-emerald-400 aria-pressed:tw-bg-emerald-500/10 aria-pressed:tw-text-emerald-400 desktop-hover:aria-pressed:hover:tw-border-emerald-300 desktop-hover:aria-pressed:hover:tw-bg-emerald-500/15 desktop-hover:aria-pressed:hover:tw-text-emerald-300 aria-pressed:active:tw-bg-emerald-500/20 aria-pressed:focus-visible:tw-outline-emerald-400",
   negativeToggle:
     "tw-border-iron-700 tw-bg-iron-900 tw-text-iron-400 desktop-hover:hover:tw-border-iron-650 desktop-hover:hover:tw-bg-iron-800 desktop-hover:hover:tw-text-iron-300 active:tw-bg-iron-800 aria-pressed:tw-border-rose-400 aria-pressed:tw-bg-rose-500/10 aria-pressed:tw-text-rose-400 desktop-hover:aria-pressed:hover:tw-border-rose-300 desktop-hover:aria-pressed:hover:tw-bg-rose-500/15 desktop-hover:aria-pressed:hover:tw-text-rose-300 aria-pressed:active:tw-bg-rose-500/20 aria-pressed:focus-visible:tw-outline-rose-400",
   destructive:
-    "tw-border-red tw-bg-red tw-text-white desktop-hover:hover:tw-border-red/90 desktop-hover:hover:tw-bg-red/90 active:tw-border-red/80 active:tw-bg-red/80",
+    "tw-border-red tw-bg-red tw-text-iron-950 desktop-hover:hover:tw-border-red/90 desktop-hover:hover:tw-bg-red/90 active:tw-border-red/[0.85] active:tw-bg-red/[0.85]",
   destructiveOutline:
     "tw-border-red/20 tw-bg-red/5 tw-text-red desktop-hover:hover:tw-border-red/30 desktop-hover:hover:tw-bg-red/10 desktop-hover:hover:tw-text-red active:tw-border-red/30 active:tw-bg-red/10 active:tw-text-red",
 };

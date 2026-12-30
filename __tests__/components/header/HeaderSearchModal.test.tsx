@@ -12,10 +12,13 @@ import type {
   HeaderSearchWave,
 } from "@/components/header/header-search/HeaderSearchModalItem";
 import type { SidebarSection } from "@/components/navigation/navTypes";
+import * as dictionaries from "@/i18n/localeDictionaries";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { commonApiFetch } from "@/services/api/common-api";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { DEFAULT_DROP_FORGE_PERMISSIONS } from "../../helpers/dropForgePermissions";
 
@@ -47,6 +50,7 @@ const useAuthMock = jest.fn();
 const useSeizeConnectMock = jest.fn();
 type HeaderSearchModalItemProps = {
   readonly isSelected: boolean;
+  readonly optionId?: string | undefined;
   readonly searchValue: string;
   readonly content: HeaderSearchModalItemType;
   readonly onHover: (state: boolean) => void;
@@ -64,7 +68,7 @@ const mockHeaderSearchModalItem = jest.fn(
         : null;
 
     return (
-      <div data-testid="item">
+      <div id={props.optionId} data-testid="item">
         {page && <a href={page.href}>{page.title}</a>}
         {JSON.stringify(props)}
       </div>
@@ -231,7 +235,6 @@ const defaultSidebarSections: SidebarSection[] = [
       {
         name: "Network & Reputation",
         items: [
-          { name: "xTDH Allocations Dashboard", href: "/xtdh" },
           { name: "Wave Score", href: "/network/wave-score" },
           { name: "Network Nerd", href: "/network/nerd" },
         ],
@@ -310,11 +313,8 @@ function setup(options: SetupOptions = {}) {
   capacitorMock.mockReturnValue({ isIos: false });
   if (useActualSidebarSections) {
     useSidebarSectionsMock.mockImplementation(
-      (appWalletsSupported: boolean, hideNftPurchasing: boolean) =>
-        actualSidebarHooks.useSidebarSections(
-          appWalletsSupported,
-          hideNftPurchasing
-        )
+      (...args: Parameters<typeof actualSidebarHooks.useSidebarSections>) =>
+        actualSidebarHooks.useSidebarSections(...args)
     );
   } else {
     useSidebarSectionsMock.mockReturnValue(sidebarSections);
@@ -461,9 +461,8 @@ describe("HeaderSearchModal", () => {
       term: "abc",
       enabled: false,
     });
-    expect(
-      screen.getByRole("heading", { name: "Profiles" })
-    ).toBeInTheDocument();
+    const profiles = screen.getByRole("group", { name: "Profiles" });
+    expect(within(profiles).getByText("Profiles")).toBeVisible();
     expect(screen.getAllByTestId("item").length).toBeGreaterThan(0);
     expect(input).toHaveAttribute(
       "aria-controls",
@@ -600,7 +599,8 @@ describe("HeaderSearchModal", () => {
     const input = getSearchInput();
     fireEvent.change(input, { target: { value: "Delegation" } });
 
-    expect(screen.getByRole("heading", { name: "Pages" })).toBeInTheDocument();
+    const pages = screen.getByRole("group", { name: "Pages" });
+    expect(within(pages).getByText("Pages")).toBeVisible();
     const renderedItems = screen
       .getAllByTestId("item")
       .map((element) => element.textContent ?? "");
@@ -682,6 +682,84 @@ describe("HeaderSearchModal", () => {
       ).toHaveAttribute("href", "/desktop");
     }
   );
+
+  const networkPage = {
+    title: "Estado de la red",
+    href: "/network/health",
+    breadcrumbs: ["Acerca de", "Red y reputación"],
+  };
+  it.each([
+    { query: "Estado de la red", ...networkPage },
+    { query: "Network Health", ...networkPage },
+    { query: "Network & Reputation Network Health", ...networkPage },
+    {
+      query: "Notifications",
+      title: "Notificaciones",
+      href: "/notifications",
+      breadcrumbs: ["Cuenta"],
+    },
+    {
+      query: "Join 6529",
+      title: "Unirse a 6529",
+      href: "/join-6529",
+      breadcrumbs: ["Principal"],
+    },
+  ])(
+    "finds a unique localized page for $query",
+    async ({ query, title, href, breadcrumbs }) => {
+      await loadLocaleMessages("es-ES");
+      const languages = jest
+        .spyOn(navigator, "languages", "get")
+        .mockReturnValue(["es-ES"]);
+      try {
+        setup({ selectedCategory: "PAGES", useActualSidebarSections: true });
+        fireEvent.change(screen.getByRole("combobox"), {
+          target: { value: query },
+        });
+        const link = await screen.findByRole("link", { name: title });
+        expect(link).toHaveAttribute("href", href);
+        expect(link.closest('[data-testid="item"]')?.textContent).toContain(
+          `"breadcrumbs":${JSON.stringify(breadcrumbs)}`
+        );
+        expect(screen.queryByRole("link", { name: "Validador" })).toBeNull();
+      } finally {
+        languages.mockRestore();
+      }
+    }
+  );
+
+  it("tags missing Spanish page and group entries with the US fallback", async () => {
+    const getDictionary = dictionaries.getLocaleDictionary;
+    const partial = { ...getDictionary("es-ES") };
+    delete partial["about.contents.pages.networkHealth"];
+    delete partial["about.contents.groups.networkReputation"];
+    const lookup = jest
+      .spyOn(dictionaries, "getLocaleDictionary")
+      .mockImplementation((locale) =>
+        locale === "es-ES" ? partial : getDictionary(locale)
+      );
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      setup({ selectedCategory: "PAGES", useActualSidebarSections: true });
+      fireEvent.change(screen.getByRole("combobox"), {
+        target: { value: "Network Health" },
+      });
+      const link = await screen.findByRole("link", { name: "Network Health" });
+      expect(link).toHaveAttribute("href", "/network/health");
+      const result = link.closest('[data-testid="item"]')?.textContent;
+      expect(result).toContain('"titleLocale":"en-US"');
+      expect(result).toContain('"breadcrumbLocale":"es-ES"');
+      expect(result).toContain('"subsectionLocale":"en-US"');
+      expect(result).toContain(
+        '"breadcrumbs":["Acerca de","Network & Reputation"]'
+      );
+    } finally {
+      languages.mockRestore();
+      lookup.mockRestore();
+    }
+  });
 
   it("keeps Validator out of newcomer search navigation", () => {
     autoFlushDebounce = false;
@@ -1162,13 +1240,33 @@ describe("HeaderSearchModal", () => {
     const input = getSearchInput();
     fireEvent.change(input, { target: { value: "faq" } });
 
-    const headings = await screen.findAllByRole("heading", { level: 3 });
-    expect(headings.map((heading) => heading.textContent)).toEqual([
-      "Pages",
-      "NFTs",
-      "Profiles",
-      "Waves",
-    ]);
+    const listbox = await screen.findByRole("listbox", { name: "all results" });
+    expect(listbox).not.toHaveAttribute("aria-owns");
+    const results = within(listbox);
+    const groups = results.getAllByRole("group");
+    const labels = ["Pages", "NFTs", "Profiles", "Waves"];
+    expect(groups).toHaveLength(labels.length);
+    groups.forEach((group, index) => {
+      const label = labels[index]!;
+      expect(group).toHaveAttribute("role", "group");
+      expect(group).toHaveAccessibleName(label);
+      expect(within(group).getByText(label)).toBeVisible();
+      expect(within(group).getAllByTestId("item").length).toBeGreaterThan(0);
+    });
+    expect(results.queryByRole("heading")).not.toBeInTheDocument();
+    expect(results.queryByRole("button")).not.toBeInTheDocument();
+    expect(results.getAllByTestId("item")).toEqual(
+      screen.getAllByTestId("item")
+    );
+
+    const actions = screen.getByRole("group", { name: "View all results" });
+    expect(listbox.previousElementSibling).toBe(actions);
+    const expand = within(actions).getByRole("button", {
+      name: "View all Waves",
+    });
+    expand.focus();
+    fireEvent.click(expand);
+    expect(input).toHaveFocus();
   });
 
   it("requests server-ranked profile results", async () => {
@@ -1185,11 +1283,15 @@ describe("HeaderSearchModal", () => {
       )?.[0];
     expect(profileQueryOptions).toBeDefined();
 
+    (commonApiFetch as jest.Mock).mockResolvedValueOnce([]);
     await profileQueryOptions?.queryFn();
 
+    // The identity search ranks by level on the server, wallets without a
+    // profile included.
     expect(commonApiFetch).toHaveBeenCalledWith({
-      endpoint: "community-members",
-      params: { param: "gelato", sort: "level" },
+      endpoint: "identities",
+      params: { search: "gelato", limit: "10" },
+      signal: undefined,
     });
   });
 
@@ -1197,6 +1299,91 @@ describe("HeaderSearchModal", () => {
     const { onClose } = setup();
     clickAwayCb();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    "tracks a profile when NFTs arrive above it (profile retained: %s)",
+    (retained) => {
+      const second = { ...profile, handle: "alicetwo", wallet: "0x2" };
+      let profiles = [profile, second];
+      let loaded = false;
+      const { push, onClose, rerender } = setup({
+        queryImpl: ({ queryKey, profilesRefetch, nftsRefetch }) =>
+          queryKey[0] === QueryKey.PROFILE_SEARCH
+            ? { data: profiles, isFetching: false, refetch: profilesRefetch }
+            : {
+                data: loaded ? [{ contract: "0xabc", id: 1, name: "NFT" }] : [],
+                isFetching: !loaded,
+                refetch: nftsRefetch,
+              },
+      });
+      const input = getSearchInput();
+      fireEvent.change(input, { target: { value: "alice" } });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      const active = input.getAttribute("aria-activedescendant") ?? "";
+      expect(document.getElementById(active)).toHaveTextContent("alicetwo");
+
+      loaded = true;
+      if (!retained) profiles = [profile];
+      rerender(<HeaderSearchModal onClose={onClose} wave={null} />);
+      expect(screen.getAllByTestId("item")[0]).toHaveTextContent("0xabc");
+      if (retained) {
+        expect(input).toHaveAttribute("aria-activedescendant", active);
+        expect(document.getElementById(active)).toHaveTextContent("alicetwo");
+        expect(document.getElementById(active)).toHaveTextContent(
+          '"isSelected":true'
+        );
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(push).toHaveBeenCalledWith("/alicetwo/");
+      } else {
+        expect(input).not.toHaveAttribute("aria-activedescendant");
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(push).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+      }
+    }
+  );
+
+  it("keeps the same page active when localized titles reverse order", async () => {
+    await loadLocaleMessages("de-DE");
+    const pages = (first: string, second: string): SidebarSection[] => [
+      {
+        key: "nfts",
+        name: "NFTs",
+        icon: () => null,
+        items: [
+          { name: first, href: "/needle-a" },
+          { name: second, href: "/needle-b" },
+        ],
+        subsections: [],
+      },
+    ];
+    const { push } = setup({
+      selectedCategory: "PAGES",
+      sidebarSections: pages("Needle Apple", "Needle Bicycle"),
+    });
+    const input = getSearchInput();
+    fireEvent.change(input, { target: { value: "needle" } });
+    fireEvent.keyDown(input, { key: "End" });
+    const active = input.getAttribute("aria-activedescendant") ?? "";
+    expect(document.getElementById(active)).toHaveTextContent("Needle Bicycle");
+    useSidebarSectionsMock.mockReturnValue(
+      pages("Needle Zug", "Needle Fahrrad")
+    );
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(screen.getAllByTestId("item")[0]).toHaveTextContent(
+        "Needle Fahrrad"
+      );
+      expect(input).toHaveAttribute("aria-activedescendant", active);
+      expect(document.getElementById(active)).toHaveTextContent(
+        "Needle Fahrrad"
+      );
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(push).toHaveBeenCalledWith("/needle-b");
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   it("navigates on enter key", () => {

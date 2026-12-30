@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 
 import { publicEnv } from "@/config/env";
 import { getFileInfoFromUrl } from "@/helpers/file.helpers";
@@ -58,6 +61,8 @@ export default function UnsupportedMediaLink({
   readonly media_url: string;
   readonly disableMediaInteraction?: boolean;
 }) {
+  const locale = useBrowserLocale();
+
   const safeUrl = getSafeUrl(media_url);
   const label = getLinkLabel(media_url);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -120,7 +125,9 @@ export default function UnsupportedMediaLink({
       <ExclamationTriangleIcon className="tw-size-5 tw-flex-shrink-0 tw-text-amber-300" />
       <span className="tw-min-w-0 tw-flex-1">
         <span className="tw-block tw-text-[9px] tw-font-semibold tw-uppercase tw-tracking-[0.14em] tw-text-amber-400">
-          {confirmOpen ? "Open anyway — may be unsafe" : "Unknown file"}
+          {confirmOpen
+            ? t(locale, "waveDropControls.openAnywayUnsafeAction")
+            : t(locale, "waveDropControls.unknownFileLabel")}
         </span>
         <span className="tw-block tw-break-all tw-text-[13px] tw-font-medium tw-text-amber-100">
           {label}

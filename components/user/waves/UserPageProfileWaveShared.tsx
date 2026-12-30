@@ -1,6 +1,7 @@
 import SpinnerLoader from "@/components/common/SpinnerLoader";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import {
   ArrowTopRightOnSquareIcon,
@@ -120,9 +121,10 @@ export function RetryButton({
   readonly isLoading: boolean;
   readonly onClick: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <Button variant="tertiary" size="sm" onClick={onClick} loading={isLoading}>
-      Retry
+      {t(locale, "common.retry")}
     </Button>
   );
 }

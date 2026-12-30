@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
+import { formatInteger } from "@/i18n/format";
 import { useEffect, useState } from "react";
 import NextGenContractWriteStatus from "../NextGenContractWriteStatus";
 import { printAdminErrors } from "./NextGenAdmin";
@@ -20,6 +24,7 @@ interface Props {
 export default function NextGenAdminUpdateImagesAttributes(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const [tokenIds, setTokenIds] = useState<string[]>([]);
   const [images, setImages] = useState<string[]>([]);
   const [attributes, setAttributes] = useState<string[]>([]);
@@ -41,22 +46,20 @@ export default function NextGenAdminUpdateImagesAttributes(
     contractWrite.reset();
     const errors = [];
     if (tokenIds.length === 0) {
-      errors.push("At least one token ID is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.ids"));
     }
     if (images.length === 0) {
-      errors.push("At least one image is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.images"));
     }
     if (attributes.length === 0) {
-      errors.push("At least one attribute is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.attributes"));
     }
     if (
       tokenIds.length !== images.length ||
       tokenIds.length !== attributes.length ||
       images.length !== attributes.length
     ) {
-      errors.push(
-        "Number of entries for token IDs, images and attributes must all be the same"
-      );
+      errors.push(t(locale, "nextgenActions.admin.form.required.imageEntries"));
     }
 
     if (errors.length > 0) {
@@ -88,19 +91,21 @@ export default function NextGenAdminUpdateImagesAttributes(
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
         close={props.close}
-        title="Update Images and Attributes"
+        title={t(locale, "nextgenActions.admin.form.updateImages")}
       />
       <Row className="tw-pt-4">
         <Col>
           <Form>
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Token IDs {tokenIds.length > 0 && `x${tokenIds.length}`}
+                {t(locale, "nextgenActions.admin.form.ids")}{" "}
+                {tokenIds.length > 0 &&
+                  `x${formatInteger(locale, tokenIds.length)}`}
               </Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder="One line per entry"
+                placeholder={t(locale, "nextgenActions.admin.form.line")}
                 value={tokenIds.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -113,12 +118,14 @@ export default function NextGenAdminUpdateImagesAttributes(
             </Form.Group>
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Images {images.length > 0 && `x${images.length}`}
+                {t(locale, "nextgenActions.admin.form.images")}{" "}
+                {images.length > 0 &&
+                  `x${formatInteger(locale, images.length)}`}
               </Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder="One line per entry"
+                placeholder={t(locale, "nextgenActions.admin.form.line")}
                 value={images.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -131,12 +138,14 @@ export default function NextGenAdminUpdateImagesAttributes(
             </Form.Group>
             <Form.Group className="tw-mb-4">
               <Form.Label>
-                Attributes {attributes.length > 0 && `x${attributes.length}`}
+                {t(locale, "nextgenActions.admin.form.attributes")}{" "}
+                {attributes.length > 0 &&
+                  `x${formatInteger(locale, attributes.length)}`}
               </Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder="One line per entry"
+                placeholder={t(locale, "nextgenActions.admin.form.line")}
                 value={attributes.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -156,7 +165,7 @@ export default function NextGenAdminUpdateImagesAttributes(
                 submit();
               }}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

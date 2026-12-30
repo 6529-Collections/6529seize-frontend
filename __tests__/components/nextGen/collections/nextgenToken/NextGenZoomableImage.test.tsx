@@ -89,6 +89,41 @@ describe("NextGenZoomableImage", () => {
     expect(img).not.toHaveAttribute("style");
   });
 
+  it("ends a cancelled touch pan and starts the next pan at the new finger", () => {
+    jest.mocked(useIsMobileDevice).mockReturnValue(true);
+    jest.mocked(useIsMobileScreen).mockReturnValue(true);
+    render(
+      <NextGenZoomableImage
+        token={token}
+        zoom_scale={2}
+        setZoomScale={jest.fn()}
+        maintain_aspect_ratio={false}
+        onImageLoaded={jest.fn()}
+      />
+    );
+    const image = screen.getByTestId("img");
+    const viewport = screen.getByTestId("zoom-viewport");
+    const at = (clientX: number, clientY: number) => ({
+      touches: [{ clientX, clientY }],
+    });
+
+    fireEvent.touchStart(image, at(50, 50));
+    fireEvent.touchMove(image, at(40, 30));
+    expect(image).toHaveClass("tw-cursor-grabbing");
+    expect(viewport).toMatchObject({ scrollLeft: 10, scrollTop: 20 });
+
+    fireEvent.touchCancel(image);
+    expect(image).toHaveClass("tw-cursor-grab");
+    fireEvent.touchMove(image, at(10, 10));
+    expect(viewport).toMatchObject({ scrollLeft: 10, scrollTop: 20 });
+
+    fireEvent.touchStart(image, at(80, 90));
+    fireEvent.touchMove(image, at(60, 80));
+    fireEvent.touchEnd(image);
+    expect(viewport).toMatchObject({ scrollLeft: 30, scrollTop: 30 });
+    expect(image).toHaveClass("tw-cursor-grab");
+  });
+
   it("runs image load workflow", () => {
     jest.useFakeTimers();
     (useIsMobileDevice as jest.Mock).mockReturnValue(false);

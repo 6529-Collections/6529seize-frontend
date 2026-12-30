@@ -14,7 +14,7 @@ export const metadata: Metadata = getAppMetadata({
 
 export default function RepCategoriesPage() {
   return (
-    <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
       <div className="tw-w-full">
         <AboutContentsDropdown
           className={NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES}
@@ -26,6 +26,6 @@ export default function RepCategoriesPage() {
           <RepCategoryExplorer />
         </article>
       </div>
-    </main>
+    </div>
   );
 }

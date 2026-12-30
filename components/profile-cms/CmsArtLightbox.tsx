@@ -18,6 +18,7 @@ import {
   getCmsArtGalleryImageClassName,
   type CmsArtGridMode,
 } from "@/components/profile-cms/cmsArtGalleryClasses";
+import { isolateModalBackground } from "@/helpers/isolateModalBackground";
 import { getSafeCssColor } from "@/helpers/css-color.helpers";
 
 const INHERITED_TEXT_CLASS = "tw-text-inherit";
@@ -334,8 +335,9 @@ function ArtworkDialog({
     [items.length, onIndexChange]
   );
 
+  const isOpen = !!activeItem;
   useEffect(() => {
-    if (activeIndex === null) {
+    if (!isOpen) {
       previousFocusRef.current?.focus();
       previousFocusRef.current = null;
       return;
@@ -346,20 +348,24 @@ function ArtworkDialog({
         ? globalThis.document.activeElement
         : null;
     closeButtonRef.current?.focus();
-  }, [activeIndex]);
+  }, [isOpen]);
 
   useEffect(() => {
-    if (activeIndex === null) {
+    if (!isOpen) {
       return;
     }
 
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const restore = isolateModalBackground(dialog);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
+      restore();
       document.body.style.overflow = previousOverflow;
     };
-  }, [activeIndex]);
+  }, [isOpen]);
 
   const handleDialogKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Tab") {
@@ -416,7 +422,7 @@ function ArtworkDialog({
           data-cms-art-toolbar
           className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black tw-p-3"
         >
-          <div className="tw-min-w-0">
+          <div className="tw-min-w-0" aria-live="polite" aria-atomic="true">
             <p
               data-cms-art-count
               className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300"
@@ -486,6 +492,7 @@ function ArtworkDialog({
               aria-hidden="true"
               className="tw-absolute tw-inset-0 tw-h-full tw-w-full tw-border-0 tw-bg-transparent tw-p-0"
               data-testid="cms-art-lightbox-backdrop"
+              onMouseDown={(event) => event.preventDefault()}
               onClick={close}
               tabIndex={-1}
               type="button"

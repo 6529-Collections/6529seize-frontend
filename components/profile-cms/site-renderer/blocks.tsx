@@ -1,8 +1,10 @@
+import { selectCountKey } from "@/i18n/count-key";
 import {
   CmsArtGalleryGrid,
   type CmsArtInspectionItem,
 } from "@/components/profile-cms/CmsArtLightbox";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 import type { CmsAssetV1, CmsBlockV1 } from "@/lib/profile-cms/protocol/v1";
 import {
@@ -539,9 +541,10 @@ function GeneratedWalletGalleryBlock({
           <p className="tw-mt-2 tw-text-sm tw-text-iron-300">
             {t(
               context.locale,
-              wallets.length === 1
-                ? "profileCms.walletGallery.summary.one"
-                : "profileCms.walletGallery.summary.many",
+              selectCountKey(context.locale, wallets.length, {
+                one: "profileCms.walletGallery.summary.one",
+                other: "profileCms.walletGallery.summary.many",
+              }),
               { count: formatInteger(context.locale, wallets.length) }
             )}
           </p>

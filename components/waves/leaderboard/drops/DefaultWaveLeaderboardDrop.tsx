@@ -6,6 +6,8 @@ import ReportDropModal from "@/components/content-moderation/ReportDropModal";
 import { VotingModal } from "@/components/voting";
 import VotingModalButton from "@/components/voting/VotingModalButton";
 import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
+import { isDropCardSurfaceClick } from "@/components/waves/drops/isDropCardSurfaceClick";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
 import WaveDropActionsOptions from "@/components/waves/drops/WaveDropActionsOptions";
 import WaveDropMobileMenuDelete from "@/components/waves/drops/WaveDropMobileMenuDelete";
@@ -42,12 +44,6 @@ interface DefaultWaveLeaderboardDropProps {
   readonly mediaContainerHeightClassName?: string | undefined;
   readonly contentPresentation?: DropContentPresentation;
 }
-
-const isClickFromCardDom = (
-  event: React.MouseEvent<HTMLDivElement>
-): boolean => {
-  return event.currentTarget.contains(event.target as Node);
-};
 
 export const DefaultWaveLeaderboardDrop: React.FC<
   DefaultWaveLeaderboardDropProps
@@ -145,30 +141,38 @@ export const DefaultWaveLeaderboardDrop: React.FC<
     openVoteModal();
   };
 
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
+  const openDrop = React.useCallback(() => {
+    startDropOpen({
+      dropId: drop.id,
+      waveId: drop.wave.id,
+      source: "leaderboard_list",
+      isMobile: isMobileScreen,
+    });
+    onDropClick(drop);
+  }, [drop, isMobileScreen, onDropClick]);
 
-      startDropOpen({
-        dropId: drop.id,
-        waveId: drop.wave.id,
-        source: "leaderboard_list",
-        isMobile: isMobileScreen,
-      });
-      onDropClick(drop);
-    },
-    [drop, isMobileScreen, onDropClick]
-  );
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (isDropCardSurfaceClick(event)) openDrop();
+  };
 
   return (
     <div
       onClickCapture={handleClickCapture}
       onClick={handleClick}
-      className="tw-group tw-relative tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition tw-duration-300 tw-ease-out tw-@container"
+      className="tw-group tw-relative tw-isolate tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition tw-duration-300 tw-ease-out tw-@container"
     >
-      <div className={getBorderClasses()} {...touchHandlers}>
+      {/* Proposals already expose the full entry through their inline action. */}
+      {!isProposalCard && (
+        <DropCardOpenButton
+          title={drop.title}
+          serialNo={drop.serial_no}
+          onOpen={openDrop}
+        />
+      )}
+      <div
+        className={`tw-relative tw-z-0 ${getBorderClasses()}`}
+        {...touchHandlers}
+      >
         <div className="tw-flex tw-gap-x-3">
           <div className="tw-flex-shrink-0 tw-self-start">
             <WaveLeaderboardDropAuthorAvatar drop={drop} />
@@ -202,7 +206,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
             <div
               className={`tw-flex tw-justify-between tw-gap-x-2 ${
                 isProposalCard
-                  ? "tw-relative tw-ml-[-3.25rem] tw-mt-1 tw-w-[calc(100%+3.25rem)] tw-flex-row tw-items-center tw-pl-[3.25rem] tw-pt-3"
+                  ? "tw-relative tw-ml-[-3.25rem] tw-mt-1 tw-w-[calc(100%+3.25rem)] tw-flex-row tw-flex-wrap tw-items-center tw-pl-[3.25rem] tw-pt-3"
                   : "tw-mt-3 tw-w-full tw-flex-col tw-space-y-3 @[700px]:tw-flex-row @[700px]:tw-items-center @[700px]:tw-space-y-0"
               }`}
             >
@@ -219,6 +223,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
               >
                 <WaveLeaderboardDropRaters
                   drop={drop}
+                  showUserVote={!canShowVotingAction}
                   winningThreshold={winningThreshold}
                   winningThresholdMinDurationMs={winningThresholdMinDurationMs}
                   isVotingClosed={isVotingClosed}
@@ -228,7 +233,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
               <div
                 className={`tw-flex tw-items-center tw-justify-end tw-gap-1.5 ${
                   isProposalCard
-                    ? "tw-ml-auto tw-w-auto tw-flex-shrink-0"
+                    ? "tw-ms-auto tw-w-auto tw-max-w-full tw-flex-shrink-0"
                     : "tw-w-full tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-4 @[700px]:tw-ml-auto @[700px]:tw-w-auto @[700px]:tw-border-t-0 @[700px]:tw-pt-0"
                 }`}
                 onClick={(e) => e.stopPropagation()}

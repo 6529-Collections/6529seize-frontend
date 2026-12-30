@@ -53,7 +53,7 @@ export const ES_ES_THE_MEMES_MINT_SUCCESS_MESSAGES = {
 export const DE_DE_THE_MEMES_MINT_SUCCESS_MESSAGES = {
   "theMemes.mint.transaction.successDescription": "Dein Mint ist bestätigt.",
   "theMemes.mint.transaction.quantity": "Anzahl",
-  "theMemes.mint.transaction.recipient": "Geprägt für",
+  "theMemes.mint.transaction.recipient": "Gemintet für",
   "theMemes.mint.transaction.done": "Fertig",
   "theMemes.mint.transaction.viewTransaction": "Transaktion ansehen",
   "theMemes.mint.transaction.opensNewTab": "Öffnet in einem neuen Tab",

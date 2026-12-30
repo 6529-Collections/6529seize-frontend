@@ -1,5 +1,7 @@
 "use client";
 
+import { isChainId } from "@/lib/chain-waves/ids";
+import type { ApiWave } from "@/generated/models/ApiWave";
 import { useWaves } from "@/hooks/useWaves";
 import { useEffect } from "react";
 import UserPageProfileWavePickerNonReady from "./UserPageProfileWavePickerNonReady";
@@ -17,6 +19,7 @@ export default function UserPageProfileWavePicker({
   profileHref,
   onCreateProfileCuration,
   onSelectWave,
+  onNetworkWave,
   variant = "panel",
 }: {
   readonly title?: string;
@@ -28,6 +31,7 @@ export default function UserPageProfileWavePicker({
   readonly submittingWaveId: string | null;
   readonly profileHref: string;
   readonly onCreateProfileCuration: () => void;
+  readonly onNetworkWave?: ((wave: ApiWave) => void) | undefined;
   readonly onSelectWave: (waveId: string) => void;
   readonly variant?: "panel" | "dropdown" | "mobile-sheet";
 }) {
@@ -50,7 +54,9 @@ export default function UserPageProfileWavePicker({
       identity.length > 0,
   });
   const state = resolveWavePickerViewState({
-    createdWaves,
+    createdWaves: onNetworkWave
+      ? createdWaves.filter((wave) => isChainId(wave.id))
+      : createdWaves,
     hasCreatedProfile,
     hasActiveProfileProxy,
     isOwnProfile,
@@ -89,7 +95,14 @@ export default function UserPageProfileWavePicker({
       selectedWaveId={selectedWaveId}
       submittingWaveId={submittingWaveId}
       onCreateProfileCuration={onCreateProfileCuration}
-      onSelectWave={onSelectWave}
+      onSelectWave={(id) => {
+        if (!onNetworkWave) {
+          onSelectWave(id);
+          return;
+        }
+        const wave = state.waves.find((item) => item.id === id);
+        if (wave) onNetworkWave(wave);
+      }}
       variant={variant}
     />
   );

@@ -5,6 +5,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ActiveVotesSkeleton } from "@/components/waves/discovery/ActiveVotesSkeleton";
 import { DiscoverWaveExplorer } from "@/components/waves/discovery/DiscoverWaveExplorer";
 import { ApiWaveScoreSort } from "@/generated/models/ApiWaveScoreSort";
 import { ApiWavesOverviewType } from "@/generated/models/ApiWavesOverviewType";
@@ -43,6 +46,35 @@ describe("DiscoverWaveExplorer", () => {
     searchParams = "";
     latestExploreProps = null;
     mockCanUseCollections = false;
+  });
+
+  it("prerenders a single loading status before mounting controls or results", () => {
+    const html = renderToString(<DiscoverWaveExplorer />);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain("<fieldset");
+    expect(latestExploreProps).toBeNull();
+  });
+
+  it("prerenders the vote list placeholder only for the Active Votes URL", () => {
+    const placeholder = renderToString(<ActiveVotesSkeleton />);
+    expect(renderToString(<DiscoverWaveExplorer />)).not.toContain(placeholder);
+    searchParams = "view=active-votes";
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <DiscoverWaveExplorer />
+      </QueryClientProvider>
+    );
+    expect(html.split(placeholder)).toHaveLength(2);
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    expect(within(root).getAllByRole("status")).toHaveLength(1);
+    expect(
+      within(root)
+        .getByRole("region", { name: "Active Votes" })
+        .querySelectorAll('[aria-hidden="true"] > div')
+    ).toHaveLength(6);
+    expect(latestExploreProps).toBeNull();
   });
 
   it("uses combined score discovery by default", () => {

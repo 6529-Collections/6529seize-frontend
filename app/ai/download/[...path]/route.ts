@@ -13,9 +13,8 @@ function plain(status: number, body: string): Response {
 
 /**
  * /ai/download/<file>, or /ai/download/<version>/<file> with the newest
- * release's version. Answers with a 302 to a presigned S3 URL that works
- * for five minutes. Only files the signed feed lists for the newest release
- * can be fetched.
+ * release's version. Full notes from a format 1 list come back as plain
+ * text. Other listed files redirect to a URL that works for five minutes.
  */
 export async function GET(
   _request: Request,
@@ -23,6 +22,21 @@ export async function GET(
 ): Promise<Response> {
   const { path } = await params;
   const result = await resolveAiReleaseDownload(path);
+  if (result.state === "notes") {
+    return new Response(result.body, {
+      headers: {
+        "Cache-Control": "no-store, no-transform",
+        "Content-Length": String(result.body.byteLength),
+        "Content-Type": "text/plain; charset=utf-8",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  }
+  if (result.state === "notes-unavailable") {
+    return plain(503, "The release notes are unavailable. Try again later.\n");
+  }
   if (result.state === "unavailable") {
     return plain(
       503,

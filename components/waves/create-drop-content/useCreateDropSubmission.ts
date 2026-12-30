@@ -1,8 +1,10 @@
 "use client";
 
-import { containsDisallowedLink } from "@/components/drops/view/part/dropPartMarkdown/linkPreviewDetection";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
-import type { DropMutationBody } from "./drop-submission.types";
+import type {
+  DropErrorReport,
+  DropMutationBody,
+} from "./drop-submission.types";
 import type { CreateDropInputHandles } from "@/components/waves/CreateDropInput";
 import type { MissingRequirements } from "@/components/waves/utils/getMissingRequirements";
 import { getMissingRequirements } from "@/components/waves/utils/getMissingRequirements";
@@ -15,6 +17,8 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/chain-identity";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { useDropSignature } from "@/hooks/drops/useDropSignature";
 import {
@@ -32,6 +36,18 @@ import {
   hasMetadataContent,
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
+import { signEntryRequest } from "./signEntryRequest";
+import type { DraftRefreshOptions } from "./useCreateDropDraftState";
+import {
+  isChatPollDrop,
+  useChainPollDraftRefusal,
+  withoutPoll,
+} from "./useChainPollSender";
+import { isBlockedChatDropRequest } from "./chat-drop-blocked";
+import {
+  useChainPollsActive,
+  useChainWavesActive,
+} from "@/hooks/useWavesMovePhase";
 import { withClientDropId } from "@/services/api/client-drop-ids";
 import { getDropMediaUploadPurpose } from "@/services/uploads/mediaUploadPurpose";
 import { ImageProcessingError } from "@/services/uploads/ImageProcessingError";
@@ -71,29 +87,6 @@ type ReplyTargetRecovery = {
     readonly mentionedWaves: NonNullable<CreateDropConfig["mentioned_waves"]>;
     readonly referencedNfts: CreateDropConfig["referenced_nfts"];
   }) => void;
-};
-
-const isBlockedChatDropRequest = ({
-  dropRequest,
-  isChatBlockedBySlowMode,
-  isChatLinksRestrictionActive,
-}: {
-  readonly dropRequest: CreateDropConfig;
-  readonly isChatBlockedBySlowMode: boolean;
-  readonly isChatLinksRestrictionActive: boolean;
-}): boolean => {
-  if (dropRequest.drop_type !== ApiDropType.Chat) {
-    return false;
-  }
-
-  if (isChatBlockedBySlowMode) {
-    return true;
-  }
-
-  return (
-    isChatLinksRestrictionActive &&
-    dropRequest.parts.some((part) => containsDisallowedLink(part.content))
-  );
 };
 
 const buildCreateDropRequest = ({
@@ -194,22 +187,16 @@ const addOptimisticDropWithAttachments = ({
 };
 
 const updateFocusAfterAcceptedSubmit = ({
-  getMarkdown,
   isChatSubmit,
   isApp,
   createDropInputRef,
   dismissMobileComposer,
 }: {
-  readonly getMarkdown: string | null;
   readonly isChatSubmit: boolean;
   readonly isApp: boolean;
   readonly createDropInputRef: MutableCurrentRef<CreateDropInputHandles | null>;
   readonly dismissMobileComposer: ReturnType<typeof useDismissMobileComposer>;
 }) => {
-  if (getMarkdown?.length) {
-    createDropInputRef.current?.clearEditorState();
-  }
-
   if (isChatSubmit) {
     dismissMobileComposer(createDropInputRef.current);
     return;
@@ -349,7 +336,7 @@ export const useCreateDropSubmission = ({
   readonly finalizeAndAddDropPart: (
     markdownOverride: string | null
   ) => CreateDropConfig;
-  readonly refreshState: (restoreFocusAfterSubmit?: boolean) => void;
+  readonly refreshState: (options?: DraftRefreshOptions) => void;
   readonly setSubmitting: Dispatch<SetStateAction<boolean>>;
   readonly setUploadingFiles: Dispatch<SetStateAction<UploadingFile[]>>;
   readonly setFiles: Dispatch<SetStateAction<File[]>>;
@@ -361,6 +348,11 @@ export const useCreateDropSubmission = ({
   readonly createDropInputRef: MutableCurrentRef<CreateDropInputHandles | null>;
 }) => {
   const dismissMobileComposer = useDismissMobileComposer();
+  // Entries in this wave go to the 6529 Network.
+  const chainWaves = useChainWavesActive();
+  // So do chat messages' new polls.
+  const chainPolls = useChainPollsActive();
+  const chainPollRefusal = useChainPollDraftRefusal();
   const {
     locale,
     pollDraft,
@@ -388,12 +380,23 @@ export const useCreateDropSubmission = ({
     };
   }, [drop, files, getMarkdown, metadata, pollDraft]);
 
-  const isComposerStillEmptyForRestore = (): boolean => {
+  // A composer that has unmounted can't take a failed draft back.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const canRestoreDraft = (preservedText: string | null): boolean => {
     const latestDraftState = latestDraftStateRef.current;
     return (
       latestDraftState.drop === null &&
       latestDraftState.files.length === 0 &&
-      (latestDraftState.getMarkdown?.trim().length ?? 0) === 0 &&
+      (preservedText === null
+        ? !latestDraftState.getMarkdown?.trim()
+        : latestDraftState.getMarkdown === preservedText) &&
       !hasMetadataContent(latestDraftState.metadata) &&
       latestDraftState.pollDraft === null
     );
@@ -414,9 +417,10 @@ export const useCreateDropSubmission = ({
 
   const restoreFailedDropDraft = (
     failedDropRequest: CreateDropConfig,
-    submittedDraftState: DraftStateSnapshot
+    submittedDraftState: DraftStateSnapshot,
+    preservedText: string | null
   ): boolean => {
-    if (!isComposerStillEmptyForRestore()) {
+    if (!mountedRef.current || !canRestoreDraft(preservedText)) {
       return false;
     }
 
@@ -438,13 +442,17 @@ export const useCreateDropSubmission = ({
         ? { scopeKey: wave.id, value: submittedDraftState.pollDraft }
         : null
     );
+    setFiles(lastPart ? [...lastPart.media] : []);
+    setUploadingFiles([]);
+
+    // Saved parts carry their own references. Keep the live editor and
+    // its mentions intact instead of replacing the text with the GIF URL.
+    if (preservedText !== null) return true;
     restoreMentionedEntities({
       mentionedUsers: failedDropRequest.mentioned_users,
       mentionedWaves: failedDropRequest.mentioned_waves ?? [],
       referencedNfts: failedDropRequest.referenced_nfts,
     });
-    setFiles(lastPart ? [...lastPart.media] : []);
-    setUploadingFiles([]);
 
     if (lastPart?.content) {
       createDropInputRef.current?.clearEditorState();
@@ -465,63 +473,20 @@ export const useCreateDropSubmission = ({
     if (!wave.participation.signature_required) {
       return requestBody;
     }
-
-    // Use direct signature if there are no terms to display
-    if (!wave.participation.terms) {
-      const { success, signature, signatureMessage } = await signDrop({
-        drop: requestBody,
-        termsOfService: null,
-      });
-
-      if (!success || !signature) {
-        return null;
-      }
-
-      return {
-        ...requestBody,
-        signature,
-        ...(signatureMessage ? { signature_message: signatureMessage } : {}),
-      };
-    }
-
-    // For terms that need to be displayed, use the terms flow
-    return new Promise<ApiCreateDropRequest | null>((resolve) => {
-      // Define callback for when signing completes
-      const handleSigningComplete = (result: {
-        success: boolean;
-        signature?: string | undefined;
-        signatureMessage?: string | undefined;
-      }) => {
-        if (!result.success || !result.signature) {
-          resolve(null);
-          return;
-        }
-
-        const updatedDropRequest = {
-          ...requestBody,
-          signature: result.signature,
-          ...(result.signatureMessage
-            ? { signature_message: result.signatureMessage }
-            : {}),
-        };
-        resolve(updatedDropRequest);
-      };
-
-      // Show the terms modal through a global event
-      const event = new CustomEvent("showTermsModal", {
-        detail: {
-          drop: requestBody,
-          termsOfService: wave.participation.terms,
-          onComplete: handleSigningComplete,
-        },
-      });
-      document.dispatchEvent(event);
+    return signEntryRequest(requestBody, wave.participation.terms, {
+      signDrop,
+      toChain: chainWaves,
+      locale,
+      setToast,
     });
   };
 
   const prepareAndSubmitDrop = async (
     dropRequest: CreateDropConfig,
-    restoreFocusAfterSubmit = false
+    {
+      restoreFocusAfterSubmit = false,
+      preserveEditor = false,
+    }: DraftRefreshOptions
   ) => {
     if (submitting) return;
 
@@ -532,6 +497,19 @@ export const useCreateDropSubmission = ({
         isChatLinksRestrictionActive,
       })
     ) {
+      return;
+    }
+
+    // A poll the 6529 Network's writer would refuse at once is refused
+    // here, before the message's media is uploaded. The wave is the one
+    // the message goes to, so a poll already made for this draft is known.
+    const pollRefusal = chainPollRefusal({ ...dropRequest, wave_id: wave.id });
+    if (pollRefusal !== null) {
+      setToast({
+        type: "error",
+        title: t(locale, "chainIdentity.waves.poll.failed"),
+        description: pollRefusal,
+      });
       return;
     }
 
@@ -575,7 +553,12 @@ export const useCreateDropSubmission = ({
         ? activeDrop
         : null;
       const optimisticDrop = getOptimisticDropForSubmission({
-        updatedDropRequest,
+        // A poll made on the 6529 Network shows on its message once 6529.io
+        // links it, not before: the message posts without one.
+        updatedDropRequest:
+          chainPolls && isChatPollDrop(updatedDropRequest)
+            ? withoutPoll(updatedDropRequest)
+            : updatedDropRequest,
         generatedParts,
         connectedProfile,
         wave,
@@ -583,7 +566,12 @@ export const useCreateDropSubmission = ({
         isDropMode,
       });
 
-      const handleReplyTargetUnavailableError = (error: unknown): boolean => {
+      const preservedText =
+        preserveEditor && getMarkdown?.trim() ? getMarkdown : null;
+      const handleReplyTargetUnavailableError = (
+        error: unknown,
+        report?: DropErrorReport
+      ): boolean => {
         if (
           dropRequest.reply_to === undefined ||
           !isReplyTargetUnavailableError(error)
@@ -595,8 +583,12 @@ export const useCreateDropSubmission = ({
         onReplyTargetUnavailable?.();
         const wasDraftRestored = restoreFailedDropDraft(
           dropWithoutReply,
-          submittedDraftState
+          submittedDraftState,
+          preservedText
         );
+        if (wasDraftRestored) {
+          report?.draftRestored();
+        }
         setToast({
           type: "error",
           title: t(locale, "waves.chat.replyTargetUnavailableToast.title"),
@@ -641,9 +633,15 @@ export const useCreateDropSubmission = ({
         drop: updatedDropRequest,
         dropId: optimisticDrop?.id ?? null,
         keepsDraftWhenRefused: true,
+        ...(preserveEditor && updatedDropRequest.reply_to
+          ? {
+              hasUnsentReplyText: () =>
+                Boolean(latestDraftStateRef.current.getMarkdown?.trim()),
+            }
+          : {}),
         onSuccess: dropModeSubmitCallbacks.onSuccess,
-        onError: (error) => {
-          if (handleReplyTargetUnavailableError(error)) {
+        onError: (error, report) => {
+          if (handleReplyTargetUnavailableError(error, report)) {
             return true;
           }
           return dropModeSubmitCallbacks.onError?.(error);
@@ -664,7 +662,6 @@ export const useCreateDropSubmission = ({
         processIncomingDrop,
       });
       updateFocusAfterAcceptedSubmit({
-        getMarkdown,
         isChatSubmit,
         isApp,
         createDropInputRef,
@@ -675,7 +672,11 @@ export const useCreateDropSubmission = ({
         disableIdentityPickerAutoOpen();
       }
       setIsStormMode(false);
-      refreshState(isChatSubmit && isDesktop && restoreFocusAfterSubmit);
+      refreshState({
+        restoreFocusAfterSubmit:
+          isChatSubmit && isDesktop && restoreFocusAfterSubmit,
+        preserveEditor,
+      });
     } catch (error) {
       setToast({
         type: "error",
@@ -757,10 +758,9 @@ export const useCreateDropSubmission = ({
       return;
     }
 
-    await prepareAndSubmitDrop(
-      getUpdatedDrop(submissionMarkdown),
-      restoreFocusAfterSubmit
-    );
+    await prepareAndSubmitDrop(getUpdatedDrop(submissionMarkdown), {
+      restoreFocusAfterSubmit,
+    });
   };
 
   const onGifDrop = async (gif: string): Promise<void> => {
@@ -787,7 +787,8 @@ export const useCreateDropSubmission = ({
       return;
     }
 
-    await prepareAndSubmitDrop(createGifDrop(gif));
+    // A GIF posts saved parts and attachments, not the live editor draft.
+    await prepareAndSubmitDrop(createGifDrop(gif), { preserveEditor: true });
   };
 
   return {

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import React, { useContext } from "react";
 import { PencilIcon } from "@heroicons/react/24/outline";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -17,6 +20,7 @@ const WaveDropMobileMenuEdit: React.FC<WaveDropMobileMenuEditProps> = ({
   onEdit,
   onEditTriggered,
 }) => {
+  const locale = useBrowserLocale();
   const { connectedProfile } = useContext(AuthContext);
 
   const isAuthor =
@@ -37,7 +41,7 @@ const WaveDropMobileMenuEdit: React.FC<WaveDropMobileMenuEditProps> = ({
     >
       <PencilIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0 tw-text-iron-300" />
       <span className="tw-text-base tw-font-semibold tw-text-iron-300">
-        Edit Message
+        {t(locale, "waves.dropControls.dropActions.editMessageLabel")}
       </span>
     </button>
   );

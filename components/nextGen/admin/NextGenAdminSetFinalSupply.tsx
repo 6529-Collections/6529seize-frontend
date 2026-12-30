@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useEffect, useState } from "react";
 import { FunctionSelectors } from "../nextgen_contracts";
 import {
@@ -29,6 +32,7 @@ interface Props {
 }
 
 export default function NextGenAdminSetFinalSupply(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -66,7 +70,7 @@ export default function NextGenAdminSetFinalSupply(props: Readonly<Props>) {
     contractWrite.reset();
     const errors = [];
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
 
     if (errors.length > 0) {
@@ -96,7 +100,10 @@ export default function NextGenAdminSetFinalSupply(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow close={props.close} title="Set Final Supply" />
+      <NextGenAdminHeadingRow
+        close={props.close}
+        title={t(locale, "nextgenActions.admin.form.supply")}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
@@ -113,7 +120,7 @@ export default function NextGenAdminSetFinalSupply(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

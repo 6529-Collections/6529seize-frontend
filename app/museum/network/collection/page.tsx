@@ -1,3 +1,7 @@
+import {
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -9,17 +13,18 @@ import {
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
-import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import { CatalogueUnavailable, WorkGrid } from "../works/_components/WorkParts";
-import { CollectionFilterForm } from "./_components/CollectionFilterForm";
+import {
+  CollectionFilterForm,
+  CollectionCount,
+} from "./_components/CollectionFilterForm";
 import {
   activeFilterCount,
   COLLECTION_FILTER_KEYS,
-  collectionCountText,
   collectionFilters,
   collectionWorks,
   filterWorks,
@@ -84,7 +89,7 @@ function FilterSelect({
         htmlFor={id}
         className="tw-text-sm tw-font-medium tw-text-iron-300"
       >
-        {t(locale, copy.label)}
+        {museumText(copy.label)}
       </label>
       <select
         // Screenshot tools restyle form controls before hydration (a
@@ -95,10 +100,14 @@ function FilterSelect({
         defaultValue={value ?? ""}
         className={`tw-block tw-min-h-11 tw-w-full tw-min-w-0 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-py-2 tw-pl-3 tw-pr-10 tw-text-sm tw-text-iron-100 [color-scheme:dark] ${FIELD_FOCUS}`}
       >
-        <option value="">{t(locale, copy.all)}</option>
+        <option value="">{museumText(copy.all)}</option>
         {filter.options.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {filter.key === "date" && /^\d{4}s$/u.test(option.value)
+              ? museumText("museum.catalogue.collection.filter.decade", {
+                  decade: option.value.slice(0, -1),
+                })
+              : option.label}
           </option>
         ))}
       </select>
@@ -125,12 +134,11 @@ function Filters({
     <CollectionFilterForm
       key={queryKey(query)}
       action={museumRoutes.collection}
-      label={t(locale, "museum.catalogue.collection.filters.label")}
       summary={
         active === 0
-          ? t(locale, "museum.catalogue.collection.filters.toggle")
-          : t(locale, "museum.catalogue.collection.filters.toggleActive", {
-              count: formatInteger(locale, active),
+          ? museumText("museum.catalogue.collection.filters.toggle")
+          : museumText("museum.catalogue.collection.filters.toggleActive", {
+              count: museumInteger(active),
             })
       }
       className="tw-mb-8 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-6 sm:tw-pb-8"
@@ -162,11 +170,11 @@ function Filters({
               defaultChecked={query.coming}
               className="tw-h-5 tw-w-5 tw-shrink-0 tw-rounded tw-border-solid tw-border-iron-500 tw-bg-iron-950 tw-text-primary-500 focus:tw-ring-2 focus:tw-ring-primary-400 focus:tw-ring-offset-black"
             />
-            {t(locale, "museum.catalogue.collection.filter.coming")}
+            {museumText("museum.catalogue.collection.filter.coming")}
           </label>
         ) : null}
         <button type="submit" className={QUIET_BUTTON}>
-          {t(locale, "museum.catalogue.collection.filters.submit")}
+          {museumText("museum.catalogue.collection.filters.submit")}
         </button>
         {hasActiveFilters(query) ? (
           <Link
@@ -174,7 +182,7 @@ function Filters({
             scroll={false}
             className={`hover:tw-text-primary-200 tw-inline-flex tw-min-h-11 tw-items-center tw-text-sm tw-text-primary-300 tw-no-underline hover:tw-underline ${FOCUS_RING}`}
           >
-            {t(locale, "museum.catalogue.collection.allWorks")}
+            {museumText("museum.catalogue.collection.allWorks")}
           </Link>
         ) : null}
       </div>
@@ -198,17 +206,20 @@ export default async function MuseumCollectionPage({
   const unavailable = hasUnavailableFilter(params, query);
   const filtered = unavailable || hasActiveFilters(query);
   const shown = unavailable ? [] : filterWorks(works, query);
-  const title = t(locale, "museum.catalogue.collection.title");
+  const title = museumText("museum.catalogue.collection.title");
 
   return (
     <div className="tw-min-w-0">
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
-          { label: title, href: museumRoutes.collection },
+          {
+            labelKey: "museum.catalogue.collection.title",
+            href: museumRoutes.collection,
+          },
         ]}
       />
       <h1 className="tw-m-0 tw-mb-8 tw-break-words tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-5xl">
@@ -225,20 +236,21 @@ export default async function MuseumCollectionPage({
         role="status"
         className="tw-m-0 tw-mb-6 tw-text-sm tw-leading-6 tw-text-iron-400"
       >
-        {collectionCountText(shown.length, works.length, filtered, (value) =>
-          formatInteger(locale, value)
-        )}
+        <CollectionCount
+          shown={shown.length}
+          total={works.length}
+          filtered={filtered}
+        />
       </p>
       {shown.length === 0 && filtered ? (
         <p className="tw-m-0 tw-text-base tw-leading-7 tw-text-iron-200">
-          {t(
-            locale,
+          {museumText(
             unavailable
               ? "museum.catalogue.collection.emptyUnavailable"
               : "museum.catalogue.collection.empty"
           )}{" "}
           <Link href={museumRoutes.collection} className={TEXT_LINK}>
-            {t(locale, "museum.catalogue.collection.allWorks")}
+            {museumText("museum.catalogue.collection.allWorks")}
           </Link>
         </p>
       ) : null}

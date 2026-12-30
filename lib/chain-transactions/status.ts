@@ -42,7 +42,7 @@ export function txStateOf(
   }
   switch (tx.status) {
     case "final":
-      return "final";
+      return tx.final === false ? "in_block" : "final";
     case "failed":
       return "failed";
     case "in_block":
@@ -68,12 +68,46 @@ export const openFrom = (
       now < r.expiresAt
   );
 
-/** Whether the state can still change. */
-export const isSettled = (state: TxState): boolean =>
+/**
+ * Whether the state can still change. A failed transaction is settled
+ * only once its block is final (`failedIsFinal`): until then another
+ * block could take it with a different result.
+ */
+export const isSettled = (
+  state: TxState,
+  read: ChainTxRead | null = null
+): boolean =>
   state === "final" ||
-  state === "failed" ||
+  (state === "failed" && failedIsFinal(read)) ||
   state === "expired" ||
   state === "replaced";
+
+const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Whether the block that refused a transaction is final: the node says
+ * so beside its status or in its row, or its finalized height has
+ * reached that block.
+ */
+export function failedIsFinal(read: ChainTxRead | null): boolean {
+  const tx = read?.tx ?? null;
+  if (tx?.status !== "failed") {
+    return false;
+  }
+
+  const row: unknown = (tx as { readonly row?: unknown }).row;
+  const block = isObject(row) && isObject(row["block"]) ? row["block"] : null;
+  if (tx.final === false || block?.["final"] === false) return false;
+  if (tx.final === true || block?.["final"] === true) {
+    return true;
+  }
+  const blockHeight = block?.["height"];
+  const height =
+    tx.height ?? (typeof blockHeight === "number" ? blockHeight : null);
+  const finalized = read?.heights.finalizedHeight ?? null;
+  return height !== null && finalized !== null && finalized >= height;
+}
 
 const STATE_KEYS: Readonly<Record<TxState, MessageKey>> = {
   waiting: "transactions.state.waiting",

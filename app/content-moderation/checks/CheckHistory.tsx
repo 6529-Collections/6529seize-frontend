@@ -3,6 +3,7 @@
 import type { ApiModerationCheckDetail } from "@/generated/models/ApiModerationCheckDetail";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate } from "@/i18n/format";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { checkAuditActionLabel, checkValueLabel } from "./checks.helpers";
 import { InertEvidence } from "./CheckEvidence";

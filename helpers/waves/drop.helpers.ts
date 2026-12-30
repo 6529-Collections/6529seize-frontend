@@ -33,6 +33,11 @@ export interface ExtendedDrop extends ApiDropV2View {
         readonly waveId: string;
         readonly dropId: string;
         readonly data: ApiDropCompetitionContext;
+        // Only the currently authorized, selected detail read can show this comparison.
+        readonly personalVote?: {
+          readonly completed: number;
+          readonly finalized: number;
+        };
       }
     | undefined;
   over_threshold_since_ms?: number | null | undefined;

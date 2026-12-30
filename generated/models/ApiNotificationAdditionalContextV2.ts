@@ -11,6 +11,7 @@
  * Do not edit the class manually.
  */
 
+import { ApiIdentityOverview } from '../models/ApiIdentityOverview';
 import { ApiNotificationDropReactedReactor } from '../models/ApiNotificationDropReactedReactor';
 import { ApiNotificationPollVoteOption } from '../models/ApiNotificationPollVoteOption';
 import { ApiSubscriptionCoverageNotificationRisk } from '../models/ApiSubscriptionCoverageNotificationRisk';
@@ -69,6 +70,10 @@ export class ApiNotificationAdditionalContextV2 {
     'rater_rating'?: number;
     'total'?: number;
     'category'?: string;
+    /**
+    * For IDENTITY_REP and IDENTITY_NIC: the identity that set the rating as the rater\'s proxy, when it can be named. The rater is the identity that granted it proxy TDH. It\'s left out when you muted or blocked that identity. Naming it is best effort, so a rating without `proxy` isn\'t proof that no proxy set it.
+    */
+    'proxy'?: ApiIdentityOverview;
     /**
     * Null for an ALL_DROPS notification.
     */
@@ -235,6 +240,12 @@ export class ApiNotificationAdditionalContextV2 {
             "name": "category",
             "baseName": "category",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "proxy",
+            "baseName": "proxy",
+            "type": "ApiIdentityOverview",
             "format": ""
         },
         {

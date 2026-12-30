@@ -44,6 +44,7 @@ jest.mock("@/hooks/useIsMobileLayoutViewport", () => ({
 }));
 
 jest.mock("next/navigation", () => ({
+  usePathname: () => "/messages/dm-wave",
   useRouter: () => mockRouter,
 }));
 

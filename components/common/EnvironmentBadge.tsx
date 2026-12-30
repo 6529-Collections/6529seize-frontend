@@ -1,4 +1,6 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
 
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import {
@@ -30,6 +32,8 @@ export default function EnvironmentBadge({
   compact = false,
   logoOverlay = false,
 }: EnvironmentBadgeProps) {
+  const locale = useBrowserLocale();
+
   const browserOrigin = useSyncExternalStore(
     subscribeToBrowserOrigin,
     getBrowserOrigin,
@@ -51,7 +55,14 @@ export default function EnvironmentBadge({
     return null;
   }
 
-  const tooltipContent = `Environment: ${host}`;
+  const label = t(locale, "interface.environmentSettingValue", {
+    value: badge,
+    value2: host,
+  });
+  const language = getMessageLocale(
+    locale,
+    "interface.environmentSettingValue"
+  );
 
   if (logoOverlay) {
     const localPort =
@@ -62,7 +73,8 @@ export default function EnvironmentBadge({
     return (
       <span
         role="img"
-        aria-label={`Environment: ${badge} (${host})`}
+        aria-label={label}
+        lang={language}
         className="tw-pointer-events-none tw-absolute tw-left-1/2 tw-top-1/2 tw-flex tw-max-w-[4.75rem] -tw-translate-x-1/2 -tw-translate-y-1/2 tw-select-none tw-flex-col tw-items-center tw-justify-center tw-whitespace-nowrap tw-rounded tw-border tw-border-solid tw-border-[#a17c27] tw-bg-[#191405] tw-px-0.5 tw-py-px tw-font-mono tw-text-[10px] tw-font-semibold tw-leading-[10px] tw-text-amber-200"
       >
         <span className="tw-max-w-full tw-truncate">
@@ -76,14 +88,18 @@ export default function EnvironmentBadge({
   return (
     <>
       <span
-        aria-label={`Environment: ${badge} (${host})`}
+        role="img"
+        aria-label={label}
+        lang={language}
         className={`tw-inline-flex tw-min-w-0 tw-cursor-help tw-items-center tw-justify-center tw-gap-1 tw-overflow-hidden tw-rounded-md tw-border tw-border-solid tw-border-amber-400/40 tw-bg-amber-500/10 tw-font-mono tw-font-semibold tw-text-amber-200 ${
           compact
             ? "tw-max-w-[4.75rem] tw-px-0.5 tw-py-1 tw-text-[11px] tw-leading-4"
             : "tw-max-w-48 tw-px-1.5 tw-py-1 tw-text-xs tw-leading-none"
         }`}
         data-tooltip-id={tooltipId}
-        data-tooltip-content={tooltipContent}
+        data-tooltip-content={t(locale, "interface.environmentTooltip", {
+          host,
+        })}
       >
         {!compact && (
           <span

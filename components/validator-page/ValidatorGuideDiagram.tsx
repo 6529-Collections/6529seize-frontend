@@ -1,10 +1,11 @@
-// How a validator works, in three steps, at the top of the guide's start
-// page: the app on a computer, one wallet signature, then the daily work it
-// does by itself.
+// Setup, the wait for activation and active validation.
 
 import type { ReactNode } from "react";
 
 import { ABOUT_CARD_CLASS_NAME } from "@/components/about/AboutLayout";
+import source from "@/i18n/messages/validatorGuide.en-US.json";
+
+import { GuideCaption, GuideMarker, GuideText } from "./ValidatorGuideText";
 
 const ICON = {
   width: 40,
@@ -53,19 +54,19 @@ const STEPS: readonly {
   readonly text: string;
 }[] = [
   {
-    icon: COMPUTER,
-    title: "Install the app",
-    text: "On a computer that stays on all day.",
+    icon: WALLET,
+    title: source["validatorGuide.reading.diagram.setupTitle"],
+    text: source["validatorGuide.reading.diagram.setupBody"],
   },
   {
-    icon: WALLET,
-    title: "Your wallet signs",
-    text: "One free message lets the app sign for you. It moves nothing.",
+    icon: COMPUTER,
+    title: source["validatorGuide.reading.diagram.waitingTitle"],
+    text: source["validatorGuide.reading.diagram.waitingBody"],
   },
   {
     icon: DAILY,
-    title: "It runs by itself",
-    text: "Each day it works out every holder's TDH and signs the result. All day it votes on the 6529 chain.",
+    title: source["validatorGuide.reading.diagram.activeTitle"],
+    text: source["validatorGuide.reading.diagram.activeBody"],
   },
 ];
 
@@ -73,7 +74,9 @@ const STEPS: readonly {
 export default function ValidatorGuideDiagram() {
   return (
     <figure className="tw-m-0 tw-mt-8">
-      <figcaption className="tw-sr-only">How a 6529 validator works</figcaption>
+      <figcaption className="tw-sr-only">
+        <GuideCaption captionKey="diagram" />
+      </figcaption>
       <ol className="tw-m-0 tw-grid tw-list-none tw-gap-8 tw-p-0 md:tw-grid-cols-3 md:tw-gap-10">
         {STEPS.map((step, index) => (
           <li
@@ -81,15 +84,15 @@ export default function ValidatorGuideDiagram() {
             className={`${ABOUT_CARD_CLASS_NAME} tw-relative tw-flex tw-items-start tw-gap-4 tw-p-5 md:tw-flex-col md:tw-gap-3`}
           >
             <span className="tw-flex-none">{step.icon}</span>
-            <div className="tw-min-w-0">
+            <div className="tw-min-w-0 tw-break-words">
               <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-                Step {index + 1}
+                <GuideMarker kind="step" index={index} />
               </p>
               <p className="tw-m-0 tw-mt-1 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
-                {step.title}
+                <GuideText text={step.title} />
               </p>
               <p className="tw-m-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-300">
-                {step.text}
+                <GuideText text={step.text} />
               </p>
             </div>
             {index < STEPS.length - 1 && (

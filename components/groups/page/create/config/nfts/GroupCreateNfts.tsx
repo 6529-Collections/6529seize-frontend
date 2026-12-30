@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   GROUP_CREATE_PANEL_STYLES,
   GROUP_CREATE_TITLE_STYLES,
@@ -19,7 +20,6 @@ import {
   normalizeGroupNftOwnerships,
   withDefaultGroupNftOwnershipMatchMode,
 } from "@/helpers/groups/group-nft-ownership";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import GroupCreateNftsSelect from "./GroupCreateNftsSelect";
 import GroupCreateNftsSelected from "./GroupCreateNftsSelected";
@@ -31,6 +31,7 @@ export default function GroupCreateNfts({
   readonly nfts: ApiCreateGroupDescription["owns_nfts"];
   readonly setNfts: (nfts: ApiCreateGroupDescription["owns_nfts"]) => void;
 }) {
+  const locale = useBrowserLocale();
   const NAME_ENUMS: Record<string, ApiGroupOwnsNftNameEnum> = {
     [GRADIENT_CONTRACT.toLowerCase()]: ApiGroupOwnsNftNameEnum.Gradients,
     [MEMES_CONTRACT.toLowerCase()]: ApiGroupOwnsNftNameEnum.Memes,
@@ -108,9 +109,11 @@ export default function GroupCreateNfts({
   return (
     <div className={GROUP_CREATE_PANEL_STYLES}>
       <div>
-        <p className={GROUP_CREATE_TITLE_STYLES}>Required NFTs</p>
+        <p className={GROUP_CREATE_TITLE_STYLES}>
+          {t(locale, "network.groupFilter.nfts")}
+        </p>
         <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
-          {t(DEFAULT_LOCALE, "groups.nftOwnership.description")}
+          {t(locale, "groups.nftOwnership.description")}
         </p>
       </div>
       <div className="tw-mt-4">

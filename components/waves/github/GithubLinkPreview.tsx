@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import Image from "next/image";
@@ -37,18 +40,24 @@ interface GithubLinkPreviewProps {
   readonly href: string;
 }
 
-const LoadingStatus = () => (
-  <span className="tw-inline-flex tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-border-iron-600/50 tw-bg-iron-950/80 tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-text-iron-200 tw-shadow-lg tw-shadow-black/30">
-    <span className="tw-h-2 tw-w-2 tw-animate-spin tw-rounded-full tw-border tw-border-solid tw-border-current tw-border-r-transparent" />
-    <span>Loading</span>
-  </span>
-);
+const LoadingStatus = () => {
+  const locale = useBrowserLocale();
+  return (
+    <span className="tw-inline-flex tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-border-iron-600/50 tw-bg-iron-950/80 tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-text-iron-200 tw-shadow-lg tw-shadow-black/30">
+      <span className="tw-h-2 tw-w-2 tw-animate-spin tw-rounded-full tw-border tw-border-solid tw-border-current tw-border-r-transparent" />
+      <span>{t(locale, "waves.linkPreview.gitHub.loading")}</span>
+    </span>
+  );
+};
 
-const UnavailableStatus = () => (
-  <span className="tw-inline-flex tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-600/50 tw-bg-iron-950/80 tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-text-iron-300 tw-shadow-lg tw-shadow-black/30">
-    Status unavailable
-  </span>
-);
+const UnavailableStatus = () => {
+  const locale = useBrowserLocale();
+  return (
+    <span className="tw-inline-flex tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-600/50 tw-bg-iron-950/80 tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-text-iron-300 tw-shadow-lg tw-shadow-black/30">
+      {t(locale, "waves.linkPreview.gitHub.statusUnavailable")}
+    </span>
+  );
+};
 
 const FACT_TONE_CLASSES: Record<NonNullable<GithubFact["tone"]>, string> = {
   default: "tw-border-iron-800 tw-bg-iron-950/55 tw-text-iron-100",
@@ -176,11 +185,13 @@ const DirectoryEntries = ({
 };
 
 export default function GithubLinkPreview({ href }: GithubLinkPreviewProps) {
-  const link = useMemo(() => parseGithubLink(href), [href]);
+  const locale = useBrowserLocale();
+  const link = useMemo(() => parseGithubLink(href, locale), [href, locale]);
+  const requestHref = link && shouldFetchGithubPreview(link) ? link.href : null;
   const [state, setState] = useState<GithubPreviewState>({ type: "idle" });
 
   useEffect(() => {
-    if (!link || !shouldFetchGithubPreview(link)) {
+    if (!requestHref) {
       setState({ type: "idle" });
       return;
     }
@@ -188,7 +199,7 @@ export default function GithubLinkPreview({ href }: GithubLinkPreviewProps) {
     let active = true;
     setState({ type: "loading" });
 
-    fetchGithubPreview(link.href)
+    fetchGithubPreview(requestHref)
       .then((preview) => {
         if (active) {
           setState({ type: "success", preview });
@@ -203,19 +214,20 @@ export default function GithubLinkPreview({ href }: GithubLinkPreviewProps) {
     return () => {
       active = false;
     };
-  }, [link]);
+  }, [requestHref]);
 
   if (!link) {
     return null;
   }
 
   const preview = state.type === "success" ? state.preview : null;
-  const title = getCardTitle(link, preview);
+  const title = getCardTitle(link, preview, locale);
   const kindLabel =
-    getKindLabelFromPreview(preview) ?? getKindLabel(link, preview);
-  const detailText = getDetailText(link, preview);
-  const metaText = getMetaText(preview);
-  const facts = getPreviewFacts(preview);
+    getKindLabelFromPreview(preview, locale) ??
+    getKindLabel(link, preview, locale);
+  const detailText = getDetailText(link, preview, locale);
+  const metaText = getMetaText(preview, locale);
+  const facts = getPreviewFacts(preview, locale);
   const labels = getPreviewLabels(preview);
   const accent = getAccent(link, preview);
 
@@ -229,7 +241,7 @@ export default function GithubLinkPreview({ href }: GithubLinkPreviewProps) {
         onClick={(event) => event.stopPropagation()}
         className="tw-relative tw-block tw-w-full tw-min-w-0 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950/70 tw-p-3 tw-pr-12 tw-no-underline tw-shadow-sm tw-shadow-black/20 tw-transition tw-duration-200 hover:tw-border-iron-600 hover:tw-bg-iron-900/75 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-p-4 sm:tw-pr-14"
         data-testid="github-link-preview-card"
-        aria-label={getAriaLabel(link, preview)}
+        aria-label={getAriaLabel(link, preview, locale)}
       >
         <span
           aria-hidden="true"

@@ -13,6 +13,8 @@ import {
   loadingTestArtwork,
 } from "./homeDropFixtures";
 
+test.use({ devRoutes: ["/"] });
+
 test("homepage waits for initial settings and recovers from failed mint status @smoke @medium @large", async ({
   page,
 }) => {
@@ -107,7 +109,7 @@ test("homepage reuses fast roots after mint details mount @smoke @medium @large"
       .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
       .toBeGreaterThan(0);
     await expect(
-      latest.getByText("All editions have been minted!", { exact: true })
+      latest.getByText("All editions have been minted.", { exact: true })
     ).toBeVisible();
     expect(rootsRequests).toBe(1);
   } finally {
@@ -134,7 +136,7 @@ test("homepage reads fresh roots on same-card SPA return @smoke @medium @large",
     .first()
     .locator('[data-home-section="Latest drop"]');
   await expect(
-    latest.getByText("All editions have been minted!", { exact: true })
+    latest.getByText("All editions have been minted.", { exact: true })
   ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   expect(rootsRequests).toBe(1);
   const documentStart = await page.evaluate(() => performance.timeOrigin);
@@ -148,7 +150,7 @@ test("homepage reads fresh roots on same-card SPA return @smoke @medium @large",
   ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   await expect.poll(() => rootsRequests).toBe(2);
   await expect(
-    latest.getByText("All editions have been minted!", { exact: true })
+    latest.getByText("All editions have been minted.", { exact: true })
   ).toBeVisible();
   expect(rootsRequests).toBe(2);
 });
@@ -198,7 +200,7 @@ for (const rootsStatus of [200, 503]) {
         )
         .toContain("home-loading-fixture.png");
       await expect(
-        latest.getByText("All editions have been minted!", { exact: true })
+        latest.getByText("All editions have been minted.", { exact: true })
       ).toBeVisible();
       await expect(
         latest.getByRole("link", { name: loadingTestArtwork.name, exact: true })
@@ -215,7 +217,7 @@ for (const rootsStatus of [200, 503]) {
       await completed;
       await expect(image).toBeVisible();
       await expect(
-        latest.getByText("All editions have been minted!", { exact: true })
+        latest.getByText("All editions have been minted.", { exact: true })
       ).toBeVisible();
       expect(rootsRequests).toBe(1);
       await testInfo.attach("roots-request-evidence", {
@@ -862,4 +864,53 @@ test("Latest Drop keeps multiple artist links spaced within the card @smoke @med
   await section.screenshot({
     path: testInfo.outputPath("latest-drop-artists.png"),
   });
+});
+
+test("Desktop waits for Play artwork and returns focus to the poster control @smoke @medium @large", async ({
+  page,
+}) => {
+  await installComingUpFixture(page);
+  await installActiveMintStatus(page);
+  // Exercise the Electron layout without adding a wallet or native bridge.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", {
+      value: navigator.userAgent + " Electron/35.0.0",
+      configurable: true,
+    });
+  });
+  const source = "https://6529.io/home-interactive-fixture.html";
+  await page.route("**/api/memes_latest", (route) =>
+    route.fulfill({
+      json: {
+        ...loadingTestArtwork,
+        animation: source,
+        metadata: {
+          animation_url: source,
+          animation_details: { format: "HTML" },
+        },
+      },
+    })
+  );
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const artwork = page.getByRole("main").locator("[data-home-artwork-column]");
+  const poster = artwork.getByRole("img", {
+    name: loadingTestArtwork.name,
+    exact: true,
+  });
+  const frame = page
+    .getByRole("main")
+    .locator("[data-home-artwork-column] iframe");
+  const play = artwork.getByRole("button", { name: "Play artwork" });
+  await expect(poster).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+  await expect(play).toBeVisible();
+  await expect(frame).toHaveCount(0);
+  await play.press("Enter");
+  await expect(frame).toHaveAttribute("src", source);
+  const stop = artwork.getByRole("button", { name: "Stop artwork" });
+  await expect(stop).toBeFocused();
+  await stop.press("Space");
+  await expect(play).toBeFocused();
+  await expect(frame).toHaveCount(0);
+  await expect(poster).toBeVisible();
+  await expectNoHorizontalOverflow(page);
 });

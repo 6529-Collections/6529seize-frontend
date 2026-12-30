@@ -2,8 +2,7 @@
 
 ## Overview
 
-The top of `/` shows the home headline and state-aware context before discovery
-sections:
+The top of `/` shows the home headline and state-aware context before discovery sections:
 
 - Brand label and headline
 - Compact newcomer actions for logged-out visitors
@@ -26,72 +25,43 @@ sections:
 ## User Journey
 
 1. Open `/`.
-2. The Montserrat hero shows a small `6529` label, the headline
-   `A peer-to-peer protocol for network organizations`, and the subtitle
-   `Decentralized, permissionless, and global. Anyone can fund, build, and coordinate network-scaled organizations or public goods.`
-   The hero is a single left-aligned typography block without artwork or
-   illustration. The headline scales with the available width and moves
-   `peer-to-peer` to the next line whole instead of splitting it at a hyphen.
-   The subtitle has a readable line length. No space is reserved for hero images.
+2. The Montserrat hero shows a small `6529` label, the headline `A peer-to-peer protocol for network organizations`, and the subtitle `Decentralized, permissionless, and global. Anyone can fund, build, and coordinate network-scaled organizations or public goods.` The hero is a single left-aligned typography block without artwork or illustration. The headline scales with the available width and moves `peer-to-peer` to the next line whole instead of splitting it at a hyphen. The subtitle has a readable line length. No space is reserved for hero images.
 3. Logged-out visitors see two actions beneath the subtitle, in this order:
    - `Connect wallet`, the primary action, opens the existing wallet connection flow.
    - `Start here`, the secondary action, opens `/join-6529`.
-   - Mobile uses two equal-width buttons with 48px touch targets; larger layouts
-     keep the actions together beneath the copy.
+   - Mobile uses two equal-width buttons with 48px touch targets; larger layouts keep the actions together beneath the copy.
 4. A heart shortcut is visible on `/`:
    - Larger layouts: fixed near the top-right of the hero area
    - Mobile/app small-screen layouts: in the top header actions
    - Accessible name: `Open network health dashboard`
    - Tooltip/title: `Network health`
-5. The latest-drop slot follows the hero for every visitor and resolves
-   independently.
-6. Logged-out visitors see `How to start` after the latest-drop slot, with the
-   introduction “Four steps into 6529.” The steps appear in this order:
-   - `Connect wallet`: “Your wallet is your sign-in.” Opens the same wallet flow
-     as the hero button.
-   - `Create profile`: “Add a name, avatar, and bio.” Opens
-     `/join-6529#join-step-profile` to continue the existing onboarding flow.
+5. The latest-drop slot follows the hero for every visitor and resolves independently.
+6. Logged-out visitors see `How to start` after the latest-drop slot, with the introduction “Four steps into 6529.” The steps appear in this order:
+   - `Connect wallet`: “Your wallet is your sign-in.” Opens the same wallet flow as the hero button.
+   - `Create profile`: “Add a name, avatar, and bio.” Opens `/join-6529#join-step-profile` to continue the existing onboarding flow.
    - `Join a Wave`: “Chat, post, and vote.” Opens `/waves`.
-   - `Collect or create`: “Hold Meme Cards to earn voting weight, or submit your
-     own art.” The heading is plain text. Within the unchanged sentence,
-     `Hold Meme Cards` links to `/the-memes` and `submit your own art` links to
-     `/about/apply`, which explains eligibility and the nomination path for new
-     artists. There are no separate buttons below the description.
-   - The first three step headings are actions, with an arrow beside each title.
-     The community link keeps its `Browse Waves` hover title.
+   - `Collect or create`: “Hold Meme Cards to earn voting weight, or submit your own art.” The heading is plain text. Within the unchanged sentence, `Hold Meme Cards` links to `/the-memes` and `submit your own art` links to `/about/apply`, which explains eligibility and the nomination path for new artists. There are no separate buttons below the description.
+   - The first three step headings are actions, with an arrow beside each title. The community link keeps its `Browse Waves` hover title.
    - `Read the full guide` opens `/join-6529`.
    - Desktop shows four numbered columns. Mobile shows a vertical timeline.
-   - The collection/submission description is omitted during server rendering
-     and in the iOS app. Those
-     visitors see a browsing/community description without the two inline links.
-7. The mission block shows `6529 is a network society` beside the Bitcoin and
-   Ethereum sentence, with `human coordination itself,` emphasized. On mobile
-   the paragraph follows the heading. The long-term goal appears beneath it
-   in a quiet outlined label. The hero already contains the public-goods
-   definition, so it is not repeated here.
+   - The collection/submission description is omitted during server rendering and in the iOS app. Those visitors see a browsing/community description without the two inline links.
+7. The mission block shows `6529 is a network society` beside the Bitcoin and Ethereum sentence, with `human coordination itself,` emphasized. On mobile the paragraph follows the heading. The long-term goal appears beneath it in a quiet outlined label. The hero already contains the public-goods definition, so it is not repeated here.
 8. Selecting the heart icon opens `/network/health`.
 
 ## Common Scenarios
 
 - Desktop/tablet: health shortcut is visible near the top-right.
 - Mobile/app small-screen: health shortcut is visible in the header action row.
-- Logged-out or unauthenticated: the compact newcomer actions appear before
-  the activity sections; How to start follows the latest-drop slot.
-- Authenticated: the same typography-only hero remains visible; the newcomer
-  actions and How to start are not shown. The latest-drop slot follows the
-  hero with the same spacing as for logged-out visitors.
+- Logged-out or unauthenticated: the compact newcomer actions appear before the activity sections; How to start follows the latest-drop slot.
+- Authenticated: the same typography-only hero remains visible; the newcomer actions and How to start are not shown. The latest-drop slot follows the hero with the same spacing as for logged-out visitors.
 - Latest-drop data unavailable: mission block still renders below the slot.
 
 ## Edge Cases
 
-- The desktop homepage health shortcut stays still, with a subtle colour change
-  on hover and a visible keyboard-focus ring.
+- The desktop homepage health shortcut stays still, with a subtle colour change on hover and a visible keyboard-focus ring.
 - Reduced-motion settings make button colour changes immediate.
-- While wallet state is initializing or connecting, the page does not assume
-  the visitor is logged out. The newcomer actions and steps appear once that
-  state resolves.
-- If a wallet is present but authentication is not valid, the newcomer
-  actions remain available so the visitor can continue through onboarding.
+- New visitors see `Connect wallet`, `Start here` and `How to start` as the page opens. If the browser has a saved account, these controls stay hidden while the site checks the session. They appear if the session has expired.
+- If a wallet is present but authentication is not valid, the newcomer actions remain available so the visitor can continue through onboarding.
 - The mission block has no interactive controls or outbound links.
 
 ## Failure and Recovery
@@ -101,15 +71,12 @@ sections:
   - You are checking the correct placement for your layout (hero area on larger layouts, header action row on small/mobile layouts)
 - If the shortcut is still unavailable, open `/network/health` directly.
 - If copy appears stale, refresh `/` and retry.
-- If `Connect wallet` cannot open the wallet chooser, the page shows an error
-  and the action remains available to retry.
+- If `Connect wallet` cannot open the wallet chooser, the page shows an error and the action remains available to retry.
 
 ## Limitations / Notes
 
-- Home activity remains public; the visitor actions provide onboarding entry
-  points rather than gating the dashboard content.
-- Core interactive actions for home continue in sections below (`Latest Drop`,
-  `Coming up` and Waves).
+- You can browse home activity without connecting a wallet.
+- Core interactive actions for home continue in sections below (`Latest Drop`, `Coming up` and Waves).
 
 ## Related Pages
 
@@ -123,7 +90,4 @@ sections:
 
 ## Localization
 
-Hero, How to start, and mission copy use the message dictionary.
-The approved English copy currently falls back unchanged for en-GB, fr-FR,
-es-ES, and de-DE. The homepage localization follow-up owns translation review
-and layout verification for these headings, descriptions, and link labels.
+The hero, `How to start` section and mission statement, including link labels, use your browser preference where translations exist. Missing text falls back to US English.

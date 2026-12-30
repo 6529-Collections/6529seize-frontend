@@ -228,9 +228,12 @@ export function AuthSignModal({
                     <span className="tw-block tw-text-xs tw-text-iron-400">
                       {t(locale, "auth.signModal.walletAddress")}
                     </span>
-                    <span className="tw-break-all tw-font-mono tw-text-sm tw-text-iron-100">
+                    <bdi
+                      dir="ltr"
+                      className="tw-break-all tw-font-mono tw-text-sm tw-text-iron-100"
+                    >
                       {address}
-                    </span>
+                    </bdi>
                   </div>
                 </div>
               )}

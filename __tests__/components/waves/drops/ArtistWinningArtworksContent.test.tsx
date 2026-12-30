@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { ArtistWinningArtworksContent } from "@/components/waves/drops/ArtistWinningArtworksContent";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
@@ -40,11 +41,8 @@ jest.mock("next/image", () => ({
 
 jest.mock("next/link", () => ({
   __esModule: true,
-  default: ({
-    children,
-    href,
-  }: React.PropsWithChildren<{ readonly href: string }>) => (
-    <a href={href}>{children}</a>
+  default: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a {...props} onClick={(event) => event.preventDefault()} />
   ),
 }));
 
@@ -142,10 +140,45 @@ describe("ArtistWinningArtworksContent", () => {
       />
     );
     expect(screen.getByLabelText("Image - GIF")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Hometeam"));
+    expect(screen.getByText("Hometeam")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open Hometeam" }));
+    expect(onDropClick).toHaveBeenCalledTimes(1);
     expect(onDropClick).toHaveBeenCalledWith(
       expect.objectContaining({ id: drop.id })
     );
+  });
+
+  it("keeps keyboard activation and voter profile navigation independent", async () => {
+    const keyboard = userEvent.setup();
+    const drop = createWinnerDrop(0);
+    drop.title = null;
+    drop.top_raters = [{ profile: { ...user, handle: "voter" }, rating: 42 }];
+    useUserWinningArtworksMock.mockReturnValue({
+      winningDrops: [drop],
+      isLoading: false,
+    });
+    const onDropClick = jest.fn();
+    render(
+      <ArtistWinningArtworksContent
+        user={user}
+        isOpen
+        onDropClick={onDropClick}
+      />
+    );
+
+    const open = screen.getByRole("button", { name: "Open Drop #1" });
+    const profile = screen.getByRole("link", { name: "voter" });
+    expect(profile).toHaveAttribute("href", "/voter");
+    expect(open).not.toContainElement(profile);
+    await keyboard.tab();
+    expect(open).toHaveFocus();
+    await keyboard.keyboard("{Enter}");
+    expect(onDropClick).toHaveBeenCalledTimes(1);
+    await keyboard.tab();
+    expect(profile).toHaveFocus();
+    await keyboard.keyboard("{Enter}");
+    await keyboard.click(profile);
+    expect(onDropClick).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the text fallback when media metadata is absent", () => {

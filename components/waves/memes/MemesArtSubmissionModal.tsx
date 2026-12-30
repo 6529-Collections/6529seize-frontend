@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogBackdrop,
   DialogPanel,
-  DialogTitle,
   Transition,
   TransitionChild,
 } from "@headlessui/react";
@@ -23,6 +22,7 @@ import { isKeyboardTextEntryElement } from "@/hooks/nativeKeyboardFocus";
 import { useDropDetailMetadata } from "@/components/waves/drop/useDropDetailMetadata";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
+import "@/i18n/namespaces/memes-submission";
 import { t, type MessageKey } from "@/i18n/messages";
 import useDialogKeyboard, {
   DIALOG_KEYBOARD_VIEWPORT_STYLE,
@@ -30,6 +30,9 @@ import useDialogKeyboard, {
 
 const NATIVE_KEYBOARD_LAYOUT_TRANSITION_DURATION =
   "var(--native-keyboard-layout-transition-duration, 0ms)";
+
+const metadataActionClasses =
+  "tw-min-h-11 tw-max-w-full tw-whitespace-normal tw-rounded-lg tw-bg-iron-800 tw-px-4 tw-[overflow-wrap:anywhere] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
 
 interface MemesArtSubmissionModalProps {
   readonly isOpen: boolean;
@@ -112,7 +115,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
   const SubmissionForm = sourceDrop
     ? MemesArtSubmissionContainer
     : MemesArtSubmissionDraftLoader;
-  let submissionContent = target.wave ? (
+  const submissionContent = target.wave ? (
     <SubmissionForm
       ref={sourceDrop ? undefined : submissionRef}
       onClose={onClose}
@@ -129,34 +132,47 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       retry={target.retry}
     />
   );
-  if (sourceDrop && metadataState.status !== "ready") {
-    submissionContent = (
-      <div className="tw-space-y-4 tw-rounded-xl tw-bg-iron-950 tw-p-6 tw-text-iron-100">
-        <p className="tw-m-0">{t(locale, metadataMessageKey)}</p>
-        {metadataState.status === "error" && (
+  const waitingForMetadata = sourceDrop && metadataState.status !== "ready";
+  const metadataPanel = sourceDrop && (
+    <div
+      className={
+        waitingForMetadata
+          ? "tw-[overflow-wrap:anywhere] tw-min-h-0 tw-space-y-4 tw-overflow-y-auto tw-rounded-xl tw-bg-iron-950 tw-p-6 tw-text-iron-100"
+          : "tw-sr-only"
+      }
+    >
+      {waitingForMetadata && <h2 className="tw-sr-only">{dialogTitle}</h2>}
+      <p role="status" aria-live="polite" aria-atomic="true" className="tw-m-0">
+        {t(locale, metadataMessageKey)}
+      </p>
+      {waitingForMetadata && (
+        <div className="tw-flex tw-flex-wrap tw-gap-3">
+          {metadataState.status === "error" && (
+            <button
+              type="button"
+              onClick={metadataState.retry}
+              className={metadataActionClasses}
+            >
+              {t(locale, "memes.submission.resubmit.retry")}
+            </button>
+          )}
           <button
             type="button"
-            onClick={metadataState.retry}
-            className="tw-min-h-11 tw-rounded-lg tw-bg-iron-800 tw-px-4 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+            onClick={onClose}
+            className={metadataActionClasses}
           >
-            {t(locale, "memes.submission.resubmit.retry")}
+            {t(locale, "singleDrop.close")}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={onClose}
-          className="tw-min-h-11 tw-rounded-lg tw-bg-iron-800 tw-px-4 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
-        >
-          {t(locale, "singleDrop.close")}
-        </button>
-      </div>
-    );
-  }
+        </div>
+      )}
+    </div>
+  );
 
   return createPortal(
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog
         ref={dialogRef}
+        aria-label={dialogTitle}
         className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1020] tw-overflow-hidden"
         onClose={requestClose}
         onKeyDown={preventDeleteNavigation}
@@ -183,19 +199,9 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
                   "var(--native-keyboard-layout-transition-easing, ease-out)",
               }}
             >
-              <DialogTitle className="tw-sr-only">{dialogTitle}</DialogTitle>
               <div className="tw-flex tw-h-full tw-flex-col tw-overflow-hidden">
-                {sourceDrop && (
-                  <span
-                    role="status"
-                    aria-live="polite"
-                    aria-atomic="true"
-                    className="tw-sr-only"
-                  >
-                    {t(locale, metadataMessageKey)}
-                  </span>
-                )}
-                {submissionContent}
+                {metadataPanel}
+                {!waitingForMetadata && submissionContent}
               </div>
             </DialogPanel>
           </TransitionChild>

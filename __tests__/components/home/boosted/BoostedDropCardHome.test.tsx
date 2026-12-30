@@ -1,3 +1,5 @@
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
 import BoostedDropCardHome from "@/components/home/boosted/BoostedDropCardHome";
 import { AuthContext } from "@/components/auth/Auth";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -204,6 +206,24 @@ describe("BoostedDropCardHome", () => {
     mockBoostedDropLinkPreview.mockClear();
     mockDropListItemContentMedia.mockClear();
     mockToggleBoost.mockReset();
+  });
+
+  it("updates the open action in place without translating wave or author names", () => {
+    renderWithAuth(
+      <BoostedDropCardHome drop={createDrop()} onClick={jest.fn()} />
+    );
+    const button = screen.getByRole("button", {
+      name: "Open boosted drop from alice",
+    });
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(button).toHaveAccessibleName(
+        t("fr-FR", "home.boostedDrop.openDrop", { author: "alice" })
+      );
+      expect(screen.getByText("Spec Wave")).toBeInTheDocument();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("renders the wave pill in the default home variant", () => {

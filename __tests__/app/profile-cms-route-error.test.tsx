@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import ProfileCmsRouteError from "@/app/[user]/[...cmsPath]/error";
 
+import { loadLocaleMessages, t } from "@/i18n/messages";
+
 describe("ProfileCmsRouteError", () => {
   let consoleErrorSpy: jest.SpyInstance;
 
@@ -14,6 +16,38 @@ describe("ProfileCmsRouteError", () => {
 
   afterEach(() => {
     consoleErrorSpy.mockRestore();
+  });
+
+  it("uses the browser language for the unavailable state and retry", async () => {
+    await loadLocaleMessages("fr-FR");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["fr-FR"]);
+    try {
+      const retry = jest.fn();
+      render(
+        <ProfileCmsRouteError
+          error={new Error()}
+          retry={retry}
+          reset={jest.fn()}
+        />
+      );
+      expect(
+        screen
+          .getByRole("heading", {
+            name: t("fr-FR", "profileCms.error.title"),
+          })
+          .closest("[lang]")
+      ).toHaveAttribute("lang", "fr-FR");
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: t("fr-FR", "profileCms.error.retry"),
+        })
+      );
+      expect(retry).toHaveBeenCalledTimes(1);
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("renders the unavailable state and retries with Next 16.3 retry", () => {

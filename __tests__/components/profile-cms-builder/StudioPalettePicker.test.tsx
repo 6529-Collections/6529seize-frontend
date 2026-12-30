@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import StudioPalettePicker from "@/components/profile-cms-builder/studio/StudioPalettePicker";
@@ -38,7 +39,11 @@ it.each(SUPPORTED_LOCALES)(
     for (const radio of screen.getAllByRole("radio")) {
       expect(radio).toHaveAccessibleName();
     }
-    expect(screen.getByRole("radio", { name: "Carbon" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", {
+        name: t(locale, "profileCms.palette.carbon"),
+      })
+    ).toBeChecked();
     expect(screen.queryByText(/profileCms\.palette\./)).not.toBeInTheDocument();
   }
 );

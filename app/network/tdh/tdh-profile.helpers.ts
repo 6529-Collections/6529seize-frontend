@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { offsetDateTimeSchema } from "@/lib/offset-date-time";
 
 const nonnegative = z.number().finite().nonnegative();
 const integer = nonnegative.int().safe();
@@ -13,7 +14,7 @@ const tokenSchema = z.object({
 
 export const tdhProfileSchema = z.object({
   block: integer.positive(),
-  date: z.string().datetime({ offset: true }),
+  date: offsetDateTimeSchema,
   wallets: z.array(z.string().regex(/^0x[\da-f]{40}$/i)),
   consolidation_display: z.string(),
   tdh: integer,
@@ -25,6 +26,7 @@ export const tdhProfileSchema = z.object({
   gradients: z.array(tokenSchema),
   nextgen: z.array(tokenSchema),
   boost_breakdown: z.record(
+    z.string(),
     z.object({ acquired: nonnegative, available: nonnegative })
   ),
 });

@@ -49,7 +49,7 @@ describe("static SEO pages render correctly", () => {
 
     const metadata = generateLadysabrinaMetadata();
     expect(metadata.title).toBe("Sabrina Khan - 6529.io");
-    expect(document.querySelector("main")).toHaveAttribute(
+    expect(document.querySelector("[data-content-source]")).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
     );
@@ -74,7 +74,7 @@ describe("static SEO pages render correctly", () => {
 
     const metadata = generateEducationCollabMetadata();
     expect(metadata.title).toBe("EDUCATION COLLABORATION FORM - 6529.io");
-    expect(document.querySelector("main")).toHaveAttribute(
+    expect(document.querySelector("[data-content-source]")).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
     );

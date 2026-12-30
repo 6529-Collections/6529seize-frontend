@@ -165,6 +165,12 @@ test("hands an in-view jump target back to virtualization without hiding its con
   rerender(row(false));
   expect(screen.getByText("Jump target")).toBeVisible();
 
+  // A fast jump can deliver the old and new positions in the same batch.
+  act(() =>
+    intersectionCb([{ isIntersecting: false }, { isIntersecting: true }])
+  );
+  expect(screen.getByText("Jump target")).toBeVisible();
+
   top = -8_000;
   act(() => intersectionCb([{ isIntersecting: false }]));
   expect(screen.queryByText("Jump target")).not.toBeInTheDocument();

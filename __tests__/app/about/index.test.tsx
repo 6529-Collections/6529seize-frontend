@@ -3,6 +3,7 @@
  */
 
 import AboutIndexPage from "@/app/about/page";
+import { t, getMessageLocale } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 
 const mockSetTitle = jest.fn();
@@ -38,6 +39,32 @@ describe("About index page", () => {
     mockSetTitle.mockClear();
   });
 
+  it("labels the index and links in the rendered language", () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["ja-JP"]);
+    try {
+      render(<AboutIndexPage />);
+      const heading = screen.getByRole("heading", {
+        level: 1,
+        name: t("ja-JP", "about.index.title"),
+      });
+      expect(heading).toHaveAttribute(
+        "lang",
+        getMessageLocale("ja-JP", "about.index.title")
+      );
+      const lang = getMessageLocale("ja-JP", "about.contents.pages.apps");
+      const page = t(lang, "about.contents.pages.apps");
+      const link = screen.getByRole("link", {
+        name: t(lang, "about.index.cardAriaLabel", { page }),
+      });
+      expect(link).toHaveAttribute("href", "/about/6529-apps");
+      expect(link).toHaveAttribute("lang", lang);
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("renders grouped About links at /about", () => {
     render(<AboutIndexPage />);
 
@@ -62,14 +89,7 @@ describe("About index page", () => {
     expect(
       screen.getByRole("link", { name: "Open page: TDH" })
     ).toHaveAttribute("href", "/network/tdh");
-    expect(
-      screen.getByRole("link", { name: /open page: xtdh overview/i })
-    ).toHaveAttribute("href", "/network/xtdh");
-    expect(
-      screen.getByRole("link", {
-        name: /open page: xtdh allocations dashboard/i,
-      })
-    ).toHaveAttribute("href", "/xtdh");
+    expect(screen.queryByRole("link", { name: /xtdh/i })).toBeNull();
     expect(
       screen.getByRole("link", { name: /open page: network health/i })
     ).toHaveAttribute("href", "/network/health");

@@ -800,11 +800,32 @@ describe("under the identity control rule", () => {
     // The same short form as the page's Each wallet rows: 0x1234…abcd.
     expect(rows[0]).toHaveTextContent(short(IDENTITY_WALLET));
     expect(rows[1]).toHaveTextContent(short(OTHER_WALLET));
-    expect(rows[0]).not.toHaveTextContent("This wallet");
-    expect(rows[0]).not.toHaveTextContent("Long-standing");
-    // Leave stays on this wallet's own line.
+    // A short form never breaks: on a narrow phone, never "0x1234…ab" on
+    // one line and "cd" beside Leave this identity.
+    for (const [at, wallet] of [IDENTITY_WALLET, OTHER_WALLET].entries()) {
+      const address = within(rows[at]!).getByText(short(wallet));
+      expect(address).toHaveClass("tw-whitespace-nowrap");
+      expect(address).not.toHaveClass("tw-break-all");
+    }
+    expect(rows[0]!.querySelector("[data-wallet-tag]")).toBeNull();
+    const leave = within(rows[0]!).getByRole("button", {
+      name: "Leave this identity",
+    });
+    const hint = "This wallet can leave by signing for itself.";
+    expect(within(rows[0]!).getByText(hint)).toBeInTheDocument();
+    expect(leave).toHaveAccessibleDescription(hint);
+    expect(screen.getByText("Both wallets sign.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Wallet address")).toHaveAccessibleDescription(
+      /Add only a wallet you control:.*This wallet signs first\./
+    );
+    const steps = within(
+      screen.getByText("This wallet signs first.").closest("ol")!
+    );
     expect(
-      within(rows[0]!).getByRole("button", { name: "Leave this identity" })
+      steps.getByRole("link", { name: "your identity on the 6529 Network" })
+    ).toHaveAttribute("href", "/network/identity");
+    expect(
+      screen.getByText("Add only a wallet you control:")
     ).toBeInTheDocument();
   });
 
@@ -948,7 +969,7 @@ describe("under the identity control rule", () => {
       readPolicy([IDENTITY_WALLET]),
     ],
   ] as const)(
-    "sends the new wallet, under %s, to sign on its identity on the 6529 Network",
+    "sends the new wallet, under %s, to sign on its identity on the 6529 chain",
     async (_case, policyInForce, policyRead) => {
       gateway["getIdentityControl"]!.mockResolvedValue(
         controlRead({ decides: !policyInForce, policyInForce })

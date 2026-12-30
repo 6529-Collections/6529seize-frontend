@@ -28,93 +28,98 @@ import {
 } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";
 
-import { formatDateTime } from "./reviewbot-admin.format";
+import {
+  AdminText,
+  AdminNumber,
+  AdminTime,
+  AdminTopCost,
+  AdminTable,
+  AdminFailure,
+  type AdminTableTitle,
+} from "./ReviewbotAdminDisplay";
+import { MetricCard, MetricPair } from "./ReviewbotAdminMetrics";
 
 interface ReviewbotAdminDashboardProps {
   readonly result: ReviewbotAdminDashboardResult;
 }
 
-const compactNumberFormatter = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 0,
-});
-
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  currency: "USD",
-  maximumFractionDigits: 2,
-  style: "currency",
-});
-
-const percentFormatter = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 1,
-  style: "percent",
-});
-
 export default function ReviewbotAdminDashboard({
   result,
 }: ReviewbotAdminDashboardProps) {
   if (result.status !== "ok") {
-    return <AdminGateState message={result.message} status={result.status} />;
+    return <AdminGateState status={result.status} />;
   }
 
   const { dashboard } = result;
-  const summaryData =
-    dashboard.summary.status === "ok" ? dashboard.summary.data : null;
 
   return (
-    <div className="tw-container tw-mx-auto tw-px-4 tw-py-4 sm:tw-px-6 lg:tw-px-8">
+    <div className="tw-container tw-mx-auto tw-break-words tw-px-4 tw-py-4 sm:tw-px-6 lg:tw-px-8">
       <div className="tw-max-w-5xl">
         <p className="tw-mb-2 tw-text-sm tw-font-semibold tw-uppercase tw-text-primary-300">
-          Operator Tools
+          <AdminText id="tools" />
         </p>
-        <h1 className="tw-mb-4">6529bot Admin</h1>
+        <h1 className="tw-mb-4">
+          <AdminText id="title" />
+        </h1>
         <p className="tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
-          Private operating view for review spend, budgets, model pricing,
-          alerts, runtime posture, and worker health.
+          <AdminText id="description" />
         </p>
       </div>
 
       <div className="tw-mt-8 tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2 xl:tw-grid-cols-3">
         <MetricCard
           icon={<ChartBarIcon className="tw-h-6 tw-w-6" />}
-          label="Review Runs"
+          label={<AdminText usage="reviewbotUsage.metrics.reviewRuns" />}
           tone="tw-text-primary-300"
-          value={formatInteger(dashboard.totals.reviewRuns)}
+          value={<AdminNumber value={dashboard.totals.reviewRuns} />}
         />
         <MetricCard
           icon={<DocumentTextIcon className="tw-h-6 tw-w-6" />}
-          label="Unique PRs"
+          label={<AdminText usage="reviewbotUsage.metrics.uniquePrs" />}
           tone="tw-text-primary-300"
-          value={formatInteger(dashboard.totals.uniquePrs)}
+          value={<AdminNumber value={dashboard.totals.uniquePrs} />}
         />
         <MetricCard
           icon={<CurrencyDollarIcon className="tw-h-6 tw-w-6" />}
-          label="Spend"
+          label={<AdminText usage="reviewbotUsage.columns.spend" />}
           tone="tw-text-success"
-          value={formatCurrency(dashboard.totals.costUsd)}
+          value={
+            <AdminNumber format="currency" value={dashboard.totals.costUsd} />
+          }
         />
         <MetricCard
           icon={<CurrencyDollarIcon className="tw-h-6 tw-w-6" />}
-          label="Avg / Run"
+          label={<AdminText usage="reviewbotUsage.metrics.averageRun" />}
           tone="tw-text-success"
-          value={formatCurrency(dashboard.totals.averageCostPerReviewRunUsd)}
+          value={
+            <AdminNumber
+              format="currency"
+              value={dashboard.totals.averageCostPerReviewRunUsd}
+            />
+          }
         />
         <MetricCard
           icon={<CurrencyDollarIcon className="tw-h-6 tw-w-6" />}
-          label="Avg / PR"
+          label={<AdminText usage="reviewbotUsage.metrics.averagePr" />}
           tone="tw-text-success"
-          value={formatCurrency(dashboard.totals.averageCostPerPrUsd)}
+          value={
+            <AdminNumber
+              format="currency"
+              value={dashboard.totals.averageCostPerPrUsd}
+            />
+          }
         />
         <MetricCard
           icon={<CpuChipIcon className="tw-h-6 tw-w-6" />}
-          label="Tokens"
+          label={<AdminText usage="reviewbotUsage.metrics.tokens" />}
           tone="tw-text-iron-100"
-          value={formatInteger(dashboard.totals.totalTokens)}
+          value={<AdminNumber value={dashboard.totals.totalTokens} />}
         />
         <MetricCard
           icon={<ShieldCheckIcon className="tw-h-6 tw-w-6" />}
-          label="Budget Skips"
+          label={<AdminText usage="reviewbotUsage.metrics.budgetSkips" />}
           tone="tw-text-amber-300"
-          value={formatInteger(dashboard.totals.budgetSkippedRuns)}
+          value={<AdminNumber value={dashboard.totals.budgetSkippedRuns} />}
         />
       </div>
 
@@ -125,43 +130,34 @@ export default function ReviewbotAdminDashboard({
         <RuntimeStatusPanel endpoint={dashboard.runtimeStatus} />
       </div>
 
-      <AdminSummaryTables summary={summaryData} />
+      <AdminSummaryTables endpoint={dashboard.summary} />
 
       <div className="tw-mt-10 tw-grid tw-grid-cols-1 tw-gap-6 xl:tw-grid-cols-2">
         <JobEventsPanel endpoint={dashboard.jobEvents} />
         <RunClaimsPanel endpoint={dashboard.runClaims} />
       </div>
 
-      <p className="tw-mt-8 tw-text-sm tw-text-iron-500">
-        Authenticated operator: {dashboard.actor}
+      <p className="tw-mt-8 tw-text-sm tw-text-iron-400">
+        <AdminText id="operator" params={{ actor: dashboard.actor }} />
       </p>
     </div>
   );
 }
 
 function AdminGateState({
-  message,
   status,
 }: {
-  readonly message: string;
   readonly status: "unconfigured" | "unauthenticated" | "forbidden";
 }) {
-  let title = "Operator Sign-In Required";
-  if (status === "unconfigured") {
-    title = "Admin Not Configured";
-  } else if (status === "forbidden") {
-    title = "Admin Access Restricted";
-  }
-
   return (
-    <div className="tw-container tw-mx-auto tw-px-4 tw-py-4 sm:tw-px-6 lg:tw-px-8">
+    <div className="tw-container tw-mx-auto tw-break-words tw-px-4 tw-py-4 sm:tw-px-6 lg:tw-px-8">
       <div className="tw-max-w-3xl tw-border-l-4 tw-border-primary-500 tw-bg-iron-950 tw-px-5 tw-py-4">
         <LockClosedIcon className="tw-mb-4 tw-h-8 tw-w-8 tw-text-primary-300" />
         <h1 className="tw-mb-3 tw-text-2xl tw-font-semibold tw-text-white">
-          {title}
+          <AdminText id={`${status}.title`} />
         </h1>
         <p className="tw-mb-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-          {message}
+          <AdminText id={`${status}.detail`} />
         </p>
       </div>
     </div>
@@ -177,7 +173,7 @@ function BudgetStatusPanel({
     <StatusPanel
       endpoint={endpoint}
       icon={<CurrencyDollarIcon className="tw-h-5 tw-w-5" />}
-      title="Budget Status"
+      title={<AdminText id="budget" />}
     >
       {(data) => {
         const overBudget = data.policies.filter((policy) =>
@@ -195,13 +191,19 @@ function BudgetStatusPanel({
         );
 
         return (
-          <div className="tw-grid tw-grid-cols-3 tw-gap-3">
+          <div className="tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-3">
             <MetricPair
-              label="Policies"
-              value={formatInteger(data.policies.length)}
+              label={<AdminText id="policies" />}
+              value={<AdminNumber value={data.policies.length} />}
             />
-            <MetricPair label="Over" value={formatInteger(overBudget)} />
-            <MetricPair label="Peak Use" value={formatPercent(highest)} />
+            <MetricPair
+              label={<AdminText id="overBudget" />}
+              value={<AdminNumber value={overBudget} />}
+            />
+            <MetricPair
+              label={<AdminText id="peakUse" />}
+              value={<AdminNumber format="percent" value={highest} />}
+            />
           </div>
         );
       }}
@@ -218,25 +220,36 @@ function AlertStatusPanel({
     <StatusPanel
       endpoint={endpoint}
       icon={<BellAlertIcon className="tw-h-5 tw-w-5" />}
-      title="Alerts"
+      title={<AdminText id="alerts" />}
     >
       {(data) => (
-        <div className="tw-grid tw-grid-cols-2 tw-gap-3">
+        <div className="tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2">
           <MetricPair
-            label="Spend"
+            label={<AdminText usage="reviewbotUsage.columns.spend" />}
             value={formatEnabled(data.status.spend.enabled)}
           />
           <MetricPair
-            label="Job Health"
+            label={<AdminText id="jobHealth" />}
             value={formatEnabled(data.status.jobHealth.enabled)}
           />
           <MetricPair
-            label="Notifier"
-            value={data.status.notifier.mode || "disabled"}
+            label={<AdminText id="notifier" />}
+            value={
+              data.status.notifier.mode &&
+              data.status.notifier.mode !== "disabled" ? (
+                data.status.notifier.mode
+              ) : (
+                <AdminText id="notifierDisabled" />
+              )
+            }
           />
           <MetricPair
-            label="SES Recipients"
-            value={formatInteger(data.status.notifier.sesRecipientCount ?? 0)}
+            label={<AdminText id="recipients" />}
+            value={
+              <AdminNumber
+                value={data.status.notifier.sesRecipientCount ?? 0}
+              />
+            }
           />
         </div>
       )}
@@ -253,21 +266,21 @@ function ModelPricePanel({
     <StatusPanel
       endpoint={endpoint}
       icon={<CpuChipIcon className="tw-h-5 tw-w-5" />}
-      title="Model Prices"
+      title={<AdminText id="modelPrices" />}
     >
       {(data) => (
-        <div className="tw-grid tw-grid-cols-3 tw-gap-3">
+        <div className="tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-3">
           <MetricPair
-            label="Active"
-            value={formatInteger(data.status.summary.activeRows)}
+            label={<AdminText id="active" />}
+            value={<AdminNumber value={data.status.summary.activeRows} />}
           />
           <MetricPair
-            label="Stale"
-            value={formatInteger(data.status.summary.staleRows)}
+            label={<AdminText id="stale" />}
+            value={<AdminNumber value={data.status.summary.staleRows} />}
           />
           <MetricPair
-            label="Incomplete"
-            value={formatInteger(data.status.summary.incompleteRows)}
+            label={<AdminText id="incomplete" />}
+            value={<AdminNumber value={data.status.summary.incompleteRows} />}
           />
         </div>
       )}
@@ -284,7 +297,7 @@ function RuntimeStatusPanel({
     <StatusPanel
       endpoint={endpoint}
       icon={<CheckCircleIcon className="tw-h-5 tw-w-5" />}
-      title="Runtime"
+      title={<AdminText id="runtime" />}
     >
       {(data) => {
         const statusOk =
@@ -297,10 +310,19 @@ function RuntimeStatusPanel({
           : 0;
 
         return (
-          <div className="tw-grid tw-grid-cols-3 tw-gap-3">
-            <MetricPair label="Ready" value={formatEnabled(statusOk)} />
-            <MetricPair label="Warnings" value={formatInteger(warnings)} />
-            <MetricPair label="Errors" value={formatInteger(errors)} />
+          <div className="tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-3">
+            <MetricPair
+              label={<AdminText id="ready" />}
+              value={formatEnabled(statusOk)}
+            />
+            <MetricPair
+              label={<AdminText id="warnings" />}
+              value={<AdminNumber value={warnings} />}
+            />
+            <MetricPair
+              label={<AdminText id="errors" />}
+              value={<AdminNumber value={errors} />}
+            />
           </div>
         );
       }}
@@ -309,47 +331,49 @@ function RuntimeStatusPanel({
 }
 
 function AdminSummaryTables({
-  summary,
+  endpoint,
 }: {
-  readonly summary: ReviewbotAdminUsageSummary | null;
+  readonly endpoint: ReviewbotAdminEndpoint<ReviewbotAdminUsageSummary>;
 }) {
-  if (!summary) {
+  if (endpoint.status === "unavailable") {
+    const { failure } = endpoint;
     return (
       <div className="tw-mt-10 tw-border-l-4 tw-border-amber-400 tw-bg-iron-950 tw-px-5 tw-py-4">
         <h2 className="tw-mb-2 tw-text-xl tw-font-semibold tw-text-white">
-          Usage Summary Unavailable
+          <AdminText id="summaryUnavailable" />
         </h2>
         <p className="tw-mb-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-          The admin summary endpoint could not be loaded.
+          <AdminFailure failure={failure} />
         </p>
       </div>
     );
   }
 
+  const summary = endpoint.data;
   return (
     <>
       <UsageSection
         groups={summary.byRequestor}
-        keyHeader="Requestor"
-        title="Requestors"
+        keyHeader={<AdminText id="requestor" />}
+        titleKey="requestors"
       />
       <UsageAnalysisPanel analysis={summary.analysis} />
       <UsageSection
         groups={summary.byPrAuthor}
-        keyHeader="PR Author"
-        title="PR Authors"
+        keyHeader={<AdminText id="prAuthor" />}
+        titleKey="prAuthors"
       />
       <UsageSection
         groups={summary.byRepo}
-        keyHeader="Repository"
-        title="Repositories"
+        keyHeader={<AdminText usage="reviewbotUsage.columns.repository" />}
+        titleKey="repositories"
       />
       <UsageSection
         groups={summary.byProviderModel}
-        keyHeader="Provider and Model"
-        title="Providers and Models"
+        keyHeader={<AdminText usage="reviewbotUsage.columns.providerModel" />}
+        titleKey="providersModels"
       />
-      <PrUsageSection groups={summary.byPr} title="Pull Requests" />
+      <PrUsageSection groups={summary.byPr} titleKey="pullRequests" />
     </>
   );
 }
@@ -362,30 +386,33 @@ function UsageAnalysisPanel({
   return (
     <section className="tw-mt-10 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-5">
       <h2 className="tw-mb-4 tw-text-xl tw-font-semibold tw-text-white">
-        Cost Analysis
+        <AdminText usage="reviewbotUsage.analysis.title" />
       </h2>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 xl:tw-grid-cols-3">
         <MetricPair
-          label="Budget Skip Rate"
-          value={formatPercentValue(analysis.budgetSkipRate)}
+          label={<AdminText usage="reviewbotUsage.analysis.budgetSkipRate" />}
+          value={<AdminNumber format="share" value={analysis.budgetSkipRate} />}
         />
         <MetricPair
-          label="Avg Tokens / Run"
-          value={formatInteger(analysis.averageTokensPerReviewRun)}
+          label={<AdminText usage="reviewbotUsage.analysis.averageTokensRun" />}
+          value={<AdminNumber value={analysis.averageTokensPerReviewRun} />}
         />
         <MetricPair
-          label="Avg Tokens / PR"
-          value={formatInteger(analysis.averageTokensPerPr)}
+          label={<AdminText usage="reviewbotUsage.analysis.averageTokensPr" />}
+          value={<AdminNumber value={analysis.averageTokensPerPr} />}
         />
         <MetricPair
-          label="Top Requestor"
+          label={<AdminText id="topRequestor" />}
           value={formatTopCost(analysis.topCostRequestor)}
         />
         <MetricPair
-          label="Top PR Author"
+          label={<AdminText id="topAuthor" />}
           value={formatTopCost(analysis.topCostPrAuthor)}
         />
-        <MetricPair label="Top PR" value={formatTopCost(analysis.topCostPr)} />
+        <MetricPair
+          label={<AdminText id="topPr" />}
+          value={formatTopCost(analysis.topCostPr)}
+        />
       </div>
     </section>
   );
@@ -400,17 +427,32 @@ function JobEventsPanel({
     <StatusPanel
       endpoint={endpoint}
       icon={<ExclamationTriangleIcon className="tw-h-5 tw-w-5" />}
-      title="Recent Failed Jobs"
+      title={<AdminText id="failedJobs" />}
     >
       {(data) => (
         <div className="tw-space-y-3">
-          <MetricPair label="Rows" value={formatInteger(data.events.length)} />
+          <MetricPair
+            label={<AdminText id="rows" />}
+            value={<AdminNumber value={data.events.length} />}
+          />
           <CompactRows
             rows={data.events.map((event) => ({
               detail: event.reason || event.stage,
               key: `${event.eventId ?? event.jobId}-${event.createdAt}`,
-              label: `${event.repoFullName || "unknown"} #${event.prNumber}`,
-              value: event.status,
+              label: (
+                <>
+                  {event.repoFullName || (
+                    <AdminText usage="reviewbotUsage.values.unknown" />
+                  )}{" "}
+                  #{event.prNumber}
+                </>
+              ),
+              value:
+                event.status === "unknown" ? (
+                  <AdminText usage="reviewbotUsage.values.unknown" />
+                ) : (
+                  event.status
+                ),
             }))}
           />
         </div>
@@ -428,17 +470,32 @@ function RunClaimsPanel({
     <StatusPanel
       endpoint={endpoint}
       icon={<ClockIcon className="tw-h-5 tw-w-5" />}
-      title="Stale Active Claims"
+      title={<AdminText id="staleClaims" />}
     >
       {(data) => (
         <div className="tw-space-y-3">
-          <MetricPair label="Rows" value={formatInteger(data.claims.length)} />
+          <MetricPair
+            label={<AdminText id="rows" />}
+            value={<AdminNumber value={data.claims.length} />}
+          />
           <CompactRows
             rows={data.claims.map((claim) => ({
               detail: claim.runKey,
               key: `${claim.claimId ?? claim.jobId}-${claim.updatedAt}`,
-              label: `${claim.repoFullName || "unknown"} #${claim.prNumber}`,
-              value: claim.status,
+              label: (
+                <>
+                  {claim.repoFullName || (
+                    <AdminText usage="reviewbotUsage.values.unknown" />
+                  )}{" "}
+                  #{claim.prNumber}
+                </>
+              ),
+              value:
+                claim.status === "unknown" ? (
+                  <AdminText usage="reviewbotUsage.values.unknown" />
+                ) : (
+                  claim.status
+                ),
             }))}
           />
         </div>
@@ -456,12 +513,14 @@ function StatusPanel<T>({
   readonly children: (data: T) => ReactNode;
   readonly endpoint: ReviewbotAdminEndpoint<T>;
   readonly icon: ReactNode;
-  readonly title: string;
+  readonly title: ReactNode;
 }) {
   return (
     <section className="tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-5">
       <div className="tw-mb-5 tw-flex tw-items-center tw-gap-3">
-        <div className="tw-text-primary-300">{icon}</div>
+        <div aria-hidden="true" className="tw-text-primary-300">
+          {icon}
+        </div>
         <h2 className="tw-mb-0 tw-text-lg tw-font-semibold tw-text-white">
           {title}
         </h2>
@@ -470,219 +529,191 @@ function StatusPanel<T>({
         children(endpoint.data)
       ) : (
         <p className="tw-mb-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-          {endpoint.message}
+          <AdminFailure failure={endpoint.failure} />
         </p>
       )}
     </section>
-  );
-}
-
-function MetricCard({
-  icon,
-  label,
-  tone,
-  value,
-}: {
-  readonly icon: ReactNode;
-  readonly label: string;
-  readonly tone: string;
-  readonly value: string;
-}) {
-  return (
-    <dl className="tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-5">
-      <div className={`tw-mb-4 tw-inline-flex ${tone}`}>{icon}</div>
-      <dt className="tw-text-sm tw-font-medium tw-text-iron-400">{label}</dt>
-      <dd className="tw-mb-0 tw-mt-2 tw-text-2xl tw-font-semibold tw-text-white">
-        {value}
-      </dd>
-    </dl>
-  );
-}
-
-function MetricPair({
-  label,
-  value,
-}: {
-  readonly label: string;
-  readonly value: string;
-}) {
-  return (
-    <div>
-      <span className="tw-block tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-        {label}
-      </span>
-      <span className="tw-mt-1 tw-block tw-break-words tw-text-sm tw-font-semibold tw-text-iron-100">
-        {value}
-      </span>
-    </div>
   );
 }
 
 function UsageSection({
   groups,
   keyHeader,
-  title,
+  titleKey,
 }: {
   readonly groups: readonly ReviewbotUsageGroup[];
-  readonly keyHeader: string;
-  readonly title: string;
+  readonly keyHeader: ReactNode;
+  readonly titleKey: AdminTableTitle;
 }) {
   return (
-    <section className="tw-mt-10">
-      <div className="tw-mb-4 tw-flex tw-items-baseline tw-justify-between tw-gap-4">
-        <h2 className="tw-mb-0 tw-text-2xl tw-font-semibold tw-text-white">
-          {title}
-        </h2>
-        <span className="tw-text-sm tw-text-iron-400">
-          {groups.length} rows
-        </span>
-      </div>
-      {groups.length > 0 ? (
-        <div className="tw-overflow-x-auto">
-          <table className="tw-min-w-full tw-border-collapse">
-            <thead>
-              <tr className="tw-border-b tw-border-solid tw-border-white/10">
-                <th className="tw-py-3 tw-pr-6 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  {keyHeader}
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Runs
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Spend
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Avg
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Tokens
-                </th>
-                <th className="tw-py-3 tw-pl-6 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Skips
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((group) => (
-                <tr
-                  className="tw-border-b tw-border-solid tw-border-white/5"
-                  key={group.key}
-                >
-                  <td className="tw-py-4 tw-pr-6 tw-text-sm tw-font-medium tw-text-white">
-                    {group.key}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
-                    {formatInteger(group.reviewRuns)}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
-                    {formatCurrency(group.costUsd)}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
-                    {formatCurrency(group.averageCostUsd)}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
-                    {formatInteger(group.totalTokens)}
-                  </td>
-                  <td className="tw-py-4 tw-pl-6 tw-text-right tw-text-sm tw-text-iron-200">
-                    {formatInteger(group.budgetSkippedRuns)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="tw-mb-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-4 tw-text-sm tw-text-iron-400">
-          No rows found.
-        </p>
-      )}
-    </section>
+    <AdminTable count={groups.length} title={titleKey}>
+      <thead>
+        <tr className="tw-border-b tw-border-solid tw-border-white/10">
+          <th
+            scope="col"
+            className="tw-py-3 tw-pr-6 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            {keyHeader}
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText usage="reviewbotUsage.columns.runs" />
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText usage="reviewbotUsage.columns.spend" />
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText usage="reviewbotUsage.columns.average" />
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText usage="reviewbotUsage.metrics.tokens" />
+          </th>
+          <th
+            scope="col"
+            className="tw-py-3 tw-pl-6 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText usage="reviewbotUsage.columns.skips" />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {groups.map((group) => (
+          <tr
+            className="tw-border-b tw-border-solid tw-border-white/5"
+            key={group.key}
+          >
+            <th
+              scope="row"
+              className="tw-py-4 tw-pr-6 tw-text-left tw-text-sm tw-font-medium tw-text-white"
+            >
+              {group.key}
+            </th>
+            <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
+              <AdminNumber value={group.reviewRuns} />
+            </td>
+            <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
+              <AdminNumber format="currency" value={group.costUsd} />
+            </td>
+            <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
+              <AdminNumber format="currency" value={group.averageCostUsd} />
+            </td>
+            <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
+              <AdminNumber value={group.totalTokens} />
+            </td>
+            <td className="tw-py-4 tw-pl-6 tw-text-right tw-text-sm tw-text-iron-200">
+              <AdminNumber value={group.budgetSkippedRuns} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </AdminTable>
   );
 }
 
 function PrUsageSection({
   groups,
-  title,
+  titleKey,
 }: {
   readonly groups: readonly ReviewbotUsagePrGroup[];
-  readonly title: string;
+  readonly titleKey: AdminTableTitle;
 }) {
   return (
-    <section className="tw-mt-10">
-      <div className="tw-mb-4 tw-flex tw-items-baseline tw-justify-between tw-gap-4">
-        <h2 className="tw-mb-0 tw-text-2xl tw-font-semibold tw-text-white">
-          {title}
-        </h2>
-        <span className="tw-text-sm tw-text-iron-400">
-          {groups.length} rows
-        </span>
-      </div>
-      {groups.length > 0 ? (
-        <div className="tw-overflow-x-auto">
-          <table className="tw-min-w-full tw-border-collapse">
-            <thead>
-              <tr className="tw-border-b tw-border-solid tw-border-white/10">
-                <th className="tw-py-3 tw-pr-6 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Pull Request
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Author
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Runs
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Spend
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Avg
-                </th>
-                <th className="tw-px-6 tw-py-3 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Latest Head
-                </th>
-                <th className="tw-py-3 tw-pl-6 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                  Last Review
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((group) => (
-                <tr
-                  className="tw-border-b tw-border-solid tw-border-white/5"
-                  key={group.key}
-                >
-                  <td className="tw-py-4 tw-pr-6 tw-text-sm tw-font-medium tw-text-white">
-                    {group.key}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-text-sm tw-text-iron-200">
-                    {group.prAuthor || "unknown"}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
-                    {formatInteger(group.reviewRuns)}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
-                    {formatCurrency(group.costUsd)}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
-                    {formatCurrency(group.averageCostUsd)}
-                  </td>
-                  <td className="tw-px-6 tw-py-4 tw-font-mono tw-text-xs tw-text-iron-300">
-                    {formatSha(group.latestHeadSha)}
-                  </td>
-                  <td className="tw-py-4 tw-pl-6 tw-text-sm tw-text-iron-200">
-                    {formatDateTime(group.lastReviewAt)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="tw-mb-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-4 tw-text-sm tw-text-iron-400">
-          No rows found.
-        </p>
-      )}
-    </section>
+    <AdminTable count={groups.length} title={titleKey}>
+      <thead>
+        <tr className="tw-border-b tw-border-solid tw-border-white/10">
+          <th
+            scope="col"
+            className="tw-py-3 tw-pr-6 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText id="pullRequest" />
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText id="author" />
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText usage="reviewbotUsage.columns.runs" />
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText usage="reviewbotUsage.columns.spend" />
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-right tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText usage="reviewbotUsage.columns.average" />
+          </th>
+          <th
+            scope="col"
+            className="tw-px-6 tw-py-3 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText id="latestHead" />
+          </th>
+          <th
+            scope="col"
+            className="tw-py-3 tw-pl-6 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400"
+          >
+            <AdminText id="lastReview" />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {groups.map((group) => (
+          <tr
+            className="tw-border-b tw-border-solid tw-border-white/5"
+            key={group.key}
+          >
+            <th
+              scope="row"
+              className="tw-py-4 tw-pr-6 tw-text-left tw-text-sm tw-font-medium tw-text-white"
+            >
+              {group.key}
+            </th>
+            <td className="tw-px-6 tw-py-4 tw-text-sm tw-text-iron-200">
+              {group.prAuthor || (
+                <AdminText usage="reviewbotUsage.values.unknown" />
+              )}
+            </td>
+            <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
+              <AdminNumber value={group.reviewRuns} />
+            </td>
+            <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
+              <AdminNumber format="currency" value={group.costUsd} />
+            </td>
+            <td className="tw-px-6 tw-py-4 tw-text-right tw-text-sm tw-text-iron-200">
+              <AdminNumber format="currency" value={group.averageCostUsd} />
+            </td>
+            <td className="tw-px-6 tw-py-4 tw-font-mono tw-text-xs tw-text-iron-300">
+              {group.latestHeadSha.slice(0, 12) || (
+                <AdminText usage="reviewbotUsage.values.unknown" />
+              )}
+            </td>
+            <td className="tw-py-4 tw-pl-6 tw-text-sm tw-text-iron-200">
+              <AdminTime value={group.lastReviewAt} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </AdminTable>
   );
 }
 
@@ -692,14 +723,14 @@ function CompactRows({
   readonly rows: readonly {
     readonly detail: string;
     readonly key: string;
-    readonly label: string;
-    readonly value: string;
+    readonly label: ReactNode;
+    readonly value: ReactNode;
   }[];
 }) {
   if (!rows.length) {
     return (
       <p className="tw-mb-0 tw-text-sm tw-leading-6 tw-text-iron-400">
-        No rows found.
+        <AdminText id="noRows" />
       </p>
     );
   }
@@ -711,16 +742,16 @@ function CompactRows({
           className="tw-border-t tw-border-solid tw-border-white/10 tw-pt-3"
           key={row.key}
         >
-          <div className="tw-flex tw-items-start tw-justify-between tw-gap-3">
+          <div className="tw-flex tw-flex-wrap tw-items-start tw-justify-between tw-gap-3">
             <span className="tw-break-words tw-text-sm tw-font-semibold tw-text-white">
               {row.label}
             </span>
-            <span className="tw-shrink-0 tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
+            <span className="tw-break-words tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
               {row.value}
             </span>
           </div>
-          <p className="tw-mb-0 tw-mt-1 tw-line-clamp-2 tw-text-xs tw-leading-5 tw-text-iron-400">
-            {row.detail || "No detail."}
+          <p className="tw-mb-0 tw-mt-1 tw-break-words tw-text-xs tw-leading-5 tw-text-iron-400">
+            {row.detail || <AdminText id="noDetail" />}
           </p>
         </div>
       ))}
@@ -728,41 +759,17 @@ function CompactRows({
   );
 }
 
-function formatCurrency(value: number): string {
-  return currencyFormatter.format(value);
+function formatTopCost(group: ReviewbotUsageAnalysis["topCostRequestor"]) {
+  if (!group) return <AdminText usage="reviewbotUsage.values.none" />;
+  return (
+    <AdminTopCost
+      name={group.key}
+      cost={group.costUsd}
+      percent={group.costSharePercent}
+    />
+  );
 }
 
-function formatEnabled(value: boolean): string {
-  return value ? "On" : "Off";
-}
-
-function formatInteger(value: number): string {
-  return compactNumberFormatter.format(value);
-}
-
-function formatPercent(value: number): string {
-  return percentFormatter.format(value / 100);
-}
-
-function formatPercentValue(value: number): string {
-  return `${value.toFixed(1)}%`;
-}
-
-function formatSha(value: string): string {
-  return value ? value.slice(0, 12) : "unknown";
-}
-
-function formatTopCost(
-  group:
-    | ReviewbotUsageAnalysis["topCostRepo"]
-    | ReviewbotUsageAnalysis["topCostRequestor"]
-    | ReviewbotUsageAnalysis["topCostPr"]
-    | undefined
-): string {
-  if (!group) {
-    return "None";
-  }
-  return `${group.key} (${formatCurrency(group.costUsd)}, ${formatPercentValue(
-    group.costSharePercent
-  )})`;
+function formatEnabled(enabled: boolean) {
+  return <AdminText id={enabled ? "enabled" : "disabled"} />;
 }

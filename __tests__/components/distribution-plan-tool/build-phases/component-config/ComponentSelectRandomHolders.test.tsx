@@ -105,7 +105,10 @@ describe('ComponentSelectRandomHolders', () => {
   it('disables next button when value is less than one', async () => {
     renderComponent();
     const input = screen.getByPlaceholderText('Example: 100');
+    expect(input).toHaveAccessibleName('Random holders count (#)');
+    expect(screen.getByRole('textbox', { name: 'Random seed' })).toHaveValue('plan1');
     await userEvent.type(input, '0');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByTestId('next-btn')).toBeDisabled();
   });
 
@@ -114,6 +117,7 @@ describe('ComponentSelectRandomHolders', () => {
     // switch to percentage option
     await userEvent.click(screen.getByTestId(`option-${RandomHoldersType.BY_PERCENTAGE}`));
     const input = screen.getByPlaceholderText('Example: 10');
+    expect(input).toHaveAccessibleName('Random holders percentage (%)');
     await userEvent.type(input, '50');
     await userEvent.click(screen.getByTestId('next-btn'));
     expect(onSelectRandomHolders).toHaveBeenCalledWith({

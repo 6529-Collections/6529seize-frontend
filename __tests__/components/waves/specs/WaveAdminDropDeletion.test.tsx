@@ -16,6 +16,7 @@ const mockUpdater = (canEdit: boolean) => {
   const saveAdminDropDeletion = jest.fn();
   useWaveSettingUpdaterMock.mockReturnValue({
     canEdit,
+    canEditChatStatus: canEdit,
     mutating: false,
     saveChatUpdate: jest.fn(),
     saveAdminDropDeletion,

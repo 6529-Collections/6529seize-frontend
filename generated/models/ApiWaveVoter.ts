@@ -23,6 +23,9 @@ export class ApiWaveVoter {
     'min_vote': number;
     'max_vote': number;
     'different_drops_voted': number;
+    /**
+    * The mean of the voter\'s non-zero votes in scope, which need not be a whole number.
+    */
     'average_vote': number;
 
     static readonly discriminator: string | undefined = undefined;
@@ -82,7 +85,7 @@ export class ApiWaveVoter {
             "name": "average_vote",
             "baseName": "average_vote",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         }    ];
 
     static getAttributeTypeMap() {

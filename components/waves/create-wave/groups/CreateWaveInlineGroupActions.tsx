@@ -1,3 +1,4 @@
+import { useNetworkWavePicker } from "./networkWaveGroups";
 import {
   ArrowPathIcon,
   GlobeAltIcon,
@@ -6,6 +7,7 @@ import {
   UserGroupIcon,
 } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { ActionButton } from "./CreateWaveInlineGroupButtons";
 
@@ -38,6 +40,7 @@ export default function CreateWaveInlineGroupActions({
   readonly onUseExistingGroup: () => void;
   readonly quiet?: boolean;
 }) {
+  const savedOnly = useNetworkWavePicker();
   const locale = useBrowserLocale();
   const isCancel = isWaveAccessEditor && criteriaActive;
   let criteriaIcon = (
@@ -106,7 +109,7 @@ export default function CreateWaveInlineGroupActions({
           onClick={onMatchWaveAccess}
         />
       ) : null}
-      {!isCancel && criteriaAction}
+      {!savedOnly && !isCancel && criteriaAction}
       {showChooseGroup ? (
         <ActionButton
           icon={

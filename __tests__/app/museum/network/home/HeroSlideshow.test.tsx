@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { VerifiedImageState } from "@/components/museum/catalogue/verifiedImage";
 import { HeroSlideshow } from "@/app/museum/network/_home/HeroSlideshow";
 import {
+  heroCaption,
   heroSlide,
   type HeroSlide,
 } from "@/app/museum/network/_home/homeFormat";
@@ -58,6 +59,24 @@ function slides(count: number): HeroSlide[] {
     return slide;
   });
 }
+
+it("formats the zoom caption from the artists, original title and optional date", () => {
+  const [first] = slides(1);
+  if (!first) throw new Error("Missing artwork fixture");
+  const joint = {
+    ...first,
+    artists: [
+      { label: "A", href: "/a" },
+      { label: "B", href: "/b" },
+    ],
+    title: "A and B, Étude",
+  };
+  expect(heroCaption(joint, "de-DE")).toBe("A und B, A and B, Étude, 2021");
+  expect(heroCaption(joint, "en-US")).toBe("A and B, A and B, Étude, 2021");
+  expect(heroCaption({ ...joint, artists: [], date: null }, "fr-FR")).toBe(
+    "A and B, Étude"
+  );
+});
 
 const cid = (index: number) => `bafkreiw${index}2400`;
 const region = () =>

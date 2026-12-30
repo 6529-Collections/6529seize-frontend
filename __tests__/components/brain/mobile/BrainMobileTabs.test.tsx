@@ -1,36 +1,26 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import BrainMobileTabs from "@/components/brain/mobile/BrainMobileTabs";
+import { BrainView } from "@/components/brain/mobile/brainMobileViews";
+import type { WaveLeaderboardTabOptions } from "@/components/brain/my-stream/MyStreamWaveTabsLeaderboard";
 import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 
-enum BrainView {
-  DEFAULT = "DEFAULT",
-  ABOUT = "ABOUT",
-  LEADERBOARD = "LEADERBOARD",
-  SUBMISSIONS = "SUBMISSIONS",
-  SALES = "SALES",
-  WINNERS = "WINNERS",
-  OUTCOME = "OUTCOME",
-  MY_VOTES = "MY_VOTES",
-  POLLS = "POLLS",
-  FAQ = "FAQ",
-  WAVES = "WAVES",
-  MESSAGES = "MESSAGES",
-  NOTIFICATIONS = "NOTIFICATIONS",
-  CONFIGURATION = "CONFIGURATION",
-}
+type LeaderboardOptionsProps = React.ComponentProps<
+  typeof WaveLeaderboardTabOptions
+>;
 
 const push = jest.fn();
 const replace = jest.fn();
 const consumeSubmissionRulesFocus = jest.fn();
 let searchParams = new URLSearchParams();
 let mockCurations: ApiWaveCuration[] = [];
+let mockPathname = "/brain";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace }),
   useSearchParams: () => searchParams,
-  usePathname: () => "/brain",
+  usePathname: () => mockPathname,
 }));
 
 jest.mock("react-use", () => ({
@@ -83,6 +73,14 @@ jest.mock("@/components/brain/my-stream/MyStreamWaveTabsLeaderboard", () => ({
       </>
     );
   },
+  WaveLeaderboardTabOptions: ({ children }: LeaderboardOptionsProps) =>
+    children([
+      {
+        view: BrainView.LEADERBOARD,
+        label: "Leaderboard",
+        active: false,
+      },
+    ]),
 }));
 
 (HTMLElement.prototype as any).scrollIntoView = jest.fn();
@@ -693,5 +691,94 @@ describe("BrainMobileTabs", () => {
     expect(screen.getByText("Sales")).toBeInTheDocument();
     expect(screen.getByText("Votes")).toBeInTheDocument();
     expect(screen.queryByText("Outcome")).toBeNull();
+  });
+
+  it("keeps the phone sections sheet open when shared competition tabs mount and resets on wave change", async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: jest.fn().mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addListener: jest.fn(),
+        removeListener: jest.fn(),
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+      })),
+    });
+
+    try {
+      mockPathname = "/waves/1";
+      mockCurations = Array.from({ length: 5 }, (_, index) => ({
+        id: `c${index + 1}`,
+        name: `Curation ${index + 1}`,
+        wave_id: "1",
+        group_id: `group-${index + 1}`,
+        priority_order: index + 1,
+        created_at: 1,
+        updated_at: 1,
+      }));
+
+      const wave1 = createWave();
+      const { rerender } = render(
+        <BrainMobileTabs
+          activeView={BrainView.DEFAULT}
+          onViewChange={onViewChange}
+          waveActive={true}
+          showWavesTab={false}
+          showStreamBack={false}
+          isApp={true}
+          wave={wave1}
+          hasDefaultCompetition={false}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "More" }));
+      await screen.findByRole("dialog", { name: "Wave sections" });
+
+      rerender(
+        <BrainMobileTabs
+          activeView={BrainView.DEFAULT}
+          onViewChange={onViewChange}
+          waveActive={true}
+          showWavesTab={false}
+          showStreamBack={false}
+          isApp={true}
+          wave={wave1}
+          hasDefaultCompetition={true}
+        />
+      );
+
+      expect(
+        await screen.findByRole("dialog", { name: "Wave sections" })
+      ).toBeInTheDocument();
+
+      rerender(
+        <BrainMobileTabs
+          activeView={BrainView.DEFAULT}
+          onViewChange={onViewChange}
+          waveActive={true}
+          showWavesTab={false}
+          showStreamBack={false}
+          isApp={true}
+          wave={{ ...wave1, id: "2" }}
+          hasDefaultCompetition={true}
+        />
+      );
+
+      expect(
+        screen.queryByRole("dialog", { name: "Wave sections" })
+      ).toBeNull();
+    } finally {
+      mockPathname = "/brain";
+      Object.defineProperty(window, "matchMedia", {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 export default function NextGenAdminPage() {
   return (
-    <main className="tailwind-scope tw-min-h-screen">
+    <div className="tailwind-scope tw-min-h-screen">
       <div className="tw-min-h-screen tw-w-full tw-px-3">
         <div className="-tw-mx-3 tw-flex tw-flex-wrap">
           <div className="tw-relative tw-w-full tw-min-w-0 tw-flex-1 tw-px-3">
@@ -33,6 +33,6 @@ export default function NextGenAdminPage() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

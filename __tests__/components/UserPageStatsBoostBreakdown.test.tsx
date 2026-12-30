@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import UserPageStatsBoostBreakdown from "@/components/user/stats/UserPageStatsBoostBreakdown";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 jest.mock("@fortawesome/react-fontawesome", () => ({
@@ -10,7 +9,7 @@ jest.mock("@fortawesome/react-fontawesome", () => ({
 const boostText = (
   key: Parameters<typeof t>[1],
   params?: Parameters<typeof t>[2]
-) => t(DEFAULT_LOCALE, key, params);
+) => t("de-DE", key, params);
 
 function makeTDH() {
   return {

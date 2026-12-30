@@ -1,4 +1,5 @@
 import type React from "react";
+import type { MessageLocale } from "@/i18n/locales";
 
 export type ViewKey = "waves" | "messages";
 
@@ -30,11 +31,14 @@ export type NavItem = RouteNavItem | ViewNavItem;
 
 export interface SidebarSection {
   key: string;
+  labelLocale?: MessageLocale | undefined;
   name: string;
   icon: React.ComponentType<{ className?: string | undefined }>;
   items: SidebarNavItem[];
   subsections?:
     | {
+        key?: string | undefined;
+        labelLocale?: MessageLocale | undefined;
         name: string;
         items: SidebarNavItem[];
       }[]
@@ -42,6 +46,7 @@ export interface SidebarSection {
 }
 
 export interface SidebarNavItem {
+  labelLocale?: MessageLocale | undefined;
   name: string;
   href: string;
   activePathPrefixes?: readonly string[] | undefined;

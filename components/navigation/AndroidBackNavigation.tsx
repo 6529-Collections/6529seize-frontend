@@ -1,9 +1,5 @@
 "use client";
 
-import {
-  E2EE_CHAT_FROM_PARAM,
-  getE2eeChatReturnRoute,
-} from "@/components/e2ee/conversation/e2eeChatOrigin";
 import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
 import { useNavigationHistoryContext } from "@/contexts/NavigationHistoryContext";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
@@ -18,6 +14,7 @@ import {
   getWaveHomeRoute,
   isEncryptedMessagesPathname,
 } from "@/helpers/navigation.helpers";
+import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
 import { closeDropInCurrentUrl } from "@/helpers/waves/close-drop.helpers";
 import { isProfileWavesFeed } from "@/helpers/waves/profile-feed-navigation";
 import { useNativeKeyboard } from "@/hooks/useNativeKeyboard";
@@ -86,9 +83,6 @@ function dismissQueryOverlay(url: URL): boolean {
 }
 
 function getParentRoute(url: URL): string | null {
-  if (getEncryptedConversationIdFromPathname(url.pathname)) {
-    return getE2eeChatReturnRoute(url.searchParams.get(E2EE_CHAT_FROM_PARAM));
-  }
   if (
     url.pathname === "/preferences" &&
     isEncryptedDevicesPhoneEntry(
@@ -99,9 +93,7 @@ function getParentRoute(url: URL): string | null {
     return getEncryptedMessagesRoute();
   }
   if (isEncryptedMessagesPathname(url.pathname)) {
-    return url.pathname === getEncryptedMessagesRoute()
-      ? getMessagesBaseRoute(true)
-      : getEncryptedMessagesRoute();
+    return getMessagesBaseRoute(true);
   }
   if (
     url.pathname === "/waves/create" ||
@@ -148,6 +140,12 @@ export default function AndroidBackNavigation() {
     if (waveId || isProfileWavesFeed(url.pathname, url.searchParams)) {
       if (myStream) exitActiveWave(isDirectMessage);
       else router.replace(getWaveHomeRoute({ isDirectMessage, isApp: true }));
+      return;
+    }
+    if (getEncryptedConversationIdFromPathname(url.pathname)) {
+      runPhoneChevronBackTransition(getEncryptedMessagesRoute(), () =>
+        returnToMessagesInbox(router)
+      );
       return;
     }
     const parentRoute = getParentRoute(url);

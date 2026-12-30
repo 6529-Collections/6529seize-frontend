@@ -1,7 +1,8 @@
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-/** The box the move-to-the-6529-Network notices share. */
+/** The box the identity page notices share. */
 export default function IdentityMoveCallout({
   label,
   intro,
@@ -9,6 +10,7 @@ export default function IdentityMoveCallout({
   detail,
   testId,
   link,
+  children,
   className = "",
 }: {
   readonly label: string;
@@ -19,6 +21,8 @@ export default function IdentityMoveCallout({
   readonly detail?: string | undefined;
   readonly testId: string;
   readonly link?: { readonly href: string; readonly label: string } | undefined;
+  /** Controls shown after the text, such as a button. */
+  readonly children?: ReactNode;
   readonly className?: string;
 }) {
   return (
@@ -56,6 +60,7 @@ export default function IdentityMoveCallout({
             {detail}
           </p>
         )}
+        {children}
       </div>
     </section>
   );

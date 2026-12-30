@@ -63,6 +63,14 @@ const WAVE = "00000000-0000-4000-8000-000000000529";
 const ACCESS_WAVE = "00000000-0000-4000-8000-000000000566";
 const PROFILE = "00000000-0000-4000-8000-000000000531";
 const MEMES_WAVE = composerSandboxConstants.linkedDropMemesWaveId;
+
+function termsAgreement(dialog: Locator, pressed: boolean) {
+  return dialog.getByRole("button", {
+    name: "I have read and understood the above and will certify it with a signature from my wallet.",
+    exact: true,
+    pressed,
+  });
+}
 const entryDropId = (id: string) =>
   id === "alpha"
     ? "00000000-0000-4000-8000-000000000532"
@@ -193,6 +201,40 @@ async function expectNumericVoteAppearance(input: Locator) {
   ).toBe(true);
 }
 
+async function expectArtworkTitleHitTarget(title: Locator, action: Locator) {
+  await title.scrollIntoViewIfNeeded();
+  await expect(action).toBeVisible();
+  await expect
+    .poll(() =>
+      title.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return document
+          .elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+          ?.closest("button")
+          ?.getAttribute("aria-label");
+      })
+    )
+    .toBe(await action.getAttribute("aria-label"));
+}
+
+async function expectWinnerCardFocus(card: Locator, title: string) {
+  const open = card.getByRole("button", { name: `Open ${title}`, exact: true });
+  const voter = card.getByRole("link", {
+    name: "View voter0's profile",
+    exact: true,
+  });
+  await expect(voter).toHaveAttribute("href", "/voter0");
+  await voter.click({ trial: true });
+  await open.focus();
+  await open.press("Tab");
+  await expect(open).not.toBeFocused();
+  await card.page().keyboard.press("Shift+Tab");
+  await expect(open).toBeFocused();
+  await expect
+    .poll(() => open.evaluate((element) => element.matches(":focus-visible")))
+    .toBe(true);
+}
+
 async function expectVoteSurface(dialog: Locator, opensAsSheet: boolean) {
   await expect(
     dialog.getByRole("heading", { name: "Vote for this artwork", exact: true })
@@ -245,10 +287,11 @@ async function expectVoteHeight(
     return {
       inputArea: element.getBoundingClientRect().height,
       container: container.getBoundingClientRect().height,
-      minimum: mini ? 56 : 80,
+      compact: !!mini,
     };
   });
-  expect(geometry.inputArea).toBeGreaterThanOrEqual(geometry.minimum);
+  if (geometry.compact) expect(geometry.inputArea).toBe(50);
+  else expect(geometry.inputArea).toBeGreaterThanOrEqual(80);
   expect(geometry.container).toBeGreaterThan(geometry.inputArea);
   if (previous) {
     expect(Math.abs(geometry.inputArea - previous.inputArea)).toBeLessThan(1);
@@ -276,7 +319,7 @@ async function verifyVoteBreakpoints(
       const bounds = element.getBoundingClientRect();
       return [
         ...element.querySelectorAll(
-          '[data-vote-panel-header], dl, button, input:not([type="range"]), textarea, [data-vote-slider-thumb]'
+          '[data-vote-panel-header], [data-vote-credits], dl:not(.tw-sr-only), button, input:not([type="range"]), textarea, [data-vote-slider-thumb]'
         ),
       ]
         .filter((child) => {
@@ -1125,7 +1168,7 @@ const competition = (id: string, title: string) => ({
   },
   decisions: {
     strategy: null,
-    next_decision_time: null,
+    next_decision_time: null as number | null,
     winning_min_threshold: null,
     winning_max_threshold: null,
     winning_threshold_min_duration_ms: 0,
@@ -2420,7 +2463,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       });
       if (!hasMine) await hidePersonalEntries(page);
       await page.goto(`${ROOT}/alpha?tab=leaderboard`);
-      const surface = native ? page.getByTestId("wave-navigation-content") : page;
+      const surface = native
+        ? page.getByTestId("wave-navigation-content")
+        : page;
       const card = surface.getByRole("group", { name: "Approval status" });
       const footer = card.getByTestId("approval-status-actions");
       await expect(card).toBeVisible({ timeout: 30000 });
@@ -2486,7 +2531,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           .poll(async () => {
             const modeBox = await modes.boundingBox();
             const sortBox = await sort.boundingBox();
-            if (modeBox?.height !== modeHeight || sortBox?.height !== sortHeight)
+            if (
+              modeBox?.height !== modeHeight ||
+              sortBox?.height !== sortHeight
+            )
               return false;
             const centerY = modeBox.y + modeBox.height / 2;
             if (Math.abs(centerY - (sortBox.y + sortBox.height / 2)) > 1)
@@ -2494,7 +2542,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             if (
               canSubmit &&
               width >= 768 &&
-              (await toolbar.getAttribute("data-submission-layout")) === "inline"
+              (await toolbar.getAttribute("data-submission-layout")) ===
+                "inline"
             ) {
               const createBox = await create.boundingBox();
               return (
@@ -2827,6 +2876,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(editor).toHaveAccessibleName("Edit Chat access");
+    // A site-managed wave must not offer the Network-only posting change.
+    await expect(
+      editor.getByRole("button", { name: "Use admin group", exact: true })
+    ).toHaveCount(0);
 
     await page.setViewportSize({ width: 900, height: 850 });
     const cancelDiscard = page
@@ -3989,7 +4042,13 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const dialog = page.getByRole("dialog", {
       name: "Submit Work to The Memes",
     });
-    await dialog.getByRole("button", { name: "Check terms agreement" }).click();
+    await termsAgreement(dialog, false).click();
+    await expect(
+      dialog.getByRole("heading", {
+        name: "Submit Work to The Memes",
+        exact: true,
+      })
+    ).toHaveCount(1);
     await dialog.getByRole("button", { name: "I Agree & Continue" }).click();
     const bonus = dialog.getByRole("textbox", { name: "Bonus", exact: true });
     await expect(bonus).toHaveAttribute("placeholder", "Leave blank to use No");
@@ -4051,7 +4110,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const close = modal.getByRole("button", { name: "Close modal" });
     const discard = page.getByRole("dialog", { name: "Discard your changes?" });
     const keep = discard.getByRole("button", { name: "Keep editing" });
-    const agree = modal.getByRole("button", { name: "Check terms agreement" });
+    const agree = termsAgreement(modal, false);
     const title = modal.getByRole("textbox", {
       name: "Artwork Title",
       exact: true,
@@ -4291,7 +4350,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const modal = page.getByRole("dialog", {
       name: "Submit Work to The Memes",
     });
-    const agree = modal.getByRole("button", { name: "Check terms agreement" });
+    const agree = termsAgreement(modal, false);
     await agree.tap();
     const back = async () => {
       await page.waitForFunction(() => {
@@ -4318,9 +4377,78 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(keep).toBeVisible();
     await back();
     await expect(keep).toBeHidden();
-    await expect(
-      modal.getByRole("button", { name: "Uncheck terms agreement" })
-    ).toBeVisible();
+    await expect(termsAgreement(modal, true)).toBeVisible();
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("fills the interactive submission preview below its host banner", async ({
+    page,
+  }) => {
+    const hash = "A".repeat(43);
+    const url = `https://arweave.net/${hash}`;
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    await page.route("**/api/interactive-preview", (route) =>
+      route.fulfill({
+        json: { ok: true, finalUrl: url, contentType: "text/html" },
+      })
+    );
+    await page.route(url, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Preview</title><main>Artwork</main>",
+      })
+    );
+    await page.goto(`/waves/${MEMES_WAVE}?tab=leaderboard`, {
+      waitUntil: "domcontentloaded",
+      timeout: 60000,
+    });
+    await expect(page).toHaveURL(
+      new RegExp(`/waves/${MEMES_WAVE}/decisions/alpha\\?tab=leaderboard`),
+      { timeout: 30000 }
+    );
+    await dismissNextDevTools(page);
+    await openSubmissionAction(page);
+    const modal = page.getByRole("dialog", {
+      name: "Submit Work to The Memes",
+      exact: true,
+    });
+    await termsAgreement(modal, false).click();
+    await modal
+      .getByRole("button", { name: "I Agree & Continue", exact: true })
+      .click();
+    await modal
+      .getByRole("tab", { name: "Interactive HTML", exact: true })
+      .click();
+    await modal.getByRole("tab", { name: "Arweave", exact: true }).click();
+    await modal
+      .getByRole("textbox", { name: "Content Hash or Path" })
+      .fill(hash);
+    // The preview mounts the frame only when its container enters the viewport.
+    await modal
+      .getByText("Untrusted interactive content")
+      .scrollIntoViewIfNeeded();
+    const frame = modal.getByTitle(/^Interactive artwork preview:/);
+    await expect(frame).toBeVisible();
+    await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    await expect(frame).toHaveAttribute("allow", "fullscreen");
+    await expect
+      .poll(() =>
+        frame.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          const slot = element.parentElement!.getBoundingClientRect();
+          return Math.max(
+            Math.abs(bounds.x - slot.x),
+            Math.abs(bounds.y - slot.y),
+            Math.abs(bounds.width - slot.width),
+            Math.abs(bounds.height - slot.height)
+          );
+        })
+      )
+      .toBeLessThanOrEqual(1);
+    expect((await frame.boundingBox())?.height).toBeGreaterThan(150);
+    await expectNoHorizontalOverflow(page);
     expect(sandbox.requests).toEqual([]);
   });
 
@@ -4361,7 +4489,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await expect(modal).toBeVisible();
     // Local sandbox only: this advances the draft, never signs or submits it.
-    await modal.getByRole("button", { name: "Check terms agreement" }).click();
+    await termsAgreement(modal, false).click();
     await modal
       .getByRole("button", { name: "I Agree & Continue", exact: true })
       .click();
@@ -4663,7 +4791,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         exact: true,
       })
       .click();
-    await modal.getByRole("button", { name: "Check terms agreement" }).click();
+    await termsAgreement(modal, false).click();
     await modal
       .getByRole("button", { name: "I Agree & Continue", exact: true })
       .click();
@@ -4750,6 +4878,23 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         path: testInfo.outputPath(`leaderboard-author-spacing-${width}.png`),
       });
     }
+    const open = leaderboard.getByRole("button", {
+      name: "Open Recorded alpha entry",
+      exact: true,
+    });
+    const profile = leaderboard.getByRole("link", {
+      name: "View playwright's profile",
+      exact: true,
+    });
+    await open.focus();
+    await open.press("Tab");
+    await expect(profile).toBeFocused();
+    await profile.press("Shift+Tab");
+    await expect(open).toBeFocused();
+    await open.press("Enter");
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("drop"))
+      .toBe(entryDropId("alpha"));
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 
@@ -4784,6 +4929,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         );
         if (testInfo.project.name === "web-mobile-chromium")
           await page.setViewportSize({ width: 320, height: 844 });
+        const runtimeErrors: string[] = [];
+        page.on("pageerror", (error) => runtimeErrors.push(error.message));
+        // At 320px the Next dev badge covers the Approve option on iOS.
+        if (surface === "app" && mode === "approve")
+          await hideNextDevOverlay(page.context());
         if (surface === "app")
           await installSurfaceSimulation(
             page.context(),
@@ -4794,6 +4944,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         await page.goto(`${ROOT}/new`);
         await dismissNextDevTools(page);
         const name = page.getByLabel("Decision name", { exact: true });
+        await expect(name).toBeVisible();
+        await expect(page.getByText("Saved on this device")).toBeHidden();
         await name.fill(`Editor layout ${mode}`);
         if (mode === "approve") {
           await page
@@ -4806,13 +4958,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         if (mode === "perpetual")
           await page.getByText("Perpetual Ranking", { exact: true }).click();
         const steps = mode === "perpetual" ? 7 : 8;
-        const editor = page.getByRole(
-          testInfo.project.name === "web-mobile-chromium" ? "dialog" : "region",
-          {
-            name: "New decision",
-            exact: true,
-          }
-        );
+        const editor = page.getByRole("dialog", {
+          name: "New decision",
+          exact: true,
+        });
         for (const reopened of [false, true]) {
           if (reopened) {
             await page.addStyleTag({
@@ -4834,6 +4983,23 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
                 .getByTestId("competition-step-progress")
                 .locator(".tw-bg-iron-100")
             ).toHaveCount(step + 1);
+            if (testInfo.project.name === "web-mobile-chromium") {
+              await expect(
+                editor.getByText(`Step ${step + 1} of ${steps}`, {
+                  exact: true,
+                })
+              ).toBeVisible();
+            } else {
+              const currentStep = editor
+                .getByRole("list", {
+                  name: `Step ${step + 1} of ${steps}`,
+                  exact: true,
+                })
+                .getByRole("listitem")
+                .nth(step);
+              await expect(currentStep).toBeVisible();
+              await expect(currentStep).toHaveAttribute("aria-current", "step");
+            }
             if (mode === "approve" && step === 4)
               await page
                 .getByRole("textbox", {
@@ -4846,6 +5012,27 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
               exact: true,
             });
             await expect(action).toBeInViewport({ ratio: 1 });
+            if (
+              step === 0 &&
+              testInfo.project.name === "web-desktop-chromium"
+            ) {
+              await expect
+                .poll(() =>
+                  action.evaluate((button) => {
+                    const { left, width, top, height } =
+                      button.getBoundingClientRect();
+                    return [0.1, 0.5, 0.9].every((fraction) =>
+                      button.contains(
+                        document.elementFromPoint(
+                          left + width * fraction,
+                          top + height / 2
+                        )
+                      )
+                    );
+                  })
+                )
+                .toBe(true);
+            }
             if (step > 0)
               await expect(
                 editor.getByRole("button", { name: "Previous", exact: true })
@@ -4935,9 +5122,122 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             if (step < steps - 1) await action.click();
           }
         }
+        expect(runtimeErrors).toEqual([]);
       });
     }
   }
+
+  test("keeps decision setup and progress across the phone breakpoint in German", async ({
+    page,
+  }, testInfo) => {
+    await installCompetitionApi(page);
+    await page.setViewportSize({ width: 768, height: 844 });
+    await page.goto(`${ROOT}/new`);
+    const name = page.getByLabel("Decision name", { exact: true });
+    await name.fill("Testentscheidung");
+    await page.getByText("Perpetual Ranking", { exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText("Step 2 of 7", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 844 });
+    const sheet = page.getByRole("dialog", {
+      name: "New decision",
+      exact: true,
+    });
+    await expect(sheet.getByText("Step 2 of 7", { exact: true })).toBeVisible();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "languages", {
+        configurable: true,
+        value: ["de-DE"],
+      });
+      globalThis.dispatchEvent(new Event("languagechange"));
+    });
+    await expect(
+      page.getByText("Schritt 2 von 7", { exact: true })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await page.getByRole("button", { name: "Zurück", exact: true }).click();
+    const field = page.getByLabel("Name der Entscheidung", { exact: true });
+    await expect(field).toHaveValue("Testentscheidung");
+    await page.screenshot({
+      path: testInfo.outputPath("decision-german.png"),
+      animations: "disabled",
+      scale: "css",
+    });
+    await page.setViewportSize({ width: 768, height: 844 });
+    await expect(
+      page
+        .getByRole("dialog", { name: "Neue Entscheidung", exact: true })
+        .getByLabel("Name der Entscheidung", { exact: true })
+    ).toBeVisible();
+    await expect(field).toHaveValue("Testentscheidung");
+    await expect(
+      page.getByText("Schritt 1 von 7", { exact: true })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("keeps the filtered list behind New decision and restores focus on close", async ({
+    page,
+  }, testInfo) => {
+    await installCompetitionApi(page);
+    await page.goto(ROOT);
+    await selectCompetitionFilter(page, "All");
+    const panel = page.getByRole("tabpanel", { name: "All", exact: true });
+    const opener = page.getByRole("link", {
+      name: /^(?:New decision|Decision)$/,
+    });
+    await expect(
+      panel.getByRole("link", { name: /Parallel Alpha/ })
+    ).toBeVisible();
+    const listReads: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "GET" &&
+        new URL(request.url()).pathname.endsWith(`/waves/${WAVE}/competitions`)
+      )
+        listReads.push(request.url());
+    });
+    await opener.focus();
+    await opener.press("Enter");
+    const dialog = page.getByRole("dialog", {
+      name: "New decision",
+      exact: true,
+    });
+    await expect(
+      dialog.getByLabel("Decision name", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Parallel Alpha", { exact: true })
+    ).toBeVisible();
+    await expect(page.getByRole("tabpanel")).toHaveCount(0);
+    expect(listReads).toEqual([]);
+    await page.screenshot({
+      path: testInfo.outputPath("decision-over-list.png"),
+      animations: "disabled",
+      style: "nextjs-portal { visibility: hidden; }",
+    });
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(ROOT);
+    await expect(panel).toBeVisible();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    const description = dialog.getByRole("textbox", {
+      name: "Description",
+      exact: true,
+    });
+    await description.fill("Keep this local edit");
+    await page.goBack();
+    await expect(page).toHaveURL(ROOT);
+    await expect(panel).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await opener.click();
+    await expect(description).toHaveValue("Keep this local edit");
+    if (testInfo.project.name === "web-desktop-chromium") {
+      await page.mouse.click(12, 12);
+      await expect(page).toHaveURL(ROOT);
+      await expect(panel).toBeVisible();
+    }
+  });
 
   test("uses the decision sheet below md and preserves drafts when its header closes", async ({
     page,
@@ -4959,13 +5259,18 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         name: "New decision",
         exact: true,
       });
+      const panel = page
+        .getByRole("dialog", { name: "New decision", exact: true })
+        .locator(".mobile-wrapper-dialog");
+      await expect(sheet).toHaveAttribute("aria-modal", "true");
+      await expect(
+        page.getByText("Parallel Alpha", { exact: true })
+      ).toBeVisible();
+      await expect(panel).toBeVisible();
+      await expect(
+        sheet.getByRole("button", { name: "Close", exact: true })
+      ).toBeVisible();
       if (width < 768) {
-        await expect(
-          sheet.getByRole("button", { name: "Close", exact: true })
-        ).toBeVisible();
-        const panel = page
-          .getByRole("dialog", { name: "New decision", exact: true })
-          .locator(".mobile-wrapper-dialog");
         await expect
           .poll(async () => {
             const bounds = await panel.boundingBox();
@@ -4975,15 +5280,18 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         const bounds = await panel.boundingBox();
         expect(bounds!.width).toBeCloseTo(width, 0);
         expect(bounds!.y).toBeGreaterThan(0);
-        await expect(
-          sheet.getByRole("button", { name: "Next", exact: true })
-        ).toBeInViewport({ ratio: 1 });
       } else {
-        await expect(sheet).toHaveCount(0);
-        await expect(
-          page.getByRole("region", { name: "New decision", exact: true })
-        ).toBeVisible();
+        await expect
+          .poll(async () => (await panel.boundingBox())?.x)
+          .toBeCloseTo(24, 0);
+        expect((await panel.boundingBox())!.width).toBeCloseTo(width - 48, 0);
       }
+      await expect(
+        sheet.getByRole("button", { name: "Next", exact: true })
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        page.getByText("Step 1 of 8", { exact: true })
+      ).toBeVisible();
       await name.fill(`Sheet draft ${width}`);
       await page.screenshot({
         path: testInfo.outputPath(`decision-presentation-${width}.png`),
@@ -4991,7 +5299,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       });
       await page
         .getByRole("button", {
-          name: width < 768 ? "Close" : "Close editor",
+          name: "Close",
           exact: true,
         })
         .click();
@@ -5498,7 +5806,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         const expectSubmissionAvailable = async () => {
           if (phone) {
             await expect(submit).toHaveCount(0);
-            if (eligible) await expect(phoneSubmit).toBeInViewport({ ratio: 1 });
+            if (eligible)
+              await expect(phoneSubmit).toBeInViewport({ ratio: 1 });
             else await expect(phoneSubmit).toHaveCount(0);
             const menu = await openPhoneWaveActions(page);
             await expect(findSubmission(menu)).toBeInViewport({ ratio: 1 });
@@ -5560,7 +5869,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
               );
               expect(
                 Math.abs(
-                  submitBox!.y + submitBox!.height / 2 -
+                  submitBox!.y +
+                    submitBox!.height / 2 -
                     (joinBox!.y + joinBox!.height / 2)
                 )
               ).toBeLessThanOrEqual(1);
@@ -5749,7 +6059,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           "capacitor-ios-sim",
           testInfo.project.use.baseURL
         );
-      const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+      const sandbox = await installCompetitionApi(
+        page,
+        false,
+        true,
+        MEMES_WAVE
+      );
       sandbox.onlyCompetition("alpha");
       const wave = await sandbox.legacyPrimary("alpha");
       const fixture = competition("alpha", "Main Stage");
@@ -5764,7 +6079,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           ends: 12,
           visible: true,
           color: "rgb(180, 83, 9)",
-          description: /^Submissions closing soon! Ends on /,
+          description: /^Submissions close soon on /,
         },
         {
           name: "under 6 hours",
@@ -5772,7 +6087,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           visible: true,
           color: "rgb(180, 83, 9)",
           pulse: true,
-          description: /^Submissions closing in a few hours! Ends at /,
+          description: /^Submissions close in a few hours at /,
         },
         {
           name: "under 1 hour",
@@ -5780,14 +6095,15 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           visible: true,
           color: "rgb(190, 18, 60)",
           pulse: true,
-          description:
-            /^URGENT: Submissions closing in less than an hour! Ends at /,
+          description: /^Urgent\. Submissions close in less than an hour at /,
         },
         { name: "not eligible", ends: 36, eligible: false },
         { name: "closed", ends: -1 },
         { name: "opens soon", starts: 3, ends: 36 },
         { name: "submission limit", ends: 36, count: 3 },
-        ...(surface === "app" ? [{ name: "locked", ends: 36, vote: false }] : []),
+        ...(surface === "app"
+          ? [{ name: "locked", ends: 36, vote: false }]
+          : []),
       ];
       await page.setViewportSize({ width: 390, height: 900 });
       for (const [index, state] of states.entries()) {
@@ -5838,7 +6154,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           const icon = page
             .getByRole("button", { name: "Submit", exact: true })
             .locator("svg");
-          await expect(icon).toHaveCSS("color", state.color ?? "rgb(19, 19, 22)");
+          await expect(icon).toHaveCSS(
+            "color",
+            state.color ?? "rgb(19, 19, 22)"
+          );
           await page.emulateMedia({ reducedMotion: "no-preference" });
           await expect(icon).toHaveCSS(
             "animation-name",
@@ -5859,7 +6178,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           }
           if (surface === "app") {
             await page.setViewportSize({ width: 768, height: 900 });
-            await expect(submit.getByText("Submit", { exact: true })).toBeVisible();
+            await expect(
+              submit.getByText("Submit", { exact: true })
+            ).toBeVisible();
           }
           await page.setViewportSize({ width: 390, height: 900 });
         });
@@ -7397,6 +7718,81 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
   }
 
+  test("keeps one vote snapshot while loading more and retries from the first page", async ({
+    page,
+  }) => {
+    const sandbox = await installCompetitionApi(page, false, false);
+    let replaced = false;
+    const cursors: (string | null)[] = [];
+    await page.route(
+      "**/v3/waves/*/competitions/alpha/voters?**",
+      async (route) => {
+        const cursor = new URL(route.request().url()).searchParams.get(
+          "cursor"
+        );
+        cursors.push(cursor);
+        if (cursor) replaced = true;
+        const firstHandle = replaced ? "new-list" : "old-list";
+        const handle = cursor ? "other-page" : firstHandle;
+        const amount = replaced ? 18 : 12;
+        await route.fulfill({
+          headers: {
+            "access-control-expose-headers":
+              "X-6529-Display, X-6529-Vote-Stamp",
+            "x-6529-display": "completed",
+            "x-6529-vote-stamp": `0x${"a".repeat(64)}:25:0x${"b".repeat(64)}:${(replaced ? "d" : "c").repeat(64)}`,
+          },
+          json: {
+            data: [
+              {
+                profile_id: handle,
+                voter: { id: handle, handle, pfp: null, primary_address: null },
+                votes: amount,
+                credit_spent: amount,
+              },
+            ],
+            next_cursor: replaced ? null : "next",
+            has_more: !replaced,
+          },
+        });
+      }
+    );
+    await page.goto(`${ROOT}/alpha?tab=votes&voteTab=all`);
+    const panel = page.getByRole("tabpanel", {
+      name: "All votes",
+      exact: true,
+    });
+    const link = (name: string) =>
+      panel.getByRole("link", { name, exact: true });
+    await expect(link("old-list")).toBeVisible();
+    await expect(
+      panel.getByText("Votes from a completed block can still change.")
+    ).toBeVisible();
+    const more = panel.getByRole("button", { name: "Load more", exact: true });
+    await more.focus();
+    await expect(more).toBeFocused();
+    await more.press("Enter");
+    const retry = panel.getByRole("button", { name: "Try again", exact: true });
+    await expect(retry).toBeVisible();
+    await expect(link("old-list")).toBeVisible();
+    await expect(link("other-page")).toHaveCount(0);
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await expect(
+      panel.getByText(
+        "Showing the previous list. Try again to refresh it from the start."
+      )
+    ).toBeVisible();
+    await retry.focus();
+    await expect(retry).toBeFocused();
+    await retry.press("Enter");
+    await expect(link("new-list")).toBeVisible();
+    await expect(link("old-list")).toHaveCount(0);
+    await expect(retry).toHaveCount(0);
+    expect(cursors).toContain("next");
+    expect(cursors.at(-1)).toBeNull();
+    expect(sandbox.requests).toHaveLength(0);
+  });
+
   test("loads voter profiles near the viewport and retries a failed profile in its row", async ({
     page,
   }, testInfo) => {
@@ -8701,7 +9097,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         '[data-testid="mobile-dialog-header"]'
       );
       const label = dialog.querySelector("textarea")?.labels?.[0];
-      if (!header || !label) throw new Error("Guidelines header or label missing");
+      if (!header || !label)
+        throw new Error("Guidelines header or label missing");
       return (
         label.getBoundingClientRect().top -
         header.getBoundingClientRect().bottom
@@ -8724,8 +9121,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       exact: true,
       includeHidden: true,
     });
-    const leaving = await retainedEditor.getByTestId("mobile-dialog-header").evaluateHandle(
-      (header) => {
+    const leaving = await retainedEditor
+      .getByTestId("mobile-dialog-header")
+      .evaluateHandle((header) => {
         const positions: { x: number; y: number }[] = [];
         let frame = 0;
         const sample = () => {
@@ -8737,17 +9135,20 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         };
         frame = requestAnimationFrame(sample);
         return { positions, stop: () => cancelAnimationFrame(frame) };
-      }
-    );
+      });
     try {
       await discard
         .getByRole("button", { name: "Discard changes", exact: true })
         .tap();
       await expect(retainedEditor).toHaveCount(0);
-      const positions = await leaving.evaluate((observer) => observer.positions);
+      const positions = await leaving.evaluate(
+        (observer) => observer.positions
+      );
       expect(positions.length).toBeGreaterThan(1);
       expect(Math.max(...positions.map(({ y }) => y))).toBeGreaterThan(30);
-      expect(Math.max(...positions.map(({ x }) => Math.abs(x)))).toBeLessThan(1);
+      expect(Math.max(...positions.map(({ x }) => Math.abs(x)))).toBeLessThan(
+        1
+      );
       await expect(configuration).toBeVisible();
     } finally {
       await leaving.evaluate((observer) => observer.stop());
@@ -8764,7 +9165,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       testInfo.project.name !== "web-mobile-chromium",
       "Phone sheet coverage."
     );
-    await installSurfaceSimulation(page.context(), "capacitor-ios-sim", baseURL);
+    await installSurfaceSimulation(
+      page.context(),
+      "capacitor-ios-sim",
+      baseURL
+    );
     const sandbox = await installCompetitionApi(page, true);
     await page.goto(`/waves/${WAVE}?tab=chat`);
     const information = await openWaveInformation(page);
@@ -8786,7 +9191,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
 
     await trigger.tap();
     await close.tap({ trial: true });
-    const header = await editor.getByTestId("mobile-dialog-header").boundingBox();
+    const header = await editor
+      .getByTestId("mobile-dialog-header")
+      .boundingBox();
     expect(header!.y).toBeGreaterThan(160);
     const savedValue = await value.inputValue();
     const draftValue = String(Number(savedValue) + 1);
@@ -8832,7 +9239,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       await page.goto(`/waves/${WAVE}?tab=chat`);
       await openWaveInformation(page);
       const parentTitle = "About Local Composer Sandbox Wave";
-      const sheet = page.getByRole("dialog", { name: parentTitle, exact: true });
+      const sheet = page.getByRole("dialog", {
+        name: parentTitle,
+        exact: true,
+      });
       const retainedParent = page.getByRole("dialog", {
         name: parentTitle,
         exact: true,
@@ -8842,15 +9252,22 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         name: "Edit Chat access",
         exact: true,
       });
-      const rename = page.getByRole("dialog", { name: "Rename wave", exact: true });
+      const rename = page.getByRole("dialog", {
+        name: "Rename wave",
+        exact: true,
+      });
       for (const { trigger, dialog, tab } of [
         { trigger: "Edit wave name", dialog: rename, tab: "About" },
         { trigger: "Edit Chat access", dialog: access, tab: "Configuration" },
       ]) {
         await sheet.getByRole("tab", { name: tab, exact: true }).click();
         for (const method of ["swipe", "button"] as const) {
-          await sheet.getByRole("button", { name: trigger, exact: true }).click();
-          await expect(dialog.getByTestId("mobile-dialog-header")).toBeVisible();
+          await sheet
+            .getByRole("button", { name: trigger, exact: true })
+            .click();
+          await expect(
+            dialog.getByTestId("mobile-dialog-header")
+          ).toBeVisible();
           const observer = await retainedParent.evaluateHandle(
             (dialog, title) => {
               const positions: number[] = [];
@@ -8880,12 +9297,19 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           );
           try {
             if (method === "swipe" && dialog === rename)
-              await swipeVertically(page, dialog.getByTestId("mobile-dialog-header"), 150);
+              await swipeVertically(
+                page,
+                dialog.getByTestId("mobile-dialog-header"),
+                150
+              );
             else if (method === "swipe")
               await swipeInformationBack(page, dialog);
             else
               await dialog
-                .getByRole("button", { name: dialog === rename ? "Close" : "Back", exact: true })
+                .getByRole("button", {
+                  name: dialog === rename ? "Close" : "Back",
+                  exact: true,
+                })
                 .click();
             await expect(dialog).toHaveCount(0);
             const positions = await observer.evaluate((state) => state.read());
@@ -8894,8 +9318,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
               Math.max(...positions.map(Math.abs)),
               `${trigger} via ${method}: parent motion`
             ).toBeLessThanOrEqual(1);
-            await expect(sheet.getByRole("tab", { name: tab, exact: true }))
-              .toHaveAttribute("aria-selected", "true");
+            await expect(
+              sheet.getByRole("tab", { name: tab, exact: true })
+            ).toHaveAttribute("aria-selected", "true");
           } finally {
             await observer.evaluate((state) => state.stop());
             await observer.dispose();
@@ -9621,6 +10046,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       `/waves/${WAVE}?tab=chat&competition=beta`
     );
     expect(documentResponse.ok()).toBe(true);
+    expect(await documentResponse.text()).toContain(
+      `data-public-wave-feed="${WAVE}"`
+    );
     expect(await readPublicPreviewCount()).toBe(1);
   });
 
@@ -9959,16 +10387,16 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const searchGate = new Promise<void>((resolve) => {
       releaseSearch = resolve;
     });
-    await page.route("**/community-members?**", async (route) => {
+    await page.route("**/identities?**", async (route) => {
       await searchGate;
       return route.fulfill({
         json: [
           {
-            profile_id: "artist-c",
+            id: "artist-c",
             handle: "artistC",
             display: "artistC",
-            wallet: "0x0000000000000000000000000000000000000003",
             primary_wallet: "0x0000000000000000000000000000000000000003",
+            consolidation_key: "0x0000000000000000000000000000000000000003",
             pfp: null,
           },
         ],
@@ -10153,8 +10581,119 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     }
   });
 
+  async function expectCollaboratorLayout(
+    author: Locator,
+    label: Locator,
+    credits: Locator,
+    isMobile: boolean
+  ) {
+    await expect(credits).toBeVisible();
+    const labelBox = (await label.boundingBox())!;
+    const authorBox = (await author.boundingBox())!;
+    expect(labelBox.x).toBeCloseTo(authorBox.x, 0);
+    expect(labelBox.y).toBeGreaterThanOrEqual(authorBox.y + authorBox.height);
+    const creditsBox = (await credits.boundingBox())!;
+    if (isMobile) {
+      expect(creditsBox.y).toBeGreaterThanOrEqual(labelBox.y + labelBox.height);
+    } else {
+      expect(creditsBox.y).toBeCloseTo(labelBox.y, 0);
+    }
+  }
+
+  test("aligns collaborator credits under the artist on Main Stage leaderboard cards", async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    const origin = getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"]);
+    const response = await page.request.get(
+      `${origin}/api/v2/waves/${MEMES_WAVE}/drops`
+    );
+    expect(response.ok()).toBe(true);
+    const fixture = await response.json();
+    const source = fixture.drops[0];
+    const collaborators = ["artistOne", "artistTwo", "artistThree"].map(
+      (handle) => ({
+        id: handle.toLowerCase(),
+        handle,
+        display: handle,
+        pfp: null,
+      })
+    );
+    for (const profile of collaborators) {
+      await page.route(`**/identities/${profile.id}`, (route) =>
+        route.fulfill({
+          json: {
+            ...source.author,
+            ...profile,
+            level: 21,
+            badges: { artist_of_memes: 1 },
+          },
+        })
+      );
+    }
+    const drops = [3, 0, 1, 2].map((count, index) => ({
+      ...source,
+      id: `00000000-0000-4000-8000-00000000960${index}`,
+      title: `Artwork ${index}`,
+      drop_type: ApiDropMainType.Submission,
+      collaborators: collaborators.slice(0, count),
+      submission_context: {
+        status: "ACTIVE",
+        has_metadata: false,
+        voting: {
+          is_open: true,
+          total_votes_given: 100,
+          current_calculated_vote: 100,
+          predicted_final_vote: 100,
+          voters_count: 1,
+          place: index + 1,
+          context_profile_context: { can_vote: false, current: 0 },
+        },
+      },
+    }));
+    await installArtworkCompetitionResources(
+      page,
+      MEMES_WAVE,
+      { ...fixture.wave, id: MEMES_WAVE },
+      () => drops
+    );
+    await page.setViewportSize({ width: isMobile ? 390 : 1680, height: 900 });
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    await page.getByRole("tab", { name: "List view", exact: true }).click();
+    const board = page.getByRole("list", { name: "Leaderboard drops" });
+    const credits = board.getByRole("list", { name: "Collaborators" });
+    await expect(credits).toHaveCount(3);
+    for (const [index, count] of [3, 1, 2].entries()) {
+      const list = credits.nth(index);
+      await expect(list.getByRole("link")).toHaveCount(count);
+      await expect(list.getByText("21", { exact: true })).toHaveCount(count);
+      await expect(list.getByRole("button")).toHaveCount(count);
+    }
+    await expectCollaboratorLayout(
+      board.getByText("playwright", { exact: true }).first(),
+      board.getByText("Collaborators:", { exact: true }).first(),
+      credits.first(),
+      isMobile
+    );
+    const first = credits.first().getByRole("link", { name: "artistOne" });
+    await expect(first).toHaveAttribute("href", "/artistOne");
+    for (const link of await credits.first().getByRole("link").all()) {
+      expect((await link.boundingBox())!.height).toBeLessThanOrEqual(24);
+    }
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({
+      path: testInfo.outputPath("leaderboard-credits.png"),
+      scale: "css",
+    });
+  });
+
   test("reviews collaborator consent in a modal and displays accepted credit once", async ({
     page,
+    isMobile,
   }, testInfo) => {
     await installCompetitionApi(page);
     const origin = getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"]);
@@ -10434,17 +10973,21 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
     await accept.click();
     await expect(dialog).toHaveCount(0);
+    const credits = page.getByRole("list", {
+      name: "Collaborators",
+      exact: true,
+    });
     await expect(
-      page
-        .getByRole("list", { name: "Collaborators", exact: true })
-        .getByRole("link", { name: "playwright", exact: true })
+      credits.getByRole("link", { name: "playwright", exact: true })
     ).toHaveCount(1);
     await expect(review).toHaveCount(0);
-    await expect(
-      page
-        .getByRole("list", { name: "Collaborators", exact: true })
-        .getByText("21", { exact: true })
-    ).toBeVisible();
+    await expect(credits.getByText("21", { exact: true })).toBeVisible();
+    await expectCollaboratorLayout(
+      page.getByRole("link", { name: /^otherArtist/ }).getByText("otherArtist"),
+      page.getByText("Collaborators:", { exact: true }),
+      credits,
+      isMobile
+    );
     await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("accepted-collaborator-profile.png"),
@@ -11981,6 +12524,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         const artworkTitle = dialog.getByText("Inline voting artwork", {
           exact: true,
         });
+        const openArtwork = dialog.getByRole("button", {
+          name: "Open Inline voting artwork",
+          exact: true,
+        });
         await expect(mediaBadge).toBeVisible();
         await expect(rankBadge).toBeVisible();
         const originalViewport = page.viewportSize()!;
@@ -12014,12 +12561,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               );
             })
             .toBe(true);
+          await expectArtworkTitleHitTarget(artworkTitle, openArtwork);
           await expectNoHorizontalOverflow(page);
           await page.screenshot({
             path: testInfo.outputPath(`artist-media-rank-row-${width}.png`),
           });
         }
-        await mediaBadge.focus();
+        await openArtwork.focus();
+        await page.keyboard.press("Tab");
+        await expect(mediaBadge).toBeFocused();
         const mediaTooltip = page
           .getByRole("tooltip", { includeHidden: true })
           .filter({ hasText: /^Image - PNG$/ })
@@ -12201,6 +12751,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       };
       await mode.scrollIntoViewIfNeeded();
       await expectCompactCenteredTabs();
+      await expect(dialog.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        "0 TDH"
+      );
       if (testInfo.project.use.hasTouch) {
         for (const button of [
           mode.getByRole("button", { name: "Slider", exact: true }),
@@ -12316,7 +12870,30 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const explain = dialog.getByRole("switch", { name: "Explain vote" });
       const expectCompactVoteFooter = async (expanded: boolean) => {
         await expect(save).toHaveCSS("height", "32px");
-        await expect(save).toHaveCSS("font-size", "13px");
+        await expect(save).toHaveCSS("font-size", "12px");
+        await expect(save).toHaveCSS("font-weight", "600");
+        await expect(save).toHaveCSS("line-height", "16px");
+        await expect(save).toHaveCSS("padding-inline", "12px");
+        const label = dialog
+          .getByRole("switch", { name: "Explain vote" })
+          .locator("xpath=ancestor::label[1]");
+        await expect(label).toHaveCSS("font-size", "12px");
+        await expect(label).toHaveCSS("font-weight", "500");
+        const credits = dialog
+          .getByRole("group", { name: "Vote controls", exact: true })
+          .locator("[data-vote-credits]");
+        await expect(credits).toHaveCSS("font-size", "12px");
+        await expect(credits).toHaveCSS("line-height", "16px");
+        await expect(credits).toHaveCSS(
+          "font-variant-numeric",
+          "proportional-nums"
+        );
+        await expect(credits.getByText("100", { exact: true })).toHaveCSS(
+          "font-weight",
+          "600"
+        );
+        await expect(credits).toContainText("100 TDH left");
+        await expect(credits).toContainText("0 of 100 spent");
         await expect
           .poll(async () => {
             const [inputBox, explainBox, saveBox, replyBox] = await Promise.all(
@@ -12374,13 +12951,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             belowReply: true,
           });
         if (testInfo.project.use.hasTouch) {
-          const explainLabel = dialog
-            .getByRole("switch", { name: "Explain vote" })
-            .locator("xpath=ancestor::label[1]");
-          await expect(explainLabel).toHaveCSS("position", "relative");
+          await expect(label).toHaveCSS("position", "relative");
           for (const [target, pseudo] of [
             [save, "::after"],
-            [explainLabel, "::before"],
+            [label, "::before"],
           ] as const) {
             expect(
               await target.evaluate(
@@ -12579,6 +13153,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           releaseMintedCards?.();
         }
         const winnerCard = dialog.getByTestId("trophy-item-winner");
+        const openWinner = winnerCard.getByRole("button", {
+          name: "Open Minted GIF artwork",
+          exact: true,
+        });
         const olderCard = dialog.getByTestId("trophy-item-prevote");
         await expect(
           winnerCard.getByLabel("Image - GIF", { exact: true })
@@ -12639,6 +13217,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               )
               .toBe(true);
           }
+          await expectArtworkTitleHitTarget(
+            winnerCard.getByRole("heading", { name: "Minted GIF artwork" }),
+            openWinner
+          );
           await expectNoHorizontalOverflow(page);
         }
         await expect(olderCard.getByRole("link")).toHaveAttribute(
@@ -12661,15 +13243,39 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await page.screenshot({
           path: testInfo.outputPath("artist-minted-media-indicators.png"),
         });
+        if (!app && testInfo.project.name === "web-desktop-chromium") {
+          await openWinner.focus();
+          await page.keyboard.press("Enter");
+          await expect(winnerCard).toBeHidden();
+          await expect
+            .poll(() => new URL(page.url()).searchParams.get("drop"))
+            .toBe(entryDropId("beta"));
+        }
+        expect(sandbox.requests).toHaveLength(1);
+      }
+      if (
+        popup === "artist submissions" &&
+        (app || testInfo.project.use.hasTouch)
+      ) {
+        await dialog
+          .getByRole("tab", { name: "Active Submissions", exact: true })
+          .click();
+        const savedSlider = dialog.getByRole("slider");
+        await expect(savedSlider).toBeVisible();
+        await expect(savedSlider).toHaveAttribute("aria-valuetext", "-25 TDH");
+        await expect(dialog.getByText("-25", { exact: true })).toBeVisible();
+        await expect(explain).toBeVisible();
+        await expect(
+          dialog.getByRole("button", { name: "Edit vote" })
+        ).toHaveCount(0);
+        await savedSlider.focus();
+        await expect(savedSlider).toBeFocused();
+        await numeric.click();
+        await expect(input).toHaveValue("-25");
         expect(sandbox.requests).toHaveLength(1);
       }
       if (app && testInfo.project.use.hasTouch) {
-        if (popup === "artist submissions") {
-          await dialog
-            .getByRole("tab", { name: "Active Submissions", exact: true })
-            .click();
-        }
-        await numeric.click();
+        if (popup === "participant entries") await numeric.click();
         await explain.check();
         await rationale.fill("A native preview reply draft");
         if (android) {
@@ -12883,24 +13489,24 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       ).toBeLessThan(2);
     };
     await expectCenteredVoteHeader();
-    const creditSummary = page
-      .getByRole("dialog", { name: "Vote for this artwork" })
-      .locator(".is-vote-panel dl:visible");
-    const creditGroups = page
-      .getByRole("dialog", { name: "Vote for this artwork" })
-      .locator(".is-vote-panel dl:visible > div");
-    await expect(creditGroups).toHaveCount(2);
-    await expect(creditGroups.nth(0)).toContainText("remaining");
-    await expect(creditGroups.nth(1)).toContainText(/of.*credits spent/);
-    for (const label of [
-      "Available credits",
-      "Spent credits",
+    const creditSummary = dialog
+      .getByRole("group", { name: "Vote controls", exact: true })
+      .locator("dl");
+    await expect(creditSummary).toHaveClass(/tw-sr-only/);
+    await expect(creditSummary.getByRole("term")).toHaveText([
       "Remaining credits",
-    ]) {
-      await expect(creditSummary.getByText(label, { exact: true })).toHaveClass(
-        /tw-sr-only/
-      );
-    }
+      "Spent credits",
+      "Available credits",
+    ]);
+    await expect(creditSummary.getByRole("definition")).toHaveText([
+      "100 TDH",
+      "0",
+      "100",
+    ]);
+    const creditGroups = dialog
+      .getByRole("group", { name: "Vote controls", exact: true })
+      .locator("[data-vote-credits] > span");
+    await expect(creditGroups).toHaveText(["100 TDH left", "0 of 100 spent"]);
     const creditBoxes = await Promise.all([
       creditGroups.nth(0).boundingBox(),
       creditGroups.nth(1).boundingBox(),
@@ -12910,37 +13516,57 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       // The summary can wrap between groups, but each group stays on one line.
       expect(box!.height).toBeLessThanOrEqual(18);
     }
-    const voteSlider = await dialog.getByRole("slider").first().boundingBox();
+    const range = dialog.getByRole("slider");
+    await expect(range).toHaveCount(1);
+    await expect(range).toHaveAccessibleName("Your vote amount");
+    const voteSlider = await range.boundingBox();
     expect(voteSlider).not.toBeNull();
     expect(creditBoxes[0]!.y).toBeGreaterThan(voteSlider!.y);
     const closedVoteHeight = await expectVoteHeight(dialog);
-    const rangeInputs = dialog.getByRole("slider");
     const thumb = dialog
       .getByRole("group", { name: "Vote controls", exact: true })
       .locator("[data-vote-slider-thumb]");
-    await expect(rangeInputs).toHaveCount(2);
     await modeTabs
       .getByRole("button", { name: "Numeric", exact: true })
       .focus();
     // WebKit's default traversal includes range controls with Option-Tab.
     const tabKey = browserName === "webkit" ? "Alt+Tab" : "Tab";
-    // Both transparent range inputs must expose focus on their shared visible thumb.
-    for (const index of [0, 1]) {
-      const range = rangeInputs.nth(index);
-      await page.keyboard.press(tabKey);
-      await expect(range).toBeFocused();
-      await expect(thumb).toHaveCSS("outline-style", "solid");
-      await expect(thumb).toHaveCSS("outline-width", "2px");
-      await expect(
-        dialog
-          .getByRole("slider")
-          .nth(index)
-          .locator("xpath=ancestor::fieldset[1]")
-      ).toHaveCSS("box-shadow", "none");
-    }
-    await page.keyboard.press(`Shift+${tabKey}`);
-    await expect(rangeInputs.nth(0)).toBeFocused();
+    // The track and thumb adjust the same vote and share one keyboard stop.
+    await page.keyboard.press(tabKey);
+    await expect(range).toBeFocused();
     await expect(thumb).toHaveCSS("outline-style", "solid");
+    await expect(thumb).toHaveCSS("outline-width", "2px");
+    await expect(
+      dialog.getByRole("slider").locator("xpath=ancestor::fieldset[1]")
+    ).toHaveCSS("box-shadow", "none");
+    // One expanded native hit target covers both the track and the zero thumb.
+    expect(
+      await range.evaluate((input) => {
+        const rect = input.getBoundingClientRect();
+        const y = rect.top + rect.height / 2;
+        return [0.1, 0.5, 0.9].every(
+          (x) =>
+            document.elementFromPoint(rect.left + rect.width * x, y) === input
+        );
+      })
+    ).toBe(true);
+    await page.keyboard.press("Home");
+    await expect(range).toHaveValue("-100");
+    await expect(range).toHaveAttribute("aria-valuetext", "-100 TDH");
+    await page.keyboard.press("End");
+    await expect(range).toHaveValue("100");
+    await expect(range).toHaveAttribute("aria-valuetext", "100 TDH");
+    // Restore the initial zero vote before exercising the numeric controls.
+    for (let step = 0; step < 5; step++) {
+      await page.keyboard.press("PageDown");
+    }
+    await expect(range).toHaveAttribute("aria-valuetext", "0 TDH");
+    await page.keyboard.press(tabKey);
+    await expect(range).not.toBeFocused();
+    await page.keyboard.press(`Shift+${tabKey}`);
+    await expect(range).toBeFocused();
+    await expect(thumb).toHaveCSS("outline-style", "solid");
+    await expect(thumb).toHaveCSS("outline-width", "2px");
     await voteHeading.click();
     await expect(thumb).not.toHaveCSS("outline-style", "solid");
     await dialog.getByRole("button", { name: "Numeric", exact: true }).click();
@@ -12996,7 +13622,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     ).toHaveValue("25");
     await expect(rationale).toHaveValue("My competition rationale");
     const save = dialog.getByRole("button", {
-      name: "Vote +25 TDH + XTDH",
+      name: "Vote +25 TDH",
       exact: true,
     });
     await expect(save).toBeEnabled();
@@ -13496,7 +14122,22 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(dialog).toHaveCount(0);
       expect(sandbox.requests).toHaveLength(1);
       expect(sandbox.requests[0]?.body).toMatchObject({ value: -25 });
-      await detail.getByRole("button", { name: "Vote", exact: true }).click();
+      await expect(detail.getByText("Your vote", { exact: true })).toHaveCount(
+        0
+      );
+      await expect(detail.getByText("-25", { exact: true })).toHaveCount(0);
+      const reopenVote = detail.getByRole("button", {
+        name: "Vote",
+        exact: true,
+      });
+      await expect(reopenVote).toHaveCSS("height", "40px");
+      await reopenVote.focus();
+      await expect(reopenVote).toBeFocused();
+      await page.screenshot({
+        path: testInfo.outputPath("saved-vote.png"),
+        animations: "disabled",
+      });
+      await reopenVote.press("Enter");
       await dialog
         .getByRole("button", { name: "Numeric", exact: true })
         .click();
@@ -13972,6 +14613,52 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
   }
 
+  test("opens the saved vote from both list and grid without voting again", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page);
+    sandbox.setVote("alpha", -25);
+    if (testInfo.project.use.hasTouch)
+      await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${ROOT}/alpha`);
+    const card = page
+      .getByRole("main")
+      .locator('[data-competition-entry="entry-alpha"]');
+    for (const view of ["List view", "Grid view"]) {
+      await page.getByRole("tab", { name: view, exact: true }).click();
+      const editVote = card.getByRole("button", {
+        name: "Edit vote",
+        exact: true,
+      });
+      await expect(editVote).toBeVisible();
+      const savedVote = card
+        .getByText("Your vote", { exact: true })
+        .locator("..");
+      await expect(savedVote).toHaveCount(1);
+      await expect(savedVote).toContainText("-25 TDH");
+      const [savedBox, buttonBox] = await Promise.all([
+        savedVote.boundingBox(),
+        editVote.boundingBox(),
+      ]);
+      expect(savedBox!.x + savedBox!.width).toBeLessThanOrEqual(buttonBox!.x);
+      await editVote.scrollIntoViewIfNeeded();
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: testInfo.outputPath(view.split(" ")[0] + "-edit-vote.png"),
+      });
+      await editVote.click();
+      const dialog = page.getByRole("dialog", {
+        name: "Vote for this artwork",
+      });
+      await expect(
+        dialog.getByRole("button", { name: "Vote -25 TDH", exact: true })
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+    expect(sandbox.requests).toHaveLength(0);
+  });
+
   test("reuses competition entry context when voting from list and grid cards", async ({
     page,
   }, testInfo) => {
@@ -14164,7 +14851,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(page.getByLabel("Decision name", { exact: true })).toHaveValue(
       "Native draft"
     );
-    // The phone editor is modal; retain the rendered background-shell checks.
+    // The modal keeps the wave tabs mounted behind the editor.
     const draftContent = page
       .getByRole("main", { includeHidden: true })
       .locator(
@@ -14197,12 +14884,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       })
     ).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
-    if ((page.viewportSize()?.width ?? 1280) < 768)
-      await expect(
-        page
-          .getByRole("dialog", { name: "New decision", exact: true })
-          .getByRole("button", { name: "Archive", exact: true })
-      ).toBeVisible();
+    await expect(
+      page
+        .getByRole("dialog", { name: "New decision", exact: true })
+        .getByRole("button", { name: "Archive", exact: true })
+    ).toBeVisible();
     await page.getByRole("button", { name: "Archive", exact: true }).click();
     const archiveDialog = page.getByRole("dialog").last();
     await expect(
@@ -14707,6 +15393,76 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
   }
 
+  test("stacks decision rows and moves the next result below narrow content", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page);
+    const defaults = competition("alpha", "Parallel Alpha");
+    const result = Date.UTC(2035, 6, 12, 14);
+    sandbox.setCompetition("alpha", {
+      participation: {
+        ...defaults.participation,
+        starts_at: result - 86400000,
+      },
+      decisions: { ...defaults.decisions, next_decision_time: result },
+    });
+    sandbox.setCompetition("beta", {
+      title: "Long title ".repeat(12),
+      description: "A long description ".repeat(30),
+      type: "APPROVE",
+      decisions: {
+        ...defaults.decisions,
+        next_decision_time: Date.UTC(9999, 0),
+      },
+    });
+    await page.goto(ROOT);
+    const list = page.getByRole("tabpanel", { name: "Active and upcoming" });
+    const first = list.getByRole("link", { name: /Parallel Alpha/ });
+    const second = list.getByRole("link", { name: /Long title/ });
+    await expect(first).toContainText("Rank · Starts");
+    const cardColor =
+      testInfo.project.name === "web-mobile-chromium"
+        ? "rgb(28, 28, 33)"
+        : "rgb(19, 19, 22)";
+    await expect(first).toHaveCSS("background-color", cardColor);
+    await expect(second).toHaveCSS("background-color", cardColor);
+    await expect(second).not.toContainText("Next result");
+    await expect(second).not.toContainText("9999");
+    const next = first.getByText("Next result", { exact: true });
+    await expect(next).toBeVisible();
+    await expect(first).toContainText(/Next result.*2035/);
+    const row = (await first.boundingBox())!;
+    const following = (await second.boundingBox())!;
+    expect(following.x).toBeCloseTo(row.x, 0);
+    expect(following.width).toBeCloseTo(row.width, 0);
+    expect(following.y - row.y - row.height).toBeCloseTo(12, 0);
+    const description = (await first
+      .getByText(defaults.description)
+      .boundingBox())!;
+    const label = (await next.boundingBox())!;
+    if (row.width <= 560) {
+      expect(label.x).toBeCloseTo(description.x, 0);
+      expect(label.y).toBeGreaterThanOrEqual(
+        description.y + description.height
+      );
+    } else {
+      expect(label.x).toBeGreaterThan(description.x + description.width);
+    }
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({
+      path: testInfo.outputPath("decision-rows.png"),
+      animations: "disabled",
+    });
+    await selectCompetitionFilter(page, "All");
+    const all = page.getByRole("tabpanel", { name: "All", exact: true });
+    await expect(all.getByText("Parallel Alpha")).toBeVisible();
+    await expect(all.getByRole("link", { name: /Parallel Alpha/ })).toHaveCSS(
+      "background-color",
+      cardColor
+    );
+    await expect(all).not.toContainText("Next result");
+  });
+
   test("uses the existing More filters below md on the web without changing selections", async ({
     page,
   }, testInfo) => {
@@ -14847,11 +15603,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(firstCard).toBeVisible();
     await expect(collection).toHaveCSS(
       "background-color",
-      app
-        ? await firstCard
-            .getByRole("link")
-            .evaluate((element) => getComputedStyle(element).backgroundColor)
-        : "rgba(0, 0, 0, 0)"
+      app ? "rgb(19, 19, 22)" : "rgba(0, 0, 0, 0)"
+    );
+    await expect(firstCard.getByRole("link")).toHaveCSS(
+      "background-color",
+      app ? "rgb(28, 28, 33)" : "rgb(19, 19, 22)"
     );
     if (app) {
       // The full-wave app view fills the viewport without bottom navigation.
@@ -16036,19 +16792,24 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
     await expect(trigger).toHaveText("Rank");
     const name = page.getByLabel("Decision name", { exact: true });
+    const description = page.getByLabel("Description", { exact: true });
     await name.focus();
     await page.keyboard.press("Tab");
-    await expect(trigger).toBeFocused();
+    await expect(description).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Description", { exact: true })).toBeFocused();
+    await expect(trigger).toBeFocused();
     await expect
       .poll(async () => {
         const nameBox = await name.boundingBox();
         const typeBox = await trigger.boundingBox();
-        if (!nameBox || !typeBox) return false;
-        return app
-          ? typeBox.y >= nameBox.y + nameBox.height
-          : Math.abs(typeBox.y - nameBox.y) <= 1;
+        const descriptionBox = await description.boundingBox();
+        if (!nameBox || !typeBox || !descriptionBox) return false;
+        return (
+          Math.abs(nameBox.width - descriptionBox.width) <= 1 &&
+          descriptionBox.y >= nameBox.y + nameBox.height &&
+          typeBox.y >= descriptionBox.y + descriptionBox.height &&
+          Math.abs(typeBox.x + typeBox.width - nameBox.x - nameBox.width) <= 1
+        );
       })
       .toBe(true);
     await expect(trigger).toHaveAttribute(
@@ -17515,7 +18276,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
   });
 
-  for (const { surface, supersededBy, from } of [
+  for (const scenario of [
+    { surface: "web", supersededBy: null, from: "Chat", keyboard: true },
     { surface: "web", supersededBy: null, from: "Chat" },
     { surface: "capacitor-ios-sim", supersededBy: null, from: "Chat" },
     { surface: "capacitor-android-sim", supersededBy: null, from: "Chat" },
@@ -17525,20 +18287,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     { surface: "capacitor-ios-sim", supersededBy: null, from: "Polls" },
     { surface: "capacitor-ios-sim", supersededBy: null, from: "FAQ" },
   ] as const) {
-    const sourceLabel = from === "Chat" ? "" : ` from ${from}`;
+    const { surface, supersededBy, from } = scenario;
+    const keyboard = "keyboard" in scenario;
+    const chatLabel = keyboard ? " using keyboard" : "";
+    const sourceLabel = from === "Chat" ? chatLabel : ` from ${from}`;
     const name = supersededBy
       ? `selects ${supersededBy} during the first Main Stage Leaderboard navigation`
       : `selects Main Stage Leaderboard on the first input${sourceLabel} (${surface})`;
-    test(name, async ({
-      page,
-      baseURL,
-    }, testInfo) => {
+    test(name, async ({ page, baseURL }, testInfo) => {
       const phone = testInfo.project.name === "web-mobile-chromium";
       const wideFaq = supersededBy === "FAQ";
       const widePolls = from === "Polls" && surface === "capacitor-ios-sim";
       const app = surface !== "web" && (!wideFaq || phone);
       // FAQ and Polls exercise wide Capacitor tabs in the touch project.
-      test.skip(app && !phone, "Native input is covered in the mobile project."); // NOSONAR -- the desktop project duplicates this case without touch.
+      test.skip(
+        app && !phone,
+        "Native input is covered in the mobile project."
+      ); // NOSONAR -- the desktop project duplicates this case without touch.
       test.setTimeout(120_000);
       await page.emulateMedia({ reducedMotion: "reduce" });
       if (app) await installSurfaceSimulation(page.context(), surface, baseURL);
@@ -17556,7 +18321,20 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         MEMES_WAVE
       );
       sandbox.onlyCompetition("alpha");
-      await sandbox.legacyPrimary("alpha");
+      const wave = await sandbox.legacyPrimary("alpha");
+      if (from === "Chat" && !supersededBy) {
+        // The last decision precedes the end of the voting window.
+        const now = Date.now();
+        wave.wave.decisions_strategy = {
+          first_decision_time: now - 3_600_000,
+          subsequent_decisions: [86_400_000],
+          is_rolling: true,
+        };
+        wave.voting.period = { min: now - 86_400_000, max: now + 3_600_000 };
+        sandbox.setCompetition("alpha", {
+          computed_phase: "PARTICIPATION_OPEN",
+        });
+      }
       await page.route("**/api/settings", (route) =>
         route.fulfill({
           json: { memes_wave_id: MEMES_WAVE, curation_wave_id: WAVE },
@@ -17619,7 +18397,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       try {
         const defaultDecision = page.waitForResponse(
           (response) =>
-            response.url().endsWith(`/waves/${MEMES_WAVE}/default-competition`) &&
+            response
+              .url()
+              .endsWith(`/waves/${MEMES_WAVE}/default-competition`) &&
             response.ok()
         );
         await page.goto(sourcePath, { waitUntil: "domcontentloaded" });
@@ -17628,7 +18408,42 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await expect(selectedWaveSection(page, from, app)).toBeVisible();
         const tab = waveSectionButton(page, "Leaderboard", app);
         const leaderboardRequest = page.waitForRequest(isLeaderboardNavigation);
-        if (app || phone) await tab.tap();
+        if (keyboard) {
+          const chat = waveSectionButton(page, "Chat", app);
+          await chat.focus();
+          if (phone) {
+            const lastTab = phoneWaveTabs(page).getByRole("tab").last();
+            await page.keyboard.press("End");
+            await expect(lastTab).toBeFocused();
+            await page.setViewportSize({ width: 320, height: 844 });
+            await expect(lastTab).toBeInViewport({ ratio: 1 });
+            await expect(lastTab).toBeFocused();
+            await expect(chat).toHaveAttribute("aria-selected", "true");
+            await page.keyboard.press("Home");
+            await expect(chat).toBeFocused();
+            const forward = page.getByRole("button", {
+              name: "Scroll wave sections right",
+              exact: true,
+            });
+            const back = page.getByRole("button", {
+              name: "Scroll wave sections left",
+              exact: true,
+            });
+            await forward.tap();
+            await expect(lastTab).toBeInViewport();
+            if (await forward.isVisible()) await forward.tap();
+            await expect(lastTab).toBeInViewport({ ratio: 1 });
+            await back.tap();
+            if (await back.isVisible()) await back.tap();
+            await expect(chat).toBeInViewport({ ratio: 1 });
+            await page.setViewportSize({ width: 390, height: 844 });
+            await chat.focus();
+          }
+          await page.keyboard.press("ArrowRight");
+          await expect(tab).toBeFocused();
+          await expect(chat).toHaveAttribute("aria-selected", "true");
+          await page.keyboard.press("Enter");
+        } else if (app || phone) await tab.tap();
         else await tab.click();
         await expect(
           selectedWaveSection(page, "Leaderboard", app)
@@ -17689,6 +18504,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await expect(
             selectedWaveSection(page, "Leaderboard", app)
           ).toBeVisible();
+          if (keyboard) await expect(tab).toBeFocused();
           await selectWaveSection(page, "Winners", app);
           await expect(page).toHaveURL(`${decisionPath}?tab=decisions`);
           await selectWaveSection(page, "Votes", app);
@@ -18910,11 +19726,18 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         includeHidden: true,
       });
       await expect(controlledTrigger).toHaveAttribute("aria-expanded", "true");
-      await expect(controlledTrigger).toHaveAttribute("aria-haspopup", "dialog");
-      await expect.poll(async () => {
-        const header = await editor.getByTestId("mobile-dialog-header").boundingBox();
-        return header?.y ?? 0;
-      }).toBeGreaterThan(160);
+      await expect(controlledTrigger).toHaveAttribute(
+        "aria-haspopup",
+        "dialog"
+      );
+      await expect
+        .poll(async () => {
+          const header = await editor
+            .getByTestId("mobile-dialog-header")
+            .boundingBox();
+          return header?.y ?? 0;
+        })
+        .toBeGreaterThan(160);
       const name = editor.getByRole("textbox", {
         name: "Wave name",
         exact: true,
@@ -19022,7 +19845,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await close.click();
       await expect(trigger).toBeFocused();
       await titleTrigger.click();
-      await swipeVertically(page, editor.getByTestId("mobile-dialog-header"), 150);
+      await swipeVertically(
+        page,
+        editor.getByTestId("mobile-dialog-header"),
+        150
+      );
       await expect(
         sheet.getByRole("tab", { name: "About", exact: true })
       ).toBeVisible();
@@ -19531,7 +20358,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.screenshot({
         path: testInfo.outputPath(`owner-options-${surface}.png`),
       });
-      await page.getByRole("button", { name: "Close panel", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Close panel", exact: true })
+        .click();
       await expect(
         page.getByRole("tab", { name: "About", exact: true })
       ).toBeVisible();
@@ -21836,11 +22665,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             "tabular-nums"
           );
 
-          const card = page
-            .getByTestId("memes-winner-card")
-            .filter({
-              has: artworkTitle,
-            });
+          const card = page.getByTestId("memes-winner-card").filter({
+            has: artworkTitle,
+          });
           const artwork = card.getByTestId("memes-winner-artwork");
           const author = card.getByRole("link", {
             name: fixture.drops[0].author.handle,
@@ -21854,6 +22681,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           });
           await expect(mintLink).toHaveAttribute("href", "/the-memes/1");
           await expect(voters).toBeVisible();
+          await expectWinnerCardFocus(card, title);
           const widths =
             testInfo.project.name === "web-mobile-chromium"
               ? [360, 390, 640, 767, 768]
@@ -21900,6 +22728,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             .locator(".tw-group.tw-cursor-pointer")
             .filter({ has: voters });
           await expect(card).toHaveCount(1);
+          await expectWinnerCardFocus(card, title);
           const widths =
             testInfo.project.name === "web-mobile-chromium"
               ? [320, 440]
@@ -22112,6 +22941,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         MEMES_WAVE
       );
       sandbox.onlyCompetition("alpha");
+      const currentVote = surface === "web" ? 0 : 25;
+      sandbox.setVote("alpha", currentVote);
       await sandbox.legacyPrimary("alpha");
       const response = await page.request.get(
         `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
@@ -22167,7 +22998,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               can_vote: true,
               min: 0,
               max: 1000,
-              current: 0,
+              current: currentVote,
             },
           },
         },
@@ -22209,6 +23040,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await expect(body).toBeVisible();
       await expect(inlineVote).toBeVisible();
+      await expect(inlineVote).toHaveCSS("height", "40px");
+      await expect(inlineCard.getByText("25", { exact: true })).toHaveCount(0);
+      await expect(
+        inlineCard.getByText("Your vote", { exact: true })
+      ).toHaveCount(0);
       await expect(inlineVote).toHaveCSS(
         "background-color",
         "rgb(236, 236, 238)"
@@ -22258,9 +23094,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       if (!isPhone) {
         await expect(descriptionToggle).toBeHidden();
-        await expect(overlay.getByText("TDH Total", { exact: true })).toHaveCount(
-          1
-        );
+        await expect(
+          overlay.getByText("TDH Total", { exact: true })
+        ).toHaveCount(1);
         return;
       }
 
@@ -22292,6 +23128,16 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(stickyVote).toBeHidden();
       await scrollToBottom();
       await expect(stickyVote).toBeInViewport();
+      await expect(stickyVote).toHaveCSS("height", "44px");
+      await sticky.screenshot({
+        path: testInfo.outputPath("sticky-vote.png"),
+        style: "nextjs-portal { visibility: hidden; }",
+        scale: "css",
+      });
+      await expect(sticky.getByText("25", { exact: true })).toHaveCount(0);
+      await expect(sticky.getByText("Your vote", { exact: true })).toHaveCount(
+        0
+      );
       await expect(sticky).toContainText("1,234,567,890");
       await expect(sticky).toContainText("2,345,678,901");
       await expect(sticky).toContainText("TDH Total");
@@ -22343,6 +23189,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         name: "Vote for this artwork",
       });
       await expect(voteHeading).toBeVisible();
+      await expect(voteSheet.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        `${currentVote} TDH`
+      );
       await voteSheet
         .getByRole("button", { name: "Close", exact: true })
         .click();
@@ -22354,8 +23204,35 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(stickyVote).toBeHidden();
       await inlineVote.tap();
       await expect(voteHeading).toBeVisible();
+      await expect(voteSheet.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        `${currentVote} TDH`
+      );
       expect(sandbox.requests).toEqual([]);
       await expectNoHorizontalOverflow(page);
+      if (surface === "android") {
+        await voteSheet
+          .getByRole("button", { name: "Close", exact: true })
+          .tap();
+        await page.setViewportSize({ width: 320, height: 780 });
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "languages", {
+            configurable: true,
+            value: ["de-DE"],
+          });
+          globalThis.dispatchEvent(new Event("languagechange"));
+        });
+        const germanVote = page
+          .getByTestId("main-stage-inline-vote")
+          .getByRole("button", { name: "Abstimmen", exact: true });
+        await expect(germanVote).toBeVisible();
+        await germanVote.scrollIntoViewIfNeeded();
+        await expectNoHorizontalOverflow(page);
+        await page.screenshot({
+          path: testInfo.outputPath("vote-de.png"),
+          animations: "disabled",
+        });
+      }
     });
   }
 
@@ -22918,40 +23795,55 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
     sandbox.onlyCompetition("alpha");
     await sandbox.legacyPrimary("alpha");
+    sandbox.setVote("alpha", 69);
     const response = await page.request.get(
       `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
     );
     const fixture = await response.json();
     fixture.wave.id = MEMES_WAVE;
     const items = [
-      { title: "Short", current: 369, projected: 1690 },
+      { title: "Short", current: 369, projected: 1690, saved: 69 },
       {
-        title: "A deliberately long artwork title that remains readable on every line of the grid card",
+        title:
+          "A deliberately long artwork title that remains readable on every line of the grid card",
         current: 9_876_543_210_987,
         projected: 8_765_432_109_876,
+        saved: 1_234_567,
       },
-      { title: "Zero votes", current: 0, projected: 0 },
+      { title: "Zero votes", current: 0, projected: 0, saved: 0 },
     ];
-    await installArtworkCompetitionResources(page, MEMES_WAVE, fixture.wave, () =>
-      items.map((item, index) => ({
-        ...fixture.drops[0],
-        id: `00000000-0000-4000-8000-${String(9700 + index).padStart(12, "0")}`,
-        title: item.title,
-        drop_type: "SUBMISSION",
-        submission_context: {
-          status: "ACTIVE",
-          has_metadata: false,
-          voting: {
-            is_open: true,
-            total_votes_given: item.current,
-            current_calculated_vote: item.current,
-            predicted_final_vote: item.projected,
-            voters_count: 1,
-            place: index + 1,
-            context_profile_context: { can_vote: true, min: 0, max: 1000, current: 0 },
+    await installArtworkCompetitionResources(
+      page,
+      MEMES_WAVE,
+      fixture.wave,
+      () =>
+        items.map((item, index) => ({
+          ...fixture.drops[0],
+          id:
+            index === 0
+              ? entryDropId("alpha")
+              : `00000000-0000-4000-8000-${String(9700 + index).padStart(12, "0")}`,
+          title: item.title,
+          drop_type: "SUBMISSION",
+          submission_context: {
+            status: "ACTIVE",
+            has_metadata: false,
+            voting: {
+              is_open: true,
+              total_votes_given: item.current,
+              current_calculated_vote: item.current,
+              predicted_final_vote: item.projected,
+              voters_count: item.saved ? 114 : 1,
+              place: index + 1,
+              context_profile_context: {
+                can_vote: true,
+                min: 0,
+                max: 10_000_000,
+                current: item.saved,
+              },
+            },
           },
-        },
-      }))
+        }))
     );
     const mobile = testInfo.project.name === "web-mobile-chromium";
     await page.setViewportSize({ width: mobile ? 360 : 1680, height: 900 });
@@ -22960,30 +23852,64 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     const entries = page
       .getByRole("list", { name: "Leaderboard drops", exact: true })
       .locator("[data-competition-entry]");
-    const small = entries.filter({ has: page.getByRole("heading", { name: "Short", exact: true }) });
-    const large = entries.filter({ has: page.getByRole("heading", { name: items[1]!.title, exact: true }) });
+    const small = entries.filter({
+      has: page.getByRole("heading", { name: "Short", exact: true }),
+    });
+    const large = entries.filter({
+      has: page.getByRole("heading", { name: items[1]!.title, exact: true }),
+    });
     await expect(small).toBeVisible({ timeout: 30_000 });
     await expect(large).toBeVisible();
-    const widths = mobile ? [360, 390] : [1680, 1100];
+    const savedVote = small.getByRole("button", {
+      name: "You: 69 TDH Edit vote",
+      exact: true,
+    });
+    const voters = small.getByRole("button", {
+      name: "View voters and vote log for 114 voters",
+    });
+    await expect(savedVote).toBeVisible();
+    await expect(small.getByText("Your vote", { exact: true })).toHaveCount(0);
+    const largeLabel = "You: 1,234,567 TDH";
+    const largeButton = large.getByRole("button", {
+      name: `${largeLabel} Edit vote`,
+      exact: true,
+    });
+    const widths = mobile ? [360, 390] : [1680, 1240, 1100];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await expect(async () => {
         const [smallCard, largeCard, smallVote, largeVote] = await Promise.all([
           small.evaluate((entry) => {
-            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            const { y, height } =
+              entry.firstElementChild!.getBoundingClientRect();
             return { y, height };
           }),
           large.evaluate((entry) => {
-            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            const { y, height } =
+              entry.firstElementChild!.getBoundingClientRect();
             return { y, height };
           }),
-          small.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
-          large.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+          savedVote.boundingBox(),
+          largeButton.boundingBox(),
         ]);
         expect(smallCard?.y).toBeCloseTo(largeCard!.y, 0);
         expect(smallCard?.height).toBeCloseTo(largeCard!.height, 0);
         expect(smallVote?.y).toBeCloseTo(largeVote!.y, 0);
+        expect(largeVote?.height).toBe(mobile ? 44 : 36);
+        if (!mobile) {
+          const voterBox = (await voters.boundingBox())!;
+          expect(voterBox.x + voterBox.width).toBeLessThanOrEqual(smallVote!.x);
+          expect(voterBox.y + voterBox.height / 2).toBeCloseTo(
+            smallVote!.y + smallVote!.height / 2,
+            0
+          );
+        }
       }).toPass({ timeout: 10_000 });
+      const amount = largeButton.getByText(largeLabel, { exact: true });
+      await expect(amount).toHaveCSS("white-space", "nowrap");
+      expect(
+        await amount.evaluate((label) => label.scrollWidth <= label.clientWidth)
+      ).toBe(true);
       const current = small.getByText("369", { exact: true });
       const projected = small.getByText("1,690", { exact: true });
       const [currentBox, projectedBox] = await Promise.all([
@@ -22994,8 +23920,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         projectedBox!.y + projectedBox!.height / 2,
         0
       );
-      const largeCurrent = large.getByText("9,876,543,210,987", { exact: true });
-      const largeProjected = large.getByText("8,765,432,109,876", { exact: true });
+      const largeCurrent = large.getByText("9,876,543,210,987", {
+        exact: true,
+      });
+      const largeProjected = large.getByText("8,765,432,109,876", {
+        exact: true,
+      });
       await expect(largeCurrent).toHaveCSS("white-space", "nowrap");
       await expect(largeProjected).toHaveCSS("white-space", "nowrap");
       if (mobile)
@@ -23004,7 +23934,26 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         );
       await expectNoHorizontalOverflow(page);
     }
-    await expect(entries.filter({ hasText: "Zero votes" }).getByText("0", { exact: true })).toBeVisible();
+    await expect(
+      entries.filter({ hasText: "Zero votes" }).getByText("0", { exact: true })
+    ).toBeVisible();
+    await expect(
+      entries
+        .filter({ hasText: "Zero votes" })
+        .getByRole("button", { name: "Vote", exact: true })
+    ).toBeVisible();
+    if (!mobile) {
+      await savedVote.focus();
+      await expect(
+        page.getByRole("tooltip").filter({ hasText: "Edit vote" })
+      ).toContainText("69 TDH");
+    }
+    await savedVote.press("Enter");
+    await expect(
+      page
+        .getByRole("dialog", { name: "Vote for this artwork" })
+        .getByRole("button", { name: "Vote +69 TDH", exact: true })
+    ).toBeVisible();
     expect(sandbox.requests).toEqual([]);
   });
 
@@ -23355,7 +24304,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const modes = page.getByRole("tablist", {
         name: "Leaderboard view modes",
       });
-      const expectArtwork = async () => {
+      const expectArtwork = async (view: "grid" | "list") => {
         await expect(
           page.getByRole("list", { name: "Leaderboard drops" })
         ).toBeVisible();
@@ -23400,11 +24349,16 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           );
           await expect(control).toHaveCSS("font-weight", originalWeight);
         }
+        const label = view === "grid" ? "You: 100 TDH" : "Edit vote";
         const vote = waveView.getByRole("button", {
-          name: /^(Vote|You:.*TDH)$/,
+          name: view === "grid" ? "You: 100 TDH Edit vote" : label,
+          exact: true,
         });
+        await expect(
+          waveView.getByText("Your vote", { exact: true })
+        ).toHaveCount(0);
         await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
-        await expect(vote.getByText(/^(Vote|You:.*TDH)$/)).toHaveCSS(
+        await expect(vote.getByText(label, { exact: true })).toHaveCSS(
           "font-size",
           "14px"
         );
@@ -23414,6 +24368,35 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         });
         const voterLabel = voters.getByText(/^1 voter$/);
         await expect(voterLabel).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
+        if (view === "list") {
+          const saved = waveView.getByText("Your vote: 100", { exact: true });
+          await expect(saved).toBeVisible();
+          await expect(saved).toHaveCSS("white-space", "nowrap");
+          const [totalBox, savedBox, votersBox, buttonBox] = await Promise.all([
+            totalLabel.boundingBox(),
+            saved.boundingBox(),
+            voters.boundingBox(),
+            vote.boundingBox(),
+          ]);
+          expect(savedBox!.x).toBeGreaterThan(totalBox!.x + totalBox!.width);
+          expect(savedBox!.y).toBeLessThan(totalBox!.y + totalBox!.height);
+          expect(buttonBox!.x).toBeGreaterThan(votersBox!.x + votersBox!.width);
+          expect(buttonBox!.y).toBeLessThan(votersBox!.y + votersBox!.height);
+          expect(buttonBox!.height).toBe(36);
+          if (testInfo.project.use.hasTouch) {
+            await vote.scrollIntoViewIfNeeded();
+            expect(
+              await vote.evaluate((button) => {
+                const box = button.getBoundingClientRect();
+                const x = box.left + box.width / 2;
+                const y = box.top + box.height / 2;
+                return [-21, 21].every((offset) =>
+                  button.contains(document.elementFromPoint(x, y + offset))
+                );
+              })
+            ).toBe(true);
+          }
+        }
         if (!testInfo.project.use.hasTouch) {
           await voters.hover();
           await expect(voterLabel).toHaveCSS("color", "rgb(206, 207, 212)");
@@ -23444,7 +24427,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         ).toBe(true);
       };
       await modes.getByRole("tab", { name: "Grid view", exact: true }).click();
-      await expectArtwork();
+      await expectArtwork("grid");
       const image = page
         .getByRole("img", { name: "Media content", exact: true })
         .first();
@@ -23460,17 +24443,17 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         page,
         testInfo.project.name === "web-mobile-chromium"
       );
-      await expectArtwork();
+      await expectArtwork("grid");
       await modes.getByRole("tab", { name: "List view", exact: true }).click();
-      await expectArtwork();
+      await expectArtwork("list");
       await modes.getByRole("tab", { name: "Grid view", exact: true }).click();
-      await expectArtwork();
+      await expectArtwork("grid");
       await page.reload();
       await expect(selectedSort).toBeVisible();
       if (testInfo.project.name === "web-desktop-chromium") {
         await expect(selectedSort).toHaveAttribute("aria-selected", "true");
       }
-      await expectArtwork();
+      await expectArtwork("grid");
       expect(sorts).toContain("rating");
       expect(sorts).toContain("submitted_at");
       expect(sandbox.requests).toEqual([]);
@@ -23483,6 +24466,35 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         path: screenshotPath,
         contentType: "image/png",
       });
+      if (testInfo.project.use.hasTouch && surface === "web") {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "languages", {
+            configurable: true,
+            value: ["fr-FR"],
+          });
+          globalThis.dispatchEvent(new Event("languagechange"));
+        });
+        const expectFullLabel = async (text: string, name = text) => {
+          const label = page
+            .getByRole("button", { name, exact: true })
+            .getByText(text, { exact: true });
+          await expect(label).toBeVisible();
+          await expect(label).toHaveCSS("white-space", "nowrap");
+          expect(
+            await label.evaluate((node) => node.scrollWidth <= node.clientWidth)
+          ).toBe(true);
+          await expectNoHorizontalOverflow(page);
+        };
+        await expectFullLabel(
+          "Vous : 100 TDH",
+          "Vous : 100 TDH Modifier le vote"
+        );
+        await page
+          .getByRole("tab", { name: "Vue en liste", exact: true })
+          .click();
+        await expectFullLabel("Modifier le vote");
+      }
     });
   }
 

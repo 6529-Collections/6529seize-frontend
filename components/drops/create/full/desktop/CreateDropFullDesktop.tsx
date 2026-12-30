@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import {
   CreateDropType,
   CreateDropViewType,
@@ -20,7 +22,13 @@ import type { ApiWaveParticipationRequirement } from "@/generated/models/ApiWave
 import type { ApiWaveRequiredMetadata } from "@/generated/models/ApiWaveRequiredMetadata";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import type { EditorState } from "lexical";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import CreateDropFullDesktopMetadata from "./CreateDropFullDesktopMetadata";
 
 enum TITLE_STATE {
@@ -108,6 +116,15 @@ const CreateDropFullDesktop = forwardRef<
     },
     ref
   ) => {
+    const locale = useBrowserLocale();
+    const titleLabel = t(locale, "waves.metadata.dropTitle");
+    const shouldFocusInput = useRef(false);
+    const setInputNode = useCallback((node: HTMLInputElement | null) => {
+      if (node && shouldFocusInput.current) {
+        shouldFocusInput.current = false;
+        node.focus();
+      }
+    }, []);
     const [titleState, setTitleState] = useState<TITLE_STATE>(
       title?.length ? TITLE_STATE.INPUT : TITLE_STATE.BUTTON
     );
@@ -146,7 +163,9 @@ const CreateDropFullDesktop = forwardRef<
           disabled={loading}
           className="tw-relative tw-ml-auto tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-900 hover:tw-text-iron-400 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         >
-          <span className="tw-sr-only tw-text-sm">Cancel</span>
+          <span className="tw-sr-only tw-text-sm">
+            {t(locale, "common.cancel")}
+          </span>
           <svg
             className="tw-h-6 tw-w-6"
             aria-hidden="true"
@@ -168,6 +187,7 @@ const CreateDropFullDesktop = forwardRef<
             <button
               onClick={() => {
                 if (!loading) {
+                  shouldFocusInput.current = true;
                   setTitleState(TITLE_STATE.INPUT);
                 }
               }}
@@ -190,7 +210,7 @@ const CreateDropFullDesktop = forwardRef<
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>Add title</span>
+              <span>{t(locale, "waves.metadata.addTitle")}</span>
             </button>
           )}
         </div>
@@ -202,7 +222,9 @@ const CreateDropFullDesktop = forwardRef<
                   <input
                     id="title"
                     type="text"
-                    placeholder="Drop title"
+                    ref={setInputNode}
+                    placeholder={titleLabel}
+                    aria-label={titleLabel}
                     value={title ?? ""}
                     onChange={(e) => {
                       if (!loading) {
@@ -262,7 +284,7 @@ const CreateDropFullDesktop = forwardRef<
                         }
                       }}
                       type="button"
-                      aria-label="Remove file"
+                      aria-label={t(locale, "drop.upload.removeFile")}
                       disabled={loading}
                       className="-tw-mr-1 tw-flex tw-h-8 tw-w-8 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent hover:tw-bg-iron-800"
                     >

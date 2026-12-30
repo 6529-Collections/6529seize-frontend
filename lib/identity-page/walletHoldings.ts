@@ -59,6 +59,13 @@ interface HoldingsPage {
   readonly next?: unknown;
 }
 
+function isCompletePage(page: HoldingsPage): page is HoldingsPage & {
+  readonly holdings: readonly HoldingRow[];
+  readonly more: boolean;
+} {
+  return Array.isArray(page.holdings) && typeof page.more === "boolean";
+}
+
 /**
  * A wallet's holdings rows, page by page. A page says whether there are
  * `more` and where the `next` one starts. At the cap the rows read so far
@@ -91,8 +98,14 @@ async function readAllHoldings(
         "The 6529 Network gave no answer for a later page of this wallet's NFTs."
       );
     }
-    rows.push(...(answer?.holdings ?? []));
-    if (answer?.more !== true) {
+    if (answer === null) {
+      return { rows, partial: false };
+    }
+    if (!isCompletePage(answer)) {
+      throw new Error("The wallet's NFT holdings page is incomplete.");
+    }
+    rows.push(...answer.holdings);
+    if (!answer.more) {
       return { rows, partial: false };
     }
     const next = asText(answer.next);
@@ -151,4 +164,118 @@ async function readHeld(wallet: Hex, signal?: AbortSignal): Promise<string> {
     return /^\d+$/.test(amount) ? sum + BigInt(amount) : sum;
   }, 0n);
   return unitsToDecimal(total.toString(), 18);
+}
+
+/** One class of a work that a wallet holds units of, checked. */
+export interface WalletHoldingRow {
+  readonly workId: Hex;
+  /** 1 to 255. */
+  readonly classIndex: number;
+  /** Each unit has its own number. */
+  readonly numbered: boolean;
+  readonly quantity: bigint;
+  /** Units in a listing, which can't move or burn. */
+  readonly locked: bigint;
+  /** Units held back as granted, which can't move or burn either. */
+  readonly granted: bigint;
+  /**
+   * The version its alike units show. Null on a numbered row, whose units
+   * each show their own, and where the 6529 chain gives none (before its
+   * rule version 18).
+   */
+  readonly contentVersion: number | null;
+}
+
+const WORD = /^0x[0-9a-fA-F]{64}$/;
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const U64_MAX = (1n << 64n) - 1n;
+
+/** A count the gateway writes as a decimal string, within 64 bits. */
+function u64Of(value: unknown): bigint | null {
+  if (typeof value !== "string" || !/^\d{1,20}$/.test(value)) {
+    return null;
+  }
+  const count = BigInt(value);
+  return count <= U64_MAX ? count : null;
+}
+
+/** A row's content version: null when it gives none, undefined when it doesn't fit. */
+function versionOf(value: unknown): number | null | undefined {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1
+    ? value
+    : undefined;
+}
+
+/**
+ * One row of /v1/holdings/by-wallet, checked: null when any field is
+ * missing or doesn't fit.
+ */
+function holdingRowOf(value: unknown): WalletHoldingRow | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const row = value as Readonly<Record<string, unknown>>;
+  const { workId, classIndex, numbered } = row;
+  const quantity = u64Of(row["quantity"]);
+  const locked = u64Of(row["locked"]);
+  const granted = u64Of(row["granted"]);
+  const contentVersion = versionOf(row["contentVersion"]);
+  if (
+    typeof workId !== "string" ||
+    !WORD.test(workId) ||
+    typeof classIndex !== "number" ||
+    !Number.isInteger(classIndex) ||
+    classIndex < 1 ||
+    classIndex > 255 ||
+    typeof numbered !== "boolean" ||
+    quantity === null ||
+    locked === null ||
+    granted === null ||
+    contentVersion === undefined ||
+    (numbered && contentVersion !== null)
+  ) {
+    return null;
+  }
+  return {
+    workId: lower(workId) as Hex,
+    classIndex,
+    numbered,
+    quantity,
+    locked,
+    granted,
+    contentVersion,
+  };
+}
+
+/**
+ * Every class of a work that `wallet` holds units of, checked, read page by
+ * page as readWalletHoldings reads them, and partial at the same cap.
+ * "unknown" when the read fails or any row doesn't fit, so a screen never
+ * acts on a misread part of a wallet's NFTs.
+ */
+export async function readHoldingRows(
+  wallet: string,
+  signal?: AbortSignal
+): Promise<
+  | {
+      readonly rows: readonly WalletHoldingRow[];
+      readonly partial: boolean;
+    }
+  | "unknown"
+> {
+  if (!ADDRESS.test(wallet)) {
+    return "unknown";
+  }
+  try {
+    const read = await readAllHoldings(lower(wallet) as Hex, signal);
+    const rows = read.rows.map(holdingRowOf);
+    return rows.includes(null)
+      ? "unknown"
+      : { rows: rows as WalletHoldingRow[], partial: read.partial };
+  } catch {
+    return "unknown";
+  }
 }

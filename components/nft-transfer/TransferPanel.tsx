@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
 import {
@@ -13,6 +14,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CircleLoader, {
@@ -197,9 +199,10 @@ export default function TransferPanel({
                 <div className="tw-whitespace-nowrap tw-rounded-full tw-bg-primary-500 tw-px-4 tw-py-1.5 tw-text-sm tw-font-medium tw-text-white">
                   {translate(
                     locale,
-                    t.totalQty === 1
-                      ? "transfer.panel.itemCount.one"
-                      : "transfer.panel.itemCount.many",
+                    selectCountKey(locale, t.totalQty, {
+                      one: "transfer.panel.itemCount.one",
+                      other: "transfer.panel.itemCount.many",
+                    }),
                     { count: formatInteger(locale, t.totalQty) }
                   )}
                 </div>

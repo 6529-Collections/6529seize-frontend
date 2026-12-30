@@ -198,6 +198,7 @@ describe("production exact-artifact deployment contract", () => {
     const CHAIN_NAMES = [
       "NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY",
       "NEXT_PUBLIC_FEATURE_CHAIN_WAVES",
+      "NEXT_PUBLIC_FEATURE_CHAIN_POLLS",
       "NEXT_PUBLIC_CHAIN_GATEWAY_URL",
       "NEXT_PUBLIC_CHAIN_NETWORK_ID",
     ] as const;
@@ -244,6 +245,7 @@ describe("production exact-artifact deployment contract", () => {
       expect(chainSettings(envOf(build))).toEqual({
         NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
         NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
+        NEXT_PUBLIC_FEATURE_CHAIN_POLLS: "true",
         NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.6529.io",
         NEXT_PUBLIC_CHAIN_NETWORK_ID:
           "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",

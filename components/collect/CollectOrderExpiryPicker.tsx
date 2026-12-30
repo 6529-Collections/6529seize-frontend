@@ -19,6 +19,7 @@ import {
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import CollectGoalDefinitionMobilePicker from "./CollectGoalDefinitionMobilePicker";
 import useCollectPageMobileLayout from "./useCollectPageMobileLayout";
@@ -33,6 +34,7 @@ interface CollectOrderExpiryValue {
 }
 
 interface Props {
+  readonly action: "offer" | "list";
   readonly value: CollectOrderExpiryValue;
   readonly label?: string;
   readonly disabled: boolean;
@@ -44,6 +46,7 @@ interface Props {
 const OPTIONS = ["24", "168", "720", "custom"] as const;
 
 export default function CollectOrderExpiryPicker({
+  action,
   value,
   label,
   disabled,
@@ -57,7 +60,7 @@ export default function CollectOrderExpiryPicker({
   const fieldLabel = label ?? t(locale, "collect.trade.duration");
   const custom = value.expiryHours === "custom";
   const resolved = custom
-    ? resolveCollectCustomExpiry(value.expiryDateTime ?? "")
+    ? resolveCollectCustomExpiry(value.expiryDateTime ?? "", undefined, action)
     : null;
   const zone = new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
   const optionLabel = (hours: string) => {
@@ -69,7 +72,7 @@ export default function CollectOrderExpiryPicker({
     return t(locale, key, { days: formatInteger(locale, Number(hours) / 24) });
   };
   const localError =
-    invalid && resolved?.issue
+    (invalid || resolved?.issue === "offerTooSoon") && resolved?.issue
       ? t(locale, `collect.expiry.invalid.${resolved.issue}`)
       : null;
   const changeExpiry = (expiryHours: string) =>

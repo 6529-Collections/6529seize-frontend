@@ -1,13 +1,17 @@
 "use client";
 
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
+import "@/i18n/namespaces/emma";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { Pool } from "@/components/allowlist-tool/allowlist-tool.types";
 import AllowlistToolAnimationWrapper from "@/components/allowlist-tool/common/animation/AllowlistToolAnimationWrapper";
 import type {
-    DistributionPlanSnapshot,
-    PhaseGroupSnapshotConfig} from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal";
-import {
-    TopHolderType,
-} from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal";
+  DistributionPlanSnapshot,
+  PhaseGroupSnapshotConfig,
+} from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal.types";
+import { TopHolderType } from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal.types";
 import type { BuildPhasesPhase } from "@/components/distribution-plan-tool/build-phases/BuildPhases";
 import { useEffect, useState } from "react";
 import FinalizeSnapshotsTableRow from "./FinalizeSnapshotsTableRow";
@@ -38,6 +42,7 @@ export default function FinalizeSnapshotsTable({
   snapshots: DistributionPlanSnapshot[];
   phases: BuildPhasesPhase[];
 }) {
+  const locale = useBrowserLocale();
   const [rows, setRows] = useState<FinalizeSnapshotRow[]>([]);
 
   useEffect(() => {
@@ -50,15 +55,15 @@ export default function FinalizeSnapshotsTable({
       }
 
       if (typeof param.from === "number" && typeof param.to === "number") {
-        return `${param.from} - ${param.to}`;
+        return `${formatInteger(locale, param.from)} - ${formatInteger(locale, param.to)}`;
       }
 
       if (typeof param.from === "number") {
-        return `${param.from}+`;
+        return `${formatInteger(locale, param.from)}+`;
       }
 
       if (typeof param.to === "number") {
-        return `1 - ${param.to}`;
+        return `${formatInteger(locale, 1)} - ${formatInteger(locale, param.to)}`;
       }
 
       return "";
@@ -83,13 +88,17 @@ export default function FinalizeSnapshotsTable({
       });
 
       if (param.type === TopHolderType.TOTAL_TOKENS_COUNT) {
-        return `Total Tokens Top ${subTitle}`;
+        return t(locale, "distributionPlanActions.totalTop", {
+          range: subTitle,
+        });
       }
       if (param.type === TopHolderType.UNIQUE_TOKENS_COUNT) {
-        return `Unique Tokens Top ${subTitle}`;
+        return t(locale, "distributionPlanActions.uniqueTop", {
+          range: subTitle,
+        });
       }
       if (param.type === TopHolderType.MEMES_TDH) {
-        return `Memes TDH Top ${subTitle}`;
+        return t(locale, "distributionPlanActions.tdhTop", { range: subTitle });
       }
       return "";
     };
@@ -99,6 +108,28 @@ export default function FinalizeSnapshotsTable({
         const snapshot = snapshots.find(
           (snapshot) => snapshot.id === groupSnapshot.snapshotId
         );
+        const snapshotsCount = groupSnapshot.excludeSnapshots.length;
+        const componentsCount = groupSnapshot.excludeComponentWinners.length;
+        let excludeSnapshotsText = "";
+        if (snapshotsCount > 0) {
+          excludeSnapshotsText = t(
+            locale,
+            selectPluralCategory(locale, snapshotsCount) === "one"
+              ? "distributionPlanActions.snapshotsOne"
+              : "distributionPlanActions.snapshotsOther",
+            { count: formatInteger(locale, snapshotsCount) }
+          );
+        }
+        let excludeComponentWinnersText = "";
+        if (componentsCount > 0) {
+          excludeComponentWinnersText = t(
+            locale,
+            selectPluralCategory(locale, componentsCount) === "one"
+              ? "distributionPlanActions.componentsOne"
+              : "distributionPlanActions.componentsOther",
+            { count: formatInteger(locale, componentsCount) }
+          );
+        }
         return {
           groupSnapshotId: groupSnapshot.groupSnapshotId ?? "",
           snapshot: snapshot ?? null,
@@ -106,19 +137,9 @@ export default function FinalizeSnapshotsTable({
             snapshotId: ss.snapshotId,
             snapshotType: ss.snapshotType,
           })),
-          excludeSnapshotsText:
-            groupSnapshot.excludeSnapshots.length > 1
-              ? `${groupSnapshot.excludeSnapshots.length} snapshots`
-              : groupSnapshot.excludeSnapshots.length === 1
-              ? `1 snapshot`
-              : "",
+          excludeSnapshotsText,
           excludeComponentWinners: groupSnapshot.excludeComponentWinners,
-          excludeComponentWinnersText:
-            groupSnapshot.excludeComponentWinners.length > 1
-              ? `${groupSnapshot.excludeComponentWinners.length} components`
-              : groupSnapshot.excludeComponentWinners.length === 1
-              ? `1 component`
-              : "",
+          excludeComponentWinnersText,
           requiredTokens: groupSnapshot.tokenIds ?? null,
           topHoldersFilter: getTopHoldersFilter({
             type: groupSnapshot.topHoldersFilter?.type ?? null,
@@ -132,50 +153,57 @@ export default function FinalizeSnapshotsTable({
         };
       })
     );
-  }, [groupSnapshots, snapshots]);
+  }, [locale, groupSnapshots, snapshots]);
   return (
     <div className="tw-mt-6 tw-flow-root">
-      <div className="tw-overflow-x-auto tw-ring-1 tw-ring-white/10 tw-rounded-lg">
+      <div className="tw-overflow-x-auto tw-rounded-lg tw-ring-1 tw-ring-white/10">
         <table className="tw-min-w-full tw-divide-y tw-divide-iron-700/60">
           <thead className="tw-bg-iron-800/60">
             <tr>
               <th
                 scope="col"
-                className="tw-py-3 tw-pl-4 tw-pr-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px] sm:tw-pl-6">
-                Name
+                className="tw-whitespace-nowrap tw-py-3 tw-pl-4 tw-pr-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-pl-6"
+              >
+                {t(locale, "emma.snapshots.name")}
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
-                Wallets
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
+                {t(locale, "emma.walletsLabel")}
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
-                Exclude snapshots
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
+                {t(locale, "emma.plan.excludeSnapshotsHeading")}
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
-                Exclude components
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
+                {t(locale, "emma.plan.excludeComponentsHeading")}
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
-                Required Tokens
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
+                {t(locale, "emma.plan.requiredTokensHeading")}
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
-                Top holders
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
+                {t(locale, "emma.plan.topHoldersHeading")}
               </th>
 
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]"></th>
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              ></th>
             </tr>
           </thead>
-          <tbody className="tw-bg-iron-800/60 tw-divide-y tw-divide-iron-700/40">
+          <tbody className="tw-divide-y tw-divide-iron-700/40 tw-bg-iron-800/60">
             <AllowlistToolAnimationWrapper mode="wait" initial={false}>
               {rows.map((row) => (
                 <FinalizeSnapshotsTableRow

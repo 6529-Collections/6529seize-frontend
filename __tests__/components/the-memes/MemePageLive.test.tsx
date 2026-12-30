@@ -751,7 +751,9 @@ describe("MemePageLiveRightMenu distribution link", () => {
       );
     });
 
-    const link = screen.getByRole("link", { name: /distribution plan/i });
+    const link = screen.getByRole("link", {
+      name: t("de-DE", "distribution.planLink"),
+    });
     expect(link).toHaveAttribute(
       "href",
       `/the-memes/5/distribution?locale=de-DE`

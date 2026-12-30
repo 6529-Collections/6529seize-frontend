@@ -1,5 +1,4 @@
 import type { Hex } from "viem";
-import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import { bodyOf, familyOf, identifiersOf } from "@/lib/museum/onchain/fields";
 import { isPlainObject, registryCaip10 } from "@/lib/museum/onchain/profile";
 import { aatTerm, authorityTerm } from "./aatLabels";
@@ -30,7 +29,6 @@ import type {
  * exporters read to write it as Linked Art, IIIF, LIDO and PREMIS.
  */
 
-const REGISTRY_CHAIN_ID = ONCHAIN_MUSEUM_SOURCE.chainId;
 const IDENTITY_SCHEMES = ["caip19", "accession_number"] as const;
 /**
  * Under profile V1.3 a `counterparty` identifier names a Counterparty asset,
@@ -289,7 +287,7 @@ function rowsOf(
 export function standardsBuilder(
   context: CatalogueContext
 ): (subjectId: Hex, href: string) => CatalogueStandards | null {
-  const registryAddress = sourceOf(context.view).registryAddress;
+  const { chainId, registryAddress } = sourceOf(context.view);
   let indexes: Indexes | null = null;
   const cache = new Map<string, CatalogueStandards | null>();
   const build = (subjectId: Hex, href: string): CatalogueStandards | null => {
@@ -321,7 +319,7 @@ export function standardsBuilder(
         subjectId: subject.subjectId,
         localId: localIdOf(subject) ?? subject.subjectId,
         subjectKind: isWork ? "work" : "other",
-        registry: registryCaip10(REGISTRY_CHAIN_ID, registryAddress),
+        registry: registryCaip10(chainId, registryAddress),
         href,
         records: records
           .map(standardsRecord)

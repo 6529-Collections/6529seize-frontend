@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 export type GifPreviewLoadingLayout = "inline" | "artwork" | "frame";
@@ -15,15 +15,14 @@ export function GifPreviewLoadingIndicator({
 }: {
   readonly layout?: GifPreviewLoadingLayout | undefined;
 }) {
+  const locale = useBrowserLocale();
   const isArtwork = layout === "artwork";
   return (
     <output
-      aria-label={t(DEFAULT_LOCALE, "drop.media.loading")}
+      aria-label={t(locale, "drop.media.loading")}
       className={`tw-pointer-events-none tw-absolute tw-z-10 ${loadingLayout[layout]}`}
     >
-      <span className="tw-sr-only">
-        {t(DEFAULT_LOCALE, "drop.media.loading")}
-      </span>
+      <span className="tw-sr-only">{t(locale, "drop.media.loading")}</span>
       <span
         aria-hidden="true"
         className={

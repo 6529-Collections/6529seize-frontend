@@ -3,6 +3,8 @@ jest.mock("@/app/waves/public-wave-drop.server", () => ({
   fetchPublicWaveDrop: jest.fn().mockResolvedValue(null),
 }));
 import { redirect } from "next/navigation";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 import { renderWavesPageContent } from "@/app/waves/waves-page.shared";
 import { act, render, screen } from "@testing-library/react";
@@ -30,6 +32,7 @@ jest.mock("@/app/waves/wave-feed-seed.server", () => ({
 }));
 
 jest.mock("@/app/waves/public-wave-feed.server", () => ({
+  readPublicWaveFeed: jest.fn().mockResolvedValue({ drops: [] }),
   fetchPublicWaveFeed: (...args: unknown[]) => mockFetchPublicWaveFeed(...args),
 }));
 
@@ -103,7 +106,7 @@ describe("renderWavesPageContent route family redirects", () => {
       ok: false,
       waveId: "regular-wave",
     });
-    (redirect as jest.Mock).mockImplementation(() => {
+    jest.mocked(redirect).mockImplementation(() => {
       throw new Error("NEXT_REDIRECT");
     });
   });
@@ -205,7 +208,10 @@ describe("renderWavesPageContent route family redirects", () => {
       );
 
       expect(redirect).not.toHaveBeenCalled();
-      expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(CHAIN_ID);
+      expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(
+        CHAIN_ID,
+        expect.any(Promise)
+      );
       expect(
         screen.queryByTestId("chain-wave-id-redirect")
       ).not.toBeInTheDocument();
@@ -274,7 +280,10 @@ describe("renderWavesPageContent route family redirects", () => {
       render(page);
     });
 
-    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith("regular-wave");
+    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(
+      "regular-wave",
+      expect.any(Promise)
+    );
     expect(await screen.findByTestId("public-wave-feed")).toHaveTextContent(
       "Public Wave"
     );
@@ -339,7 +348,10 @@ describe("renderWavesPageContent route family redirects", () => {
     });
     render(page);
 
-    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith("regular-wave");
+    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(
+      "regular-wave",
+      expect.any(Promise)
+    );
     expect(screen.queryByTestId("public-wave-feed")).not.toBeInTheDocument();
   });
 });
@@ -396,8 +408,40 @@ describe("selected drop server preview", () => {
       })
     );
     expect(fetchPublicWaveDrop).not.toHaveBeenCalled();
-    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith("regular-wave");
+    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(
+      "regular-wave",
+      expect.any(Promise)
+    );
   });
+
+  it.each([
+    [undefined, "fr-FR", "Publié le 15 juin 2025 (UTC)"],
+    ["ja-JP", "fr-FR", "Publié le 15 juin 2025 (UTC)"],
+    ["en-US", "en-US", "Published Jun 15, 2025 (UTC)"],
+  ] as const)(
+    "respects the display language unless a supported override is present (%s)",
+    async (locale, expectedLanguage, publication) => {
+      await loadLocaleMessages("fr-FR");
+      try {
+        act(() => setLanguagePreference("fr-FR"));
+        render(
+          await renderWavesPageContent({
+            waveId: "regular-wave",
+            searchParams: { drop: "old-drop", ...(locale ? { locale } : {}) },
+          })
+        );
+        expect(
+          screen.getByRole("region", { name: "Public Wave" })
+        ).toHaveAttribute("lang", expectedLanguage);
+        expect(screen.getByText(publication)).toBeVisible();
+        expect(
+          screen.getByRole("link", { name: selectedDrop.title })
+        ).toHaveAttribute("href", selectedDrop.href);
+      } finally {
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
 
   it("uses the requested locale for the selected preview publication day", async () => {
     render(
@@ -407,7 +451,7 @@ describe("selected drop server preview", () => {
       })
     );
     expect(
-      screen.getByText("Published 15 juin 2025 (UTC)")
+      screen.getByText("Publié le 15 juin 2025 (UTC)")
     ).toBeInTheDocument();
   });
 

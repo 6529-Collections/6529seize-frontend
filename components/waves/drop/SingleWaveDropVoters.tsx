@@ -7,6 +7,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { useWaveTopVoters } from "@/hooks/useWaveTopVoters";
 import { useDropVoters } from "@/hooks/useDropVoters";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { UserGroupIcon } from "@heroicons/react/24/outline";
 import { ChevronDownIcon } from "@heroicons/react/24/solid";
@@ -130,7 +131,7 @@ export const SingleWaveDropVoters: React.FC<SingleWaveDropVotersProps> = ({
               className="tw-overflow-hidden tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10"
             >
               <div className="tw-max-h-[19.75rem] tw-overflow-y-auto tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300">
-                {hasLoadError && (
+                {isDecisionEntry && decisionVoters.isError && (
                   <DropVoteLoadError
                     kind="voters"
                     onRetry={() => void decisionVoters.refetch()}

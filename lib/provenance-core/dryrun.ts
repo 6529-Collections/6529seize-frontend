@@ -1,12 +1,19 @@
-// Copied from 6529-Collections/6529-provenance-app src/dryrun.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
+// Copied from 6529-Collections/6529-provenance-app src/dryrun.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
 import type { Address, PublicClient } from "viem";
 import type { Action } from "./actions";
 import type { Measure } from "./pack";
-import { safeTxHash } from "./safe";
-import { planCalls, simulatePlan, type Actor, type PlannedTx, type TxSimulation } from "./simulate";
+import { safeAbi, safeTxHash } from "./safe";
+import {
+  planCalls,
+  simulatePlan,
+  withRetry,
+  type Actor,
+  type PlannedTx,
+  type TxSimulation,
+} from "./simulate";
 
 /**
  * The calls a candidate transaction depends on, without the publish calls it does not.
@@ -15,9 +22,10 @@ import { planCalls, simulatePlan, type Actor, type PlannedTx, type TxSimulation 
  * eth_simulateV1 request, and some public endpoints cap a request at 50 million gas in total.
  * Publish calls depend on each other only through their subjects (expectedVersion, record type,
  * the unchanged-record rule), so the prefix keeps every call that is not a publish, and from the
- * publish calls only the records of subjects the candidate touches. Each prefix transaction keeps
- * its own boundary, minus the calls it drops: a publisher key sends one call per transaction, so
- * merging calls would make a plan the key cannot send.
+ * publish calls only the records of subjects the candidate touches or a kept deletion names: a
+ * deletion reverts with `UnknownSubject` or `UnknownVersion` without the versions it deletes. Each
+ * prefix transaction keeps its own boundary, minus the calls it drops: a publisher key sends one
+ * call per transaction, so merging calls would make a plan the key cannot send.
  *
  * One rule depends on every record: sealRelease checks the release's record count (REL-6). In a
  * compact run the seal's expected count is replaced with the count that run produces: the records
@@ -33,9 +41,11 @@ export function compactPrefix(
   const touched = new Set<string>();
   for (const a of candidate.actions) {
     if (a.kind === "publish") for (const r of a.records) touched.add(r.subjectId.toLowerCase());
-    if (a.kind === "deleteVersion" || a.kind === "deleteVersions" || a.kind === "deleteSubject")
-      touched.add(a.subjectId.toLowerCase());
+    if (isDeletion(a)) touched.add(a.subjectId.toLowerCase());
   }
+  // The prefix keeps every deletion, so it keeps the publish calls each one depends on as well.
+  for (const t of prefix)
+    for (const a of t.actions) if (isDeletion(a)) touched.add(a.subjectId.toLowerCase());
   const perRelease = new Map<number, number>(recordsSoFar);
   const fixSeal = (a: Action, extra = 0): Action => {
     if (a.kind !== "sealRelease") return a;
@@ -66,6 +76,12 @@ export function compactPrefix(
     return a.kind === "sealRelease" ? fixSeal(a, candidateCount) : a;
   });
   return { prefix: keptTxs, candidate: { actions } };
+}
+
+function isDeletion(
+  a: Action,
+): a is Extract<Action, { kind: "deleteVersion" | "deleteVersions" | "deleteSubject" }> {
+  return a.kind === "deleteVersion" || a.kind === "deleteVersions" || a.kind === "deleteSubject";
 }
 
 /**
@@ -154,6 +170,9 @@ export const ENDPOINT_CAP_HINT = 45_000_000n;
  * then the whole plan in sequence. The per-transaction results decide; the sequence run adds a
  * check of the order and of rules the compact run cannot see. Every run simulates on the same base
  * block, `block` or the latest block when the dry run starts, and the result reports that block.
+ *
+ * For a Safe, the dry run reads the Safe's nonce at that block. When it is above `actor.nonce`, the
+ * SafeTxs carry nonces the Safe has used, and every transaction fails with an error that says so.
  */
 export async function dryRun(
   client: PublicClient,
@@ -194,6 +213,23 @@ export async function dryRun(
       t.safeTx = full.safeTxs[k];
       t.safeTxHash = full.safeTxs[k] ? safeTxHash(actor.chainId, actor.safe, full.safeTxs[k]) : undefined;
     });
+    // execTransaction hashes the Safe's own nonce, and the approved-hash signature of the
+    // simulation passes whatever nonce the displayed SafeTx carries. So the simulation cannot see
+    // a used nonce, and signatures over one could never execute. A read at a fixed block can reach
+    // an endpoint's lagging server, so it is retried as the simulation's reads are.
+    const nonce = (await withRetry(() =>
+      client.readContract({
+        address: actor.safe,
+        abi: safeAbi,
+        functionName: "nonce",
+        blockNumber: base,
+      }),
+    )) as bigint;
+    if (nonce > actor.nonce)
+      for (const t of txs) {
+        t.ok = false;
+        t.error = `The Safe's nonce at block ${base} is ${nonce}, and this plan's SafeTxs start at nonce ${actor.nonce}, which the Safe has used. Signatures over them could never execute: read the Safe again and plan again.`;
+      }
   }
 
   let sequence: DryRun["sequence"];

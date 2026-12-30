@@ -411,18 +411,18 @@ const PACKS = [
     ),
     triggers: ["pr-ci", "manual"],
   }),
-  // Reads the live Sepolia registry and Safe from the browser, so it runs on
+  // Reads the Museum's live mainnet registry and its Safe from the browser, so it runs on
   // request rather than gating PR CI on a public RPC endpoint.
   {
     ...localReadonlyPack(
       "test:e2e:provenance-governance",
-      "Unlinked provenance governance page: Sepolia Safe reads and SafeTx building without a wallet.",
+      "Unlinked provenance governance page: mainnet Safe reads and SafeTx building without a wallet.",
       READONLY_SPECS.provenanceGovernance,
       { timeoutMinutes: 15 }
     ),
     triggers: ["manual"],
   },
-  // Reads the live Sepolia registry and 6529 IPFS, so it runs on request
+  // Reads the Museum's live mainnet registry and 6529 IPFS, so it runs on request
   // rather than gating PR CI on a public RPC endpoint.
   {
     ...localReadonlyPack(
@@ -547,10 +547,32 @@ const PACKS = [
       NEXT_DEV_DIST_DIR: ".next-playwright-chain-in-block",
     }
   ),
+  {
+    ...sandboxPack(
+      "test:e2e:profile-block-sandbox",
+      "An open profile updates for the recipient and a visitor when a block lands or changes.",
+      ["tests/social/identity-page-renders-sandbox.spec.ts"],
+      {
+        ...AUTH_SANDBOX_ENV,
+        USE_DEV_AUTH: "false",
+        PLAYWRIGHT_IDENTITY_PAGE_SANDBOX: "1",
+        PLAYWRIGHT_BASE_URL: "http://localhost:3333",
+        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3333/api/version",
+        PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4333",
+        NEXT_DEV_DIST_DIR: ".next-playwright-profile-block",
+      }
+    ),
+    grep: "canonical",
+  },
   sandboxPack(
     "test:e2e:transactions-sandbox",
-    "The Transactions page: Send, Claim, Ask and a transaction's record, on the mock chain gateway.",
-    ["tests/social/transactions-sandbox.spec.ts"],
+    "Send, Claim, Ask, transaction forms, signing reviews and records on the mock chain gateway.",
+    [
+      "tests/social/transactions-sandbox.spec.ts",
+      "tests/social/identity-confirm-renders-sandbox.spec.ts",
+      "tests/social/transactions-do-burn.spec.ts",
+      "tests/social/proxy-tdh-owner-sandbox.spec.ts",
+    ],
     {
       ...AUTH_SANDBOX_ENV,
       PLAYWRIGHT_TRANSACTIONS_SANDBOX: "1",
@@ -665,8 +687,8 @@ const PACKS = [
       [
         "tests/social/profile-following-sandbox.spec.ts",
         "tests/social/profile-rep-edit-sandbox.spec.ts",
+        "tests/social/profile-rating-pending-sandbox.spec.ts",
         "tests/social/profile-about-sandbox.spec.ts",
-        "tests/social/profile-xtdh-sandbox.spec.ts",
         "tests/social/profile-proxy-sandbox.spec.ts",
       ],
       {

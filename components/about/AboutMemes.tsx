@@ -1,11 +1,13 @@
 "use client";
 
+import "@/i18n/namespaces/about-collections";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import { AboutSection } from "@/types/enums";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 
@@ -55,9 +57,15 @@ const RESOURCES: readonly Resource[] = [
   },
 ];
 
-function ResourceCard({ resource }: { readonly resource: Resource }) {
+function ResourceCard({
+  resource,
+  locale,
+}: {
+  readonly resource: Resource;
+  readonly locale: MessageLocale;
+}) {
   const Icon = resource.opensNewTab ? ArrowUpRightIcon : ArrowRightIcon;
-  const title = t(DEFAULT_LOCALE, resource.titleKey);
+  const title = t(locale, resource.titleKey);
   const externalAttributes = resource.opensNewTab
     ? { rel: "noopener noreferrer", target: "_blank" }
     : {};
@@ -68,7 +76,7 @@ function ResourceCard({ resource }: { readonly resource: Resource }) {
         {...externalAttributes}
         aria-label={
           resource.opensNewTab
-            ? t(DEFAULT_LOCALE, "about.memes.resources.newTabAriaLabel", {
+            ? t(locale, "about.memes.resources.newTabAriaLabel", {
                 title,
               })
             : undefined
@@ -92,22 +100,26 @@ function ResourceCard({ resource }: { readonly resource: Resource }) {
 }
 
 export default function AboutMemes() {
+  const locale = useBrowserLocale();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const resources = RESOURCES.filter(
     (resource) =>
       !hideNftPurchasing || resource.href !== `/about/${AboutSection.MINTING}`
   );
   return (
-    <article className="tw-overflow-hidden tw-bg-[#0D0D0F] tw-text-iron-100">
+    <article
+      lang={locale}
+      className="tw-overflow-hidden tw-bg-[#0D0D0F] tw-text-iron-100"
+    >
       <header
         className={`tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid ${ABOUT_SECTION_DIVIDER_CLASS_NAME}`}
       >
         <div className="tw-mx-auto tw-w-full tw-max-w-[1400px] tw-px-4 tw-pb-14 tw-pt-12 sm:tw-px-6 sm:tw-pb-20 sm:tw-pt-16 lg:tw-px-8 lg:tw-pb-24 lg:tw-pt-20">
           <p className="tw-m-0 tw-mb-5 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-[0.16em] tw-text-primary-300">
-            {t(DEFAULT_LOCALE, "about.memes.eyebrow")}
+            {t(locale, "about.memes.eyebrow")}
           </p>
           <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME} id="about-memes-title">
-            {t(DEFAULT_LOCALE, "about.memes.title")}
+            {t(locale, "about.memes.title")}
           </h1>
           <div className="tw-mt-10 sm:tw-mt-14 lg:tw-mt-16">
             <Image
@@ -134,18 +146,18 @@ export default function AboutMemes() {
               className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-[0.16em] tw-text-iron-500"
               id="about-memes-shared-title"
             >
-              {t(DEFAULT_LOCALE, "about.memes.shared.eyebrow")}
+              {t(locale, "about.memes.shared.eyebrow")}
             </h2>
           </header>
           <div className="tw-max-w-3xl">
             <p className="tw-m-0 tw-text-pretty tw-text-lg tw-font-normal tw-leading-7 tw-text-iron-100 sm:tw-text-xl sm:tw-leading-8">
-              {t(DEFAULT_LOCALE, "about.memes.intro")}
+              {t(locale, "about.memes.intro")}
             </p>
             <p className="tw-m-0 tw-mt-5 tw-text-pretty tw-text-base tw-leading-6 tw-text-iron-300 sm:tw-mt-6 sm:tw-text-lg sm:tw-leading-7">
-              {t(DEFAULT_LOCALE, "about.memes.shared.lead")}
+              {t(locale, "about.memes.shared.lead")}
             </p>
             <p className="tw-m-0 tw-mt-5 tw-text-pretty tw-text-base tw-leading-6 tw-text-iron-300 sm:tw-mt-6 sm:tw-text-lg sm:tw-leading-7">
-              {t(DEFAULT_LOCALE, "about.memes.shared.body")}
+              {t(locale, "about.memes.shared.body")}
             </p>
           </div>
         </section>
@@ -156,24 +168,27 @@ export default function AboutMemes() {
         >
           <header className="lg:tw-sticky lg:tw-top-24 lg:tw-self-start">
             <p className="tw-m-0 tw-mb-3 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-[0.16em] tw-text-iron-500">
-              {t(DEFAULT_LOCALE, "about.memes.collection.eyebrow")}
+              {t(locale, "about.memes.collection.eyebrow")}
             </p>
             <h2
               className={`${ABOUT_EDITORIAL_SECTION_HEADING_CLASS_NAME} tw-max-w-lg`}
               id="about-memes-collection-title"
             >
-              {t(DEFAULT_LOCALE, "about.memes.collection.title")}
+              {t(locale, "about.memes.collection.title")}
             </h2>
           </header>
           <div className="tw-max-w-3xl tw-space-y-5 sm:tw-space-y-6">
             <p className="tw-m-0 tw-text-pretty tw-text-base tw-leading-6 tw-text-iron-300 sm:tw-text-lg sm:tw-leading-7">
-              {t(DEFAULT_LOCALE, "about.memes.collection.bodyOne")}
+              {t(locale, "about.memes.collection.bodyOne")}
             </p>
             <p className="tw-m-0 tw-text-pretty tw-text-base tw-leading-6 tw-text-iron-300 sm:tw-text-lg sm:tw-leading-7">
-              {t(DEFAULT_LOCALE, "about.memes.collection.bodyTwo")}
+              {t(locale, "about.memes.collection.bodyTwo")}
             </p>
-            <p className="tw-m-0 tw-text-pretty tw-text-base tw-leading-6 tw-text-iron-300 sm:tw-text-lg sm:tw-leading-7">
-              {t(DEFAULT_LOCALE, "about.memes.openMetaverse.body")}
+            <p
+              lang={getMessageLocale(locale, "about.memes.openMetaverse.body")}
+              className="tw-m-0 tw-text-pretty tw-text-base tw-leading-6 tw-text-iron-300 sm:tw-text-lg sm:tw-leading-7"
+            >
+              {t(locale, "about.memes.openMetaverse.body")}
             </p>
           </div>
         </section>
@@ -184,18 +199,22 @@ export default function AboutMemes() {
         >
           <header className="lg:tw-sticky lg:tw-top-24 lg:tw-self-start">
             <p className="tw-m-0 tw-mb-3 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-[0.16em] tw-text-primary-300">
-              {t(DEFAULT_LOCALE, "about.memes.resources.eyebrow")}
+              {t(locale, "about.memes.resources.eyebrow")}
             </p>
             <h2
               className={ABOUT_EDITORIAL_SECTION_HEADING_CLASS_NAME}
               id="about-memes-resources-title"
             >
-              {t(DEFAULT_LOCALE, "about.memes.resources.title")}
+              {t(locale, "about.memes.resources.title")}
             </h2>
           </header>
           <ul className="tw-m-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-p-0">
             {resources.map((resource) => (
-              <ResourceCard key={resource.href} resource={resource} />
+              <ResourceCard
+                key={resource.href}
+                resource={resource}
+                locale={locale}
+              />
             ))}
           </ul>
         </section>

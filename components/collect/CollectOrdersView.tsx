@@ -3,8 +3,10 @@
 import { AuthLoadingBoundary } from "@/components/auth/AuthLoadingPlaceholder";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import { useEffect, useRef, useState } from "react";
 import type { CollectOrderView } from "./collect.types";
 
 interface CollectOrdersViewProps {
@@ -13,6 +15,9 @@ interface CollectOrdersViewProps {
   readonly authenticated: boolean;
   readonly resolvingAuth?: boolean;
   readonly error?: string | undefined;
+  readonly connectOpen?: boolean;
+  readonly connectPending?: boolean;
+  readonly restoreGuestFocus?: boolean;
   readonly onConnect: () => void;
   readonly onRetry: () => void;
   readonly onInspect: (orderId: string) => void;
@@ -22,7 +27,58 @@ interface CollectOrdersViewProps {
   readonly onLoadMore?: () => void;
 }
 
+function useGuestFocus(props: CollectOrdersViewProps) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [requested, setRequested] = useState(false);
+  const opened = useRef(false);
+  const {
+    authenticated,
+    connectOpen,
+    connectPending,
+    resolvingAuth,
+    restoreGuestFocus,
+  } = props;
+
+  useEffect(() => {
+    if (!requested) return;
+    if (connectOpen) {
+      opened.current = true;
+      return;
+    }
+    if (connectPending || resolvingAuth) return;
+
+    const frame = requestAnimationFrame(() => {
+      setRequested(false);
+      if (authenticated || !opened.current || !restoreGuestFocus) return;
+      const focused = document.activeElement;
+      if (
+        !focused ||
+        focused === document.body ||
+        focused === document.documentElement
+      ) {
+        button.current?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [
+    authenticated,
+    connectOpen,
+    connectPending,
+    requested,
+    resolvingAuth,
+    restoreGuestFocus,
+  ]);
+
+  function connect() {
+    setRequested(true);
+    opened.current = false;
+    props.onConnect();
+  }
+  return { button, connect };
+}
+
 export default function CollectOrdersView(props: CollectOrdersViewProps) {
+  const { button, connect } = useGuestFocus(props);
   const locale = useBrowserLocale();
   return (
     <div className="tailwind-scope tw-mx-auto tw-w-full tw-max-w-3xl tw-px-4 tw-py-6 tw-text-iron-100 md:tw-px-6 lg:tw-px-8">
@@ -40,7 +96,7 @@ export default function CollectOrdersView(props: CollectOrdersViewProps) {
             <p className="tw-text-sm tw-text-iron-300">
               {t(locale, "collect.orders.private")}
             </p>
-            <Button variant="action" onClick={props.onConnect}>
+            <Button ref={button} variant="action" onClick={connect}>
               {t(locale, "collect.connect")}
             </Button>
           </div>
@@ -164,7 +220,7 @@ export default function CollectOrdersView(props: CollectOrdersViewProps) {
                   loading={props.loadingMore === true}
                   onClick={props.onLoadMore}
                 >
-                  {t(locale, "collect.loadMore")}
+                  {t(locale, "marketDepth.orders.loadMore")}
                 </Button>
               </div>
             )}

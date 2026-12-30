@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React from "react";
 import HoverCard from "./HoverCard";
 import WaveProfileTooltip from "@/components/waves/utils/profile/WaveProfileTooltip";
@@ -19,6 +21,7 @@ export default function WaveProfileTooltipWrapper({
   children,
   placement = "auto",
 }: WaveProfileTooltipWrapperProps) {
+  const locale = useBrowserLocale();
   const { hasTouchScreen } = useDeviceInfo();
   const waveLabelSource =
     initialWave?.name.trim() ?? fallbackName?.trim() ?? `Wave ${waveId}`;
@@ -37,7 +40,7 @@ export default function WaveProfileTooltipWrapper({
           fallbackName={fallbackName}
         />
       }
-      ariaLabel={`Wave details for ${waveLabelSource}`}
+      ariaLabel={t(locale, "waves.waveDetails", { name: waveLabelSource })}
       placement={placement}
       delayShow={500}
       delayHide={0}

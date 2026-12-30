@@ -238,7 +238,7 @@ const createEditHandlers = (
       });
 
       mockSetToast({
-        message: "Drop updated.",
+        title: "Drop updated.",
         type: "success",
       });
       mockInvalidateDrops();
@@ -417,7 +417,7 @@ describe("Edit Drop Integration Flow", () => {
 
       // Step 5: Verify success toast
       expect(mockSetToast).toHaveBeenCalledWith({
-        message: "Drop updated.",
+        title: "Drop updated.",
         type: "success",
       });
 
@@ -525,7 +525,7 @@ describe("Edit Drop Integration Flow", () => {
             body: { content, mentioned_users: mentions },
           });
           mockSetToast({
-            message: "Drop updated.",
+            title: "Drop updated.",
             type: "success",
           });
           mockInvalidateDrops();

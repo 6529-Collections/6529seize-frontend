@@ -20,14 +20,28 @@ interface TimeLeft {
 }
 
 const UNIT_MESSAGE_KEYS = {
-  days: { one: "dateCountdown.days.one", other: "dateCountdown.days.other" },
-  hours: { one: "dateCountdown.hours.one", other: "dateCountdown.hours.other" },
+  days: {
+    one: "dateCountdown.days.one",
+    few: "dateCountdown.days.few",
+    many: "dateCountdown.days.many",
+    other: "dateCountdown.days.other",
+  },
+  hours: {
+    one: "dateCountdown.hours.one",
+    few: "dateCountdown.hours.few",
+    many: "dateCountdown.hours.many",
+    other: "dateCountdown.hours.other",
+  },
   minutes: {
     one: "dateCountdown.minutes.one",
+    few: "dateCountdown.minutes.few",
+    many: "dateCountdown.minutes.many",
     other: "dateCountdown.minutes.other",
   },
   seconds: {
     one: "dateCountdown.seconds.one",
+    few: "dateCountdown.seconds.few",
+    many: "dateCountdown.seconds.many",
     other: "dateCountdown.seconds.other",
   },
 } as const;
@@ -50,8 +64,11 @@ function formatUnit(
   value: number
 ): string {
   const keys = UNIT_MESSAGE_KEYS[unit];
+  const category = selectPluralCategory(locale, value);
   const key =
-    selectPluralCategory(locale, value) === "one" ? keys.one : keys.other;
+    category === "one" || category === "few" || category === "many"
+      ? keys[category]
+      : keys.other;
   return t(locale, key, { count: formatInteger(locale, value) });
 }
 

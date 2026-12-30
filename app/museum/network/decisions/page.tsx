@@ -1,38 +1,13 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { connection } from "next/server";
-import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
-import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import {
-  StatusLabel,
-  statusWord,
-} from "@/components/museum/catalogue/StatusLabel";
+  museumQuantity,
+  museumDecision,
+  museumDay,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
+import { DECISION_TYPE_KEYS } from "./decisionLead";
 import {
-  FOCUS_RING,
-  LIST_LINK,
-  QUIET_BUTTON,
-  TEXT_LINK,
-} from "@/components/museum/catalogue/styles";
-import { compareLocalized, formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
-import { museumRoutes } from "@/lib/museum/catalogue/routes";
-import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
-import type { CatalogueDecision } from "@/lib/museum/catalogue/types";
-import {
-  LinkList,
-  ReadingHeader,
-  ReadingPage,
-  ReadingSection,
-  ReadingUnavailable,
-} from "../_reading/ReadingParts";
-import { markdownExcerpt, museumDate } from "../_reading/museumText";
-import {
-  decisionKindWord,
-  decisionTypeWord,
-  decisionVotersText,
-} from "./decisionLead";
-import {
+  decisionFilterType,
   decisionFilterOptions,
   filterDecisions,
   filterParamValue,
@@ -45,10 +20,37 @@ import {
   type DecisionFilters,
   type SearchParams,
 } from "./decisionList";
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
+import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import {
-  decisionName,
-  decisionNameShowsKind,
-} from "@/components/museum/catalogue/decisionName";
+  StatusLabel,
+  StatusText,
+} from "@/components/museum/catalogue/StatusLabel";
+import {
+  FOCUS_RING,
+  LIST_LINK,
+  QUIET_BUTTON,
+  TEXT_LINK,
+} from "@/components/museum/catalogue/styles";
+import { compareLocalized } from "@/i18n/format";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import { museumRoutes } from "@/lib/museum/catalogue/routes";
+import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
+import type { CatalogueDecision } from "@/lib/museum/catalogue/types";
+import {
+  LinkList,
+  ReadingHeader,
+  ReadingPage,
+  ReadingSection,
+  ReadingUnavailable,
+} from "../_reading/ReadingParts";
+import { markdownExcerpt } from "../_reading/museumText";
+import { decisionNameShowsKind } from "@/components/museum/catalogue/decisionName";
 
 const locale = DEFAULT_LOCALE;
 
@@ -64,10 +66,10 @@ interface DecisionsPageProps {
 
 const SELECT = `tw-min-h-11 tw-w-full tw-min-w-0 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-text-sm tw-text-iron-100 hover:tw-border-iron-500 sm:tw-w-56 ${FOCUS_RING}`;
 
-function countText(count: number): string {
-  if (count === 1) return t(locale, "museum.catalogue.decisions.countOne");
-  return t(locale, "museum.catalogue.decisions.count", {
-    count: formatInteger(locale, count),
+function countText(count: number) {
+  if (count === 1) return museumText("museum.catalogue.decisions.countOne");
+  return museumText("museum.catalogue.decisions.count", {
+    count: museumInteger(count),
   });
 }
 
@@ -80,10 +82,11 @@ function DecisionFilterForm({
   if (!visible.type && !visible.outcome) return null;
   const filtered = filters.type !== null || filters.outcome !== null;
   return (
-    <form
+    <MuseumLabel
+      as="form"
       method="get"
       action={museumRoutes.decisions}
-      aria-label={t(locale, "museum.catalogue.decisions.filter.label")}
+      labelName="decisionFilters"
       className="tailwind-scope tw-mb-8 tw-flex tw-flex-col tw-gap-4 sm:tw-flex-row sm:tw-flex-wrap sm:tw-items-end"
     >
       {visible.type ? (
@@ -92,7 +95,7 @@ function DecisionFilterForm({
             htmlFor="decisions-type"
             className="tw-text-sm tw-font-medium tw-text-iron-300"
           >
-            {t(locale, "museum.catalogue.decisions.filter.type")}
+            {museumText("museum.catalogue.decisions.filter.type")}
           </label>
           <select
             // Screenshot tools restyle form controls before hydration (a
@@ -106,11 +109,11 @@ function DecisionFilterForm({
             className={SELECT}
           >
             <option value="">
-              {t(locale, "museum.catalogue.decisions.filter.anyType")}
+              {museumText("museum.catalogue.decisions.filter.anyType")}
             </option>
             {options.types.map((type) => (
               <option key={type} value={filterParamValue(type)}>
-                {decisionTypeWord(type)}
+                {museumText(DECISION_TYPE_KEYS[type])}
               </option>
             ))}
           </select>
@@ -122,7 +125,7 @@ function DecisionFilterForm({
             htmlFor="decisions-outcome"
             className="tw-text-sm tw-font-medium tw-text-iron-300"
           >
-            {t(locale, "museum.catalogue.decisions.filter.outcome")}
+            {museumText("museum.catalogue.decisions.filter.outcome")}
           </label>
           <select
             // Screenshot tools restyle form controls before hydration (a
@@ -136,11 +139,11 @@ function DecisionFilterForm({
             className={SELECT}
           >
             <option value="">
-              {t(locale, "museum.catalogue.decisions.filter.anyOutcome")}
+              {museumText("museum.catalogue.decisions.filter.anyOutcome")}
             </option>
             {options.outcomes.map((outcome) => (
               <option key={outcome} value={filterParamValue(outcome)}>
-                {statusWord(outcome)}
+                <StatusText status={outcome} />
               </option>
             ))}
           </select>
@@ -148,7 +151,7 @@ function DecisionFilterForm({
       ) : null}
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2">
         <button type="submit" className={QUIET_BUTTON}>
-          {t(locale, "museum.catalogue.decisions.filter.submit")}
+          {museumText("museum.catalogue.decisions.filter.submit")}
         </button>
         {filtered ? (
           <Link
@@ -156,11 +159,11 @@ function DecisionFilterForm({
             prefetch={false}
             className={`tw-inline-flex tw-min-h-11 tw-items-center tw-text-sm ${TEXT_LINK}`}
           >
-            {t(locale, "museum.catalogue.decisions.filter.clear")}
+            {museumText("museum.catalogue.decisions.filter.clear")}
           </Link>
         ) : null}
       </div>
-    </form>
+    </MuseumLabel>
   );
 }
 
@@ -193,8 +196,17 @@ function rowSummary(decision: CatalogueDecision): string | null {
  * by the date beside them.
  */
 function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
-  const date = decision.titled ? museumDate(decision.date) : null;
-  const voters = decisionVotersText(decision);
+  const date = decision.titled ? museumDay(decision.date) : null;
+  const voters =
+    decision.decidedBy === "museum" ||
+    decision.voters === null ||
+    decision.voters < 0
+      ? null
+      : museumQuantity(
+          decision.voters,
+          "museum.catalogue.decisions.votersOne",
+          "museum.catalogue.decisions.voters"
+        );
   const summary = rowSummary(decision);
   return (
     <li className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-5">
@@ -203,10 +215,13 @@ function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
         prefetch={false}
         className={`tw-text-lg tw-font-semibold tw-leading-7 ${LIST_LINK}`}
       >
-        {decisionName(decision)}
+        {museumDecision(decision)}
       </Link>
       {summary === null ? null : (
-        <p className="tw-m-0 tw-mt-1 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300">
+        <p
+          lang="en-US"
+          className="tw-m-0 tw-mt-1 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300"
+        >
           {summary}
         </p>
       )}
@@ -219,7 +234,9 @@ function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
         )}
         {voters === null ? null : <span>{voters}</span>}
         {decisionNameShowsKind(decision) ? null : (
-          <span>{decisionKindWord(decision)}</span>
+          <span>
+            {museumText(DECISION_TYPE_KEYS[decisionFilterType(decision)])}
+          </span>
         )}
       </p>
     </li>
@@ -230,7 +247,7 @@ export default async function DecisionsPage({
   searchParams,
 }: DecisionsPageProps) {
   await connection();
-  const title = t(locale, "museum.catalogue.decisions.title");
+  const title = museumText("museum.catalogue.decisions.title");
   const state = await getCatalogue();
   if (state.status !== "ready") {
     return (
@@ -252,10 +269,13 @@ export default async function DecisionsPage({
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
-          { label: title, href: museumRoutes.decisions },
+          {
+            labelKey: "museum.catalogue.decisions.title",
+            href: museumRoutes.decisions,
+          },
         ]}
       />
       <ReadingHeader title={title} />
@@ -270,7 +290,7 @@ export default async function DecisionsPage({
           </p>
           {shown.length === 0 ? (
             <p className="tw-m-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-5 tw-text-base tw-text-iron-300">
-              {t(locale, "museum.catalogue.decisions.none")}
+              {museumText("museum.catalogue.decisions.none")}
             </p>
           ) : (
             <ol
@@ -287,7 +307,7 @@ export default async function DecisionsPage({
       {policies.length === 0 ? null : (
         <ReadingSection
           id="policies"
-          heading={t(locale, "museum.catalogue.decisions.policies")}
+          heading={museumText("museum.catalogue.decisions.policies")}
         >
           <LinkList
             links={policies.map((policy) => ({

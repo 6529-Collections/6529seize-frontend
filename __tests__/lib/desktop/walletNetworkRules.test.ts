@@ -22,6 +22,7 @@ import {
   isNetworkCategoryName,
   isNetworkCid,
   isNetworkHandle,
+  isNetworkClaimName,
   networkCategoryId,
   networkKeyId,
 } from "@/lib/desktop/wallet-network/rules";
@@ -32,6 +33,21 @@ describe("6529 Network value rules for the browser wallet page", () => {
       derivedId(`0x${"00".repeat(32)}`, 1n, ObjectKind.ASSET)
     );
     expect(NETWORK_FEE_ASSET).not.toBe(ASSET_6529_ID);
+  });
+
+  it("accepts canonical testnet names only for claims from Rule 21", () => {
+    expect(isNetworkClaimName("t-riverbot", 20n)).toBe(false);
+    expect(isNetworkClaimName("t-riverbot", 21n)).toBe(true);
+    expect(isNetworkClaimName("t-1234567890123", 21n)).toBe(true);
+    for (const name of [
+      "T-riverbot",
+      "t-1234567",
+      "t-12345678901234",
+      "x-riverbot",
+      "t-river-bot",
+    ]) {
+      expect(isNetworkClaimName(name, 21n)).toBe(false);
+    }
   });
 
   it("read handles as the chain codec does", () => {
@@ -86,6 +102,7 @@ describe("6529 Network value rules for the browser wallet page", () => {
       `0x01551220${digest}`,
       `0x01701220${digest}`,
       `0x01a00e1220${digest}`,
+      `0x0180001220${digest}`,
       `0x00551220${digest}`,
       `0x01551320${digest}`,
       `0x0155122000`,

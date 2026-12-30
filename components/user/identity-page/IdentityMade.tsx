@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -40,7 +41,7 @@ export default function IdentityMade({
     body = <ChainReadState state="reading" />;
   } else if (made.data.works === 0 && made.data.collections === 0) {
     body = (
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+      <p className="tw-m-0 tw-text-balance tw-text-meta/5 tw-font-normal tw-italic tw-text-iron-500">
         {t(locale, "identityPage.collected.madeNone")}
       </p>
     );
@@ -51,16 +52,20 @@ export default function IdentityMade({
         {t(locale, "identityPage.collected.madeCounts", {
           works: t(
             locale,
-            works === 1
-              ? "identityPage.collected.works.one"
-              : "identityPage.collected.works.other",
+            selectCountKey(locale, works, {
+              one: "identityPage.collected.works.one",
+              other: "identityPage.collected.works.other",
+              few: "identityPage.collected.works.few",
+            }),
             { count: formatInteger(locale, works) }
           ),
           collections: t(
             locale,
-            collections === 1
-              ? "identityPage.collected.collections.one"
-              : "identityPage.collected.collections.other",
+            selectCountKey(locale, collections, {
+              one: "identityPage.collected.collections.one",
+              other: "identityPage.collected.collections.other",
+              few: "identityPage.collected.collections.few",
+            }),
             { count: formatInteger(locale, collections) }
           ),
         })}

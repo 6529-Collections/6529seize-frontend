@@ -1,7 +1,10 @@
 import axios from "axios";
 import pLimit from "p-limit";
 import pRetry from "p-retry";
-import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
+import {
+  multiPartAttachmentUpload,
+  multiPartUpload,
+} from "@/components/waves/create-wave/services/multiPartUpload";
 import { commonApiPost } from "@/services/api/common-api";
 import { ApiDropMediaStatus } from "@/generated/models/ApiDropMediaStatus";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
@@ -112,6 +115,7 @@ describe("multiPartUpload", () => {
           content_type: "image/png",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
 
       expect(result).toEqual({
@@ -122,6 +126,29 @@ describe("multiPartUpload", () => {
   });
 
   describe("Multi-part Upload Process", () => {
+    it.each(["media", "attachment"])(
+      "does not start a cancelled %s upload while loading the transport",
+      async (kind) => {
+        const controller = new AbortController();
+        const options = {
+          signal: controller.signal,
+          onProgress: mockOnProgress,
+        };
+        const upload =
+          kind === "media"
+            ? multiPartUpload({ ...options, file: mockFile, path: "drop" })
+            : multiPartAttachmentUpload({
+                ...options,
+                file: new File(["data"], "test.csv", { type: "text/csv" }),
+              });
+        controller.abort();
+
+        await expect(upload).rejects.toMatchObject({ name: "AbortError" });
+        expect(mockCommonApiPost).not.toHaveBeenCalled();
+        expect(mockOnProgress).not.toHaveBeenCalled();
+      }
+    );
+
     it("rejects cancelled prepared uploads without reporting completion", async () => {
       const file = new File(["avif"], "prepared.avif", { type: "image/avif" });
       rememberPreparedDropImage(
@@ -163,6 +190,7 @@ describe("multiPartUpload", () => {
           content_type: "image/png",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
 
       // Verify part upload call
@@ -173,6 +201,7 @@ describe("multiPartUpload", () => {
           key: "test-key",
           part_no: 1,
         },
+        signal: expect.any(AbortSignal),
       });
 
       // Verify axios PUT call
@@ -181,6 +210,7 @@ describe("multiPartUpload", () => {
         expect.any(Blob),
         {
           headers: { "Content-Type": "image/png" },
+          signal: expect.any(AbortSignal),
           onUploadProgress: expect.any(Function),
         }
       );
@@ -194,6 +224,7 @@ describe("multiPartUpload", () => {
           parts: [{ part_no: 1, etag: "test-etag" }],
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
 
       expect(result).toEqual({
@@ -236,6 +267,7 @@ describe("multiPartUpload", () => {
           content_type: "image/png",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
 
@@ -280,6 +312,7 @@ describe("multiPartUpload", () => {
           content_type: "image/png",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
 
@@ -298,6 +331,7 @@ describe("multiPartUpload", () => {
           purpose: "decision_entry",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
       expect(mockCommonApiPost).toHaveBeenCalledTimes(3);
     });
@@ -338,6 +372,7 @@ describe("multiPartUpload", () => {
           purpose: "decision_entry",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
 
@@ -365,6 +400,7 @@ describe("multiPartUpload", () => {
           content_type: "image/avif",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
   });
@@ -531,10 +567,12 @@ describe("multiPartUpload", () => {
       expect(mockCommonApiPost).toHaveBeenCalledWith({
         endpoint: "drop-media/multipart-upload/part",
         body: { upload_id: "test-upload-id", key: "test-key", part_no: 1 },
+        signal: expect.any(AbortSignal),
       });
       expect(mockCommonApiPost).toHaveBeenCalledWith({
         endpoint: "drop-media/multipart-upload/part",
         body: { upload_id: "test-upload-id", key: "test-key", part_no: 2 },
+        signal: expect.any(AbortSignal),
       });
 
       // Completion should include both parts
@@ -549,6 +587,7 @@ describe("multiPartUpload", () => {
           ],
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
 
       expect(result.url).toBe("https://cdn.example.com/final-url");
@@ -587,6 +626,7 @@ describe("multiPartUpload", () => {
         retries: 3,
         factor: 2,
         minTimeout: 1000,
+        signal: expect.any(AbortSignal),
       });
     });
   });
@@ -611,6 +651,7 @@ describe("multiPartUpload", () => {
           parts: [{ part_no: 1, etag: "quoted-etag" }], // Quotes removed
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
 
@@ -633,6 +674,7 @@ describe("multiPartUpload", () => {
           parts: [{ part_no: 1, etag: "unquoted-etag" }],
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
   });

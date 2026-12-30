@@ -237,7 +237,6 @@ function CheckWallet({ artistId }: { readonly artistId: bigint }) {
  * to take effect, a new payout address, and a check for any other wallet.
  */
 export function AccountPanel({ viewer }: { readonly viewer: Address }) {
-  const locale = useBrowserLocale();
   const own = useQuery({
     queryKey: [...KEY, viewer.toLowerCase()],
     queryFn: () => readArtistAccount(viewer),
@@ -250,16 +249,27 @@ export function AccountPanel({ viewer }: { readonly viewer: Address }) {
     return (
       <>
         <AccountCard account={own.data} />
-        <details className="tw-text-sm">
-          <summary className="tw-cursor-pointer tw-text-iron-300">{t(locale, "streamSepolia.account.otherTitle")}</summary>
-          <div className="tw-mt-2">
-            <OtherAccount viewer={viewer} nested />
-          </div>
-        </details>
+        <OtherAccountDisclosure viewer={viewer} />
       </>
     );
   }
   return <OtherAccount viewer={viewer} />;
+}
+
+function OtherAccountDisclosure({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="tw-text-sm"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="tw-cursor-pointer tw-text-iron-300">{t(locale, "streamSepolia.account.otherTitle")}</summary>
+      <div className="tw-mt-2">
+        <OtherAccount viewer={viewer} nested enabled={open} />
+      </div>
+    </details>
+  );
 }
 
 /**
@@ -267,7 +277,15 @@ export function AccountPanel({ viewer }: { readonly viewer: Address }) {
  * with, by that account's root wallet. It is shown only when this wallet
  * counts as one of its wallets; otherwise the page says so.
  */
-function OtherAccount({ viewer, nested = false }: { readonly viewer: Address; readonly nested?: boolean }) {
+function OtherAccount({
+  viewer,
+  nested = false,
+  enabled = true,
+}: {
+  readonly viewer: Address;
+  readonly nested?: boolean;
+  readonly enabled?: boolean;
+}) {
   const uid = useId();
   const locale = useBrowserLocale();
   const [typed, setTyped] = useState("");
@@ -276,7 +294,8 @@ function OtherAccount({ viewer, nested = false }: { readonly viewer: Address; re
   const account = useQuery({
     queryKey: [...KEY, viewer.toLowerCase(), "root", root],
     queryFn: () => readArtistAccount(viewer, root!),
-    enabled: root !== null,
+    enabled: enabled && root !== null,
+    ...(nested ? { staleTime: 0 } : {}),
     refetchInterval: 60_000,
   });
   let notice: string | null = null;

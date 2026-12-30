@@ -21,6 +21,9 @@ describe("CreateDropFullMobileMetadata", () => {
         onMetadataRemove={onMetadataRemove}
       />
     );
+    expect(screen.getByRole("form", { name: "Metadata" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Category" })).toBeEnabled();
+    expect(screen.getByRole("textbox", { name: "Value" })).toBeEnabled();
     expect(screen.getByText(/category/i)).toBeInTheDocument();
     expect(screen.getByText(/art/i)).toBeInTheDocument();
   });
@@ -69,7 +72,11 @@ describe("CreateDropFullMobileMetadata", () => {
       target: { value: "Value" },
     });
     fireEvent.click(screen.getByRole("button", { name: /add/i }));
-    fireEvent.click(screen.getByRole("button", { name: /remove file/i }));
+    const removeCategory = screen.getByRole("button", {
+      name: "Remove Category",
+    });
+    expect(removeCategory).toBeDisabled();
+    fireEvent.click(removeCategory);
 
     expect(onMetadataEdit).not.toHaveBeenCalled();
     expect(onMetadataRemove).not.toHaveBeenCalled();

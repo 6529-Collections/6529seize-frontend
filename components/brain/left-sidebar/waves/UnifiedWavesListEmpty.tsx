@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { MinimalWave } from "@/contexts/wave/hooks/useEnhancedWavesListCore";
 import React from "react";
 
@@ -14,13 +17,17 @@ const UnifiedWavesListEmpty: React.FC<UnifiedWavesListEmptyProps> = ({
   isFetchingNextPage,
   emptyMessage,
 }) => {
+  const locale = useBrowserLocale();
+
   if (sortedWaves.length > 0 || isFetching || isFetchingNextPage) {
     return null;
   }
 
   return (
     <div className="tw-px-5 tw-py-4 tw-text-center tw-text-iron-500">
-      <p className="tw-text-sm">{emptyMessage ?? "No waves to display"}</p>
+      <p className="tw-text-sm">
+        {emptyMessage ?? t(locale, "waveStreamControls.noWavesToDisplay")}
+      </p>
     </div>
   );
 };

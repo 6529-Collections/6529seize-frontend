@@ -43,6 +43,25 @@ describe("UserPageStatsActivityWalletTableRowSecondAddress", () => {
     expect(link).toHaveTextContent("Alice");
   });
 
+  it.each([
+    [TransactionType.PURCHASE, "Alice", "から", "/p/0xabc"],
+    [TransactionType.SALE, "Bob", "に", "/p/0xdef"],
+  ] as const)(
+    "keeps the link and Japanese direction for %s",
+    (type, display, suffix, href) => {
+      render(
+        <UserPageStatsActivityWalletTableRowSecondAddress
+          transaction={baseTx}
+          type={type}
+          locale="ja-JP"
+        />
+      );
+      const link = screen.getByRole("link", { name: display });
+      expect(link).toHaveAttribute("href", href);
+      expect(link.parentElement).toHaveTextContent(display + " " + suffix);
+    }
+  );
+
   it("shows to address for sale", () => {
     render(
       <UserPageStatsActivityWalletTableRowSecondAddress

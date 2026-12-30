@@ -1,9 +1,9 @@
 "use client";
 
-import { E2eeRenewalBanner } from "@/components/e2ee/gate/E2eeRenewalBanner";
+import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import React, { useRef } from "react";
-import { E2eeMessagesSection } from "@/components/e2ee/sidebar/E2eeMessagesSection";
+import { E2eeConversationListPage } from "@/components/e2ee/list/E2eeConversationListPage";
 import DirectMessagesList from "../direct-messages/DirectMessagesList";
 import { useLayout } from "../my-stream/layout/LayoutContext";
 
@@ -14,6 +14,7 @@ const BrainMobileMessages: React.FC = () => {
   const { mobileWavesViewStyle } = useLayout();
   const phone = usePhoneMessagesLayout();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  if (isE2eeEnabled()) return <E2eeConversationListPage native />;
   return (
     <div
       data-mobile-bottom-nav-scroll-target="true"
@@ -21,9 +22,6 @@ const BrainMobileMessages: React.FC = () => {
       className={`tw-space-y-4 tw-overflow-y-auto tw-pt-2 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300 ${phone ? "" : "tw-px-2 sm:tw-px-4 md:tw-px-6"} ${floatingDockClearanceClassName}`}
       style={mobileWavesViewStyle}
     >
-      {/* Encrypted chats (D109); renders nothing when the flag is off. */}
-      <E2eeRenewalBanner className={phone ? "tw-mx-4" : ""} />
-      <E2eeMessagesSection variant="app" />
       <DirectMessagesList
         scrollContainerRef={scrollContainerRef}
         phoneRows={phone}

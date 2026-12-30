@@ -111,9 +111,24 @@ test.describe("Core app surface coverage @surface @medium @large", () => {
     await gotoReady(page, "/");
 
     const nav = page.getByRole("navigation", { name: "Desktop navigation" });
+    const network = nav.getByRole("button", { name: "Network & Reputation" });
+    const tdh = nav.getByRole("link", { name: "TDH", exact: true });
+    const nfts = nav.getByRole("button", { name: "NFTs", exact: true });
+    await expect(nfts).toBeEnabled();
+    await nfts.focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      nav.getByRole("link", { name: "Museum", exact: true })
+    ).toBeFocused();
     await nav.getByRole("button", { name: "About", exact: true }).click();
-    await nav.getByRole("button", { name: "Network & Reputation" }).click();
-    await nav.getByRole("link", { name: "TDH", exact: true }).click();
+    await expect(network).toBeVisible();
+    await network.focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      nav.getByRole("button", { name: "Safe Collecting", exact: true })
+    ).toBeFocused();
+    await network.click();
+    await tdh.click();
 
     await expect(page).toHaveURL(/\/network\/tdh$/, {
       timeout: NAVIGATION_TIMEOUT_MS,
@@ -132,8 +147,51 @@ test.describe("Core app surface coverage @surface @medium @large", () => {
 
     await gotoReady(page, "/");
 
-    await page.getByRole("button", { name: "Open menu" }).click();
+    const open = page.getByRole("button", { name: "Open menu", exact: true });
+    await expect(open).toBeEnabled();
+    await open.press("Enter");
+    const sidebar = page.getByRole("group", { name: "Primary sidebar" });
+    const home = sidebar.getByRole("link", { name: /^6529Seize/ });
+    const connect = sidebar.getByRole("button", {
+      name: "Connect Wallet",
+      exact: true,
+    });
+    await expect(home).toBeFocused();
+    await expect(connect).toBeEnabled();
+    await page.keyboard.press("Shift+Tab");
+    await expect(connect).toBeFocused();
+    await expect(connect).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Tab");
+    await expect(home).toBeFocused();
+    await expect(home).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(open).toBeFocused();
+    await open.click();
     const nav = page.getByRole("navigation", { name: "Desktop navigation" });
+    await nav.getByRole("button", { name: "NFTs" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      nav.getByRole("link", { name: "Museum", exact: true })
+    ).toBeFocused();
+    const join = nav.getByRole("link", { name: "Join 6529", exact: true });
+    await expect(join).toBeVisible();
+    const enlarged = await page.addStyleTag({
+      content:
+        "[data-primary-sidebar] nav span { font-size: 200% !important; line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }",
+    });
+    try {
+      const label = join.getByText("Join 6529", { exact: true });
+      await expect(label).toHaveCSS("white-space", "normal");
+      await expect
+        .poll(() =>
+          label.evaluate((element) => element.scrollWidth - element.clientWidth)
+        )
+        .toBeLessThanOrEqual(1);
+    } finally {
+      await enlarged.evaluate((node) => {
+        node.parentNode?.removeChild(node);
+      });
+    }
     await nav.getByRole("button", { name: "NFTs" }).click();
     await nav
       .getByLabel("NFTs items")

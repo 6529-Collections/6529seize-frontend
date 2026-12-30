@@ -7,8 +7,9 @@ import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -42,6 +43,13 @@ export const recipientName = (person: DirectMessageRecipient): string =>
   person.primary_wallet ??
   person.wallet ??
   "";
+
+function recipientDirection(person: DirectMessageRecipient): "ltr" | "auto" {
+  const name = recipientName(person);
+  return name === person.primary_wallet || name === person.wallet
+    ? "ltr"
+    : "auto";
+}
 
 function RecipientAvatar({
   person,
@@ -113,15 +121,13 @@ export default function DirectMessageRecipients({
   const search = query.trim();
   const canSearch = search.length >= 3;
   const showResults = canSearch && (!dismissibleResults || resultsOpen);
-  const params = { param: search, only_profile_owners: "true", sort: "level" };
   const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: [QueryKey.PROFILE_SEARCH, params],
+    queryKey: [
+      QueryKey.PROFILE_SEARCH,
+      { param: search, only_profile_owners: "true" },
+    ],
     queryFn: ({ signal }) =>
-      commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params,
-        signal,
-      }),
+      searchIdentities({ search, onlyProfileOwners: true, signal }),
     enabled: canSearch,
     refetchOnWindowFocus: false,
   });
@@ -130,6 +136,8 @@ export default function DirectMessageRecipients({
     if (dismissibleResults && showResults && event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
+      // Focus can reopen the results, so close them after moving focus.
+      inputRef.current?.focus();
       setResultsOpen(false);
     }
   };
@@ -169,19 +177,22 @@ export default function DirectMessageRecipients({
       <div className="tw-flex tw-min-h-[50px] tw-flex-wrap tw-items-center tw-gap-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-[7px] focus-within:tw-border-primary-400 focus-within:tw-ring-1 focus-within:tw-ring-primary-400">
         <label
           htmlFor={inputId}
-          className="tw-m-0 tw-mr-0.5 tw-text-[15px] tw-font-medium tw-text-iron-400"
+          className="tw-m-0 tw-me-0.5 tw-text-[15px] tw-font-medium tw-text-iron-400"
         >
           {t(locale, "quickDm.recipientLabel")}
         </label>
         {selected.map((person) => (
           <span
             key={recipientKey(person)}
-            className="tw-inline-flex tw-min-h-8 tw-max-w-full tw-items-center tw-gap-1.5 tw-rounded-full tw-bg-iron-800 tw-pl-1 tw-text-[13px] tw-font-semibold tw-text-iron-50"
+            className="tw-inline-flex tw-min-h-8 tw-max-w-full tw-items-center tw-gap-1.5 tw-rounded-full tw-bg-iron-800 tw-ps-1 tw-text-[13px] tw-font-semibold tw-text-iron-50"
           >
             <RecipientAvatar person={person} small />
-            <span className="tw-min-w-0 tw-max-w-[140px] tw-truncate">
+            <bdi
+              dir={recipientDirection(person)}
+              className="tw-min-w-0 tw-max-w-[140px] tw-truncate"
+            >
               {recipientName(person)}
-            </span>
+            </bdi>
             <IconButton
               type="button"
               disabled={disabled}
@@ -319,15 +330,17 @@ export default function DirectMessageRecipients({
                       inputRef.current?.focus();
                     }
                   }}
-                  className="tw-flex tw-min-h-[62px] tw-w-full tw-items-center tw-gap-3 tw-rounded-xl tw-border-0 tw-bg-transparent tw-px-1.5 tw-py-2 tw-text-left tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 active:tw-bg-iron-900 desktop-hover:hover:tw-bg-iron-950"
+                  className="tw-flex tw-min-h-[62px] tw-w-full tw-items-center tw-gap-3 tw-rounded-xl tw-border-0 tw-bg-transparent tw-px-1.5 tw-py-2 tw-text-start tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 active:tw-bg-iron-900 desktop-hover:hover:tw-bg-iron-950"
                 >
                   <RecipientAvatar person={person} />
                   <span className="tw-min-w-0 tw-flex-1">
                     <span className="tw-block tw-truncate tw-text-[15px] tw-font-semibold tw-leading-5 tw-text-iron-50">
-                      <MatchingHandle
-                        name={recipientName(person)}
-                        query={search}
-                      />
+                      <bdi dir={recipientDirection(person)}>
+                        <MatchingHandle
+                          name={recipientName(person)}
+                          query={search}
+                        />
+                      </bdi>
                     </span>
                     <span className="tw-mt-0.5 tw-block tw-text-[13px] tw-font-medium tw-leading-[18px] tw-text-iron-400">
                       {details}

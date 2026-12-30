@@ -2,6 +2,8 @@ import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { formatNumber, formatPercent } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type {
   CreateWaveConfig,
@@ -102,7 +104,7 @@ export function buildCreateWaveReview({
   readonly locale: SupportedLocale;
   readonly parentWaveName?: string | null | undefined;
 }): WaveRules {
-  const rules = buildWaveRules({ config, groupsCache });
+  const rules = buildWaveRules({ config, groupsCache, locale });
   const identityRows: WaveRuleRow[] = [
     {
       id: "name",

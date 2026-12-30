@@ -4,6 +4,7 @@ import Button from "@/components/utils/button/Button";
 import { MOBILE_BOTTOM_NAV_DOCK_MEASUREMENT_WINDOW_MS } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMeasuredMobileBottomNavDockBottom } from "@/hooks/useMeasuredMobileBottomNavDockBottom";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import {
   useCallback,
@@ -111,7 +112,7 @@ export default function CollectSelectionBar({
                 {total !== null && (
                   <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-text-iron-400">
                     {t(locale, "collect.selection.estimate", {
-                      price: marketAmount(total, MARKET_ZERO),
+                      price: marketAmount(total, MARKET_ZERO, locale),
                     })}
                   </p>
                 )}

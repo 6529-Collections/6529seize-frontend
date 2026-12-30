@@ -1,4 +1,7 @@
 "use client";
+import { t as translateUi } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
@@ -8,6 +11,8 @@ import { useEffect, useRef } from "react";
 import { useTransfer } from "./TransferState";
 
 export default function TransferToggle() {
+  const locale = useBrowserLocale();
+
   const t = useTransfer();
   const { isConnected, seizeConnect, seizeConnectOpen } =
     useSeizeConnectContext();
@@ -59,9 +64,11 @@ export default function TransferToggle() {
         }
       }}
       variant="primary"
-      size="md"
+      size="sm"
     >
-      {t.enabled ? "Exit Transfer" : "Transfer"}
+      {t.enabled
+        ? translateUi(locale, "artBrowse.exitTransfer")
+        : translateUi(locale, "artBrowse.transfer")}
       <FontAwesomeIcon icon={faRightLeft} />
     </Button>
   );

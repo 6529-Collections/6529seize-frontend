@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ArtistActiveSubmissionContent } from "@/components/waves/drops/ArtistActiveSubmissionContent";
@@ -7,6 +8,11 @@ import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { createMockDrop } from "@/__tests__/utils/editDropTestUtils";
 import { useSubmissionDrops } from "@/hooks/useUserArtSubmissions";
 import { mockDefaultTimeZone } from "@/__tests__/utils/timeZoneHydration";
+
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
 
 // Mock dependencies
 const mockPush = jest.fn();
@@ -107,6 +113,7 @@ describe("ArtistActiveSubmissionContent", () => {
   };
 
   beforeEach(() => {
+    mockLocale = "en-US";
     jest.clearAllMocks();
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
     // Reset to default mock state with submissions
@@ -136,14 +143,33 @@ describe("ArtistActiveSubmissionContent", () => {
 
     renderWithProviders(<ArtistActiveSubmissionContent {...defaultProps} />);
 
-    const firstSubmission = screen
-      .getByText("Test Artwork 1")
-      .closest(".tw-group");
-    expect(firstSubmission).not.toBeNull();
-    fireEvent.click(firstSubmission!);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Test Artwork 1" })
+    );
 
     expect(mockPush).toHaveBeenCalledWith("/test-path?drop=drop-1");
   });
+
+  it.each(["{Enter}", " "])(
+    "opens the focused submission once with %s",
+    async (key) => {
+      const keyboard = userEvent.setup();
+      mockUseSearchParams.mockReturnValue(new URLSearchParams("tab=artists"));
+      renderWithProviders(<ArtistActiveSubmissionContent {...defaultProps} />);
+
+      await keyboard.tab();
+      expect(
+        screen.getByRole("button", { name: "Open Test Artwork 1" })
+      ).toHaveFocus();
+      await keyboard.keyboard(key);
+
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith(
+        "/test-path?tab=artists&drop=drop-1"
+      );
+      expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("renders submissions when data is available", () => {
     renderWithProviders(<ArtistActiveSubmissionContent {...defaultProps} />);
@@ -205,7 +231,7 @@ describe("ArtistActiveSubmissionContent", () => {
       expect(mockPush).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
 
-      fireEvent.click(screen.getByText("Artwork 0"));
+      fireEvent.click(screen.getByRole("button", { name: "Open Artwork 0" }));
       expect(mockPush).toHaveBeenCalledWith("/test-path?drop=promise-0");
       expect(onClose).toHaveBeenCalledTimes(1);
     }
@@ -307,11 +333,9 @@ describe("ArtistActiveSubmissionContent", () => {
 
     renderWithProviders(<ArtistActiveSubmissionContent {...defaultProps} />);
 
-    const firstSubmission = screen
-      .getByText("Test Artwork 1")
-      .closest(".tw-group");
-    expect(firstSubmission).not.toBeNull();
-    fireEvent.click(firstSubmission!);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Test Artwork 1" })
+    );
 
     expect(mockPush).toHaveBeenCalledWith("/test-path?drop=drop-1");
   });
@@ -343,13 +367,31 @@ describe("ArtistActiveSubmissionContent", () => {
       <ArtistActiveSubmissionContent {...defaultProps} onClose={mockOnClose} />
     );
 
-    const firstSubmission = screen
-      .getByText("Test Artwork 1")
-      .closest(".tw-group");
-    expect(firstSubmission).not.toBeNull();
-    fireEvent.click(firstSubmission!);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Test Artwork 1" })
+    );
 
     expect(mockOnClose).toHaveBeenCalled();
+  });
+
+  it("formats submission dates in the selected language", () => {
+    mockLocale = "de-DE";
+    const restoreZone = mockDefaultTimeZone("UTC");
+    try {
+      renderWithProviders(<ArtistActiveSubmissionContent {...defaultProps} />);
+      expect(
+        screen.getByText(
+          new Intl.DateTimeFormat("de-DE", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(Date.UTC(2022, 0, 1))
+        )
+      ).toBeInTheDocument();
+    } finally {
+      restoreZone();
+    }
   });
 
   // The submissions are created at 2022-01-01T00:00Z and 2022-01-02T00:00Z.
@@ -444,5 +486,8 @@ describe("ArtistActiveSubmissionContent", () => {
 
     // Should not crash and should still render the submission
     expect(screen.getByTestId("media-display")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open Untitled drop" })
+    ).toBeInTheDocument();
   });
 });

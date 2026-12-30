@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  PageShareLocaleContext,
+  usePageShareLocale,
+} from "./usePageShareLocale";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { ConnectionShareNotice } from "./ConnectionShareNotice";
@@ -12,18 +16,14 @@ import { DesktopConnectionLink } from "./DesktopConnectionLink";
 import DeviceConnectionShare from "./DeviceConnectionShare";
 import { faCopy, faRotate } from "@fortawesome/free-solid-svg-icons";
 import FontAwesomeSvgIcon from "@/components/common/icons/FontAwesomeSvgIcon";
-import {
-  ArrowDownTrayIcon,
-  ComputerDesktopIcon,
-  EllipsisHorizontalIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
 import {
   type CSSProperties,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -31,7 +31,6 @@ import { Tooltip } from "react-tooltip";
 
 import { t, type MessageKey } from "@/i18n/messages";
 import {
-  HEADER_SHARE_LOCALE,
   isDesktopConnectionTarget,
   Mode,
   PageShareTarget,
@@ -40,17 +39,13 @@ import {
 import type { HeaderShareModalViewProps } from "./HeaderShareModalView.types";
 import {
   buildNavigateDeepLinkUrl,
-  buildSocialShareUrls,
   getDesktopConnectionShareScheme,
   type ConnectionShareStatus,
 } from "./shareUtils";
-import { FarcasterLogo, XLogo } from "./SocialShareIcons";
+import { PageShareActions } from "./PageShareActions";
 import { useSystemShare } from "./useSystemShare";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 
-const SHARE_ACTION_CLASS_NAME =
-  "tw-inline-flex tw-h-12 tw-w-full tw-items-center tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-text-left tw-text-sm tw-font-medium tw-text-iron-200 tw-no-underline tw-transition-colors hover:tw-border-iron-500 hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
-const SHARE_ACTION_ICON_CLASS_NAME = "tw-size-5 tw-flex-shrink-0";
 const CONNECTION_SHARE_STATUS_KEYS = {
   loading: "headerShare.connectionRefresh.loading",
   ready: "headerShare.connectionRefresh.ready",
@@ -114,13 +109,28 @@ export function HeaderShareModalView({
   isMobile,
   isElectron,
 }: HeaderShareModalViewProps) {
+  const locale = usePageShareLocale();
+  const copiedLabel = t(locale, "headerShare.copy.copied");
   useAndroidBackLayer(shouldRender, dialogRef, onClose);
   const [connectionMode, setConnectionMode] = useState<
     "only" | "secure" | null
   >(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+  // Switching steps removes the focused button. Keep keyboard navigation inside the dialog.
+  const previousMode = useRef(connectionMode);
+  useLayoutEffect(() => {
+    const changed = previousMode.current !== connectionMode;
+    previousMode.current = connectionMode;
+    if (changed && open && document.activeElement === document.body) {
+      dialogRef.current
+        ?.querySelector<HTMLElement>("#header-share-title")
+        ?.focus();
+    }
+  }, [connectionMode, dialogRef, open]);
   const [previousOpen, setPreviousOpen] = useState(open);
   if (open !== previousOpen) {
     setPreviousOpen(open);
+    setCopyFailed(false);
     if (open || connectionMode === "secure") setConnectionMode(null);
   }
   const isConnectMode = mode === Mode.CONNECT;
@@ -130,12 +140,7 @@ export function HeaderShareModalView({
     ? desktopConnectionShareStatus
     : mobileConnectionShareStatus;
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const {
-    isAvailable: isSystemShareAvailable,
-    isPending: isSystemSharePending,
-    isUnavailable: isSystemShareUnavailable,
-    shareCurrentPage,
-  } = useSystemShare({
+  const systemShare = useSystemShare({
     enabled:
       mode === Mode.PAGE_SHARE && isVisible && Boolean(navigateBrowserUrl),
     usePublicUrl: false,
@@ -156,13 +161,13 @@ export function HeaderShareModalView({
     connectionMode !== null
   );
   const closeAriaLabel = t(
-    HEADER_SHARE_LOCALE,
+    locale,
     isConnectMode
       ? "headerShare.connectModal.closeAriaLabel"
       : "headerShare.shareModal.closeAriaLabel"
   );
   const backdropAriaLabel = t(
-    HEADER_SHARE_LOCALE,
+    locale,
     isConnectMode
       ? "headerShare.connectModal.backdropAriaLabel"
       : "headerShare.shareModal.backdropAriaLabel"
@@ -186,7 +191,7 @@ export function HeaderShareModalView({
             style={{ imageRendering: "pixelated" }}
           />
         ) : (
-          <div className="tw-h-full tw-w-full tw-animate-pulse tw-rounded-md tw-bg-iron-900/40" />
+          <div className="tw-h-full tw-w-full tw-rounded-md tw-bg-iron-900/40 motion-safe:tw-animate-pulse" />
         )}
       </div>
     );
@@ -197,7 +202,7 @@ export function HeaderShareModalView({
       return {
         content: renderQRCodeImage(
           navigateAppSrc,
-          t(HEADER_SHARE_LOCALE, "headerShare.qr.mobileAlt")
+          t(locale, "headerShare.qr.mobileAlt")
         ),
         url: navigateAppUrl,
       };
@@ -206,7 +211,7 @@ export function HeaderShareModalView({
     return {
       content: renderQRCodeImage(
         navigateBrowserSrc,
-        t(HEADER_SHARE_LOCALE, "headerShare.qr.browserAlt")
+        t(locale, "headerShare.qr.browserAlt")
       ),
       url: navigateBrowserUrl,
     };
@@ -235,18 +240,14 @@ export function HeaderShareModalView({
       return {
         content: renderQRCodeImage(
           shareConnectionSrc,
-          t(HEADER_SHARE_LOCALE, "headerShare.qr.shareConnectionAlt")
+          t(locale, "headerShare.qr.shareConnectionAlt")
         ),
         url: shareConnectionAppUrl,
       };
     }
 
     return {
-      content: (
-        <span>
-          {t(HEADER_SHARE_LOCALE, "headerShare.invalidConnectTarget")}
-        </span>
-      ),
+      content: <span>{t(locale, "headerShare.invalidConnectTarget")}</span>,
       url: "",
     };
   };
@@ -274,6 +275,7 @@ export function HeaderShareModalView({
   const copyUrl = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
+      setCopyFailed(false);
       setUrlCopied(true);
       if (copyTimeoutRef.current) {
         clearTimeout(copyTimeoutRef.current);
@@ -282,8 +284,9 @@ export function HeaderShareModalView({
         setUrlCopied(false);
         copyTimeoutRef.current = null;
       }, COPY_FEEDBACK_DURATION_MS);
-    } catch (error) {
-      console.error("Failed to copy share URL to clipboard", error);
+    } catch {
+      setUrlCopied(false);
+      setCopyFailed(true);
     }
   };
 
@@ -292,12 +295,9 @@ export function HeaderShareModalView({
     refresh = refreshConnectionShare,
     loading = isConnectionShareLoading
   ) => {
-    const refreshLabel = t(
-      HEADER_SHARE_LOCALE,
-      "headerShare.connectionRefresh.action"
-    );
+    const refreshLabel = t(locale, "headerShare.connectionRefresh.action");
     const unavailableLabel = t(
-      HEADER_SHARE_LOCALE,
+      locale,
       loading
         ? "headerShare.connectionRefresh.loading"
         : "headerShare.connectionRefresh.unavailable"
@@ -307,7 +307,7 @@ export function HeaderShareModalView({
     const isSetupLink = url.includes(DEVICE_SETUP_FRAGMENT_MARKER);
     let urlText = url || unavailableLabel;
     if (url && isSetupLink) {
-      urlText = t(HEADER_SHARE_LOCALE, "headerShare.connectionRefresh.ready");
+      urlText = t(locale, "headerShare.connectionRefresh.ready");
     }
 
     return (
@@ -322,7 +322,7 @@ export function HeaderShareModalView({
           </div>
           <IconButton
             type="button"
-            aria-label={t(HEADER_SHARE_LOCALE, "headerShare.copy.ariaLabel")}
+            aria-label={t(locale, "headerShare.copy.ariaLabel")}
             disabled={!url || loading}
             size={32}
             variant="ghost"
@@ -363,9 +363,7 @@ export function HeaderShareModalView({
           id="copy-url-tooltip"
           place="top-end"
           content={
-            urlCopied
-              ? t(HEADER_SHARE_LOCALE, "headerShare.copy.copied")
-              : t(HEADER_SHARE_LOCALE, "headerShare.copy.default")
+            urlCopied ? copiedLabel : t(locale, "headerShare.copy.default")
           }
           openEvents={isMobile ? { click: true } : { mouseenter: true }}
           closeEvents={isMobile ? { click: true } : { mouseleave: true }}
@@ -383,19 +381,19 @@ export function HeaderShareModalView({
 
     const getTargetButtonClassName = (active: boolean) => {
       const baseClassName =
-        "tw-inline-flex tw-h-9 tw-w-full tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-px-3 tw-text-sm tw-font-medium tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
+        "tw-inline-flex tw-min-h-11 tw-w-full tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-sm tw-font-medium tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 motion-reduce:tw-transition-none";
       return active
-        ? `${baseClassName} tw-bg-iron-700 tw-text-iron-50`
+        ? `${baseClassName} tw-bg-iron-700 tw-text-iron-50 tw-underline tw-decoration-2 tw-underline-offset-4`
         : `${baseClassName} tw-bg-iron-900 tw-text-iron-400 hover:tw-bg-iron-800 hover:tw-text-iron-100`;
     };
 
     return (
       <fieldset
         data-testid="page-share-target-menu"
-        className="tw-m-0 tw-flex tw-w-48 tw-min-w-0 tw-flex-col tw-gap-1 tw-border-0 tw-p-0 sm:tw-w-full"
+        className="tw-m-0 tw-flex tw-w-48 tw-min-w-0 tw-max-w-full tw-flex-col tw-gap-1 tw-border-0 tw-p-0 sm:tw-w-full"
       >
         <legend className="tw-sr-only">
-          {t(HEADER_SHARE_LOCALE, "headerShare.menu.qrTarget")}
+          {t(locale, "headerShare.menu.qrTarget")}
         </legend>
         <div className="tw-grid tw-grid-cols-2 tw-gap-2">
           <button
@@ -406,7 +404,7 @@ export function HeaderShareModalView({
             )}
             onClick={() => setPageShareTarget(PageShareTarget.BROWSER)}
           >
-            {t(HEADER_SHARE_LOCALE, "headerShare.menu.browser")}
+            {t(locale, "headerShare.menu.browser")}
           </button>
           <button
             type="button"
@@ -416,128 +414,16 @@ export function HeaderShareModalView({
             )}
             onClick={() => setPageShareTarget(PageShareTarget.APP)}
           >
-            {t(HEADER_SHARE_LOCALE, "headerShare.menu.app")}
+            {t(locale, "headerShare.menu.app")}
           </button>
         </div>
       </fieldset>
     );
   };
 
-  const renderPageShareActions = (url: string, desktopUrl: string) => {
-    if (mode !== Mode.PAGE_SHARE || !url) {
-      return null;
-    }
-
-    const shareTitle =
-      typeof document === "undefined"
-        ? "6529"
-        : document.title.trim() || "6529";
-    const socialShareUrls = buildSocialShareUrls({
-      url,
-      title: shareTitle,
-    });
-    const copyLabel = t(
-      HEADER_SHARE_LOCALE,
-      urlCopied ? "headerShare.copy.copied" : "headerShare.copy.default"
-    );
-    let liveStatus = "";
-    if (isSystemShareUnavailable) {
-      liveStatus = t(
-        HEADER_SHARE_LOCALE,
-        "headerShare.social.systemShareUnavailable"
-      );
-    } else if (urlCopied) {
-      liveStatus = t(HEADER_SHARE_LOCALE, "headerShare.copy.copied");
-    }
-    return (
-      <div
-        data-testid="page-share-actions"
-        className="tw-flex tw-w-full tw-flex-col tw-gap-2"
-      >
-        <button
-          type="button"
-          onClick={() => void copyUrl(url)}
-          className={`${SHARE_ACTION_CLASS_NAME} ${
-            urlCopied
-              ? "tw-border-green-500 tw-bg-green-500/15 !tw-text-success"
-              : ""
-          }`}
-        >
-          <FontAwesomeSvgIcon
-            icon={faCopy}
-            className={`${SHARE_ACTION_ICON_CLASS_NAME} ${
-              urlCopied ? "!tw-text-success" : ""
-            }`}
-            aria-hidden="true"
-          />
-          <span className={urlCopied ? "!tw-text-success" : undefined}>
-            {copyLabel}
-          </span>
-        </button>
-        {desktopUrl && (
-          <a href={desktopUrl} className={SHARE_ACTION_CLASS_NAME}>
-            <ComputerDesktopIcon
-              className={SHARE_ACTION_ICON_CLASS_NAME}
-              aria-hidden="true"
-            />
-            <span>{t(HEADER_SHARE_LOCALE, "headerShare.social.desktop")}</span>
-          </a>
-        )}
-        <a
-          href={socialShareUrls.x}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={SHARE_ACTION_CLASS_NAME}
-        >
-          <XLogo className={SHARE_ACTION_ICON_CLASS_NAME} />
-          <span>{t(HEADER_SHARE_LOCALE, "headerShare.social.x")}</span>
-        </a>
-        <a
-          href={socialShareUrls.farcaster}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={SHARE_ACTION_CLASS_NAME}
-        >
-          <FarcasterLogo className={SHARE_ACTION_ICON_CLASS_NAME} />
-          <span>{t(HEADER_SHARE_LOCALE, "headerShare.social.farcaster")}</span>
-        </a>
-        {isSystemShareAvailable && (
-          <button
-            type="button"
-            aria-label={t(
-              HEADER_SHARE_LOCALE,
-              "headerShare.social.systemShare"
-            )}
-            onClick={() => void shareCurrentPage()}
-            disabled={isSystemSharePending}
-            aria-busy={isSystemSharePending ? "true" : undefined}
-            className={`${SHARE_ACTION_CLASS_NAME} disabled:tw-cursor-wait disabled:tw-opacity-70`}
-          >
-            <EllipsisHorizontalIcon
-              className={SHARE_ACTION_ICON_CLASS_NAME}
-              aria-hidden="true"
-            />
-            <span>{t(HEADER_SHARE_LOCALE, "headerShare.social.more")}</span>
-          </button>
-        )}
-        <span
-          className={
-            isSystemShareUnavailable
-              ? "tw-w-full tw-text-sm tw-text-iron-400"
-              : "tw-sr-only"
-          }
-          role="status"
-          aria-live="polite"
-        >
-          {liveStatus}
-        </span>
-      </div>
-    );
-  };
-
   function renderActiveContent() {
     const { content, url } = getDisplayContent();
-    const pageShareQrSize = isSystemShareAvailable ? "14.25rem" : "10.75rem";
+    const pageShareQrSize = systemShare.isAvailable ? "14.25rem" : "10.75rem";
     const qrContent = (
       <div
         id="header-share-content"
@@ -584,7 +470,15 @@ export function HeaderShareModalView({
             data-testid="page-share-actions-column"
             className="tw-flex tw-items-center"
           >
-            {renderPageShareActions(navigateBrowserUrl, navigateCoreUrl)}
+            <PageShareActions
+              locale={locale}
+              url={navigateBrowserUrl}
+              desktopUrl={navigateCoreUrl}
+              copyUrl={copyUrl}
+              urlCopied={urlCopied}
+              copyFailed={copyFailed}
+              systemShare={systemShare}
+            />
           </div>
         </div>
       );
@@ -600,6 +494,7 @@ export function HeaderShareModalView({
   ) {
     const goBack = () => {
       setUrlCopied(false);
+      setCopyFailed(false);
       setConnectionMode(null);
     };
     const footer = <ConnectDeviceFooter onBack={goBack} />;
@@ -612,7 +507,7 @@ export function HeaderShareModalView({
           renderLink={(link, refresh, loading) => (
             <>
               <h3 className="tw-m-0 tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50">
-                {t(HEADER_SHARE_LOCALE, "headerShare.connectModal.asSecure", {
+                {t(locale, "headerShare.connectModal.asSecure", {
                   name,
                 })}
               </h3>
@@ -626,7 +521,7 @@ export function HeaderShareModalView({
                 <div className="tw-aspect-square tw-w-full tw-overflow-hidden tw-rounded-lg">
                   {renderQRCodeImage(
                     link.qr,
-                    t(HEADER_SHARE_LOCALE, "e2ee.connectionSetup.qr")
+                    t(locale, "headerShare.qr.secureAlt")
                   )}
                 </div>
               )}
@@ -660,7 +555,7 @@ export function HeaderShareModalView({
     return (
       <>
         <h3 className="tw-m-0 tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50">
-          {t(HEADER_SHARE_LOCALE, "headerShare.connectModal.as", { name })}
+          {t(locale, "headerShare.connectModal.as", { name })}
         </h3>
         <div
           data-testid="connection-share-content"
@@ -672,9 +567,7 @@ export function HeaderShareModalView({
             aria-live="polite"
             aria-atomic="true"
           >
-            {connectionStatusKey
-              ? t(HEADER_SHARE_LOCALE, connectionStatusKey)
-              : ""}
+            {connectionStatusKey ? t(locale, connectionStatusKey) : ""}
           </span>
           <div
             data-testid="connection-share-reserved-space"
@@ -716,24 +609,27 @@ export function HeaderShareModalView({
 
   return (
     <div
-      className={`tailwind-scope tw-fixed tw-inset-0 tw-z-50 tw-flex tw-items-center tw-justify-center tw-bg-black/70 tw-p-2 tw-transition-opacity tw-duration-200 sm:tw-p-4 ${
+      lang={locale}
+      className={`tailwind-scope tw-fixed tw-inset-0 tw-z-50 tw-flex tw-items-center tw-justify-center tw-bg-black/70 tw-p-2 tw-transition-opacity tw-duration-200 motion-reduce:tw-transition-none sm:tw-p-4 ${
         isVisible ? "tw-opacity-100" : "tw-opacity-0"
       }`}
     >
       <button
         type="button"
+        tabIndex={-1}
         aria-label={backdropAriaLabel}
         className="tw-absolute tw-inset-0 tw-border-0 tw-bg-transparent"
         onClick={onClose}
       />
       <dialog
+        lang={locale}
         ref={dialogRef}
         open
         tabIndex={-1}
         aria-modal="true"
         aria-labelledby="header-share-title"
         data-testid="header-share-modal"
-        className={`tw-relative tw-flex tw-max-h-full tw-w-full tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-0 tw-text-left tw-shadow-xl tw-transition-all tw-duration-200 ${modalMaxWidthClassName} ${
+        className={`tw-relative tw-flex tw-max-h-full tw-w-full tw-min-w-0 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-0 tw-text-left tw-shadow-xl tw-transition-all tw-duration-200 [overflow-wrap:anywhere] motion-reduce:tw-transition-none ${modalMaxWidthClassName} ${
           isVisible
             ? "tw-translate-y-0 tw-scale-100 tw-opacity-100"
             : "tw-translate-y-1 tw-scale-95 tw-opacity-0"
@@ -743,28 +639,29 @@ export function HeaderShareModalView({
           <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-2">
             <h2
               id="header-share-title"
+              tabIndex={-1}
               className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
             >
-              {t(HEADER_SHARE_LOCALE, modalTitleKey)}
+              {t(locale, modalTitleKey)}
             </h2>
             {isConnectMode && (
               <Link
                 href="/about/6529-apps"
                 onClick={onClose}
-                aria-label={t(
-                  HEADER_SHARE_LOCALE,
+                aria-label={`${t(
+                  locale,
+                  "headerShare.connectModal.downloadApps"
+                )} — ${t(
+                  locale,
                   "headerShare.connectModal.downloadAppsAriaLabel"
-                )}
+                )}`}
                 className="tw-inline-flex tw-items-center tw-gap-1.5 tw-rounded-sm tw-py-1 tw-text-xs tw-font-medium tw-text-iron-400 tw-no-underline tw-transition-colors hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
               >
                 <ArrowDownTrayIcon
                   aria-hidden="true"
                   className="tw-size-4 tw-flex-shrink-0"
                 />
-                {t(
-                  HEADER_SHARE_LOCALE,
-                  "headerShare.connectModal.downloadApps"
-                )}
+                {t(locale, "headerShare.connectModal.downloadApps")}
               </Link>
             )}
           </div>
@@ -784,9 +681,21 @@ export function HeaderShareModalView({
           className="tw-flex tw-min-h-0 tw-flex-col tw-gap-3 tw-overflow-y-auto tw-px-5 tw-pb-5 tw-pt-2"
         >
           {isConnectMode ? (
-            <ConnectDeviceContent account={account}>
-              {renderActiveContent()}
-            </ConnectDeviceContent>
+            <PageShareLocaleContext.Provider value={locale}>
+              <ConnectDeviceContent account={account}>
+                {renderActiveContent()}
+                <span
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className={
+                    copyFailed ? "tw-text-sm tw-text-iron-200" : "tw-sr-only"
+                  }
+                >
+                  {copyFailed && t(locale, "headerShare.copy.failed")}
+                  {urlCopied && copiedLabel}
+                </span>
+              </ConnectDeviceContent>
+            </PageShareLocaleContext.Provider>
           ) : (
             renderActiveContent()
           )}

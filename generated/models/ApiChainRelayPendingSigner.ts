@@ -13,6 +13,9 @@
 
 
 export class ApiChainRelayPendingSigner {
+    /**
+    * 0 for the identity wallet that starts the join, 4 for the joining wallet, 2 for each other wallet of the identity that also signs.
+    */
     'role': ApiChainRelayPendingSignerRoleEnum;
     'key_type': ApiChainRelayPendingSignerKeyTypeEnum;
     'signer': string;
@@ -71,6 +74,7 @@ export class ApiChainRelayPendingSigner {
 
 export enum ApiChainRelayPendingSignerRoleEnum {
     NUMBER_0 = 0,
+    NUMBER_2 = 2,
     NUMBER_4 = 4
 }
 export enum ApiChainRelayPendingSignerKeyTypeEnum {

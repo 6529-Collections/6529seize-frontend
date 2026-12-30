@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/date-controls";
 import { getLocalDateInputValue } from "@/helpers/block-finder.helpers";
 import { faCalendarDays, faClock } from "@fortawesome/free-regular-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -21,6 +24,7 @@ export default function BlockPickerDateSelect({
   time: string;
   setTime: (time: string) => void;
 }) {
+  const locale = useBrowserLocale();
   const minDate = useSyncExternalStore(
     subscribeToLocalDate,
     getLocalDateSnapshot,
@@ -34,7 +38,7 @@ export default function BlockPickerDateSelect({
           htmlFor="block-picker-date"
           className="tw-block tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-300"
         >
-          Select date
+          {t(locale, "dateControls.blockFinder.chooseDate")}
         </label>
         <div className="tw-relative tw-mt-1.5">
           <input
@@ -60,7 +64,7 @@ export default function BlockPickerDateSelect({
           htmlFor="block-picker-time"
           className="tw-block tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-300"
         >
-          Select time
+          {t(locale, "dateControls.blockFinder.chooseTime")}
         </label>
         <div className="tw-relative tw-mt-1.5">
           <input

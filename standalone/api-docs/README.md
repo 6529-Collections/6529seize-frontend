@@ -95,8 +95,9 @@ This folder is its own install root, with its own `package.json`,
 `pnpm-lock.yaml` and `pnpm-workspace.yaml`. Fumadocs UI needs Tailwind CSS 4
 and the app uses Tailwind CSS 3, so the two cannot share one dependency tree.
 Installs run through `scripts/run-secure-pnpm.cjs` with this folder as the
-repository root: the same Socket Firewall, public-package policy and
-seven-day release age as `6529 ci`. The policy requires this folder's
+repository root. The same Socket Firewall and public-package checks apply
+as in `6529 ci`. The app and docs both set `minimumReleaseAge: 0` to allow
+newly published fixes immediately. The policy requires this folder's
 `pnpm-workspace.yaml` to carry the app's `allowBuilds` list and overrides.
 
 The app's ESLint, TypeScript, and knip configs skip this folder; `next build`

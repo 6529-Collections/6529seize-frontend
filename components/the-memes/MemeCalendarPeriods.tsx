@@ -1,3 +1,4 @@
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import {
   dateFromMintNumber,
   displayedEonNumberFromIndex,
@@ -37,6 +38,7 @@ export default function MemeCalendarPeriods({
   readonly yearHref?: string | undefined;
   readonly showOnlySeasonOnMobile?: boolean | undefined;
 }) {
+  const linkOptions = usePageLinkOptions(locale);
   const d = dateFromMintNumber(id);
   const idx = getSeasonIndexForDate(d);
   const eon = displayedEonNumberFromIndex(idx);
@@ -94,11 +96,14 @@ export default function MemeCalendarPeriods({
   const seasonLinkHref =
     seasonHref === undefined
       ? undefined
-      : getTheMemesRouteHrefWithLocale({ href: seasonHref, locale });
+      : getTheMemesRouteHrefWithLocale({
+          href: seasonHref,
+          ...linkOptions,
+        });
   const yearLinkHref =
     yearHref === undefined
       ? undefined
-      : getTheMemesRouteHrefWithLocale({ href: yearHref, locale });
+      : getTheMemesRouteHrefWithLocale({ href: yearHref, ...linkOptions });
 
   return (
     <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">

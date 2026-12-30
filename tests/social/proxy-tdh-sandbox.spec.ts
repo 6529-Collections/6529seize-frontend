@@ -267,7 +267,8 @@ test.describe("Proxy TDH @auth @local-only", () => {
     const gave = tab.getByTestId("proxy-tdh-gave");
     await expect(gave.getByRole("listitem")).toHaveCount(1);
     const live = gave.getByRole("listitem").first();
-    await expect(live.getByText(/^12,000 TDH to simo$/)).toBeVisible();
+    await expect(live.getByText("12,000 TDH", { exact: true })).toBeVisible();
+    await expect(live.getByText(/^to simo$/)).toBeVisible();
     await expect(live.getByRole("link", { name: "simo" })).toHaveAttribute(
       "href",
       "/simo"
@@ -275,8 +276,12 @@ test.describe("Proxy TDH @auth @local-only", () => {
     await expect(
       live.getByText("For votes in every wave decision", { exact: true })
     ).toBeVisible();
-    await expect(live.getByText(/Until 9 Jan 2027/)).toBeVisible();
+    await expect(live.getByText(/Until Jan 9, 2027/)).toBeVisible();
     await expect(live.getByTestId("proxy-tdh-status")).toHaveText("Active");
+    await expect(live.getByTestId("proxy-tdh-status")).toHaveCSS(
+      "color",
+      "rgb(52, 211, 153)"
+    );
 
     const toggle = gave.getByRole("button", { name: "Show ended (1)" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -297,6 +302,10 @@ test.describe("Proxy TDH @auth @local-only", () => {
       holds.getByRole("heading", { name: "Proxy TDH you hold", exact: true })
     ).toBeVisible();
     await expect(holds.getByRole("listitem")).toHaveCount(1);
+    await expect(holds.getByTestId("proxy-tdh-status")).toHaveCSS(
+      "color",
+      "rgb(252, 211, 77)"
+    );
     await expect(holds.getByTestId("proxy-tdh-status")).toHaveText(
       "Starts after the next daily TDH update"
     );
@@ -396,7 +405,18 @@ test.describe("Proxy TDH @auth @local-only", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Proxy TDH" })
     ).toBeVisible();
-    await expect(page.getByTestId("proxy-tdh-diagram")).toBeVisible();
+    const diagram = page.getByTestId("proxy-tdh-diagram");
+    const wide = diagram.getByTestId("proxy-tdh-diagram-wide");
+    const stacked = diagram.getByTestId("proxy-tdh-diagram-stacked");
+    await expect(diagram).toBeVisible();
+    await expect(wide).toBeVisible();
+    await expect(stacked).toBeHidden();
+    await expectNoHorizontalOverflow(page);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(wide).toBeHidden();
+    await expect(stacked).toBeVisible();
+    await expect(diagram).toHaveAccessibleName(/\S/);
     await expectNoHorizontalOverflow(page);
   });
 });

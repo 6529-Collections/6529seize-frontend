@@ -8,6 +8,8 @@ import {
 import { chainNetworkId } from "@/lib/chain-identity/network";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 
+import { opSchemasOf, type OpSchema } from "./opSchema";
+
 /**
  * The chain reads the Transactions page uses, each checked into a plain
  * shape: the operations the chain runs, an address's held transfers, a
@@ -43,6 +45,8 @@ export interface OpsFacts {
    * by its code ("0x0b02"), so the page still shows a line for it.
    */
   readonly names: ReadonlySet<string>;
+  /** Each operation's body fields, for its records (opSchema.ts). */
+  readonly schemas: readonly OpSchema[];
 }
 
 /** An operation row's name, else its code as four hex digits; else null. */
@@ -83,6 +87,7 @@ export function opsFacts(data: unknown): OpsFacts | null {
     currencyAsset: lower(data["currencyAsset"]) as Hex,
     maxValidityMs,
     names,
+    schemas: opSchemasOf(rows),
   };
 }
 

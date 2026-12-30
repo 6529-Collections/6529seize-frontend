@@ -150,6 +150,9 @@ describe("TabToggleWithOverflow", () => {
     expect(tab).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(tab).toHaveAttribute("aria-busy", "true");
+    const announcement = screen.getByText("Loading section…");
+    expect(announcement).toHaveRole("status");
+    expect(screen.getByRole("tablist")).not.toContainElement(announcement);
     expect(tab).toHaveAttribute("aria-selected", "false");
     expect(screen.getByText("Current view")).toBeInTheDocument();
     await act(async () => {

@@ -15,7 +15,12 @@ export interface CreateDropProps {
   readonly onCancelReplyQuote: () => void;
   readonly onReplyTargetUnavailable?: (() => void) | undefined;
   readonly onDropAddedToQueue: () => void;
+  readonly onReplyQueuedWithDraft?: (() => void) | undefined;
   readonly onAllDropsAdded?: (() => void) | undefined;
+  readonly onDropQueueFailed?: (() => void) | undefined;
+  readonly onSavedDropWithoutReadback?:
+    | ((error: unknown) => Promise<void>)
+    | undefined;
   readonly onServerDropCreated?:
     | ((drop: ApiDrop) => Promise<void> | void)
     | undefined;

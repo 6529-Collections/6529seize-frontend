@@ -90,13 +90,33 @@ describe("sentry-sanitizer", () => {
     expect(
       sanitizeSentryBreadcrumb({ category: "navigation" }, chat)
     ).not.toBeNull();
-    expect(sanitizeSentryBreadcrumb(click, "/messages")).toEqual(
+    for (const pathname of ["/messages", "/messages/", "/messages/new"]) {
+      expect(sanitizeSentryBreadcrumb(click, pathname)).toBeNull();
+      expect(sanitizeSentryBreadcrumb(input, pathname)).toBeNull();
+    }
+    expect(sanitizeSentryBreadcrumb(click, "/waves")).toEqual(
       expect.objectContaining({ category: "ui.click" })
     );
     expect(
       sanitizeSentryBreadcrumb(click, "/messages/encrypted-notes")
     ).not.toBeNull();
   });
+
+  it.each([SYNTHETIC_WAVE_ID, `0x${"a".repeat(64)}`])(
+    "drops UI breadcrumbs beside the encrypted sidebar on a saved wave link for %s",
+    (wave) => {
+      const path = `/messages/${wave}`;
+      for (const category of ["ui.click", "ui.input"]) {
+        expect(sanitizeSentryBreadcrumb({ category }, path)).toBeNull();
+      }
+      expect(
+        sanitizeSentryBreadcrumb({ category: "navigation" }, path)
+      ).not.toBeNull();
+      expect(
+        sanitizeSentryBreadcrumb({ category: "ui.click" }, `/waves/${wave}`)
+      ).not.toBeNull();
+    }
+  );
 
   it("reads the current page when no path is given", () => {
     window.history.replaceState(

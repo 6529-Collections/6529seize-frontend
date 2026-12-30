@@ -5,6 +5,7 @@ import {
 import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatTime } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t, type MessageKey } from "@/i18n/messages";
 import { formatEther } from "viem";
 import { useId } from "react";
@@ -327,6 +328,7 @@ export default function OfferPlanItem({
           <div className="tw-space-y-3 tw-py-2">
             <div className="tw-max-w-sm">
               <CollectOrderExpiryPicker
+                action="offer"
                 value={row}
                 disabled={disabled}
                 label={t(locale, "collect.offerPlan.expiryFor", { title })}

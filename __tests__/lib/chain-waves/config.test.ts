@@ -1,4 +1,5 @@
 import {
+  isChainPollsEnabled,
   isChainWavesEnabled,
   isWavesWriteClosed,
 } from "@/lib/chain-waves/config";
@@ -69,6 +70,56 @@ describe("the chain flows for waves", () => {
     expect(isWavesWriteClosed("moved", "waveRep")).toBe(false);
     expect(isWavesWriteClosed("moved")).toBe(true);
     expect(isWavesWriteClosed("none")).toBe(false);
+  });
+
+  it("make new polls on the chain only with the polls flag as well", () => {
+    const setPolls = (value: string) => {
+      (globalThis as { __chainWaves?: object }).__chainWaves = {
+        NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
+        NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example.test",
+        NEXT_PUBLIC_CHAIN_NETWORK_ID: `0x${"ab".repeat(32)}`,
+        NEXT_PUBLIC_FEATURE_CHAIN_POLLS: value,
+      };
+    };
+    (globalThis as { __chainWaves?: object }).__chainWaves = {
+      NEXT_PUBLIC_FEATURE_CHAIN_POLLS: "true",
+    };
+    expect(isChainPollsEnabled()).toBe(false);
+    expect(isWavesWriteClosed("moved", "newPolls")).toBe(true);
+
+    setChainWaves(true);
+    expect(isChainPollsEnabled()).toBe(false);
+    expect(isWavesWriteClosed("moved", "newPolls")).toBe(true);
+    expect(isWavesWriteClosed("moved", "votes")).toBe(false);
+
+    setPolls("1");
+    expect(isChainPollsEnabled()).toBe(false);
+
+    setPolls("true");
+    expect(isChainPollsEnabled()).toBe(true);
+    expect(isWavesWriteClosed("moved", "newPolls")).toBe(false);
+    expect(isWavesWriteClosed("frozen", "newPolls")).toBe(true);
+    expect(isWavesWriteClosed("notice", "newPolls")).toBe(false);
+    expect(isWavesWriteClosed("none", "newPolls")).toBe(false);
+  });
+
+  it("make new waves on the chain from the switch-on, whatever the polls flag", () => {
+    expect(isWavesWriteClosed("moved", "newWaves")).toBe(true);
+
+    setChainWaves(true);
+    // Closed from the freeze until the switch-on, open after it.
+    expect(isWavesWriteClosed("frozen", "newWaves")).toBe(true);
+    expect(isWavesWriteClosed("moved", "newWaves")).toBe(false);
+    // Without the polls flag, new polls stay closed and new waves don't.
+    expect(isWavesWriteClosed("moved", "newPolls")).toBe(true);
+
+    (globalThis as { __chainWaves?: object }).__chainWaves = {
+      NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
+      NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example.test",
+      NEXT_PUBLIC_CHAIN_NETWORK_ID: `0x${"ab".repeat(32)}`,
+      NEXT_PUBLIC_FEATURE_CHAIN_POLLS: "true",
+    };
+    expect(isWavesWriteClosed("moved", "newWaves")).toBe(false);
   });
 });
 

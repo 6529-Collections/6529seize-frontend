@@ -1,12 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { MOBILE_APP_ANDROID, MOBILE_APP_IOS } from "@/constants/constants";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import clsx from "clsx";
 import Image from "next/image";
-
-const APPS_LOCALE = DEFAULT_LOCALE;
 
 type MobilePlatform = "iOS" | "Android";
 
@@ -55,6 +53,7 @@ export function MobileAppDownload({
   readonly target?: "_blank" | "_self" | undefined;
   readonly className?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const app = MOBILE_APPS[platform];
 
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -72,7 +71,7 @@ export function MobileAppDownload({
       href={app.href}
       target={target}
       rel="noopener noreferrer"
-      aria-label={t(APPS_LOCALE, app.ariaLabelKey)}
+      aria-label={t(locale, app.ariaLabelKey)}
       onClick={handleClick}
       className={clsx(
         "tw-inline-flex tw-min-h-14 tw-items-center tw-justify-center tw-rounded-lg tw-transition tw-duration-200 tw-ease-out hover:tw-opacity-90 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-[#0D0D0F]",

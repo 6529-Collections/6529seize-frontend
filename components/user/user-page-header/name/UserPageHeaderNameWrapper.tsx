@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import PencilIcon, {
   PencilIconSize,
 } from "@/components/utils/icons/PencilIcon";
@@ -20,6 +21,7 @@ export default function UserPageHeaderNameWrapper({
   readonly profileLabel: string;
   readonly children: React.ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const [isEditNameOpen, setIsEditNameOpen] = useState<boolean>(false);
 
   if (!canEdit) {
@@ -34,6 +36,7 @@ export default function UserPageHeaderNameWrapper({
         layout="edit-profile-name"
         onClick={() => setIsEditNameOpen(true)}
         aria-label={getUserProfileHeaderMessage(
+          locale,
           "user.profileHeader.name.edit",
           { name: profileLabel }
         )}

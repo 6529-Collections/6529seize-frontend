@@ -15,7 +15,7 @@ jest.mock("@/components/e2ee/useE2eeRecoverySync", () => ({
   useE2eeRecoverySync: jest.fn(),
 }));
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/messages/encrypted",
+  usePathname: () => "/messages",
 }));
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({

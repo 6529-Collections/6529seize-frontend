@@ -22,6 +22,7 @@ jest.mock("@/components/waves/drop/SingleWaveDropVoteSubmit", () => {
     return (
       <div
         data-testid="vote-submit"
+        data-credit-type={props.voteLabel}
         data-has-request-started={String(
           typeof props.onVoteRequestStarted === "function"
         )}
@@ -390,6 +391,60 @@ describe("SingleWaveDropVoteContent", () => {
     );
   });
 
+  it("shows a saved inline vote immediately without submitting it", () => {
+    const drop = createMockDrop();
+    drop.wave.authenticated_user_eligible_to_vote = true;
+    render(
+      <SingleWaveDropVoteContent
+        drop={drop}
+        size={SingleWaveDropVoteSize.MINI}
+        onVoteSuccess={mockOnVoteSuccess}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Edit vote" })).toBeNull();
+    expect(screen.getByTestId("numeric-input")).toHaveValue("50");
+    expect(screen.getByTestId("current-rating")).toHaveTextContent("50");
+    fireEvent.click(screen.getByRole("button", { name: "Slider" }));
+    expect(screen.getByTestId("slider-value")).toHaveTextContent("50");
+    expect(screen.getByTestId("vote-submit")).toBeInTheDocument();
+    expect(mockOnVoteSuccess).not.toHaveBeenCalled();
+  });
+
+  it("keeps the inline input focused after a saved vote resets and changes again", () => {
+    const renderVote = (rating: number) => {
+      const drop = createMockDrop({
+        context_profile_context: {
+          rating,
+          min_rating: 0,
+          max_rating: 100,
+          reaction: null,
+          boosted: false,
+          bookmarked: false,
+          curatable: false,
+          curated: false,
+        },
+      });
+      drop.wave.authenticated_user_eligible_to_vote = true;
+      return (
+        <SingleWaveDropVoteContent
+          drop={drop}
+          size={SingleWaveDropVoteSize.MINI}
+          onVoteSuccess={mockOnVoteSuccess}
+        />
+      );
+    };
+    const { rerender } = render(renderVote(50));
+    const input = screen.getByTestId("numeric-input");
+    expect(input).toHaveValue("50");
+    input.focus();
+    rerender(renderVote(0));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("0");
+    rerender(renderVote(25));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("25");
+  });
+
   it("initializes with current vote value from drop context", () => {
     const drop = createMockDrop({
       context_profile_context: {
@@ -738,6 +793,45 @@ describe("SingleWaveDropVoteContent", () => {
 
     expect(screen.getByTestId("new-rating")).toHaveTextContent("85");
   });
+
+  it.each([
+    { credit: ApiWaveCreditType.CardSetTdh, label: "Kartenset-TDH" },
+    { credit: ApiWaveCreditType.TdhPlusXtdh, label: "TDH" },
+    { credit: ApiWaveCreditType.Rep, label: "Rep" },
+    { credit: "FUTURE_CREDIT", label: "Stimmen" },
+  ])(
+    "shows $label for $credit throughout the German vote form",
+    ({ credit, label }) => {
+      const languages = jest.spyOn(globalThis.navigator, "languages", "get");
+      try {
+        languages.mockReturnValue(["de-DE"]);
+        const drop = createMockDrop();
+        Object.assign(drop.wave, { voting_credit_type: credit });
+        render(
+          <SingleWaveDropVoteContent
+            drop={drop}
+            size={SingleWaveDropVoteSize.NORMAL}
+          />
+        );
+        expect(screen.getByTestId("slider-credit-type")).toHaveTextContent(
+          label
+        );
+        expect(screen.getByTestId("stats-credit-type")).toHaveTextContent(
+          label
+        );
+        expect(screen.getByTestId("vote-submit")).toHaveAttribute(
+          "data-credit-type",
+          label
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Numerisch" }));
+        expect(screen.getByTestId("input-credit-type")).toHaveTextContent(
+          label
+        );
+      } finally {
+        languages.mockRestore();
+      }
+    }
+  );
 
   it("passes correct vote bounds and label to slider component", () => {
     const drop = createMockDrop({

@@ -2,37 +2,30 @@
 
 import type { ActivityLogParams } from "@/components/profile-activity/ProfileActivityLogs";
 import UserPageCombinedActivityLog from "@/components/user/rep/UserPageCombinedActivityLog";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
-import "@/i18n/namespaces/identity-page";
-import { ComingRow, IDENTITY_CARD_CLASS } from "./identityPageUi";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import IdentityHistory from "./IdentityHistory";
 
-/**
- * The History tab: 6529.io's Activity Log, and the identity's transactions
- * on the 6529 chain once the gateway can list them.
- */
 export default function UserPageHistory({
+  profile,
   initialActivityLogParams,
 }: {
+  readonly profile: ApiIdentity;
   readonly initialActivityLogParams: ActivityLogParams;
 }) {
-  const locale = useBrowserLocale();
   return (
-    <div className="tw-space-y-6" data-identity-tab="history">
+    <div className="tw-space-y-8 md:tw-space-y-10" data-identity-tab="history">
+      <IdentityHistory profile={profile} />
       <div className="tw-hidden lg:tw-block">
         <UserPageCombinedActivityLog
+          headingClassName="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100"
           initialActivityLogParams={initialActivityLogParams}
         />
       </div>
       <div className="lg:tw-hidden">
         <UserPageCombinedActivityLog
+          headingClassName="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100"
           initialActivityLogParams={initialActivityLogParams}
           layout="mobile"
-        />
-      </div>
-      <div className={IDENTITY_CARD_CLASS}>
-        <ComingRow
-          label={t(locale, "identityPage.history.chainTransactions")}
         />
       </div>
     </div>

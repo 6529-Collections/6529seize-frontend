@@ -19,7 +19,7 @@ export async function expectPinBeforeTimestamp(row: Locator) {
 }
 
 export function encryptedInbox(page: Page): Locator {
-  return page.getByRole("list", { name: "Encrypted chats" }).last();
+  return page.getByRole("list", { name: "Encrypted chats" });
 }
 
 export async function pinEncryptedChat(inbox: Locator, title: string) {

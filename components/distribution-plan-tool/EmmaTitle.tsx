@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
 
 export default function EmmaTitle() {
-  const about = t(DEFAULT_LOCALE, "emma.about");
+  const locale = useBrowserLocale();
+  const about = t(locale, "emma.about");
   const [showHelpLabel, setShowHelpLabel] = useState(false);
   useEffect(() => {
     if (!showHelpLabel) return;
@@ -21,7 +22,7 @@ export default function EmmaTitle() {
   return (
     <div className="tw-flex tw-items-center tw-gap-2">
       <h1 className="tw-m-0 tw-text-xl tw-font-semibold tw-text-white">
-        {t(DEFAULT_LOCALE, "emma.title")}
+        {t(locale, "emma.title")}
       </h1>
       <span
         className="tw-relative tw-inline-flex"

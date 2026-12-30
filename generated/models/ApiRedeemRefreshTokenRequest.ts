@@ -14,9 +14,9 @@
 import { HttpFile } from '../http/http';
 
 export class ApiRedeemRefreshTokenRequest {
-    'address': string;
+    'address'?: string | null;
     'token': string;
-    'role'?: string;
+    'role'?: string | null;
 
     static readonly discriminator: string | undefined = undefined;
 

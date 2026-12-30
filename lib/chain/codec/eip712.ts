@@ -32,7 +32,8 @@ export interface Eip712Domain {
   readonly salt: Hex;
 }
 
-function eip712TypeName(type: CeType): string {
+/** A CE type's EIP-712 type name ("uint64", "bytes32", "Member[]"). */
+export function eip712TypeName(type: CeType): string {
   switch (type.kind) {
     case "uint":
     case "int":

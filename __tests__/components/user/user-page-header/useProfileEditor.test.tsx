@@ -12,6 +12,8 @@ import {
   commonApiPostForm,
 } from "@/services/api/common-api";
 import { act, renderHook } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { useContext, type ReactNode } from "react";
 
 const mockReplace = jest.fn();
@@ -94,6 +96,26 @@ beforeEach(() => {
   jest.resetAllMocks();
   requestAuth.mockResolvedValue({ success: true });
   fetchApi.mockResolvedValue({ available: true });
+});
+
+it("keeps the edited name and localizes the unavailable-name fallback", async () => {
+  await loadLocaleMessages("es-ES");
+  const { result } = setup();
+  act(() => result.current.updateDraft({ name: "another-name" }));
+  fetchApi.mockResolvedValueOnce({ available: false, message: "" });
+  try {
+    act(() => setLanguagePreference("es-ES"));
+    await act(async () => {
+      expect(await result.current.save()).toBe(false);
+    });
+    expect(result.current.name).toBe("another-name");
+    expect(result.current.error).toBe(
+      "Este nombre de perfil no está disponible."
+    );
+    expect(post).not.toHaveBeenCalled();
+  } finally {
+    act(() => setLanguagePreference(null));
+  }
 });
 
 it("does not save an unchanged or whitespace-only empty About", async () => {
@@ -184,6 +206,31 @@ it("retries remaining profile changes without writing an already saved About aga
     scroll: false,
   });
   expect(result.current.dirty).toBe(false);
+});
+
+it("preserves profile filters and scroll position when renaming a handle", async () => {
+  const originalUrl = globalThis.location.href;
+  const originalState: unknown = globalThis.history.state;
+  globalThis.history.replaceState(
+    null,
+    "",
+    "/owner/identity?tab=rep&sort=desc"
+  );
+  try {
+    const { result } = setup();
+    post.mockResolvedValueOnce({ ...profile, handle: "NewName" });
+    act(() => result.current.updateDraft({ name: "NewName" }));
+    await act(async () => {
+      expect(await result.current.save()).toBe(true);
+    });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith(
+      "/newname/identity?tab=rep&sort=desc",
+      { scroll: false }
+    );
+  } finally {
+    globalThis.history.replaceState(originalState, "", originalUrl);
+  }
 });
 
 it("shows a statement that arrives after opening an untouched editor", async () => {

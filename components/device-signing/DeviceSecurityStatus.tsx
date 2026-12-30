@@ -4,9 +4,8 @@ import {
   ShieldCheckIcon,
   ShieldExclamationIcon,
 } from "@heroicons/react/24/solid";
-import { useQuery } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
-import { useSyncExternalStore } from "react";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { getConnectionProfileIndicator } from "@/components/auth/connection-state-indicator";
 import {
@@ -80,24 +79,12 @@ function getProofStatus(
   return status === "expired" ? "expired" : "on";
 }
 
-// Loaded where the line shows, not with every page (the sign-out prompt's
-// note shares the module).
-const BackupStatusNote = dynamic(
-  () => import("@/components/e2ee/backup/BackupStatusNote"),
-  { ssr: false }
-);
-
-type BackupLineState = "on" | "off" | "elsewhere" | "unknown";
+type BackupLineState = "on" | "off" | "elsewhere" | "checking" | "unknown";
 
 const noSubscription = () => () => undefined;
 
 /**
- * The status line's backup state. It only matters where encrypted DMs are
- * on (null otherwise). "unknown" until backup has loaded, or when it can't
- * be read: no line, and the shield isn't green. "elsewhere": a backup
- * exists, but this browser isn't in it yet. A first backup whose upload
- * hasn't finished (or stopped) reads "off": nothing is active on the server
- * yet.
+ * A failed check invalidates the displayed status even if backup is still enabled.
  *
  * @api Exported for its table of focused tests.
  */
@@ -105,13 +92,16 @@ export function getBackupLineState(
   encrypted: string,
   snapshot: Pick<
     E2eeBackupSnapshot,
-    "phase" | "uploading" | "backupCreatedAt"
+    "phase" | "uploading" | "backupCreatedAt" | "statusCheckedAt"
   > | null
 ): BackupLineState | null {
+  if (encrypted === "checking") return "checking";
   if (encrypted !== "on") {
     return null;
   }
-  switch (snapshot?.phase) {
+  if (!snapshot || snapshot.phase === "loading") return "checking";
+  if (snapshot.statusCheckedAt === null) return "unknown";
+  switch (snapshot.phase) {
     case "on":
       return snapshot.uploading && snapshot.backupCreatedAt === null
         ? "off"
@@ -120,11 +110,79 @@ export function getBackupLineState(
       return "off";
     case "available":
       return "elsewhere";
-    case "loading":
     case "error":
-    case undefined:
       return "unknown";
   }
+}
+
+// Only the active account can check its backup. Keep just the display value
+// in memory for the switcher, scoped to this wallet, profile and DM device.
+function backupKey(
+  wallet: string | null,
+  profileId?: string | null,
+  deviceKey?: string | null
+) {
+  return ["device-backup-status", wallet, profileId, deviceKey] as const;
+}
+
+function useProfileBackup(
+  wallet: string | null,
+  profileId: string | null | undefined,
+  deviceKey: string | null | undefined,
+  now: number,
+  active?: {
+    readonly backup: BackupLineState | null;
+    readonly statusCheckedAt: number | null;
+  }
+) {
+  const activeBackup = active?.backup;
+  const checkedAt = active?.statusCheckedAt ?? 0;
+  const client = useQueryClient();
+  const cached = useQuery<BackupLineState>({
+    queryKey: backupKey(wallet, profileId, deviceKey),
+    queryFn: skipToken,
+    gcTime: DEVICE_GRANTS_REFRESH_MS,
+  });
+  useEffect(() => {
+    if (
+      !wallet ||
+      !profileId ||
+      !deviceKey ||
+      !activeBackup ||
+      activeBackup === "checking"
+    ) {
+      return;
+    }
+    // Remounts and grant refreshes must preserve the backup check time.
+    const queryKey = backupKey(wallet, profileId, deviceKey);
+    const previous = client.getQueryState(queryKey);
+    if (
+      previous?.data !== activeBackup ||
+      previous.dataUpdatedAt !== checkedAt
+    ) {
+      client.setQueryData(queryKey, activeBackup, { updatedAt: checkedAt });
+    }
+  }, [client, wallet, profileId, deviceKey, activeBackup, checkedAt]);
+  if (
+    !deviceKey ||
+    cached.dataUpdatedAt === 0 ||
+    now >= cached.dataUpdatedAt + DEVICE_GRANTS_REFRESH_MS
+  ) {
+    return "unknown";
+  }
+  return cached.data ?? "unknown";
+}
+
+function getEncryptionRenewal(
+  encrypted: EncryptionState,
+  expiry: number | null,
+  now: number
+) {
+  if (encrypted !== "on" || expiry === null || now <= 0) return null;
+  const remaining = expiry - now;
+  return remaining > 0 && remaining <= GRANT_RENEWAL_WINDOW_MS
+    ? remaining
+    : null;
 }
 
 export function useDeviceSecurityState() {
@@ -159,22 +217,37 @@ export function useDeviceSecurityState() {
     proof === "on" && grantStatus === "renewal" && grant
       ? grant.expires_at - now
       : null;
-  const encryptionRemaining =
-    encryptionExpiry !== null ? encryptionExpiry - now : null;
-  const encryptionRenewal =
-    encrypted === "on" &&
-    now > 0 &&
-    encryptionRemaining !== null &&
-    encryptionRemaining <= GRANT_RENEWAL_WINDOW_MS
-      ? encryptionRemaining
-      : null;
+  const encryptionRenewal = getEncryptionRenewal(
+    encrypted,
+    encryptionExpiry,
+    now
+  );
   const canEnableEncryption =
     encryption.status === "idle" || encryption.status === "needs-enrollment";
   // Re-renders when the line changes, not on every backup progress update.
   const backup = useSyncExternalStore<BackupLineState | null>(
     backupManager ? backupManager.subscribe : noSubscription,
-    () => getBackupLineState(encrypted, backupManager?.getSnapshot() ?? null),
+    () => {
+      if (encrypted === "on" && !backupManager) return "unknown";
+      return getBackupLineState(
+        encrypted,
+        backupManager?.getSnapshot() ?? null
+      );
+    },
     () => getBackupLineState(encrypted, null)
+  );
+  // An unchanged result can still be a new check. Ignore upload progress.
+  const statusCheckedAt = useSyncExternalStore(
+    backupManager ? backupManager.subscribe : noSubscription,
+    () => backupManager?.getSnapshot().statusCheckedAt ?? null,
+    () => null
+  );
+  useProfileBackup(
+    address,
+    encryption.profileId,
+    encryptionDevice?.deviceKey ?? encryption.localDeviceKey,
+    now,
+    { backup, statusCheckedAt }
   );
   return {
     proof,
@@ -211,6 +284,14 @@ export function DeviceSecurityDetails({
       label
     );
   };
+  const backupStatus = () => {
+    if (backup === "elsewhere") return t(locale, "e2ee.backupLine.elsewhere");
+    if (backup !== null) return formatStatus(backup);
+    if (encrypted === "checking") return formatStatus("checking");
+    if (encrypted === "on" || encrypted === "unknown")
+      return formatStatus("unknown");
+    return t(locale, "e2ee.backupLine.notApplicable");
+  };
   const formatExpiry = (remaining: number | null) =>
     remaining === null
       ? null
@@ -242,9 +323,9 @@ export function DeviceSecurityDetails({
         })}
         {formatExpiry(encryptionRenewal)}
       </span>
-      {backup === null || backup === "unknown" ? null : (
-        <BackupStatusNote line={backup} />
-      )}
+      <span className={inline ? "tw-basis-full" : undefined}>
+        {tRich(locale, "e2ee.backupLine.label", { status: backupStatus() })}
+      </span>
     </span>
   );
 }
@@ -316,21 +397,24 @@ function ConnectionStatusLine({
 export function getShieldTone(
   details: SecurityDetails
 ): "healthy" | "attention" | "neutral" {
-  const { proof, encrypted, backup, proofRenewal, encryptionRenewal } =
-    details;
+  const { proof, encrypted, backup, proofRenewal, encryptionRenewal } = details;
   const complete = proof === "on" && encrypted === "on";
   const partial = proof === "on" || encrypted === "on";
   const renewalDue = proofRenewal !== null || encryptionRenewal !== null;
   // Encrypted DMs without a backup are one browser wipe from being lost.
   // Either way this browser's chats aren't backed up.
   const backupOff = backup === "off" || backup === "elsewhere";
-  if (renewalDue || (partial && !complete) || backupOff) {
-    return "attention";
+  if (renewalDue || backupOff) return "attention";
+  if (
+    proof === "checking" ||
+    proof === "unknown" ||
+    encrypted === "checking" ||
+    encrypted === "unknown"
+  ) {
+    return "neutral";
   }
-  // Green needs a known backup: still loading or unreadable stays neutral.
-  // Null (another profile, whose backup this browser can't know) doesn't
-  // hold green back.
-  return complete && backup !== "unknown" ? "healthy" : "neutral";
+  if (partial && !complete) return "attention";
+  return complete && backup === "on" ? "healthy" : "neutral";
 }
 
 function ShieldIcon({
@@ -465,6 +549,8 @@ function InactiveProfileBadge({
     },
     retry: false,
   });
+  const device = query.data?.encryption;
+  const backup = useProfileBackup(wallet, profileId, device?.deviceKey, now);
   const signing = query.data?.signing;
   const verifiedRecently =
     remote.isSuccess && now < remote.dataUpdatedAt + DEVICE_GRANTS_REFRESH_MS;
@@ -497,12 +583,14 @@ function InactiveProfileBadge({
       details={{
         proof,
         encrypted,
-        // Another profile's backup isn't known in this browser, by design:
-        // no backup line, and it doesn't hold back the green shield.
-        backup: null,
+        backup: encrypted === "on" ? backup : null,
         proofRenewal:
           grant && grantStatus === "renewal" ? grant.expires_at - now : null,
-        encryptionRenewal: null,
+        encryptionRenewal: getEncryptionRenewal(
+          encrypted,
+          device ? device.grant.expires_at * 1000 : null,
+          now
+        ),
       }}
     />
   );

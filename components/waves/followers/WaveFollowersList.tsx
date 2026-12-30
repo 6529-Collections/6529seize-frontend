@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import FollowersListWrapper from "@/components/utils/followers/FollowersListWrapper";
 import { useWaveFollowers } from "@/hooks/useWaveFollowers";
@@ -10,6 +12,7 @@ export default function WaveFollowersList({
   readonly wave: ApiWave;
   readonly onBackClick?: (() => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { followers, isFetching, onBottomIntersection } = useWaveFollowers(
     wave.id
   );
@@ -36,7 +39,7 @@ export default function WaveFollowersList({
               strokeLinejoin="round"
             ></path>
           </svg>
-          <span>Back</span>
+          <span>{t(locale, "common.back")}</span>
         </button>
       )}
       <FollowersListWrapper

@@ -9,10 +9,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiDropSearchStrategy } from "@/generated/models/ApiDropSearchStrategy";
 import type { ApiDropType } from "@/generated/models/ApiDropType";
 import { DropSize, type ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import {
-  WsMessageType,
-  type WsDropUpdateMessage,
-} from "@/helpers/Types";
+import { WsMessageType, type WsDropUpdateMessage } from "@/helpers/Types";
 import { fetchWaveDropsFeedV2 } from "@/services/api/wave-drops-v2-api";
 import { useWebSocketMessage } from "@/services/websocket/useWebSocketMessage";
 import { useDebouncedQueryRefetch } from "./useDebouncedQueryRefetch";
@@ -123,16 +120,11 @@ const processDrops = (pages: WaveDropsPage[] | undefined): ExtendedDrop[] => {
     stableHash: drop.id,
   }));
 
-  const keyCount = new Map<string, number>();
-  return extendedDrops.map((drop) => {
-    const count = (keyCount.get(drop.stableKey) ?? 0) + 1;
-    keyCount.set(drop.stableKey, count);
-
-    if (count > 1) {
-      return { ...drop, stableKey: `${drop.stableKey}-${count}` };
-    }
-
-    return drop;
+  const seen = new Set<string>();
+  return extendedDrops.filter((drop) => {
+    if (seen.has(drop.id)) return false;
+    seen.add(drop.id);
+    return true;
   });
 };
 

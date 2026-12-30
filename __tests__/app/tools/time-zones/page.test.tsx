@@ -2,10 +2,15 @@
  * @jest-environment jsdom
  */
 
+import { useSetTitle } from "@/contexts/TitleContext";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 import WorldTimeZonesPage, { metadata } from "@/app/tools/time-zones/page";
 import { publicEnv } from "@/config/env";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 const domain = new URL(publicEnv.BASE_ENDPOINT).hostname;
 
@@ -204,6 +209,37 @@ describe("World Time Zones page", () => {
     expect(
       await screen.findByText("No time zones match “no such place”.")
     ).toBeInTheDocument();
+  });
+
+  it("changes the heading, map and source links together", async () => {
+    await loadLocaleMessages("es-ES");
+    const { map } = await renderLoadedPage();
+    try {
+      act(() => setLanguagePreference("es-ES"));
+      expect(useSetTitle).toHaveBeenLastCalledWith(
+        "Husos horarios del mundo | Herramientas"
+      );
+      expect(
+        screen.getByRole("heading", {
+          level: 1,
+          name: "Husos horarios del mundo",
+        })
+      ).toBeVisible();
+      expect(map).toHaveAccessibleName("Mapa de husos horarios");
+      const credits = within(
+        screen.getByRole("region", { name: "Fuentes de datos" })
+      );
+      const link = credits.getByRole("link", {
+        name: "Base de datos de husos horarios de IANA (se abre en una pestaña nueva)",
+      });
+      expect(link).toHaveAttribute("href", "https://www.iana.org/time-zones");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+    expect(useSetTitle).toHaveBeenLastCalledWith("World Time Zones | Tools");
+    expect(map).toHaveAccessibleName("Time zone map");
   });
 
   it("credits the public-domain data sources in new tabs", async () => {

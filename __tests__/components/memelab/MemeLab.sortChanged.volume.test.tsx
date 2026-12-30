@@ -1,4 +1,4 @@
-import { sortChanged } from "@/components/memelab/MemeLab";
+import { getSortedMemeLabNfts } from "@/components/memelab/MemeLab";
 import type { LabNFT } from "@/entities/INFT";
 import { VolumeType } from "@/entities/INFT";
 import { SortDirection } from "@/entities/ISort";
@@ -25,24 +25,19 @@ jest.mock("@/helpers/Helpers", () => ({
   }),
 }));
 
-describe("sortChanged volume sorting", () => {
-  it("sorts nfts by volume desc and updates router", () => {
-    const router = { replace: jest.fn() } as any;
+describe("Meme Lab volume sorting", () => {
+  it("sorts NFTs by descending seven-day volume", () => {
     const nfts: LabNFT[] = [
       { id: 1, total_volume_last_7_days: 5 } as any,
       { id: 2, total_volume_last_7_days: 10 } as any,
     ];
-    const setNfts = jest.fn();
-    sortChanged(
-      router,
+    const ordered = getSortedMemeLabNfts(
       MemeLabSort.VOLUME,
       SortDirection.DESC,
       VolumeType.DAYS_7,
       nfts,
-      [] as any,
-      setNfts
+      []
     );
-    expect(router.replace).toHaveBeenCalledWith("?sort=volume&sort_dir=desc");
-    expect(setNfts).toHaveBeenLastCalledWith([nfts[1], nfts[0]]);
+    expect(ordered).toEqual([nfts[1], nfts[0]]);
   });
 });

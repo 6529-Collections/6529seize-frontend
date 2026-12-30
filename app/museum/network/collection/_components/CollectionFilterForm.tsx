@@ -1,5 +1,9 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import { collectionCountText } from "../_lib/collectionFilters";
+import "@/i18n/namespaces/museum-catalogue";
 import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
@@ -23,12 +27,13 @@ export function CollectionFilterForm({
   children,
 }: Readonly<{
   action: string;
-  label: string;
+  label?: string;
   /** "Filter", or "Filter (2)" when filters are chosen. */
-  summary: string;
+  summary: ReactNode;
   className: string;
   children: ReactNode;
 }>) {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const disclosure = useRef<HTMLDetailsElement>(null);
 
@@ -63,7 +68,9 @@ export function CollectionFilterForm({
     <form
       method="get"
       action={action}
-      aria-label={label}
+      aria-label={
+        label ?? t(locale, "museum.catalogue.collection.filters.label")
+      }
       onSubmit={onSubmit}
       className={className}
     >
@@ -80,5 +87,20 @@ export function CollectionFilterForm({
         <div className="tw-mt-5 sm:tw-mt-0">{children}</div>
       </details>
     </form>
+  );
+}
+
+export function CollectionCount({
+  shown,
+  total,
+  filtered,
+}: Readonly<{ shown: number; total: number; filtered: boolean }>) {
+  const locale = useBrowserLocale();
+  return collectionCountText(
+    shown,
+    total,
+    filtered,
+    (value) => formatInteger(locale, value),
+    locale
   );
 }

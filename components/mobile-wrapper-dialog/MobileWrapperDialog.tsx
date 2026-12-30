@@ -291,6 +291,8 @@ function getSurfaceClassNames({
 }) {
   return clsx(
     "tw-flex tw-flex-col tw-ring-1 tw-ring-white/10 md:tw-shadow-2xl md:tw-shadow-black/60",
+    // Headless UI may focus the zero-sized dialog root on touch devices.
+    "group-focus-visible/sheet:tw-outline group-focus-visible/sheet:tw-outline-2 group-focus-visible/sheet:tw-outline-offset-[-3px] group-focus-visible/sheet:tw-outline-primary-400",
     centered ? "tw-rounded-xl" : "tw-rounded-t-2xl",
     surfaceClassName ?? "tw-bg-iron-950",
     allowOverflow
@@ -610,7 +612,7 @@ export default function MobileWrapperDialog({
         open={dialogOpen}
         unmount={!keepMounted}
         className={clsx(
-          "tailwind-scope",
+          "tailwind-scope tw-group/sheet",
           centered ? "tw-fixed tw-inset-0" : "tw-absolute",
           zIndexClassName,
           className

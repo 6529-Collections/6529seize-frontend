@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -177,6 +178,28 @@ function renderPicker({
 }
 
 describe("MemeCardSetPicker", () => {
+  it("renders a localized validation message for a full set", () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["fr-FR"]);
+    try {
+      renderPicker({
+        errors: [
+          CREATE_WAVE_VALIDATION_ERROR.CARD_SET_TDH_VOTING_FULL_SET_NOT_ALLOWED,
+        ],
+      });
+      const message = t(
+        "fr-FR",
+        "waves.creationSettings.memeCard.validation.full"
+      );
+      expect(message).toContain("TDH");
+      expect(message).not.toContain("Selecting all Meme cards");
+      expect(screen.getByText(message)).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockedCommonApiFetch.mockImplementation(async ({ endpoint }) => {
@@ -229,7 +252,7 @@ describe("MemeCardSetPicker", () => {
     await user.type(screen.getByLabelText("Add by search"), "meme");
 
     const memeResult = await screen.findByRole("button", {
-      name: "Add The Memes #7",
+      name: "Add The Memes #7 - Meme Card",
     });
     expect(screen.queryByText(/Gradient Card/)).toBeNull();
 

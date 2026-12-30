@@ -68,7 +68,9 @@ describe("Button", () => {
     render(<Button variant="destructive">Delete</Button>);
 
     expect(screen.getByRole("button", { name: "Delete" })).toHaveClass(
-      "focus-visible:tw-outline-red"
+      "focus-visible:tw-outline-red",
+      "active:tw-bg-red/[0.85]",
+      "tw-text-iron-950"
     );
   });
 
@@ -126,4 +128,19 @@ describe("ButtonLink", () => {
     expect(link).not.toHaveClass("tw-ring-inset");
     expect(link.className).not.toMatch(/\s$/);
   });
+});
+
+it("keeps a stable accessible name from a plain string child while loading and hiding children", () => {
+  render(
+    <Button loading hideChildrenWhenLoading>
+      Save changes
+    </Button>
+  );
+
+  expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save changes" })).toHaveAttribute(
+    "aria-busy",
+    "true"
+  );
+  expect(screen.queryByText("Save changes")).not.toBeInTheDocument();
 });

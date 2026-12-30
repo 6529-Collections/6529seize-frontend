@@ -1,0 +1,121 @@
+/* Clip dots at the start of wrapped lines, leaving room for focus rings. */
+.row {
+  @apply -tw-mx-1 tw-overflow-x-clip tw-px-1;
+  --detail-gap: 1.25rem;
+  --dot-center: 0.5rem;
+  column-gap: var(--detail-gap);
+}
+
+.row > [data-network-links] {
+  column-gap: inherit;
+}
+
+.row > * + *,
+.row > [data-network-links] > a + a {
+  @apply tw-relative;
+}
+
+.row > * + *::before,
+.row > [data-network-links] > a + a::before {
+  @apply tw-pointer-events-none tw-absolute tw-size-0.5 tw-rounded-full tw-bg-iron-600;
+  content: "";
+  inset-inline-start: calc(var(--detail-gap) / -2 - 1px);
+  top: calc(var(--dot-center) - 1px);
+}
+
+.row.compact,
+.row.network {
+  --dot-center: 10.5px;
+}
+
+.compact p,
+.compact > div div,
+.network details p {
+  line-height: 21px;
+}
+
+.network:has([data-header-website], [data-network-links], details p) {
+  padding-top: var(--network-gap, 0px);
+}
+
+.network {
+  @apply tw-gap-y-1;
+}
+
+/* The tabs already have 16px of space above them. */
+.header {
+  --network-gap: 5px;
+  padding-bottom: 12px;
+}
+
+.header:has(:global(#profile-about)) {
+  --network-gap: 13px;
+}
+
+.header:has(+ div > nav:first-child) {
+  padding-bottom: 5px;
+}
+
+.desktop {
+  @apply tw-grid tw-grid-cols-1 tw-pb-5 tw-pt-5;
+}
+
+.desktop .row {
+  --detail-gap: 21px;
+  --dot-center: 10.5px;
+}
+
+.desktop .row:not(.network) p,
+.desktop .row:not(.network) > div div {
+  @apply tw-text-sm tw-leading-[21px];
+}
+
+.desktop .row.network {
+  --dot-center: 12px;
+}
+
+.network > [data-header-website] {
+  @apply tw-font-normal tw-leading-[21px] tw-text-iron-50;
+}
+
+.desktop .network > [data-header-website],
+.desktop .network summary {
+  @apply tw-text-sm tw-leading-6;
+}
+
+@media (768px <= width < 1100px) {
+  .header,
+  .desktop {
+    --network-gap: 13px;
+  }
+
+  .header [data-profile-stats],
+  .header [data-profile-level],
+  .desktop [data-profile-level] {
+    @apply tw-mt-[34px];
+  }
+
+  .header [data-profile-level],
+  .desktop [data-profile-level] {
+    @apply tw-rounded-xl tw-bg-iron-950 tw-px-6 tw-pb-[13px] tw-pt-[21px];
+  }
+}
+
+@media (min-width: 1100px) {
+  .desktop {
+    @apply tw-gap-x-[34px] min-[1152px]:tw-gap-x-16;
+    grid-template-columns: minmax(0, 1fr) 500px;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .desktop [data-profile-level] {
+    @apply tw-relative;
+    grid-area: 2 / 2 / 4 / 3;
+    align-self: start;
+  }
+
+  .desktop [data-profile-level]::before {
+    @apply tw-pointer-events-none tw-absolute tw-inset-y-0 -tw-start-6 tw-w-px tw-bg-white/10 min-[1152px]:-tw-start-10;
+    content: "";
+  }
+}

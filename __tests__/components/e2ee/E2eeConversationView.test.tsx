@@ -113,6 +113,36 @@ describe("E2eeConversationView", () => {
     globalThis.localStorage.clear();
   });
 
+  it("keeps the Back link while the device and conversation load", async () => {
+    const engine = createFakeE2eeEngine({ status: "loading" });
+    const sync = Promise.withResolvers<void>();
+    engine.sync = jest.fn(() => sync.promise);
+    const { container } = render(
+      <E2eeTestProvider value={contextFor(engine)}>
+        <E2eeConversationView g={GROUP_G} />
+      </E2eeTestProvider>
+    );
+    const chat = () =>
+      container.querySelector('[data-messages-skeleton="chat"]');
+    expect(chat()).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Back to Messages/i })
+    ).toHaveAttribute("href", "/messages");
+    act(() => engine.update({ status: "ready" }));
+    expect(chat()).toBeInTheDocument();
+    expect(screen.getByText("Loading chat…")).toHaveClass("tw-sr-only");
+    expect(
+      container.querySelector('[data-messages-skeleton="rows"]')
+    ).toBeNull();
+    await act(async () => {
+      sync.resolve();
+    });
+    expect(chat()).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Chat not found on this device" })
+    ).toBeVisible();
+  });
+
   it("starts open-chat tracking when initial sync makes the conversation available", async () => {
     const setOpenConversation = jest.fn((_g: string | null) => undefined);
     const engine = Object.assign(createFakeE2eeEngine(), {
@@ -574,7 +604,12 @@ describe("E2eeConversationView", () => {
       expect(
         screen.getAllByRole("button", { name: "Message actions" })
       ).toHaveLength(1);
-      expect(screen.getByRole("button", { name: /🔥/ })).toBeDisabled();
+      const reaction = screen.getByRole("button", { name: /🔥/ });
+      expect(reaction).toHaveAttribute("aria-disabled", "true");
+      act(() => reaction.focus());
+      expect(reaction).toHaveFocus();
+      fireEvent.click(reaction);
+      expect(engine.react).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: "Message actions" }));
       await screen.findByRole("menuitem", {
         name: "Report illegal or severe harm",

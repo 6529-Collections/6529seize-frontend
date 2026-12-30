@@ -3,6 +3,7 @@
 import DotLoader from "@/components/dotLoader/DotLoader";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { selectCountKey } from "@/i18n/count-key";
 import { formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
@@ -10,7 +11,7 @@ import {
   QuestionMarkCircleIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { useId, type ReactNode } from "react";
 import { Tooltip } from "react-tooltip";
 import { ABOUT_SUBSCRIPTIONS_HREF } from "../../user/subscriptions/subscriptionNavigation";
@@ -168,18 +169,18 @@ function SubscriptionsCountText({
   const loadingText = t(locale, "home.mintSubscriptions.subscriptionsLoading");
 
   if (safeSubscriptionsCount !== undefined) {
-    return (
-      <>
-        {safeSubscriptionsCount === 0
-          ? t(locale, "home.mintSubscriptions.subscriptionsCount.none")
-          : t(locale, "home.mintSubscriptions.subscriptionsCount.value", {
-              count: formatNumber(locale, safeSubscriptionsCount, {
-                maximumFractionDigits: 0,
-              }),
-              pluralSuffix: safeSubscriptionsCount > 1 ? "s" : "",
-            })}
-      </>
-    );
+    if (safeSubscriptionsCount === 0) {
+      return t(locale, "home.mintSubscriptions.subscriptionsCount.none");
+    }
+    const countKey = selectCountKey(locale, safeSubscriptionsCount, {
+      one: "home.mintSubscriptions.subscriptionsCount.one",
+      other: "home.mintSubscriptions.subscriptionsCount.other",
+    });
+    return t(locale, countKey, {
+      count: formatNumber(locale, safeSubscriptionsCount, {
+        maximumFractionDigits: 0,
+      }),
+    });
   }
 
   if (loading) {
@@ -225,6 +226,7 @@ export default function MemeSubscriptionAwarenessRow({
   profileSubscriptionsHref,
   subscribed,
   subscribedCount,
+  requestLabel,
   subscriptionsCount,
   subscriptionsCountLoading,
   tooltipLabel,
@@ -236,6 +238,7 @@ export default function MemeSubscriptionAwarenessRow({
   profileSubscriptionsHref?: string | undefined;
   subscribed: boolean;
   subscribedCount?: number | undefined;
+  requestLabel?: string | undefined;
   subscriptionsCount?: number | undefined;
   subscriptionsCountLoading?: boolean | undefined;
   tooltipLabel: string;
@@ -292,11 +295,11 @@ export default function MemeSubscriptionAwarenessRow({
 
         <div className="tw-col-span-2 tw-col-start-1 tw-row-start-2 tw-flex tw-min-h-7 tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-400 group-data-[home-drop]/home-drop:tw-min-h-5 group-data-[home-drop]/home-drop:tw-text-[rgba(196,212,255,0.62)]">
           {safeSubscribedCount !== undefined && (
-            <span className="tw-whitespace-nowrap tw-text-xs tw-font-medium tw-leading-none tw-text-primary-300/70 group-data-[home-drop]/home-drop:tw-text-inherit">
-              x
-              {formatNumber(locale, safeSubscribedCount, {
-                maximumFractionDigits: 0,
-              })}
+            <span className="tw-min-w-0 tw-text-xs tw-font-medium tw-leading-4 tw-text-primary-300/70 group-data-[home-drop]/home-drop:tw-text-inherit">
+              {requestLabel ??
+                `x${formatNumber(locale, safeSubscribedCount, {
+                  maximumFractionDigits: 0,
+                })}`}
             </span>
           )}
           {profileCoverageSummary ? (

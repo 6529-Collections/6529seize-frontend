@@ -24,6 +24,7 @@ jest.mock("@/app/waves/wave-feed-seed.server", () => ({
 }));
 
 jest.mock("@/app/waves/public-wave-feed.server", () => ({
+  readPublicWaveFeed: jest.fn().mockResolvedValue({ drops: [] }),
   fetchPublicWaveFeed: jest.fn(),
 }));
 

@@ -1,3 +1,4 @@
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
 import { formatSessionUpgradeTimeLeft } from "@/components/auth/authSessionUpgrade";
 import type { SupportedLocale } from "@/i18n/locales";
 import { AuthSignModal } from "@/components/auth/AuthSignModal";
@@ -37,7 +38,7 @@ describe("AuthSignModal onboarding", () => {
     ).toHaveAccessibleDescription(
       "Sign a message to confirm this address is yours."
     );
-    expect(screen.getByText(mockAddress)).toBeInTheDocument();
+    expect(screen.getByText(mockAddress)).toHaveAttribute("dir", "ltr");
     expect(screen.getByText("No transaction or gas fees.")).toBeInTheDocument();
     expect(screen.queryByText(/JWT|SIWE|Version 1/u)).not.toBeInTheDocument();
     expect(
@@ -118,15 +119,25 @@ describe("AuthSignModal onboarding", () => {
 
 describe("session upgrade time-left locale", () => {
   it.each<[SupportedLocale, string]>([
+    ["de-DE", "1.234 Tage"],
+    ["fr-FR", "1 234 jours"],
+  ])("localizes the count and day unit for %s", (locale, expected) => {
+    expect(
+      formatSessionUpgradeTimeLeft(1234 * 24 * 60 * 60 * 1000, locale)
+    ).toBe(expected);
+  });
+  it.each<[SupportedLocale, string]>([
     ["en-US", "1,234 days"],
     ["de-DE", "1.234 days"],
     ["fr-FR", "1 234 days"],
   ])(
     "formats the count for %s while preserving message fallback",
-    (locale, expected) => {
-      expect(
-        formatSessionUpgradeTimeLeft(1234 * 24 * 60 * 60 * 1000, locale)
-      ).toBe(expected);
+    async (locale, expected) => {
+      await withoutLocaleDictionary(() => {
+        expect(
+          formatSessionUpgradeTimeLeft(1234 * 24 * 60 * 60 * 1000, locale)
+        ).toBe(expected);
+      });
     }
   );
 });

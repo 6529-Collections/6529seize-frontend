@@ -1,5 +1,8 @@
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import React from "react";
 import mojs from "@mojs/core";
+import { loadVoteAnimation } from "@/components/waves/drop/voteAnimation";
 import {
   render,
   screen,
@@ -22,6 +25,13 @@ import { isChainIdentityActive } from "@/lib/chain-identity/active";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { identityOfWallet } from "@/lib/chain-waves/signing";
 import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
+
+jest.mock("@/components/waves/drop/voteAnimation", () => {
+  const actual = jest.requireActual<
+    typeof import("@/components/waves/drop/voteAnimation")
+  >("@/components/waves/drop/voteAnimation");
+  return { ...actual, loadVoteAnimation: jest.fn(actual.loadVoteAnimation) };
+});
 
 // Mock dependencies
 jest.mock("@mojs/core", () => ({
@@ -205,6 +215,86 @@ describe("SingleWaveDropVoteSubmit", () => {
     expect(
       screen.getByRole("button", { name: defaultIdleButtonLabel })
     ).toBeInTheDocument();
+  });
+
+  it("translates a successful vote without resubmitting", async () => {
+    const view = renderComponent({
+      submissionMode: SingleWaveDropVoteSubmissionMode.BACKGROUND_AFTER_AUTH,
+    });
+    try {
+      const button = screen.getByRole("button");
+      fireEvent.click(button);
+      await advanceTimers(300);
+      expect(button).toHaveAccessibleName("Voted");
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(button).toHaveAccessibleName(
+        t("fr-FR", "waves.dropControls.dropVoting.votedStatus")
+      );
+      expect(commonApi.commonApiPost).toHaveBeenCalledTimes(1);
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
+  });
+
+  it("loads the animation only on vote intent and plays it on first success", async () => {
+    renderComponent({
+      submissionMode: SingleWaveDropVoteSubmissionMode.BACKGROUND_AFTER_AUTH,
+    });
+    expect(loadVoteAnimation).not.toHaveBeenCalled();
+    expect(mojs.Burst).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button"));
+    expect(loadVoteAnimation).toHaveBeenCalledTimes(1);
+    expect(mojs.Burst).not.toHaveBeenCalled();
+    await advanceTimers(300);
+    expect(screen.getByText("Voted")).toBeInTheDocument();
+    expect(mojs.Burst).toHaveBeenCalledTimes(3);
+    expect(mojs.Html).toHaveBeenCalledTimes(1);
+    expect(mojs.Timeline).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])(
+    "handles a delayed animation when unmounted=%s",
+    async (close) => {
+      let finish!: (value: typeof mojs) => void;
+      jest.mocked(loadVoteAnimation).mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      );
+      const { unmount } = renderComponent({
+        submissionMode: SingleWaveDropVoteSubmissionMode.BACKGROUND_AFTER_AUTH,
+      });
+      fireEvent.click(screen.getByRole("button"));
+      await advanceTimers(300);
+      expect(commonApi.commonApiPost).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Voted")).toBeInTheDocument();
+      if (close) unmount();
+      await act(async () => {
+        finish(mojs);
+        await flushMicrotasks();
+      });
+      expect(mojs.Burst).toHaveBeenCalledTimes(close ? 0 : 3);
+    }
+  );
+
+  it("keeps a successful vote when the animation cannot load", async () => {
+    jest
+      .mocked(loadVoteAnimation)
+      .mockRejectedValueOnce(new Error("Missing chunk"));
+    const onVoteRequestStarted = jest.fn();
+    renderComponent({
+      submissionMode: SingleWaveDropVoteSubmissionMode.BACKGROUND_AFTER_AUTH,
+      onVoteRequestStarted,
+    });
+    fireEvent.click(screen.getByRole("button"));
+    await advanceTimers(300);
+    expect(commonApi.commonApiPost).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Voted")).toBeInTheDocument();
+    await advanceTimers(backgroundModalCloseDelayMs);
+    expect(onVoteRequestStarted).toHaveBeenCalledTimes(1);
+    expect(mojs.Burst).not.toHaveBeenCalled();
+    expect(mockAuthContext.setToast).not.toHaveBeenCalled();
   });
 
   it("uses the shared positive vote action styling", () => {

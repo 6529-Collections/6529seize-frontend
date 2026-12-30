@@ -16,7 +16,6 @@ jest.mock(
       readonly label?: string;
       readonly placeholder?: string;
       readonly resultsLayout?: string;
-      readonly sort?: string;
     }) {
       return (
         <div
@@ -24,7 +23,6 @@ jest.mock(
           data-label={props.label}
           data-placeholder={props.placeholder}
           data-results-layout={props.resultsLayout}
-          data-sort={props.sort}
         >
           {props.selectedWallets.join(",")}
           <button
@@ -244,10 +242,6 @@ describe.each(presentations)("%s identities", (variant) => {
     expect(screen.getByTestId("identities-search")).toHaveAttribute(
       "data-results-layout",
       "popover"
-    );
-    expect(screen.getByTestId("identities-search")).toHaveAttribute(
-      "data-sort",
-      "level"
     );
   });
 

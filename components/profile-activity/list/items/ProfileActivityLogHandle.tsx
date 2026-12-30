@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 import { PROFILE_ACTIVITY_BODY } from "@/components/profile-activity/profileActivityTypography";
 import type { ProfileActivityLogHandleEdit } from "@/entities/IProfile";
 import ProfileActivityLogItemAction from "./utils/ProfileActivityLogItemAction";
@@ -7,6 +10,8 @@ export default function ProfileActivityLogHandle({
 }: {
   readonly log: ProfileActivityLogHandleEdit;
 }) {
+  const locale = useBrowserLocale();
+
   const isAdded = !log.contents.old_value;
   return (
     <>
@@ -14,7 +19,7 @@ export default function ProfileActivityLogHandle({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        handle
+        {t(locale, "profileDisplay.handle")}
       </span>
       {!isAdded && (
         <>

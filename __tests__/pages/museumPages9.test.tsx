@@ -124,7 +124,7 @@ describe("museum pages content batch 9", () => {
   it("uses the migrated source marker instead of legacy WordPress wrappers", () => {
     const { container } = render(<Fam2021Page />);
 
-    expect(container.querySelector("main")).toHaveAttribute(
+    expect(container.firstElementChild).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
     );

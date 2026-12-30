@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import AppWalletAvatar from "@/components/app-wallets/AppWalletAvatar";
-import { getAppWalletAvatarDataUri } from "@/helpers/app-wallet-avatar.helpers";
+import {
+  getAppWalletAvatarDataUri,
+  getAppWalletAvatarHue,
+} from "@/helpers/app-wallet-avatar.helpers";
 
 // Mock next/image to render a regular img element
 jest.mock("next/image", () => ({
@@ -12,6 +15,16 @@ jest.mock("next/image", () => ({
 
 describe("AppWalletAvatar", () => {
   const address = "0xabc";
+
+  it("uses the wallet avatar's foreground hue for the History circle", () => {
+    const hue = getAppWalletAvatarHue(address);
+    expect(getAppWalletAvatarHue(" 0xABC ")).toBe(hue);
+    expect(hue).toBeGreaterThanOrEqual(0);
+    expect(hue).toBeLessThan(360);
+    expect(decodeURIComponent(getAppWalletAvatarDataUri(address))).toContain(
+      `hsl(${hue}, 70%, 60%)`
+    );
+  });
 
   it("renders avatar with default size", () => {
     render(<AppWalletAvatar address={address} />);

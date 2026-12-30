@@ -1,8 +1,21 @@
 import React from "react";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { DropMutationBody } from "@/components/waves/create-drop-content/drop-submission.types";
+import {
+  ActiveDropAction,
+  type ActiveDropState,
+} from "@/types/dropInteractionTypes";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { getLanguagePreference } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CreateDropContent from "@/components/waves/CreateDropContent";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import {
+  clearWaveDraft,
+  readRestorableWaveDraft,
+} from "@/helpers/waves/wave-draft.helpers";
 import { WaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
 import { ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted } from "@/generated/models/ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -46,6 +59,7 @@ const mockOtherSelection = {
   avatarUrl: null,
   profileId: "other-id",
 };
+const mockClearEditorState = jest.fn();
 const mockSetToast = jest.fn();
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
 const mockUploadFile = new File(["upload"], "duplicate.pdf", {
@@ -148,7 +162,7 @@ jest.mock("@/components/waves/CreateDropInput", () => {
     default: ReactLib.forwardRef((props: any, ref: any) => {
       const typedContentCountRef = ReactLib.useRef(0);
       ReactLib.useImperativeHandle(ref, () => ({
-        clearEditorState: () => undefined,
+        clearEditorState: mockClearEditorState,
         expandMentionAliases: async () => ({
           completed: true,
           editorState: undefined,
@@ -168,6 +182,21 @@ jest.mock("@/components/waves/CreateDropInput", () => {
             }}
           >
             type content
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              props.onEditorState({
+                __markdown: "unfinished draft",
+                toJSON: () => ({
+                  root: {
+                    children: [{ type: "text", text: "unfinished draft" }],
+                  },
+                }),
+              })
+            }
+          >
+            type draft
           </button>
           <button
             type="button"
@@ -526,6 +555,7 @@ describe("CreateDropContent identity picker flow", () => {
     isDropMode = true,
     wave = createWave(),
     drop = null,
+    activeDrop = null,
     submitDrop = jest.fn(() => true),
     isChatBlockedBySlowMode = false,
     identityPickerPlacement = "modal",
@@ -533,24 +563,26 @@ describe("CreateDropContent identity picker flow", () => {
     readonly isDropMode?: boolean;
     readonly wave?: any;
     readonly drop?: any;
+    readonly activeDrop?: ActiveDropState | null;
     readonly submitDrop?: jest.Mock;
     readonly isChatBlockedBySlowMode?: boolean;
     readonly identityPickerPlacement?: "modal" | "inline";
   } = {}) => {
     const onDropModeChange = jest.fn();
-    const utils = render(
+    const setDrop = jest.fn();
+    const withDrop = (draft: typeof drop) => (
       <ReactQueryWrapperContext.Provider
         value={{ addOptimisticDrop: jest.fn() } as any}
       >
         <CreateDropContent
-          activeDrop={null}
+          activeDrop={activeDrop}
           onCancelReplyQuote={jest.fn()}
           wave={wave}
-          drop={drop}
+          drop={draft}
           isStormMode={false}
           isDropMode={isDropMode}
           dropId={null}
-          setDrop={jest.fn()}
+          setDrop={setDrop}
           setIsStormMode={jest.fn()}
           onDropModeChange={onDropModeChange}
           onSwitchToDropModeWithUrl={jest.fn()}
@@ -564,12 +596,130 @@ describe("CreateDropContent identity picker flow", () => {
       </ReactQueryWrapperContext.Provider>
     );
 
+    const utils = render(withDrop(drop));
     return {
       ...utils,
+      clearSavedParts: () => utils.rerender(withDrop(null)),
       onDropModeChange,
+      setDrop,
       submitDrop,
     };
   };
+
+  const reply: ActiveDropState = {
+    action: ActiveDropAction.REPLY,
+    drop: { id: "parent" } as ApiDrop,
+    partId: 1,
+  };
+
+  it.each([true, false])(
+    "keeps a GIF reply open only with unsent text (typed: %s)",
+    async (typed) => {
+      const { submitDrop } = renderSubject({
+        isDropMode: false,
+        activeDrop: reply,
+      });
+      if (typed) await userEvent.click(screen.getByText("type content"));
+      await userEvent.click(screen.getByText("select gif"));
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      const body = submitDrop.mock.calls[0]?.[0] as DropMutationBody;
+      expect(body.drop.reply_to?.drop_id).toBe("parent");
+      expect(body.hasUnsentReplyText?.()).toBe(typed);
+    }
+  );
+
+  it("restores a refused GIF's saved parts around the unsent reply", async () => {
+    const saved = createStoredDrop();
+    const { submitDrop, setDrop, clearSavedParts } = renderSubject({
+      isDropMode: false,
+      activeDrop: reply,
+      drop: saved,
+    });
+    await userEvent.click(screen.getByText("type content"));
+    await userEvent.click(screen.getByText("select gif"));
+    await waitFor(() => expect(setDrop).toHaveBeenCalledWith(null));
+    clearSavedParts();
+    const body = submitDrop.mock.calls[0]?.[0] as DropMutationBody;
+    const draftRestored = jest.fn();
+    act(() => {
+      body.onError?.(new Error("Invalid reply. Drop parent/1 doesn't exist"), {
+        draftRestored,
+      });
+    });
+    expect(draftRestored).toHaveBeenCalledTimes(1);
+    expect(setDrop).toHaveBeenLastCalledWith(
+      expect.objectContaining({ parts: saved.parts })
+    );
+    expect(mockClearEditorState).not.toHaveBeenCalled();
+  });
+
+  it("posts only saved storm references with the GIF and keeps unsaved text", async () => {
+    const user = {
+      mentioned_profile_id: "profile-1",
+      handle_in_content: "alice",
+    };
+    const wave = { wave_id: "wave-2", wave_name_in_content: "Studio" };
+    const nft = { contract: "0x123", token: "42", name: "Art" };
+    const content = "gm @[alice] #[Studio] $[Art]";
+    const { submitDrop } = renderSubject({
+      isDropMode: false,
+      drop: {
+        ...createStoredDrop(),
+        parts: [{ content, quoted_drop: null, media: [] }],
+        mentioned_users: [
+          user,
+          { mentioned_profile_id: "profile-2", handle_in_content: "bob" },
+        ],
+        mentioned_waves: [
+          wave,
+          { wave_id: "wave-3", wave_name_in_content: "Other" },
+        ],
+        referenced_nfts: [
+          nft,
+          { contract: "0x123", token: "43", name: "Removed" },
+        ],
+      },
+    });
+
+    const input = screen.getByTestId("input");
+    await userEvent.click(screen.getByText("type content"));
+    await userEvent.click(screen.getByText("select gif"));
+
+    await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+    expect(mockClearEditorState).not.toHaveBeenCalled();
+    expect(screen.getByTestId("input")).toBe(input);
+    expect(submitDrop.mock.calls[0]?.[0].drop).toMatchObject({
+      parts: [{ content }, { content: "https://example.com/test.gif" }],
+      mentioned_users: [user],
+      mentioned_waves: [wave],
+      referenced_nfts: [nft],
+    });
+  });
+
+  it("posts the GIF alone and keeps the unsent editor draft across unmount", async () => {
+    const wave = createWave({ id: "gif-draft" });
+    const { submitDrop, unmount } = renderSubject({ isDropMode: false, wave });
+    const input = screen.getByTestId("input");
+    await userEvent.click(screen.getByText("type draft"));
+    await userEvent.click(screen.getByText("select gif"));
+
+    await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+    expect(submitDrop.mock.calls[0]?.[0].drop).toMatchObject({
+      parts: [{ content: "https://example.com/test.gif" }],
+      mentioned_users: [],
+      mentioned_waves: [],
+      referenced_nfts: [],
+    });
+    expect(mockClearEditorState).not.toHaveBeenCalled();
+    expect(screen.getByTestId("input")).toBe(input);
+
+    unmount();
+    try {
+      expect(readRestorableWaveDraft(wave.id)).toContain("unfinished draft");
+    } finally {
+      clearWaveDraft(wave.id);
+    }
+  });
 
   it("does not submit a GIF chat drop while slow mode is active", async () => {
     const { submitDrop } = renderSubject({
@@ -754,6 +904,24 @@ describe("CreateDropContent identity picker flow", () => {
     expect(
       screen.getByText("Select someone else to nominate.")
     ).toBeInTheDocument();
+  });
+
+  it("updates the open picker error when the reader changes language", async () => {
+    const previous = getLanguagePreference();
+    try {
+      renderSubject();
+      await userEvent.click(screen.getByText("select self"));
+      expect(
+        screen.getByText("Select someone else to nominate.")
+      ).toBeVisible();
+      act(() => saveLanguagePreference("fr-FR"));
+      const message = t("fr-FR", "competitions.nominateOther");
+      expect(message).not.toBe("Select someone else to nominate.");
+      expect(screen.getByText(message)).toBeVisible();
+      expect(screen.getByTestId("identity-picker-modal")).toBeVisible();
+    } finally {
+      act(() => saveLanguagePreference(previous));
+    }
   });
 
   it("renders the inline picker instead of the modal when placement is inline", () => {

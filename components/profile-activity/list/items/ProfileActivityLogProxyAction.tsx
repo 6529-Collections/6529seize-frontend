@@ -7,16 +7,30 @@ import {
 
 import { useSearchParams } from "next/navigation";
 import type { ProfileActivityLogProxyActionCreated } from "@/entities/IProfile";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import { PROFILE_PROXY_ACTION_LABELS } from "@/entities/IProxy";
+import type { SupportedLocale } from "@/i18n/locales";
 import CommonProfileLink from "@/components/user/utils/CommonProfileLink";
 import ProfileActivityLogItemAction from "./utils/ProfileActivityLogItemAction";
 import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
+
+export function getProxyActionLabel(
+  locale: SupportedLocale,
+  type: keyof typeof PROFILE_PROXY_ACTION_LABELS
+) {
+  return Object.hasOwn(PROFILE_PROXY_ACTION_LABELS, type)
+    ? t(locale, `user.proxy.action.${type}`)
+    : "";
+}
 
 export default function ProfileActivityLogProxyAction({
   log,
 }: {
   readonly log: ProfileActivityLogProxyActionCreated;
 }) {
+  const locale = useBrowserLocale();
   const searchParams = useSearchParams();
   const handleOrWallet = log.target_profile_handle ?? "";
 
@@ -31,7 +45,7 @@ export default function ProfileActivityLogProxyAction({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        {PROFILE_PROXY_ACTION_LABELS[log.contents.type]}
+        {getProxyActionLabel(locale, log.contents.type)}
       </span>
       <ProfileActivityLogItemAction action="for" />
       <CommonProfileLink

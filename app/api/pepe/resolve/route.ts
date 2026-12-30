@@ -143,30 +143,36 @@ async function scrapeNextData(url: string): Promise<ScrapeNextDataResult> {
 
   // fetchText already capped the page at HTML_RESPONSE_MAX_BYTES, and Next.js
   // renders __NEXT_DATA__ at the end of the body, so scan all of it.
-  const $ = loadHtmlMetadata(html, { maxChars: html.length });
-  const metaImageSelectors = [
-    'meta[name="image"]',
-    'meta[property="image"]',
-    'meta[property="og:image"]',
-    'meta[property="og:image:secure_url"]',
-    'meta[name="og:image"]',
-    'meta[name="twitter:image"]',
-    'meta[property="twitter:image"]',
-    'meta[name="twitter:image:src"]',
-    'meta[property="twitter:image:src"]',
-  ];
+  const tags = loadHtmlMetadata(html, { maxChars: html.length });
+  const metaImageKeys = [
+    ["name", "image"],
+    ["property", "image"],
+    ["property", "og:image"],
+    ["property", "og:image:secure_url"],
+    ["name", "og:image"],
+    ["name", "twitter:image"],
+    ["property", "twitter:image"],
+    ["name", "twitter:image:src"],
+    ["property", "twitter:image:src"],
+  ] as const;
 
   const metaImages = new Set<string>();
-  for (const selector of metaImageSelectors) {
-    for (const element of $(selector).toArray()) {
-      const content = $(element).attr("content");
-      if (content && content.trim()) {
-        metaImages.add(content.trim());
+  for (const [attribute, key] of metaImageKeys) {
+    for (const { tagName, attributes } of tags) {
+      if (tagName !== "meta" || attributes.get(attribute) !== key) {
+        continue;
+      }
+      const content = attributes.get("content")?.trim();
+      if (content) {
+        metaImages.add(content);
       }
     }
   }
 
-  const raw = $("script#__NEXT_DATA__").first().text();
+  const raw = tags.find(
+    ({ tagName, attributes }) =>
+      tagName === "script" && attributes.get("id") === "__NEXT_DATA__"
+  )?.text;
   if (!raw) {
     return { nextData: null, metaImages: Array.from(metaImages) };
   }

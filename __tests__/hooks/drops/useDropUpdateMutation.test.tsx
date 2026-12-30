@@ -1,3 +1,4 @@
+import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
@@ -82,6 +83,7 @@ const createMockRequest = (overrides = {}): ApiUpdateDropRequest => ({
 });
 
 interface TestHookResult {
+  unmount: () => void;
   result: ReturnType<
     typeof renderHook<ReturnType<typeof useDropUpdateMutation>, any>
   >["result"];
@@ -91,14 +93,15 @@ interface TestHookResult {
   queryClient: QueryClient;
 }
 
-const setupTestHook = (): TestHookResult => {
-  const queryClient = new QueryClient({
+const setupTestHook = (
+  dropId = "drop-123",
+  queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
       mutations: { retry: false },
     },
-  });
-
+  })
+): TestHookResult => {
   const mockSetToast = jest.fn();
   const mockInvalidateDrops = jest.fn();
   const mockProcessIncomingDrop = jest.fn();
@@ -124,11 +127,12 @@ const setupTestHook = (): TestHookResult => {
     );
   };
 
-  const { result } = renderHook(() => useDropUpdateMutation(), {
+  const { result, unmount } = renderHook(() => useDropUpdateMutation(dropId), {
     wrapper: createWrapper(),
   });
 
   return {
+    unmount,
     result,
     mockSetToast,
     mockInvalidateDrops,
@@ -181,6 +185,22 @@ describe("useDropUpdateMutation", () => {
       });
     });
 
+    it("finishes a successful save after the editing row unmounts", async () => {
+      const { result, unmount } = setupTestHook();
+      const onSaved = jest.fn();
+      const drop = createMockDrop();
+      mockedCommonApiPost.mockResolvedValueOnce(drop);
+      const saved = result.current.mutateAsync({
+        dropId: drop.id,
+        currentDrop: drop,
+        request: createMockRequest(),
+        onSaved,
+      });
+      unmount();
+      await saved;
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+
     it("should show success toast on successful update", async () => {
       const { result, mockSetToast } = setupTestHook();
       const { mockDrop } = await executeMutation(result);
@@ -188,7 +208,7 @@ describe("useDropUpdateMutation", () => {
 
       await waitFor(() => {
         expect(mockSetToast).toHaveBeenCalledWith({
-          message: "Drop updated.",
+          title: "Drop updated.",
           type: "success",
         });
       });
@@ -327,7 +347,7 @@ describe("useDropUpdateMutation", () => {
       });
 
       expect(mockSetToast).toHaveBeenCalledWith({
-        message: "Drop updated.",
+        title: "Drop updated.",
         type: "success",
       });
       expect(mockInvalidateDrops).toHaveBeenCalled();
@@ -344,13 +364,31 @@ describe("useDropUpdateMutation", () => {
       });
 
       expect(mockSetToast).toHaveBeenCalledWith({
-        message: "Drop updated.",
+        title: "Drop updated.",
         type: "success",
       });
     });
   });
 
   describe("Loading states", () => {
+    it("locks only the saving drop across row remounts until the request settles", async () => {
+      const pending = createDeferredPromise<ApiDrop>();
+      mockedCommonApiPost.mockReturnValueOnce(pending.promise);
+      const first = setupTestHook();
+      const { mockDrop } = await executeMutation(first.result);
+      first.unmount();
+
+      const remounted = setupTestHook(mockDrop.id, first.queryClient);
+      const other = setupTestHook("other-drop", first.queryClient);
+      expect(remounted.result.current.isSaving).toBe(true);
+      expect(other.result.current.isSaving).toBe(false);
+
+      pending.resolve(mockDrop);
+      await waitFor(() =>
+        expect(remounted.result.current.isSaving).toBe(false)
+      );
+    });
+
     it("should track loading state correctly", async () => {
       let resolvePromise: (value: any) => void;
       const pendingPromise = new Promise((resolve) => {

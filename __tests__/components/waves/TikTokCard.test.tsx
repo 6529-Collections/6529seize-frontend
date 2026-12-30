@@ -41,7 +41,7 @@ describe("TikTokCard", () => {
       expect(screen.getByTestId("tiktok-card")).toBeInTheDocument();
     });
 
-    expect(screen.getByRole("link", { name: "Open this TikTok on TikTok" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open on TikTok" })).toHaveAttribute(
       "href",
       "https://www.tiktok.com/@creator/video/1"
     );
@@ -111,7 +111,7 @@ describe("TikTokCard", () => {
       expect(screen.getByTestId("tiktok-card-unavailable")).toBeInTheDocument();
     });
 
-    expect(screen.getByRole("link", { name: "Open this TikTok on TikTok" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open on TikTok" })).toHaveAttribute(
       "href",
       "https://www.tiktok.com/@creator/video/1"
     );

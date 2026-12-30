@@ -234,19 +234,11 @@
 - Route or component: `/the-memes/mint`,
   `components/manifold-minting/ManifoldMintingWidget.tsx`, and the shared
   `components/common/OnchainTransactionModal.tsx` status surface.
-- Untranslated surface: the remaining mint controls, phase/eligibility copy,
-  inline validation, and the shared modal's error controls and accessible names.
-- Current fallback behavior: wallet confirmation, wallet-request help,
-  submitted status, and success confirmation support `en-US`, `en-GB`, `fr-FR`,
-  `es-ES`, and `de-DE`, including artwork fallbacks and actions. `SEIZED!` and
-  `The Memes` retain their brand wording in every locale. The `Connected Profile` summary and the
-  `Mint for me` / `Mint for fren` toggles are also localized in all five
-  locales. Mint error titles and status messages fall back to `en-US`; the
-  remaining widget, recipient search, and shared error modal copy is still
-  English-only.
-- User impact: every supported locale has localized wallet-request, submitted,
-  and success states, but untranslated mint controls and error details remain
-  in English.
+- The widget uses your browser language where translations exist for wallet
+  prompts, submission status, confirmation and error messages. `SEIZED!` and
+  `The Memes` keep their brand wording.
+- Some mint controls, recipient search labels, validation messages, error
+  details and shared transaction dialog labels appear in English.
 - Owner or follow-up issue: frontend minting localization backlog.
 - Expected remediation path: extract the remaining mint widget and shared
   on-chain modal copy into complete message families, add reviewed translations,

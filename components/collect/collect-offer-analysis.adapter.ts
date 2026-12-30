@@ -59,7 +59,7 @@ export function buildOfferAnalysisRequest(
   requireValid(
     new Set(input.rows.map((row) => row.assetKey)).size === input.rows.length
   );
-  const expiresAt = resolveCollectOrderExpiry(input.controls, now);
+  const expiresAt = resolveCollectOrderExpiry(input.controls, "offer", now);
   requireValid(expiresAt !== null);
   const kind = METHODS[input.controls.method];
   requireValid(

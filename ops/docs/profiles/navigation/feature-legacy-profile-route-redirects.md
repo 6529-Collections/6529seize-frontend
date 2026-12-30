@@ -12,6 +12,7 @@ Supported legacy aliases redirect to profile root.
   - `/{user}/waves`
   - `/{user}/groups`
   - `/{user}/followers`
+  - `/{user}/xtdh`
 - Destination: `/{user}`
 
 ## Entry Points
@@ -35,12 +36,14 @@ Supported legacy aliases redirect to profile root.
 | `/{user}/waves` | Temporary | Dropped | Lands on `/{user}` |
 | `/{user}/groups` | Temporary | Dropped | Lands on `/{user}` |
 | `/{user}/followers` | Temporary | Dropped | Lands on `/{user}` (not a followers tab) |
+| `/{user}/xtdh` | Temporary | Dropped | Lands on `/{user}` (the identity page has no xTDH tab) |
 
 ## Common Scenarios
 
 - `/{user}/identity?tab=a&tab=b` first redirects to `/{user}?tab=a&tab=b`.
-- `/{user}/waves?foo=bar`, `/{user}/groups?foo=bar`, and
-  `/{user}/followers?foo=bar` redirect to `/{user}` without query parameters.
+- `/{user}/waves?foo=bar`, `/{user}/groups?foo=bar`,
+  `/{user}/followers?foo=bar` and `/{user}/xtdh?tab=granted` redirect to
+  `/{user}` without query parameters.
 - If `{user}` is a wallet or non-canonical handle, the destination route can
   apply a second redirect to canonical handle.
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   ArrowTopRightOnSquareIcon,
   DocumentDuplicateIcon,
@@ -37,6 +39,7 @@ export default function DropForgeLinkCard({
   cardClassName?: string | undefined;
   labelClassName?: string | undefined;
 }>) {
+  const locale = useBrowserLocale();
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -94,7 +97,7 @@ export default function DropForgeLinkCard({
         <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2">
           {copied && (
             <span className="tw-animate-in tw-fade-in tw-text-xs tw-text-iron-300 tw-duration-150">
-              Copied
+              {t(locale, "common.copied")}
             </span>
           )}
           {canCopy && (

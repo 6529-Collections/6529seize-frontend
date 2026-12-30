@@ -51,7 +51,14 @@ export class ApiChainRelayPendingOperation {
     * Last update time in Unix milliseconds
     */
     'updated_at': number;
+    /**
+    * In the network\'s signature order: the identity wallet (role 0), the joining wallet (role 4), then the other wallets that also sign (role 2) in ascending order of address.
+    */
     'signers': Array<ApiChainRelayPendingSigner>;
+    /**
+    * Only in the answer that creates the join request: plain words saying that the network will hold the join for a wait (memberChangeDelayMs) before it can apply, when the relay expects that.
+    */
+    'notice'?: string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -140,6 +147,12 @@ export class ApiChainRelayPendingOperation {
             "name": "signers",
             "baseName": "signers",
             "type": "Array<ApiChainRelayPendingSigner>",
+            "format": ""
+        },
+        {
+            "name": "notice",
+            "baseName": "notice",
+            "type": "string",
             "format": ""
         }    ];
 

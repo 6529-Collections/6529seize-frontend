@@ -1,0 +1,17 @@
+{
+  "desktop.home.playArtwork": "Play artwork",
+  "desktop.home.stopArtwork": "Stop artwork",
+  "home.latestDrop.error": "We couldn’t load the latest artwork. Please try again.",
+  "home.latestDrop.retry": "Try again",
+  "home.latestDrop.retrying": "Trying again…",
+  "latestDrop.dropPhaseTimerHint": "The timer displays the current time remaining for a specific phase of the drop. Please refer to the distribution plan to check if you are in the allowlist.",
+  "latestDrop.latestDrop": "Latest Drop",
+  "latestDrop.live": "Live",
+  "latestDrop.loadInteractiveArtwork": "Load interactive artwork",
+  "latestDrop.mint": "Mint",
+  "latestDrop.nextDrop": "Next Drop",
+  "latestDrop.noImage": "No image",
+  "latestDrop.upcoming": "Upcoming",
+  "home.comingUp.leading": "LEADING",
+  "home.comingUp.place": "{rank} PLACE"
+}

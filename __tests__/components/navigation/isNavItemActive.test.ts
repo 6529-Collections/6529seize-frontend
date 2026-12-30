@@ -14,7 +14,7 @@ describe("isNavItemActive", () => {
     ).toBe(true);
   });
 
-  it("returns true for Network item when on /xtdh with no active view", () => {
+  it("returns true for Network item when on /nft-activity with no active view", () => {
     const item: NavItem = {
       kind: "route",
       name: "Network",
@@ -22,11 +22,11 @@ describe("isNavItemActive", () => {
       icon: "",
     } as any;
     expect(
-      isNavItemActive(item, "/xtdh", new URLSearchParams(), null, false)
+      isNavItemActive(item, "/nft-activity", new URLSearchParams(), null, false)
     ).toBe(true);
   });
 
-  it("returns false for Collections item when on /xtdh", () => {
+  it("returns false for Collections item when on /nft-activity", () => {
     const item: NavItem = {
       kind: "route",
       name: "Collections",
@@ -34,7 +34,7 @@ describe("isNavItemActive", () => {
       icon: "",
     } as any;
     expect(
-      isNavItemActive(item, "/xtdh", new URLSearchParams(), null, false)
+      isNavItemActive(item, "/nft-activity", new URLSearchParams(), null, false)
     ).toBe(false);
   });
 

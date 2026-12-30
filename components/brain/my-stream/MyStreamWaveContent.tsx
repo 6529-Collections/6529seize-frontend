@@ -1,5 +1,19 @@
 "use client";
-import dynamic from "next/dynamic";
+import {
+  CompetitionHub,
+  MyStreamWaveFAQ,
+  MyStreamWaveLeaderboard,
+  MyStreamWaveMyVotes,
+  MyStreamWaveOutcome,
+  MyStreamWavePolls,
+  MyStreamWaveSales,
+  MyStreamWaveSubmissions,
+  WaveWinners,
+} from "./MyStreamWavePanels";
+import { useWaveRegistration } from "./useWaveRegistration";
+import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
+import { isChainId } from "@/helpers/chain-id.helpers";
+import CompletedWaveNotice from "@/components/chain-waves/CompletedWaveNotice";
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getWaveSubmissionButtonLabelOverrideFromMetadata } from "@/helpers/waves/wave-metadata.helpers";
@@ -31,36 +45,24 @@ import { useDrop } from "@/hooks/useDrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
-import MyStreamWaveLeaderboard from "./MyStreamWaveLeaderboard";
 import MyStreamWaveDesktopTabs from "./MyStreamWaveDesktopTabs";
-import MyStreamWaveSubmissions from "./MyStreamWaveSubmissions";
-import MyStreamWaveOutcome from "./MyStreamWaveOutcome";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
-import { WaveWinners } from "@/components/waves/winners/WaveWinners";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import BrainRightSidebarConfiguration from "@/components/brain/right-sidebar/BrainRightSidebarConfiguration";
 import MyStreamWaveAbout from "./MyStreamWaveAbout";
 import { useWaveContentTabRegistration } from "./useWaveContentTabRegistration";
 import { MyStreamWaveTabs } from "./tabs/MyStreamWaveTabs";
-import MyStreamWaveMyVotes from "./votes/MyStreamWaveMyVotes";
-import MyStreamWaveFAQ from "./MyStreamWaveFAQ";
-import MyStreamWaveSales from "./MyStreamWaveSales";
-import MyStreamWavePolls from "./MyStreamWavePolls";
 import {
   useWaveOutcomeVisibility,
   useWaveSubmissionButtonLabelOverride,
 } from "@/hooks/waves/useWaveMetadata";
-import { useMyStream } from "@/contexts/wave/MyStreamContext";
-import { useWaveEligibility } from "@/contexts/wave/WaveEligibilityContext";
-import { createBreakpoint } from "react-use";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useWaveViewMode } from "@/hooks/useWaveViewMode";
 import { useWave } from "@/hooks/useWave";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { getDropQueryKey } from "@/services/api/drop-api";
-import { markMobileLaunchStep } from "@/utils/monitoring/mobileLaunchTiming";
 import { getWaveDropEligibility } from "@/components/waves/leaderboard/dropEligibility";
 import {
   resolveWaveSubmissionExperience,
@@ -86,7 +88,7 @@ import {
   getChatSubmitDropRestrictionMessage,
   getMemesHeaderDropActionState,
 } from "./waveDropAction.helpers";
-import { getWaveReplyEligibility } from "@/helpers/waves/wave-chat-replies.helpers";
+import ChainCatchingUpNotice from "@/components/chain-waves/ChainCatchingUpNotice";
 import WavesMoveNotice from "@/components/waves-move/WavesMoveNotice";
 import ViewsBelowNotice from "./layout/ViewsBelowNotice";
 import { useElementHeight } from "./layout/useElementHeight";
@@ -100,15 +102,9 @@ export interface MyStreamWaveProps {
   readonly competitionOnly?: boolean;
 }
 
-const CompetitionHub = dynamic(
-  () => import("@/components/competitions/CompetitionHub")
-);
-
 /** Give tabs and their panels the same stable accessibility identifier. */
 const getContentTabPanelId = (tab: MyStreamWaveTab): string =>
   `my-stream-wave-tabpanel-${tab.toLowerCase()}`;
-
-const useBreakpoint = createBreakpoint({ LG: 1024, S: 0 });
 
 /** Coordinate shared chat and competition views within the current wave. */
 const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
@@ -132,57 +128,32 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     consumeSubmissionRulesFocus,
   } = useHeaderContext();
   const contentRef = useRef<HTMLDivElement>(null);
-  const {
-    registerWave,
-    serverFeedSeed: { completeInitialRegistration },
-  } = useMyStream();
-  const { updateEligibility } = useWaveEligibility();
   // MyStreamWave runs the wave's query, above the wave's move scope.
-  const { data: wave, isError, isFetching, isFetchedAfterMount, refetch } =
-    useMyStreamWaveQuery();
+  const {
+    data: wave,
+    isError,
+    isFetching,
+    isFetchedAfterMount,
+    refetch,
+  } = useMyStreamWaveQuery();
   const submissionTarget = useCompetitionSubmissionWave(wave, !competitionOnly);
   const submissionWave = submissionTarget.wave ?? wave;
   useMainStageTabPrefetch(
     submissionWave,
     !competitionOnly && !isCompetitionPathname(pathname)
   );
-  const metadataWaveId = wave?.id;
-  useWaveContentTabRegistration(wave, competitionOnly);
+  useWaveContentTabRegistration(
+    wave,
+    competitionOnly,
+    submissionTarget.wave?.competition
+  );
   const defaultNavigation = useDefaultCompetitionNavigation(
     wave,
     !competitionOnly
   );
   useCompetitionEvents(waveId, !competitionOnly);
 
-  useEffect(() => {
-    registerWave(waveId, true);
-    completeInitialRegistration(waveId);
-  }, [completeInitialRegistration, registerWave, waveId]);
-
-  useEffect(() => {
-    if (!metadataWaveId) {
-      return;
-    }
-
-    markMobileLaunchStep("wave_metadata_loaded");
-  }, [metadataWaveId]);
-
-  useEffect(() => {
-    if (!wave) {
-      return;
-    }
-
-    updateEligibility(wave.id, {
-      authenticated_user_eligible_to_chat:
-        wave.chat.authenticated_user_eligible,
-      authenticated_user_eligible_to_reply: getWaveReplyEligibility(wave.chat),
-      authenticated_user_eligible_to_vote:
-        wave.voting.authenticated_user_eligible,
-      authenticated_user_eligible_to_participate:
-        wave.participation.authenticated_user_eligible,
-      authenticated_user_admin: wave.wave.authenticated_user_eligible_for_admin,
-    });
-  }, [updateEligibility, wave]);
+  useWaveRegistration(waveId, wave);
 
   // Create a stable key for proper remounting
   const stableWaveKey = `wave-${waveId}`;
@@ -198,6 +169,15 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   const activeCurationId = competitionOnly
     ? null
     : searchParams.get("curation");
+  // Start the composer's existing profile check alongside the chat fetch.
+  // PrivilegedDropCreator still gates input on the same query result.
+  usePublicProfileModerationStatus(
+    !competitionOnly &&
+      !activeCurationId &&
+      activeContentTab === MyStreamWaveTab.CHAT
+      ? connectedProfile?.id
+      : undefined
+  );
   const loadedWaveId = wave?.id ?? null;
   const { editingDropId, setEditingDropId } = useEditingDrop();
 
@@ -309,14 +289,16 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   const dropEligibility = useMemo(
     () =>
       getWaveDropEligibility({
+        locale,
         isLoggedIn,
         isProxy: Boolean(activeProfileProxy),
         isCurationWave,
         participation,
       }),
-    [activeProfileProxy, isCurationWave, isLoggedIn, participation]
+    [activeProfileProxy, isCurationWave, isLoggedIn, locale, participation]
   );
   const chatSubmitDropRestrictionMessage = getChatSubmitDropRestrictionMessage({
+    locale,
     dropEligibility,
     isApprovalVotingControlsLocked,
   });
@@ -340,7 +322,8 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     : waveSubmissionButtonLabel;
   const chatSubmitDropLabels = getChatSubmitDropLabels(
     submissionExperience,
-    customSubmissionButtonLabel
+    customSubmissionButtonLabel,
+    locale
   );
   const isMemesLegacySubmission =
     Boolean(submissionTarget.wave) &&
@@ -368,8 +351,6 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
     setViewMode("chat");
   }, [hasSerialTarget, setViewMode, showGalleryToggle, viewMode, wave]);
-
-  useBreakpoint();
 
   // For handling clicks on drops
   const onDropClick = (drop: ExtendedDrop) => {
@@ -424,9 +405,11 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
         },
         isApprovalVotingControlsLocked,
         zone: displayTimeZone,
+        locale,
       }),
     [
       displayTimeZone,
+      locale,
       isApprovalVotingControlsLocked,
       participationCanSubmitNow,
       participationEndTime,
@@ -606,7 +589,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
   // Early return if no wave data - all hooks must be called before this
   if (!wave) {
-    return (
+    const pending = (
       <MyStreamWavePending
         waveId={waveId}
         isError={isError && !isFetching}
@@ -614,6 +597,20 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
       >
         {isCompetitionPathname(pathname) ? competitionContent : undefined}
       </MyStreamWavePending>
+    );
+    return pathname.startsWith("/waves/") &&
+      isChainId(waveId) &&
+      !isCompetitionPathname(pathname) ? (
+      <CompletedWaveNotice
+        key={waveId}
+        waveId={waveId.toLowerCase()}
+        chainId={waveId.toLowerCase()}
+        missing
+        fallback={pending}
+        refresh={refetch}
+      />
+    ) : (
+      pending
     );
   }
 
@@ -743,6 +740,15 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
         {!isDm && (
           <div ref={noticeRef} className="tw-flow-root tw-shrink-0">
+            {wave.chain_id && isChainId(wave.chain_id) && !isError && (
+              <CompletedWaveNotice
+                key={wave.id}
+                waveId={wave.id}
+                chainId={wave.chain_id.toLowerCase()}
+                refresh={refetch}
+              />
+            )}
+            <ChainCatchingUpNotice className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4" />
             <WavesMoveNotice
               className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4"
               wave={wave}

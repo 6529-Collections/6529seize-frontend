@@ -6,6 +6,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { HomeLoop } from "@/app/museum/network/_home/HomeLoop";
 import type { LoopStory } from "@/app/museum/network/_home/loopModel";
 import { heroImage } from "./fixture";
@@ -39,7 +41,7 @@ function story(
     way,
     href: `/museum/network/works/${id}`,
     title: `Title ${id}`,
-    artists: "Gregory Crewdson",
+    artists: ["Gregory Crewdson"],
     date: "2002",
     creditLine: null,
     image: heroImage(id),
@@ -59,7 +61,11 @@ function story(
       kind: "vote",
       decision: {
         href: "/museum/network/decisions/1623969",
-        name: "Gift: The Assembly Collection",
+        type: "giftAcceptance",
+        title: "The Assembly Collection",
+        titled: true,
+        ownTitle: false,
+        decidedBy: "network",
         date: "2026-11-06",
         voters: 45,
         outcome: "adopted",
@@ -130,9 +136,44 @@ function headline(): string {
   return screen.getByRole("heading", { level: 2 }).textContent ?? "";
 }
 
+afterEach(() => {
+  act(() => saveLanguagePreference(null));
+});
+
 describe("HomeLoop", () => {
   beforeEach(() => {
     globalThis.fetch = jest.fn(() => new Promise(() => undefined)) as never;
+  });
+
+  it("localizes the current work, vote date and generated proof link on a language change", async () => {
+    await loadLocaleMessages("de-DE");
+    saveLanguagePreference("en-US");
+    renderLoop([story("g1", "gift", { artists: ["Ada", "Otto"] })]);
+    const work = screen.getByRole("link", { name: /Ada and Otto, Title g1/u });
+    act(() => saveLanguagePreference("de-DE"));
+    expect(work).toHaveAccessibleName(/Ada und Otto, Title g1/u);
+    fireEvent.click(navButton("Nächste Station"));
+    fireEvent.click(navButton("Nächste Station"));
+    expect(
+      screen.getByText(
+        "Am 6. November 2026 stimmten 45 Mitglieder darüber ab, gewichtet nach TDH."
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Nachweis" }));
+    expect(
+      screen.getByRole("link", {
+        name: "Schenkungsabstimmung: The Assembly Collection",
+      })
+    ).toHaveAttribute("href", "/museum/network/decisions/1623969");
+  });
+
+  it("uses Bengali digits for the station buttons on the tour map", async () => {
+    await loadLocaleMessages("bn-BD");
+    saveLanguagePreference("bn-BD");
+    renderLoop();
+    const map = within(screen.getByRole("navigation"));
+    expect(map.getByRole("button", { name: /^১ /u })).toBeInTheDocument();
+    expect(map.getByRole("button", { name: /^৭ /u })).toBeInTheDocument();
   });
 
   it("opens on the work, with only the ways the records hold and Surprise me", () => {
@@ -394,7 +435,7 @@ describe("HomeLoop", () => {
     expect(screen.getByText("Switched off")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Without 6529.io, the record stays on Sepolia and the image on IPFS, for any other door to read."
+        "Without 6529.io, the record is still in the registry on Ethereum and its image is still on IPFS, where any other site or program can read and check them."
       )
     ).toBeInTheDocument();
     expect(screen.getByText("A plain web page")).toBeInTheDocument();
@@ -583,14 +624,31 @@ describe("HomeLoop", () => {
     openRecordProof();
     fireEvent.click(screen.getByRole("button", { name: "Check the record" }));
     expect(
-      await screen.findByText(/^The record's bytes match the digest/u)
+      await screen.findByText(
+        "The bytes from ipfs.example match the digest that 6529.io's server read for the record from the registry on Ethereum. This browser checked them and did not read the registry itself."
+      )
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Community purchase" }));
     expect(screen.getByRole("button", { name: "Proof" })).toHaveAttribute(
       "aria-expanded",
       "true"
     );
-    expect(screen.queryByText(/^The record's bytes match/u)).toBeNull();
+    expect(screen.queryByText(/^The bytes from \S+ match/u)).toBeNull();
+  });
+
+  it("names the host whose bytes do not match the digest", async () => {
+    mockFetchCid = async () => ({ accepted: false, host: "ipfs.example" });
+    try {
+      openRecordProof();
+      fireEvent.click(screen.getByRole("button", { name: "Check the record" }));
+      expect(
+        await screen.findByText(
+          "The bytes from ipfs.example do not match the digest that 6529.io's server read for the record from the registry on Ethereum. This browser checked them and did not read the registry itself."
+        )
+      ).toBeInTheDocument();
+    } finally {
+      mockFetchCid = async () => MATCHING;
+    }
   });
 
   it("lets no check still running answer for the next work", async () => {
@@ -616,7 +674,7 @@ describe("HomeLoop", () => {
       await act(async () => {
         release(MATCHING);
       });
-      expect(screen.queryByText(/^The record's bytes match/u)).toBeNull();
+      expect(screen.queryByText(/^The bytes from \S+ match/u)).toBeNull();
     } finally {
       mockFetchCid = async () => MATCHING;
     }

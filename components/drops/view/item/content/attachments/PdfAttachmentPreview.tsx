@@ -4,19 +4,24 @@ import dynamic from "next/dynamic";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ErrorBoundary } from "react-error-boundary";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import PdfOriginalLink from "./PdfOriginalLink";
 import { useRef } from "react";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 
+function PdfLoading() {
+  const locale = useBrowserLocale();
+  return (
+    <p role="status" className="tw-p-4">
+      {t(locale, "attachment.pdf.loading")}
+    </p>
+  );
+}
+
 const PdfAttachmentReader = dynamic(() => import("./PdfAttachmentReader"), {
   ssr: false,
-  loading: () => (
-    <p role="status" className="tw-p-4">
-      {t(DEFAULT_LOCALE, "attachment.pdf.loading")}
-    </p>
-  ),
+  loading: PdfLoading,
 });
 
 export default function PdfAttachmentPreview({
@@ -30,6 +35,7 @@ export default function PdfAttachmentPreview({
   readonly open: boolean;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const dialogRef = useRef<HTMLDivElement>(null);
   useAndroidBackLayer(open, dialogRef, onClose);
   return (
@@ -61,7 +67,7 @@ export default function PdfAttachmentPreview({
             type="button"
             onClick={onClose}
             autoFocus
-            aria-label={t(DEFAULT_LOCALE, "common.close")}
+            aria-label={t(locale, "common.close")}
             className="tw-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-iron-900 tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
           >
             <XMarkIcon aria-hidden="true" className="tw-size-6" />
@@ -70,7 +76,7 @@ export default function PdfAttachmentPreview({
         <ErrorBoundary
           fallback={
             <div className="tw-p-4">
-              <p role="alert">{t(DEFAULT_LOCALE, "attachment.pdf.error")}</p>
+              <p role="alert">{t(locale, "attachment.pdf.error")}</p>
               <PdfOriginalLink url={url} />
             </div>
           }

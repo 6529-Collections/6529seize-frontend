@@ -124,6 +124,10 @@ export default function UserPageCollectedFilters({
   const getShowSzn = (collection: CollectedCollectionType | null): boolean =>
     collection ? COLLECTED_COLLECTIONS_META[collection].filters.szn : false;
 
+  const getShowSort = (collection: CollectedCollectionType | null): boolean =>
+    collection === null ||
+    COLLECTED_COLLECTIONS_META[collection].filters.sort.length > 0;
+
   const activeMainTab =
     filters.collection === CollectedCollectionType.NETWORK
       ? MainTab.NETWORK
@@ -197,12 +201,14 @@ export default function UserPageCollectedFilters({
               />
             )}
 
-            <UserPageCollectedFiltersSortBy
-              selected={filters.sortBy}
-              direction={filters.sortDirection}
-              collection={filters.collection}
-              setSelected={setSortBy}
-            />
+            {getShowSort(filters.collection) && (
+              <UserPageCollectedFiltersSortBy
+                selected={filters.sortBy}
+                direction={filters.sortDirection}
+                collection={filters.collection}
+                setSelected={setSortBy}
+              />
+            )}
             {getShowSeized(filters.collection) && (
               <UserPageCollectedFiltersSeized
                 selected={filters.seized}

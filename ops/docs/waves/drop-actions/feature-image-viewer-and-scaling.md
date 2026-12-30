@@ -66,7 +66,9 @@ HD highlights when the original is selected. Choose
      available before opening the popup. HD is the leftmost action in both
      toolbars, before fullscreen, open-original, and download.
    - `Full screen` enters browser fullscreen when supported and not in native app.
-   - `Reset zoom` appears after zooming in.
+   - Use `Zoom in` or `Zoom out`. `Reset zoom` restores the original view.
+     While the image is enlarged, use the four pan arrows to move around it.
+     With a keyboard, press Tab to reach a button, then Enter or Space.
    - `Close` exits the modal.
 5. Close with the close button, backdrop click, or `Escape`.
    Opening, navigating and closing the viewer keeps the background Wave header,

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import ProvenanceDeployGuidePage, {
   metadata as guideMetadata,
 } from "@/app/provenance/deploy/page";
+import { metadata as explorerMetadata } from "@/app/provenance/explore/page";
 import ProvenanceOverviewPage, {
   metadata as overviewMetadata,
 } from "@/app/provenance/page";
@@ -30,6 +31,24 @@ describe("/provenance", () => {
     expect(
       screen.getByRole("link", { name: "Visit the 6529 Network Museum" })
     ).toHaveAttribute("href", "/museum/network");
+    // The Museum's registry is on Ethereum mainnet, and the link opens it there.
+    expect(
+      screen.getByText(/keeps its catalog in a registry on Ethereum mainnet\./u)
+    ).toBeInTheDocument();
+    const registryLinks = screen.getAllByRole("link", {
+      name: "Read the Museum's registry",
+    });
+    expect(registryLinks).toHaveLength(2);
+    for (const link of registryLinks) {
+      expect(link).toHaveAttribute(
+        "href",
+        "/provenance/explore?chain=1&registry=0x03412407fB9B9c38fFBA1046712a6d8cd9D52707"
+      );
+    }
+    expect(
+      screen.getByText(/^The Museum's registry runs on Ethereum mainnet/u)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/plans to move/u)).toBeNull();
     expect(
       screen.getByRole("link", { name: "Contract source" })
     ).toHaveAttribute(
@@ -48,6 +67,17 @@ describe("/provenance", () => {
     );
     expect(screen.getByText(/no audit is planned/u)).toBeInTheDocument();
     expect(String(overviewMetadata.title)).toContain("6529 Provenance");
+  });
+});
+
+describe("/provenance/explore", () => {
+  it("advertises the registry directory without changing its canonical URL", () => {
+    expect(explorerMetadata.alternates?.canonical).toEqual(
+      expect.stringMatching(/\/provenance\/explore$/u)
+    );
+    expect(explorerMetadata.alternates?.types).toMatchObject({
+      "application/json": "/provenance/registries.v1.json",
+    });
   });
 });
 
@@ -76,9 +106,14 @@ describe("/provenance/deploy", () => {
     expect(
       screen.getAllByRole("link", { name: "Open the deploy wizard" })[0]
     ).toHaveAttribute("href", "/provenance/deploy/wizard");
-    expect(
-      screen.getByText(/forge script script\/Deploy\.s\.sol --sig "predict/u)
-    ).toBeInTheDocument();
+    const commands = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Commands for the second person",
+    });
+    expect(commands).toHaveAttribute("readonly");
+    expect(commands.tabIndex).toBe(0);
+    expect(commands.value).toMatch(
+      /forge script script\/Deploy\.s\.sol --sig "predict/u
+    );
     expect(String(guideMetadata.description)).toContain("from the wizard");
   });
 });

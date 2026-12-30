@@ -1,5 +1,6 @@
 "use client";
 
+import { Children } from "react";
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -16,7 +17,7 @@ import {
 
 interface NotificationWithDropProps {
   readonly drop: ApiDrop;
-  readonly actionText: string;
+  readonly renderAction: (actor: React.ReactElement) => React.ReactNode;
   readonly createdAt: number;
   readonly activeDrop: ActiveDropState | null;
   readonly onReply: (param: DropInteractionParams) => void;
@@ -25,7 +26,7 @@ interface NotificationWithDropProps {
 
 export default function NotificationWithDrop({
   drop,
-  actionText,
+  renderAction,
   createdAt,
   activeDrop,
   onReply,
@@ -46,10 +47,16 @@ export default function NotificationWithDrop({
           />
         }
       >
-        <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-          {actionText}
-        </span>
-        <NotificationTimestamp createdAt={createdAt} />
+        {(actor) => (
+          <>
+            <span className="tw-text-sm tw-font-normal tw-text-iron-400">
+              {Children.map(renderAction(actor), (part) =>
+                typeof part === "string" ? <span>{part}</span> : part
+              )}
+            </span>
+            <NotificationTimestamp createdAt={createdAt} />
+          </>
+        )}
       </NotificationHeader>
 
       <NotificationDrop

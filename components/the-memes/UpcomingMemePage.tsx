@@ -4,16 +4,20 @@ import {
   MAX_MODELED_MINT_NUMBER,
 } from "@/components/meme-calendar/meme-calendar.helpers";
 import LatestDropNextMintSubscribe from "@/components/home/now-minting/LatestDropNextMintSubscribe";
-import LatestDropNextMintPanel, {
-  LatestDropNextMintPanelSkeleton,
-} from "@/components/home/now-minting/LatestDropNextMintPanel";
+import LatestDropNextMintPanelSkeleton from "@/components/home/now-minting/LatestDropNextMintPanelSkeleton";
 import { isValidMemeCardId } from "@/components/memes/drops/MainStageMemeCardLink";
 import { useNextMintDrop } from "@/hooks/useNextMintDrop";
 import NotFound from "@/components/not-found/NotFound";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import dynamic from "next/dynamic";
 import { type ReactNode, useSyncExternalStore } from "react";
+
+const LatestDropNextMintPanel = dynamic(
+  () => import("@/components/home/now-minting/LatestDropNextMintPanel"),
+  { loading: LatestDropNextMintPanelSkeleton }
+);
 
 const subscribeToClientRender = () => () => {};
 const getClientRenderSnapshot = () => true;

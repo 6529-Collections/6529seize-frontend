@@ -1,51 +1,87 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import React from 'react';
-import UserSettingsPrimaryWallet from '@/components/user/settings/UserSettingsPrimaryWallet';
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import UserSettingsPrimaryWallet from "@/components/user/settings/UserSettingsPrimaryWallet";
 
-let clickAway: () => void;
-let escapeCb: () => void;
+jest.unmock("react-use");
 
-jest.mock('react-use', () => ({
-  useClickAway: (_ref: any, cb: () => void) => { clickAway = cb; },
-  useKeyPressEvent: (key: string, cb: () => void) => { if (key === 'Escape') escapeCb = cb; },
+jest.mock("framer-motion", () => ({
+  motion: {
+    div: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  },
+  AnimatePresence: ({ children }: { children: ReactNode }) => children,
+  useAnimate: () => [{ current: null }, jest.fn()],
 }));
 
-jest.mock('framer-motion', () => ({
-  motion: { div: (p: any) => <div {...p} /> },
-  AnimatePresence: ({ children }: any) => <div>{children}</div>,
-  useAnimate: () => [{ current: document.createElement('div') }, jest.fn()],
-}));
-
-let items: any[] = [];
-jest.mock('@/components/user/settings/UserSettingsPrimaryWalletItem', () => (props: any) => { items.push(props); return <li data-testid="item" onClick={() => props.onSelect(props.wallet.wallet)}>{props.wallet.display}</li>; });
-
-describe('UserSettingsPrimaryWallet', () => {
+describe("UserSettingsPrimaryWallet", () => {
   const wallets = [
-    { wallet: '0x1', display: 'One', tdh: 0 },
-    { wallet: '0x2', display: 'Two', tdh: 0 },
+    { wallet: "0xa", display: "One", tdh: 10 },
+    { wallet: "0xb", display: "Two", tdh: 20 },
   ];
-  beforeEach(() => { items = []; });
 
-  it('opens dropdown and selects wallet', async () => {
+  function setup() {
+    const user = userEvent.setup();
     const onSelect = jest.fn();
-    render(<UserSettingsPrimaryWallet wallets={wallets as any} selected="0x1" onSelect={onSelect} />);
-    const btn = screen.getByRole('button');
-    await userEvent.click(btn);
-    expect(screen.getAllByTestId('item')).toHaveLength(2);
-    await userEvent.click(screen.getAllByTestId('item')[1]);
-    expect(onSelect).toHaveBeenCalledWith('0x2');
-    expect(screen.queryAllByTestId('item')).toHaveLength(0);
+    render(
+      <>
+        <UserSettingsPrimaryWallet
+          wallets={wallets}
+          selected="0xA"
+          onSelect={onSelect}
+        />
+        <button type="button">Outside</button>
+      </>
+    );
+    const trigger = screen.getByRole("button", { name: "Primary wallet One" });
+    return { trigger, user, onSelect };
+  }
+
+  it("shows the current wallet and restores focus after a click", async () => {
+    const { user, trigger, onSelect } = setup();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await user.click(trigger);
+    const list = screen.getByRole("list", { name: "Primary wallet" });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAttribute("aria-controls", list.id);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "One - 10 TDH", pressed: true })
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Two - 20 TDH", pressed: false })
+    );
+    expect(onSelect).toHaveBeenCalledWith("0xb");
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
-  it('closes on escape and click away', async () => {
-    render(<UserSettingsPrimaryWallet wallets={wallets as any} selected="0x1" onSelect={() => {}} />);
-    await userEvent.click(screen.getByRole('button'));
-    expect(screen.getAllByTestId('item')).toHaveLength(2);
-    escapeCb();
-    await waitFor(() => expect(screen.queryAllByTestId('item')).toHaveLength(0));
-    await userEvent.click(screen.getByRole('button'));
-    clickAway();
-    await waitFor(() => expect(screen.queryAllByTestId('item')).toHaveLength(0));
+  it("lets a keyboard user select a wallet or escape without changing it", async () => {
+    const { user, trigger, onSelect } = setup();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    expect(screen.getByRole("button", { pressed: true })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await user.keyboard("{Enter}");
+    await user.tab();
+    await user.tab();
+    await user.keyboard(" ");
+    expect(onSelect).toHaveBeenCalledWith("0xb");
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("closes on click away without taking focus", async () => {
+    const { user, trigger, onSelect } = setup();
+    await user.click(trigger);
+    const outside = screen.getByRole("button", { name: "Outside" });
+    await user.click(outside);
+    expect(outside).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

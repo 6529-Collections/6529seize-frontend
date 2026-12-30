@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import RememeImage from "@/components/nft-image/RememeImage";
 import Pagination from "@/components/pagination/Pagination";
 import { printMemeReferences } from "@/components/rememes/RememePage";
@@ -167,6 +168,7 @@ export function MemePageReferencesSubMenu(props: {
   locale?: SupportedLocale | undefined;
 }) {
   const locale = props.locale ?? DEFAULT_LOCALE;
+  const linkOptions = usePageLinkOptions(locale);
   const [memeLabState, setMemeLabNfts] = useReducer(
     memeLabReferencesReducer,
     INITIAL_MEME_LAB_REFERENCES_STATE
@@ -293,7 +295,8 @@ export function MemePageReferencesSubMenu(props: {
         "meme-lab",
         memeLabState.loaded,
         true,
-        locale
+        locale,
+        linkOptions
       )}
       <div className="tw-pt-3" ref={rememesTarget}>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between">
@@ -402,7 +405,7 @@ export function MemePageReferencesSubMenu(props: {
                     href={getRememeDetailHref({
                       contract: rememe.contract,
                       id: rememe.id,
-                      locale,
+                      ...linkOptions,
                     })}
                     aria-label={t(locale, "rememes.card.linkAriaLabel", {
                       name: getRememeName(rememe),

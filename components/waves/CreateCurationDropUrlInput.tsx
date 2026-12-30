@@ -1,6 +1,9 @@
 "use client";
 
-import { forwardRef } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
+import { forwardRef, useId } from "react";
 
 interface CreateCurationDropUrlInputProps {
   readonly value: string;
@@ -29,25 +32,28 @@ const CreateCurationDropUrlInput = forwardRef<
       showHelperText = true,
       scrollMarginTopClassName,
       canonicalUrl,
-      placeholder = "Enter supported curation URL",
+      placeholder,
       onChange,
       onBlur,
       onSubmit,
     },
     ref
   ) => {
+    const locale = useBrowserLocale();
+    const inputId = useId();
+    const helperId = useId();
     const inputRingClasses = isInvalid
       ? "tw-ring-red-500 focus:tw-ring-red-500"
-      : "tw-ring-iron-700 hover:tw-ring-iron-600 focus:tw-ring-primary-400";
+      : "tw-ring-iron-500 hover:tw-ring-iron-400 focus:tw-ring-primary-300";
 
     return (
       <div className="tw-flex tw-w-full tw-flex-col">
-        <label htmlFor="curation-drop-url-input" className="tw-sr-only">
-          Curation URL
+        <label htmlFor={inputId} className="tw-sr-only">
+          {t(locale, "waves.composition.curatedSubmission.curationUrl")}
         </label>
         <input
           ref={ref}
-          id="curation-drop-url-input"
+          id={inputId}
           type="text"
           autoComplete="off"
           spellCheck={false}
@@ -62,19 +68,19 @@ const CreateCurationDropUrlInput = forwardRef<
             event.preventDefault();
             onSubmit();
           }}
-          placeholder={placeholder}
-          className={`tw-form-input tw-block tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-2.5 tw-pl-3 tw-pr-3 tw-text-base tw-font-normal tw-leading-6 tw-text-white tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-bg-iron-950 focus:tw-outline-none sm:tw-text-sm ${inputRingClasses} ${
+          placeholder={
+            placeholder ?? t(locale, "waveComposition.curation.urlPlaceholder")
+          }
+          className={`tw-form-input tw-block tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-2.5 tw-pl-3 tw-pr-3 tw-text-base tw-font-normal tw-leading-6 tw-text-white tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 focus:tw-bg-iron-950 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none sm:tw-text-sm ${inputRingClasses} ${
             disabled ? "tw-cursor-default tw-opacity-50" : ""
           } ${scrollMarginTopClassName ?? ""}`}
           aria-invalid={isInvalid}
-          aria-describedby={
-            showHelperText ? "curation-drop-url-helper" : undefined
-          }
+          aria-describedby={showHelperText ? helperId : undefined}
         />
         {showHelperText && (
           <div className="tw-mt-1 tw-min-h-[1rem]">
             <p
-              id="curation-drop-url-helper"
+              id={helperId}
               role={isInvalid ? "alert" : undefined}
               aria-live="polite"
               className={`tw-text-xs ${
@@ -86,8 +92,8 @@ const CreateCurationDropUrlInput = forwardRef<
           </div>
         )}
         {canonicalUrl && canonicalUrl !== value.trim() && (
-          <p className="tw-text-[11px] tw-text-iron-500">
-            Will submit as: {canonicalUrl}
+          <p className="tw-[overflow-wrap:anywhere] tw-text-[11px] tw-text-iron-400">
+            {t(locale, "waveComposition.submissionPreviewLabel")} {canonicalUrl}
           </p>
         )}
       </div>

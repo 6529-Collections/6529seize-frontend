@@ -4,6 +4,7 @@ import { RenameDevice } from "@/components/e2ee/devices/RenameDevice";
 import { E2eeDialog } from "@/components/e2ee/ui/E2eeDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/devices-security";
 import type { SecurityDevice } from "./classifyDevices";
 
 /** Renames one device; the name is shared by all the profile's devices. */

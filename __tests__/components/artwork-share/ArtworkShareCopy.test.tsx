@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ArtworkShareCopy from "@/components/artwork-share/ArtworkShareCopy";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 const url = "https://6529.io/the-memes/7";
@@ -192,3 +193,108 @@ it("clears denial feedback after a successful retry", async () => {
     t("en-US", "artworkShare.copyError")
   );
 });
+
+it.each([false, true])(
+  "clears old feedback and blocks duplicate writes on repeat copy (caption: %s)",
+  async (isCaption) => {
+    let resolveWrite!: () => void;
+    renderCopy(isCaption);
+    const copy = screen.getByRole("button", {
+      name: isCaption ? "Copy caption" : "Copy link",
+    });
+    const status = screen.getByRole("status");
+    await userEvent.click(copy);
+    expect(status).toHaveTextContent("Copied");
+    if (isCaption) expect(copy).toHaveTextContent("Copy caption");
+
+    writeText.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        resolveWrite = resolve;
+      })
+    );
+    await userEvent.keyboard("{Enter}");
+    expect(status).toBeEmptyDOMElement();
+    expect(copy).toHaveFocus();
+    expect(copy).toHaveAttribute("aria-disabled", "true");
+    expect(copy).toHaveAttribute("aria-busy", "true");
+    await userEvent.keyboard("{Enter}");
+    expect(writeText).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      resolveWrite();
+    });
+
+    expect(status).toHaveTextContent("Copied");
+    expect(copy).not.toHaveAttribute("aria-disabled");
+    expect(copy).not.toHaveAttribute("aria-busy");
+    expect(copy).toHaveFocus();
+    if (isCaption) {
+      expect(copy).toHaveTextContent("Copy caption");
+    }
+  }
+);
+
+it("preserves focus if the user moves away before clipboard denial", async () => {
+  let rejectWrite!: (error: Error) => void;
+  writeText.mockReturnValueOnce(
+    new Promise<void>((_resolve, reject) => {
+      rejectWrite = reject;
+    })
+  );
+  renderCopy(true);
+  const copy = screen.getByRole("button", { name: "Copy caption" });
+  const disclosure = screen.getByRole("button", { name: "Caption and link" });
+  await userEvent.click(copy);
+  disclosure.focus();
+
+  await act(async () => {
+    rejectWrite(new Error("denied"));
+  });
+
+  expect(disclosure).toHaveFocus();
+  expect(disclosure).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("textbox")).toHaveAccessibleDescription(
+    t("en-US", "artworkShare.copyError")
+  );
+});
+
+it.each(MESSAGE_LOCALES)(
+  "keeps the visible and accessible caption action identical for %s",
+  async (locale) => {
+    render(<ArtworkShareCopy locale={locale} value={caption} caption />);
+    const label = t(locale, "artworkShare.copyCaption");
+    const copy = screen.getByRole("button", { name: label });
+    expect(copy).toHaveTextContent(label);
+    await userEvent.click(copy);
+    expect(copy).toHaveAccessibleName(label);
+    expect(copy).toHaveTextContent(label);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      t(locale, "artworkShare.copied")
+    );
+    expect(writeText).toHaveBeenCalledWith(caption);
+  }
+);
+
+it.each([false, true])(
+  "ignores a second synchronous copy activation while the first is pending (caption: %s)",
+  async (isCaption) => {
+    let resolveWrite!: () => void;
+    writeText.mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolveWrite = resolve;
+      })
+    );
+    renderCopy(isCaption);
+    const button = screen.getByRole("button", {
+      name: isCaption ? "Copy caption" : "Copy link",
+    });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    expect(writeText).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolveWrite();
+    });
+  }
+);

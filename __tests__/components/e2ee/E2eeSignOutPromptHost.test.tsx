@@ -138,7 +138,10 @@ describe("E2eeSignOutPromptHost", () => {
     });
     renderHost(neverReleased, "off");
     act(() => {
-      void signOutWithE2eeChoice("profile", jest.fn(async () => undefined));
+      void signOutWithE2eeChoice(
+        "profile",
+        jest.fn(async () => undefined)
+      );
     });
     expect(
       await screen.findByRole("link", { name: "Set up backup first" })
@@ -285,6 +288,7 @@ describe("E2eeSignOutPromptHost with a loaded engine", () => {
   ): E2eeBackupSnapshot => ({
     phase: "on",
     backupCreatedAt: 1,
+    statusCheckedAt: null,
     backupUpdatedAt: 2,
     usedBytes: 10,
     quotaBytes: 100,

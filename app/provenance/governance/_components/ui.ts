@@ -6,7 +6,7 @@ import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-gov
 // Registered here so Turbopack browser bundles carry this page's copy.
 void PROVENANCE_GOVERNANCE_MESSAGES;
 
-export const locale = DEFAULT_LOCALE;
+const locale = DEFAULT_LOCALE;
 
 export function tr(
   key: MessageKey,

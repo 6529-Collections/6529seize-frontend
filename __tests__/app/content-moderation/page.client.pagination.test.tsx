@@ -705,7 +705,7 @@ describe("ContentModerationPageClient pagination", () => {
       globalThis.history.replaceState(null, "", `/content-moderation/${slug}`);
       mockFetchContentModerationQueue.mockResolvedValue([]);
       mockFetchContentModerationBlockActivity.mockResolvedValue([]);
-      render(
+      const { container } = render(
         <QueryClientProvider
           client={
             new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -717,7 +717,7 @@ describe("ContentModerationPageClient pagination", () => {
       expect(
         screen.getByRole("tab", { name: new RegExp(label), selected: true })
       ).toHaveAttribute("tabindex", "0");
-      expect(screen.getByRole("main")).toHaveClass(
+      expect(container.firstElementChild).toHaveClass(
         "tw-border-r",
         "tw-border-iron-800",
         "lg:tw-px-8"
@@ -749,7 +749,8 @@ describe("ContentModerationPageClient pagination", () => {
         <ContentModerationPageClient />
       </QueryClientProvider>
     );
-    const frame = screen.getByRole("main");
+    const frame = view.container.firstElementChild;
+    expect(frame).toBeInTheDocument();
     const historyLength = globalThis.history.length;
     await userEvent.click(screen.getByRole("tab", { name: "Block activity" }));
     expect(globalThis.location.pathname).toBe(
@@ -757,7 +758,7 @@ describe("ContentModerationPageClient pagination", () => {
     );
     expect(globalThis.location.search).toBe("?context=watchtower");
     expect(globalThis.location.hash).toBe("#queue");
-    expect(screen.getByRole("main")).toBe(frame);
+    expect(view.container.firstElementChild).toBe(frame);
     await userEvent.click(screen.getByRole("tab", { name: "Block activity" }));
     expect(globalThis.history.length).toBe(historyLength + 1);
     act(() => globalThis.history.back());
@@ -772,7 +773,7 @@ describe("ContentModerationPageClient pagination", () => {
         screen.getByRole("tab", { name: "Block activity", selected: true })
       ).toBeVisible()
     );
-    expect(screen.getByRole("main")).toBe(frame);
+    expect(view.container.firstElementChild).toBe(frame);
     view.unmount();
     render(
       <QueryClientProvider
@@ -1063,8 +1064,8 @@ describe("ContentModerationPageClient pagination", () => {
         name: "WatchTower - Content Moderation",
       })
     ).toBeVisible();
-    expect(container.querySelector("main")).toHaveClass("tw-min-h-dvh");
-    expect(container.querySelector("main")).not.toHaveClass("tw-max-w-4xl");
+    expect(container.firstElementChild).toHaveClass("tw-min-h-dvh");
+    expect(container.firstElementChild).not.toHaveClass("tw-max-w-4xl");
     expect(screen.getByRole("link", { name: "author1" })).toHaveAttribute(
       "href",
       "/author1"

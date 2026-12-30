@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import Image from "next/image";
 import RecipientSelector from "@/components/common/RecipientSelector";
@@ -9,6 +10,7 @@ import ButtonLink from "@/components/utils/button/ButtonLink";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import {
   faAnglesDown,
@@ -91,9 +93,10 @@ export function FlowTitle({
         <span>
           {translate(
             locale,
-            txs.length === 1
-              ? "transfer.modal.executing.one"
-              : "transfer.modal.executing.many",
+            selectCountKey(locale, txs.length, {
+              one: "transfer.modal.executing.one",
+              other: "transfer.modal.executing.many",
+            }),
             { count: formatInteger(locale, txs.length) }
           )}
         </span>

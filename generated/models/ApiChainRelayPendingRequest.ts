@@ -33,11 +33,11 @@ export class ApiChainRelayPendingRequest {
     */
     'expires_at': number;
     /**
-    * The draft\'s two signers in either order, exactly one for role 0 and one for role 4, with keyType mapped to key_type.
+    * The draft\'s signers, with keyType mapped to key_type: exactly one for role 0 and one for role 4, in either order, and up to 14 for role 2, other wallets of the identity that also sign, listed in ascending order of address, none twice and neither the role 0 nor the role 4 wallet. Under the identity control rule, the role 0 wallet and each role 2 wallet must be long-standing wallets of the identity; with a policy in force, each role 2 wallet must be a wallet of the identity.
     */
     'required': Array<ApiChainRelayJoinSigner>;
     /**
-    * Signatures collected so far, including the role 0 signature
+    * Signatures collected so far, including the role 0 signature. A role 2 signature is matched to the listed wallet that made it.
     */
     'signatures': Array<ApiChainRelayJoinSignature>;
 

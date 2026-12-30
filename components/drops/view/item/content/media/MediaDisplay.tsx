@@ -22,15 +22,7 @@ import { InlineMediaActions } from "./MediaActionToolbar";
 import type { MediaLoadStrategy } from "./mediaLoadStrategy";
 import type { GifPreviewLoadingLayout } from "./GifPreviewLoadingIndicator";
 import UnsupportedMediaLink from "./UnsupportedMediaLink";
-
-enum MediaType {
-  IMAGE = "IMAGE",
-  VIDEO = "VIDEO",
-  AUDIO = "AUDIO",
-  GLB = "GLB",
-  HTML = "HTML",
-  UNKNOWN = "UNKNOWN",
-}
+import { getMediaType, MediaType } from "./mediaType";
 
 const MediaDisplayGLB = dynamic(() => import("./MediaDisplayGLB"), {
   ssr: false,
@@ -221,31 +213,7 @@ export default function MediaDisplay({
   readonly loadStrategy?: MediaLoadStrategy | undefined;
   readonly imageLoadingLayout?: GifPreviewLoadingLayout | undefined;
 }) {
-  const getMediaType = (): MediaType => {
-    if (media_mime_type.includes("image")) {
-      return MediaType.IMAGE;
-    }
-    if (media_mime_type.includes("video")) {
-      return MediaType.VIDEO;
-    }
-    if (media_mime_type.includes("audio")) {
-      return MediaType.AUDIO;
-    }
-    if (
-      media_mime_type === "model/gltf-binary" ||
-      media_mime_type === "model/gltf+json" ||
-      media_url.endsWith(".glb") ||
-      media_url.endsWith(".gltf")
-    ) {
-      return MediaType.GLB;
-    }
-    if (media_mime_type === "text/html") {
-      return MediaType.HTML;
-    }
-    return MediaType.UNKNOWN;
-  };
-
-  const mediaType = getMediaType();
+  const mediaType = getMediaType(media_mime_type, media_url);
 
   if (mediaType === MediaType.HTML) {
     // `loadStrategy` only controls how a static preview image loads. HTML

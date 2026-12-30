@@ -2,6 +2,7 @@ import React from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NetworkWavePicker } from "@/components/waves/create-wave/groups/networkWaveGroups";
 import CreateWaveGroup from "@/components/waves/create-wave/groups/CreateWaveGroup";
 import type CreateWaveGroupInlinePanel from "@/components/waves/create-wave/groups/CreateWaveGroupInlinePanel";
 import type { WaveGroupsConfig } from "@/types/waves.types";
@@ -157,16 +158,95 @@ describe("CreateWaveGroup", () => {
     inlinePanelProps = null;
   });
 
-  const renderComponent = (props = {}) => {
+  const renderComponent = (props = {}, network = false) => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
     return render(
       <QueryClientProvider client={queryClient}>
-        <CreateWaveGroup {...defaultProps} {...props} />
+        <NetworkWavePicker.Provider value={network}>
+          <CreateWaveGroup {...defaultProps} {...props} />
+        </NetworkWavePicker.Provider>
       </QueryClientProvider>
     );
   };
+
+  it("keeps Network visibility restricted during and after a failed group restore", async () => {
+    mockedCommonApiFetch.mockRejectedValue(new Error("offline"));
+    renderComponent(
+      {
+        groupType: CreateWaveGroupConfigType.CAN_VIEW,
+        groups: { ...defaultGroups, canView: exampleGroup.id },
+      },
+      true
+    );
+    expect(inlinePanelProps?.showMakeWavePublic).toBe(false);
+    expect(inlinePanelProps?.allowGroupClear).toBe(false);
+    await screen.findByRole("alert");
+    expect(inlinePanelProps?.showMakeWavePublic).toBe(false);
+    expect(inlinePanelProps?.allowGroupClear).toBe(false);
+    inlinePanelProps?.onMakeWavePublic?.();
+    await inlinePanelProps?.onChange(null);
+    expect(mockOnGroupSelect).not.toHaveBeenCalled();
+    expect(mockOnMakeWavePublic).not.toHaveBeenCalled();
+  });
+
+  it("keeps an inherited holder gate restricted and blocks public shortcuts on restore", async () => {
+    mockedCommonApiFetch.mockResolvedValue({
+      ...exampleGroup,
+      group: {
+        ...exampleGroup.group,
+        owns_nfts: [{ name: "MEMES", tokens: ["7"] }],
+        identity_group_identities_count: 1,
+      },
+    });
+    renderComponent(
+      {
+        groupType: CreateWaveGroupConfigType.CAN_VIEW,
+        groups: { ...defaultGroups, canView: exampleGroup.id },
+      },
+      true
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "can’t verify current holders"
+    );
+    expect(inlinePanelProps?.showMakeWavePublic).toBe(false);
+    expect(inlinePanelProps?.allowGroupClear).toBe(false);
+    expect(mockOnGroupResolutionChange).toHaveBeenLastCalledWith(true);
+    expect(mockOnGroupSelect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [CreateWaveGroupConfigType.ADMIN, "admin", false, true],
+    [CreateWaveGroupConfigType.ADMIN, "admin", true, false],
+    [CreateWaveGroupConfigType.CAN_CHAT, "canChat", false, false],
+  ] as const)(
+    "limits clearing a restored %s holder rule (%s, inherited %s)",
+    async (groupType, key, inheritAdmin, canClear) => {
+      mockedCommonApiFetch.mockResolvedValue({
+        ...exampleGroup,
+        group: {
+          ...exampleGroup.group,
+          owns_nfts: [{ name: "MEMES", tokens: ["7"] }],
+        },
+      });
+      renderComponent(
+        {
+          groupType,
+          inheritAdmin,
+          groups: { ...defaultGroups, [key]: exampleGroup.id },
+        },
+        true
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "can’t verify current holders"
+      );
+      expect(inlinePanelProps?.allowGroupClear).toBe(canClear);
+      await inlinePanelProps?.onChange(null);
+      expect(mockOnGroupResolutionChange).toHaveBeenLastCalledWith(!canClear);
+      expect(mockOnGroupSelect.mock.calls).toEqual(canClear ? [[null]] : []);
+    }
+  );
 
   it("shows the scope title", () => {
     renderComponent();

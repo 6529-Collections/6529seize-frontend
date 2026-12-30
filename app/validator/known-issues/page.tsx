@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 
 import ValidatorDocPage from "@/components/validator-page/ValidatorDocPage";
+import { GuideCaption } from "@/components/validator-page/ValidatorGuideText";
 import { VALIDATOR_KNOWN_ISSUES_MARKDOWN } from "@/lib/validator-page/content/knownIssuesMarkdown";
 import {
   getLockedView,
@@ -17,8 +18,8 @@ export default async function ValidatorKnownIssuesRoute() {
   return (
     <ValidatorDocPage
       section="known-issues"
-      eyebrow="Known issues"
-      title="Known issues in the test release"
+      eyebrow={<GuideCaption captionKey="issues" />}
+      title={<GuideCaption captionKey="issuesTitle" />}
       markdown={VALIDATOR_KNOWN_ISSUES_MARKDOWN}
     />
   );

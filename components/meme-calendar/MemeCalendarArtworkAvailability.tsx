@@ -1,3 +1,4 @@
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import { getRouteHrefWithLocale } from "@/components/rememes/rememesRouteParams";
 import type { PublishedMemesStatus } from "@/hooks/usePublishedMemes";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -23,6 +24,7 @@ export default function MemeCalendarArtworkAvailability({
   readonly publishedMemeIds: ReadonlySet<number>;
   readonly status: PublishedMemesStatus;
 }) {
+  const linkOptions = usePageLinkOptions(locale);
   return (
     <div
       data-ignore-screenshot
@@ -32,7 +34,7 @@ export default function MemeCalendarArtworkAvailability({
         <Link
           href={getRouteHrefWithLocale({
             href: `/the-memes/${memeNumber}`,
-            locale,
+            ...linkOptions,
           })}
           className="desktop-hover:hover:tw-text-primary-200 tw-inline-flex tw-min-h-9 tw-items-center tw-rounded-lg tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
         >

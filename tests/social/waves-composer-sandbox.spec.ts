@@ -1160,6 +1160,83 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 
+  test("keeps the composer in the visual viewport after resizing and desktop pinch zoom", async ({
+    page,
+  }, testInfo) => {
+    await gotoSandboxWave(page);
+    const editor = page
+      .getByRole("textbox", { name: "Write a message" })
+      .last();
+    const post = page.getByRole("button", { name: "Post", exact: true }).last();
+    const expectComposerFits = async () => {
+      for (const control of [editor, post]) {
+        await expect(control).toBeVisible();
+        await expect
+          .poll(() =>
+            control.evaluate((element) => {
+              const viewport = globalThis.visualViewport!;
+              const rect = element.getBoundingClientRect();
+              return (
+                rect.top >= viewport.offsetTop - 1 &&
+                rect.bottom <= viewport.height + viewport.offsetTop + 1
+              );
+            })
+          )
+          .toBe(true);
+      }
+    };
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ ...size, height: size.height - 96 });
+    await expectComposerFits();
+    await page.setViewportSize(size);
+    await expectComposerFits();
+
+    // Only Chromium exposes pinch zoom through the DevTools protocol.
+    if (testInfo.project.name !== "web-desktop-chromium") return;
+    const session = await page.context().newCDPSession(page);
+    const setScale = async (scale: number) => {
+      await session.send("Emulation.setPageScaleFactor", {
+        pageScaleFactor: scale,
+      });
+      await expect
+        .poll(() => page.evaluate(() => globalThis.visualViewport?.scale))
+        .toBeCloseTo(scale);
+    };
+    const expectWaveFits = async () => {
+      await expectComposerFits();
+      await expect
+        .poll(() =>
+          page
+            .getByRole("main")
+            .locator("#waves-content")
+            .evaluate((element) => {
+              const viewport = globalThis.visualViewport!;
+              return Math.abs(
+                element.getBoundingClientRect().bottom -
+                  viewport.height -
+                  viewport.offsetTop
+              );
+            })
+        )
+        .toBeLessThan(1);
+    };
+    await setScale(1.15);
+    await expectWaveFits();
+    // The fixed navigation rail spans the layout viewport. Bringing its
+    // bottom into view pans the zoomed browser without scrolling the chat.
+    await page
+      .getByRole("group", { name: "Primary sidebar", exact: true })
+      .evaluate((rail) =>
+        rail.scrollIntoView({ block: "end", behavior: "instant" })
+      );
+    await expect
+      .poll(() => page.evaluate(() => globalThis.visualViewport?.offsetTop))
+      .toBeGreaterThan(0);
+    await expectWaveFits();
+    await setScale(1);
+    await expectWaveFits();
+  });
+
   test("keeps the ordinary chat composer within the viewport", async ({
     baseURL,
     page,
@@ -1363,7 +1440,7 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 
-  test("keeps desktop keyboard focus after Enter sends a chat message", async ({
+  test("keeps desktop keyboard focus after sending two messages with Enter", async ({
     baseURL,
     page,
   }, testInfo) => {
@@ -1384,7 +1461,16 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
     ).toContainText(SANDBOX_CHAT_DROP_CONTENT);
     await expect(composer).toHaveText("");
     await expect(composer).toBeFocused();
-    // Use the keyboard directly: locator.fill/press would refocus a broken editor.
+    await expectNoUnsafeSandboxMutations(baseURL);
+
+    // The second send skips the guidelines check. The sandbox allows one
+    // post per reset. Use the keyboard directly so a click cannot restore focus.
+    await resetSandboxRequests(baseURL);
+    await page.keyboard.type(SANDBOX_CHAT_DROP_CONTENT);
+    await expect(composer).toHaveText(SANDBOX_CHAT_DROP_CONTENT);
+    await page.keyboard.press("Enter");
+    await expect(composer).toHaveText("");
+    await expect(composer).toBeFocused();
     await page.keyboard.type("The next message starts without clicking.");
     await expect(composer).toHaveText(
       "The next message starts without clicking."
@@ -1737,9 +1823,11 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
 
     await page.getByRole("button", { name: "Add option" }).click();
     const thirdOption = page.getByRole("textbox", { name: "Poll option 3" });
+    await expect(thirdOption).toBeFocused();
     await thirdOption.fill("Temporary third option");
     await page.getByRole("button", { name: "Remove option 3" }).click();
     await expect(thirdOption).toBeHidden();
+    await expect(secondOption).toBeFocused();
 
     const closingTime = page.locator('input[type="datetime-local"]');
     expect((await closingTime.boundingBox())?.width ?? 0).toBeGreaterThan(170);

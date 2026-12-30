@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/join-6529";
 import type { CSSProperties, PointerEvent } from "react";
 
 import Button from "@/components/utils/button/Button";

@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { Activity, useState } from "react";
 import { useDropFilePreparation } from "@/components/waves/create-drop-content/useDropFilePreparation";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
 import {
@@ -172,6 +172,42 @@ it("aborts and discards an upload when its composer scope changes", async () => 
   rerender({ scope: "wave-one" });
   expect(result.current.isPreparingFiles).toBe(false);
   expect(result.current.preparingFiles).toEqual([]);
+});
+
+it("is ready for the same file again after hiding aborts its upload", async () => {
+  jest.mocked(multiPartUpload).mockImplementationOnce(
+    ({ signal }) =>
+      new Promise((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        });
+      })
+  );
+  let mode: "visible" | "hidden" = "visible";
+  const { result, rerender } = renderHook(() => useComposer("wave"), {
+    wrapper: ({ children }) => <Activity mode={mode}>{children}</Activity>,
+  });
+  const file = image("still.avif");
+  act(() => result.current.handleFileChange([file]));
+  await waitFor(() => expect(multiPartUpload).toHaveBeenCalledTimes(1));
+  expect(result.current.isPreparingFiles).toBe(true);
+
+  mode = "hidden";
+  await act(async () => rerender());
+  expect(jest.mocked(multiPartUpload).mock.calls[0]![0].signal?.aborted).toBe(
+    true
+  );
+  mode = "visible";
+  await act(async () => rerender());
+
+  expect(result.current.isPreparingFiles).toBe(false);
+  expect(result.current.preparingFiles).toEqual([]);
+  expect(result.current.files).toEqual([]);
+  expect(toast).not.toHaveBeenCalled();
+
+  await act(async () => result.current.handleFileChange([file]));
+  expect(result.current.files).toEqual([file]);
+  expect(result.current.isPreparingFiles).toBe(false);
 });
 
 it("keeps a new scope's reservation when an aborted upload finishes", async () => {

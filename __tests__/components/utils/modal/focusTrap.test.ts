@@ -77,6 +77,23 @@ describe("trapTabFocus", () => {
     expect(document.activeElement).toBe(lastButton);
   });
 
+  it("skips inactive sections, hidden fields and programmatic focus targets at either end", () => {
+    const { container, firstButton, lastButton } = renderFocusableContainer();
+    container.insertAdjacentHTML(
+      "afterbegin",
+      '<div inert><button>Inactive</button></div><div hidden><a href="/">Hidden</a></div>'
+    );
+    container.insertAdjacentHTML(
+      "beforeend",
+      '<button tabindex="-1">Internal</button><fieldset disabled><button>Unavailable</button></fieldset>'
+    );
+    lastButton.focus();
+    trapTabFocus(createTabEvent(), container);
+    expect(firstButton).toHaveFocus();
+    trapTabFocus(createTabEvent(true), container);
+    expect(lastButton).toHaveFocus();
+  });
+
   it("moves outside focus into the container based on tab direction", () => {
     const { container, firstButton, lastButton, outsideButton } =
       renderFocusableContainer();

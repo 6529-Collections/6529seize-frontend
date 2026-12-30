@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import "@google/model-viewer";
 import React, { useEffect, useRef, useState } from "react";
 import { Tooltip } from "react-tooltip";
@@ -18,6 +21,7 @@ export default function MediaDisplayGLB({
   readonly src: string;
   readonly disableMediaInteractions?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const modelRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isActive, setIsActive] = useState(false);
@@ -103,7 +107,7 @@ export default function MediaDisplayGLB({
       onTouchStart={handleContainerInteraction}
       onTouchMove={handleContainerInteraction}
       onTouchEnd={handleContainerInteraction}
-      aria-label="3D model viewer"
+      aria-label={t(locale, "dropMedia.modelViewer.accessibleName")}
     >
       {/* @ts-ignore */}
       <model-viewer
@@ -126,7 +130,11 @@ export default function MediaDisplayGLB({
                 ? "tw-border-primary-600 tw-bg-primary-500 tw-text-white tw-shadow-lg tw-shadow-primary-500/50 hover:tw-bg-primary-600"
                 : "tw-border-gray-300 tw-bg-gray-200 tw-text-gray-700 tw-shadow-md tw-shadow-gray-400/30 hover:tw-bg-gray-300"
             }`}
-            aria-label={isActive ? "Disable 3D controls" : "Enable 3D controls"}
+            aria-label={
+              isActive
+                ? t(locale, "dropMedia.modelViewer.disableControls")
+                : t(locale, "dropMedia.modelViewer.enableControls")
+            }
             data-tooltip-id="glb-cube-tooltip"
           >
             <svg
@@ -180,8 +188,8 @@ export default function MediaDisplayGLB({
               }}
             >
               {isActive
-                ? "Click to disable 3D controls"
-                : "Click to enable 3D controls"}
+                ? t(locale, "dropMedia.modelViewer.disableControlsTooltip")
+                : t(locale, "dropMedia.modelViewer.enableControlsTooltip")}
             </Tooltip>
           )}
         </div>

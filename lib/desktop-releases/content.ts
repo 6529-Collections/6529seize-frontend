@@ -1,5 +1,5 @@
 import { formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/desktop-download";
 
@@ -7,12 +7,10 @@ import {
   getDesktopInstallers,
   hasDesktopInstaller,
   hasUniversalMacInstaller,
+  requiresManualMacUpgrade,
   type DesktopInstallerKind,
 } from "./releaseFiles";
 import type { DesktopRelease } from "./releases";
-
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 
 /**
  * The name Windows shows for the code signature of the installer and of the
@@ -47,7 +45,8 @@ function getDesktopInstallerName(
  */
 function guideFileRef(
   release: DesktopRelease | undefined,
-  kind: "windows" | "macos"
+  kind: "windows" | "macos",
+  locale: MessageLocale
 ): string {
   const name = getDesktopInstallerName(release, kind);
   if (name !== undefined) {
@@ -57,7 +56,7 @@ function guideFileRef(
     kind === "windows"
       ? "desktopPage.guide.file.windows"
       : "desktopPage.guide.file.macos";
-  return t(LOCALE, description);
+  return t(locale, description);
 }
 
 // The Mac as each list names it: Intel Macs only once the newest release
@@ -82,7 +81,8 @@ const MAC_SYSTEM: Readonly<
  */
 export function getDesktopSystemsText(
   release: DesktopRelease | undefined,
-  style: "full" | "short"
+  style: "full" | "short",
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   const mac =
     MAC_SYSTEM[style][
@@ -102,8 +102,8 @@ export function getDesktopSystemsText(
     );
   }
   return formatList(
-    LOCALE,
-    keys.map((key) => t(LOCALE, key))
+    locale,
+    keys.map((key) => t(locale, key))
   );
 }
 
@@ -112,14 +112,15 @@ export function getDesktopSystemsText(
  * or later. Linux comes later."
  */
 export function getDesktopRunsOnText(
-  release: DesktopRelease | undefined
+  release: DesktopRelease | undefined,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   return t(
-    LOCALE,
+    locale,
     hasDesktopInstaller(release, "linux")
       ? "desktopPage.about.facts.runsOn.valueWithLinux"
       : "desktopPage.about.facts.runsOn.value",
-    { systems: getDesktopSystemsText(release, "full") }
+    { systems: getDesktopSystemsText(release, "full", locale) }
   );
 }
 
@@ -137,10 +138,11 @@ export type DesktopGuideSection =
 
 /** The guide's lead: Linux is named once the newest release offers it. */
 export function getDesktopGuideLead(
-  release: DesktopRelease | undefined
+  release: DesktopRelease | undefined,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   return t(
-    LOCALE,
+    locale,
     hasDesktopInstaller(release, "linux")
       ? "desktopPage.guide.leadWithLinux"
       : "desktopPage.guide.lead"
@@ -155,7 +157,8 @@ export function getDesktopGuideLead(
  * when the newest release lists a Linux installer.
  */
 export function getDesktopGuideSections(
-  release: DesktopRelease | undefined
+  release: DesktopRelease | undefined,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): readonly { readonly id: DesktopGuideSection; readonly markdown: string }[] {
   const linuxName = getDesktopInstallerName(release, "linux");
   const linuxSection =
@@ -164,7 +167,7 @@ export function getDesktopGuideSections(
       : [
           {
             id: "linux" as const,
-            markdown: t(LOCALE, "desktopPage.guide.linux", {
+            markdown: t(locale, "desktopPage.guide.linux", {
               appImage: `\`${linuxName}\``,
               fileName: linuxName,
             }),
@@ -178,33 +181,40 @@ export function getDesktopGuideSections(
     separator: "\n" | "\n\n"
   ): string =>
     linuxName === undefined
-      ? t(LOCALE, key)
-      : `${t(LOCALE, key)}${separator}${t(LOCALE, linuxKey)}`;
+      ? t(locale, key)
+      : `${t(locale, key)}${separator}${t(locale, linuxKey)}`;
   return [
     {
       id: "before",
-      markdown: t(LOCALE, "desktopPage.guide.before", {
-        runsOn: getDesktopRunsOnText(release),
-      }),
+      markdown: [
+        t(locale, "desktopPage.guide.before", {
+          runsOn: getDesktopRunsOnText(release, locale),
+        }),
+        requiresManualMacUpgrade(release)
+          ? t(locale, "desktopPage.download.manualMac")
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     },
     {
       id: "windows",
-      markdown: t(LOCALE, "desktopPage.guide.windows", {
-        setup: guideFileRef(release, "windows"),
+      markdown: t(locale, "desktopPage.guide.windows", {
+        setup: guideFileRef(release, "windows", locale),
         publisher: DESKTOP_WINDOWS_PUBLISHER,
       }),
     },
     {
       id: "mac",
-      markdown: t(LOCALE, "desktopPage.guide.mac", {
-        dmg: guideFileRef(release, "macos"),
+      markdown: t(locale, "desktopPage.guide.mac", {
+        dmg: guideFileRef(release, "macos", locale),
       }),
     },
     ...linuxSection,
-    { id: "signIn", markdown: t(LOCALE, "desktopPage.guide.signIn") },
+    { id: "signIn", markdown: t(locale, "desktopPage.guide.signIn") },
     {
       id: "browserSigning",
-      markdown: t(LOCALE, "desktopPage.guide.browserSigning"),
+      markdown: t(locale, "desktopPage.guide.browserSigning"),
     },
     {
       id: "update",
@@ -242,26 +252,32 @@ export function getDesktopGuideSections(
  * Classic users what 6529 Desktop does not carry over.
  */
 export function getDesktopKnownIssuesMarkdown(
-  release: DesktopRelease | undefined
+  release: DesktopRelease | undefined,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   return [
-    t(LOCALE, "desktopPage.knownIssues.body", {
+    t(locale, "desktopPage.knownIssues.body", {
       publisher: DESKTOP_WINDOWS_PUBLISHER,
     }),
-    t(LOCALE, "desktopPage.knownIssues.systems.heading"),
+    t(locale, "desktopPage.knownIssues.systems.heading"),
     t(
-      LOCALE,
+      locale,
       hasDesktopInstaller(release, "linux")
         ? "desktopPage.knownIssues.linux.listed"
         : "desktopPage.knownIssues.linux.none"
     ),
     t(
-      LOCALE,
+      locale,
       hasUniversalMacInstaller(release)
         ? "desktopPage.knownIssues.mac.universal"
         : "desktopPage.knownIssues.mac.appleSilicon"
     ),
-    t(LOCALE, "desktopPage.knownIssues.mac.olderMacos"),
-    t(LOCALE, "desktopPage.knownIssues.classic"),
+    t(
+      locale,
+      requiresManualMacUpgrade(release)
+        ? "desktopPage.download.manualMac"
+        : "desktopPage.knownIssues.mac.olderMacos"
+    ),
+    t(locale, "desktopPage.knownIssues.classic"),
   ].join("\n\n");
 }

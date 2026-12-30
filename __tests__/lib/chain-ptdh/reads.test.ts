@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { findChainIdentity } from "@/lib/chain-identity/ratings";
@@ -102,6 +103,39 @@ describe("readProxyTdh", () => {
     expect(getIdentity).toHaveBeenCalledTimes(2);
   });
 
+  it("refreshes grants without rereading each name", async () => {
+    const client = new QueryClient();
+    const target = { handle: "alice", wallets: [] };
+    const first = grant({});
+    const updated = { ...first, amount: "50" };
+    const read = () => readProxyTdh(target, undefined, client);
+    findIdentity.mockResolvedValue({ principalId: ALICE, wallets: [] });
+    byHolder.mockResolvedValue([]);
+    byGiver
+      .mockResolvedValueOnce([first])
+      .mockResolvedValueOnce([updated])
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([first]);
+    getIdentity
+      .mockResolvedValueOnce({ handle: "bob" })
+      .mockResolvedValue(null);
+    jest.useFakeTimers();
+    try {
+      expect((await read()).handles).toEqual({ [BOB]: "bob" });
+      expect(findIdentity).toHaveBeenCalledWith(target, undefined, "head");
+      expect((await read()).gave).toEqual([updated]);
+      expect((await read()).handles).toEqual({});
+      expect((await read()).gave).toEqual([first]);
+      expect(getIdentity).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(30_000);
+      expect((await read()).handles).toEqual({});
+      expect(getIdentity).toHaveBeenCalledTimes(2);
+    } finally {
+      client.clear();
+      jest.useRealTimers();
+    }
+  });
+
   it("lists a grant held twice once", async () => {
     findIdentity.mockResolvedValue({ principalId: ALICE, wallets: [WALLET] });
     byGiver.mockResolvedValue([]);
@@ -114,5 +148,27 @@ describe("readProxyTdh", () => {
 
     const lists = await readProxyTdh({ handle: "alice" });
     expect(lists.holds).toEqual([held]);
+  });
+
+  it("keeps the lists when a name fails to read, and names the rest", async () => {
+    findIdentity.mockResolvedValue({ principalId: ALICE, wallets: [] });
+    const toBob = grant({ grantId: word(1), index: 0 });
+    const toCarol = grant({
+      grantId: word(2),
+      index: 1,
+      grantee: { kind: "identity", principalId: CAROL, wallet: null },
+    });
+    byGiver.mockResolvedValue([toBob, toCarol]);
+    byHolder.mockResolvedValue([]);
+    getIdentity.mockImplementation(async (id: Hex) => {
+      if (id === CAROL) {
+        throw new Error("The 6529 Network gateway did not answer.");
+      }
+      return { handle: "bob" };
+    });
+
+    const lists = await readProxyTdh({ handle: "alice" });
+    expect(lists.gave).toEqual([toCarol, toBob]);
+    expect(lists.handles).toEqual({ [BOB]: "bob" });
   });
 });

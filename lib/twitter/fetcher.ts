@@ -5,14 +5,10 @@ import { discardResponse } from "@/lib/fetch/fetchDeadline";
 import { readLimitedText } from "@/lib/fetch/limitedBody";
 import { fetchPublicUrl } from "@/lib/security/urlGuard";
 import { parseTwitterOEmbed } from "./parser";
-import { extractMetaImage } from "./meta";
+import { extractTweetMedia } from "./meta";
 import type { TweetPreview, TwitterOEmbedResponse } from "./types";
 import { buildCanonicalTweetUrl, parseTweetUrl } from "./url";
-import {
-  findFirstImageUrl,
-  getSyndicationToken,
-  parseSyndicationPreview,
-} from "./syndication";
+import { getSyndicationToken, parseSyndicationPreview } from "./syndication";
 
 const TWITTER_OEMBED_ENDPOINT = "https://publish.twitter.com/oembed";
 const TWITTER_SYNDICATION_ENDPOINT =
@@ -77,29 +73,6 @@ function assertOEmbedResponse(value: unknown): TwitterOEmbedResponse {
   };
 }
 
-async function fetchSyndicationMediaImageUrl(
-  tweetId: string,
-  fetchImpl: typeof fetch
-): Promise<string | undefined> {
-  const endpoint = new URL(TWITTER_SYNDICATION_ENDPOINT);
-  endpoint.searchParams.set("id", tweetId);
-  endpoint.searchParams.set("lang", "en");
-  endpoint.searchParams.set("token", getSyndicationToken(tweetId));
-
-  const response = await fetchWithTimeout(
-    endpoint,
-    { headers: { Accept: "application/json" } },
-    TWITTER_MEDIA_FETCH_TIMEOUT_MS,
-    fetchImpl
-  );
-
-  if (!response.ok) {
-    return undefined;
-  }
-
-  return findFirstImageUrl(await response.json());
-}
-
 async function fetchSyndicationPreview(
   tweetId: string,
   fetchImpl: typeof fetch
@@ -117,6 +90,7 @@ async function fetchSyndicationPreview(
   );
 
   if (!response.ok) {
+    discardResponse(response);
     return undefined;
   }
 
@@ -137,9 +111,10 @@ async function fetchSyndicationPreview(
 
 // The tweet page is fetched through the public-address guard and may only
 // redirect within Twitter/X hosts.
-async function fetchTweetPageMetaImageUrl(
-  pageUrl: string
-): Promise<string | undefined> {
+async function fetchTweetPageMedia(
+  pageUrl: string,
+  preview: TweetPreview
+): Promise<TweetPreview> {
   const response = await fetchPublicUrl(
     pageUrl,
     {
@@ -159,33 +134,30 @@ async function fetchTweetPageMetaImageUrl(
 
   if (!response.ok) {
     discardResponse(response);
-    return undefined;
+    return preview;
   }
 
-  return extractMetaImage(
-    await readLimitedText(response, TWITTER_PAGE_MAX_BYTES)
+  const media = extractTweetMedia(
+    await readLimitedText(response, TWITTER_PAGE_MAX_BYTES),
+    preview
   );
+  if (!media) return preview;
+
+  return {
+    ...preview,
+    media: [media],
+    ...(media.imageUrl ? { mediaImageUrl: media.imageUrl } : {}),
+    ...(media.videoUrl ? { mediaVideoUrl: media.videoUrl } : {}),
+    ...(media.posterUrl ? { mediaPosterUrl: media.posterUrl } : {}),
+  };
 }
 
-async function resolveTweetMediaImageUrl(
+function withPageMedia(
   pageUrl: string,
-  tweetId: string,
-  fetchImpl: typeof fetch
-): Promise<string | undefined> {
-  try {
-    const imageUrl = await fetchSyndicationMediaImageUrl(tweetId, fetchImpl);
-    if (imageUrl) {
-      return imageUrl;
-    }
-  } catch {
-    // Media is optional. Keep the text preview even if image resolution fails.
-  }
-
-  try {
-    return await fetchTweetPageMetaImageUrl(pageUrl);
-  } catch {
-    return undefined;
-  }
+  preview: TweetPreview
+): Promise<TweetPreview> {
+  // A page failure must leave the author, text and original link intact.
+  return fetchTweetPageMedia(pageUrl, preview).catch(() => preview);
 }
 
 async function fetchTweetPreviewUncached(
@@ -216,6 +188,13 @@ async function fetchTweetPreviewUncached(
       fetchImpl
     );
     if (syndicationPreview) {
+      if (
+        syndicationPreview.mediaLink &&
+        !syndicationPreview.media &&
+        !syndicationPreview.article
+      ) {
+        return withPageMedia(canonicalUrl, syndicationPreview);
+      }
       return syndicationPreview;
     }
   } catch {
@@ -235,19 +214,7 @@ async function fetchTweetPreviewUncached(
 
   const oembed = assertOEmbedResponse(await response.json());
   const preview = parseTwitterOEmbed(oembed, canonicalUrl, parsed.tweetId);
-  const mediaImageUrl = await resolveTweetMediaImageUrl(
-    canonicalUrl,
-    parsed.tweetId,
-    fetchImpl
-  );
-
-  return {
-    ...preview,
-    ...(mediaImageUrl ? { mediaImageUrl } : {}),
-    ...(mediaImageUrl
-      ? { media: [{ type: "image" as const, imageUrl: mediaImageUrl }] }
-      : {}),
-  };
+  return withPageMedia(canonicalUrl, preview);
 }
 
 export function fetchTweetPreview(
@@ -259,7 +226,7 @@ export function fetchTweetPreview(
     return Promise.reject(new Error("Invalid Twitter/X status URL."));
   }
 
-  const cacheKey = `twitter:syndication-v4:${parsed.tweetId}`;
+  const cacheKey = `twitter:syndication-v5:${parsed.tweetId}`;
   const cached = previewCache.get(cacheKey);
   if (cached) {
     return cached;

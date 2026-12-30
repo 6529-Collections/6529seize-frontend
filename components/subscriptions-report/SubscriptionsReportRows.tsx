@@ -1,4 +1,10 @@
 "use client";
+import { formatInteger } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 
 import type { SeasonMintRow } from "@/components/meme-calendar/meme-calendar.helpers";
 import {
@@ -27,26 +33,37 @@ const REPORT_ROW_TITLE_CLASS_NAME =
   "tw-text-[13px] tw-font-medium tw-leading-5 tw-text-iron-100 md:tw-text-sm";
 const REPORT_ROW_META_CLASS_NAME =
   "tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-400 md:tw-text-sm";
-const ACTIVE_REPORT_ROW_CLASS_NAME =
-  "!tw-bg-iron-900/80 hover:!tw-bg-iron-900";
+const ACTIVE_REPORT_ROW_CLASS_NAME = "!tw-bg-iron-900/80 hover:!tw-bg-iron-900";
 const STANDARD_REPORT_ROW_CLASS_NAME =
   "!tw-bg-iron-900/50 hover:!tw-bg-iron-900/70 focus-within:!tw-bg-iron-900/70";
 
-function formatVisibleSubscriptionCount(count: number): string {
-  return `x${count > 0 ? count.toLocaleString() : "0"}`;
+function formatVisibleSubscriptionCount(
+  locale: SupportedLocale,
+  count: number
+): string {
+  return `x${formatInteger(locale, Math.max(0, count || 0))}`;
 }
 
-function formatAccessibleSubscriptionCount(count: number): string {
-  return count > 0 ? count.toLocaleString() : "0";
+function formatAccessibleSubscriptionCount(
+  locale: SupportedLocale,
+  count: number
+): string {
+  return formatInteger(locale, Math.max(0, count || 0));
 }
 
-function getMemeCardName(name: string): string {
-  return name || "Meme card";
+function getMemeCardName(locale: SupportedLocale, name: string): string {
+  return name || t(locale, "collectionControls.report.card");
 }
 
-function getMemeCardAriaLabel(count: RedeemedSubscriptionCounts): string {
+function getMemeCardAriaLabel(
+  locale: SupportedLocale,
+  count: RedeemedSubscriptionCounts
+): string {
   const tokenId = getMemeTokenIdLabel(count.token_id);
-  return `View The Memes card #${tokenId} - ${getMemeCardName(count.name)}`;
+  return t(locale, "collectionControls.report.named", {
+    tokenId,
+    name: getMemeCardName(locale, count.name),
+  });
 }
 
 const ReportRowLink = forwardRef<
@@ -80,9 +97,10 @@ function MemeCardSummary(
     className?: string;
   }>
 ) {
+  const locale = useBrowserLocale();
   const dateTime = Time.fromString(props.count.mint_date);
   const tokenId = getMemeTokenIdLabel(props.count.token_id);
-  const memeName = getMemeCardName(props.count.name);
+  const memeName = getMemeCardName(locale, props.count.name);
 
   return (
     <div
@@ -103,9 +121,9 @@ function MemeCardSummary(
           #{tokenId} - {memeName}
         </span>
         <span className={REPORT_ROW_META_CLASS_NAME}>
-          SZN {props.count.szn}
+          {t(locale, "memeCalendar.grid.zoom.szn", { value: props.count.szn })}
           {" / "}
-          {formatFullDate(dateTime.toDate())}
+          {formatFullDate(dateTime.toDate(), "local", locale)}
         </span>
       </div>
     </div>
@@ -159,31 +177,37 @@ export function ActiveSubscriptionRow(
     subscribedCount: SubscriptionCounts | null;
   }>
 ) {
+  const locale = useBrowserLocale();
+
   const tokenId = getMemeTokenIdLabel(props.count.token_id);
   const subscribed =
     props.subscribedCount &&
     areMemeTokenIdsEqual(props.subscribedCount.token_id, props.count.token_id)
       ? {
           accessibleValue: formatAccessibleSubscriptionCount(
+            locale,
             props.subscribedCount.count
           ),
-          value: formatVisibleSubscriptionCount(props.subscribedCount.count),
+          value: formatVisibleSubscriptionCount(
+            locale,
+            props.subscribedCount.count
+          ),
         }
-      : "Unavailable";
+      : t(locale, "common.unavailable");
 
   return (
     <ReportRowLink
       href={`/the-memes/${tokenId}`}
       gridClassName={`tw-grid-cols-2 ${ACTIVE_REPORT_GRID_CLASS_NAME}`}
       className={ACTIVE_REPORT_ROW_CLASS_NAME}
-      ariaLabel={getMemeCardAriaLabel(props.count)}
+      ariaLabel={getMemeCardAriaLabel(locale, props.count)}
     >
       <MemeCardSummary
         count={props.count}
         className="tw-col-span-2 sm:tw-col-span-1"
       />
       <ReportCountStat
-        label="Subscribed"
+        label={t(locale, "emma.subscribed")}
         value={typeof subscribed === "string" ? subscribed : subscribed.value}
         accessibleValue={
           typeof subscribed === "string"
@@ -193,9 +217,12 @@ export function ActiveSubscriptionRow(
         active
       />
       <ReportCountStat
-        label="Airdropped"
-        value={formatVisibleSubscriptionCount(props.count.count)}
-        accessibleValue={formatAccessibleSubscriptionCount(props.count.count)}
+        label={t(locale, "emma.airdropped")}
+        value={formatVisibleSubscriptionCount(locale, props.count.count)}
+        accessibleValue={formatAccessibleSubscriptionCount(
+          locale,
+          props.count.count
+        )}
         active
       />
     </ReportRowLink>
@@ -210,6 +237,8 @@ export const SubscriptionDayRow = forwardRef<
     date: SeasonMintRow;
   }>
 >(function SubscriptionDayRow({ className, count, date }, ref) {
+  const locale = useBrowserLocale();
+
   const tokenId = getMemeTokenIdLabel(count.token_id);
 
   return (
@@ -218,22 +247,24 @@ export const SubscriptionDayRow = forwardRef<
       href={`/the-memes/${tokenId}`}
       gridClassName={`tw-grid-cols-[minmax(0,1fr)_auto] ${STANDARD_REPORT_GRID_CLASS_NAME}`}
       className={`${STANDARD_REPORT_ROW_CLASS_NAME} ${className}`}
-      ariaLabel={`View The Memes card #${tokenId}`}
+      ariaLabel={t(locale, "collectionControls.report.view", { tokenId })}
     >
       <div className="tw-flex tw-min-w-0 tw-flex-col">
         <span className={REPORT_ROW_TITLE_CLASS_NAME}>
           The Memes #{tokenId}
         </span>
         <span className={REPORT_ROW_META_CLASS_NAME}>
-          SZN {displayedSeasonNumberFromIndex(date.seasonIndex)}
+          {t(locale, "memeCalendar.grid.zoom.szn", {
+            value: displayedSeasonNumberFromIndex(date.seasonIndex),
+          })}
           {" / "}
-          {formatFullDate(date.utcDay, "utc")}
+          {formatFullDate(date.utcDay, "utc", locale)}
         </span>
       </div>
       <ReportCountStat
-        label="Subscriptions"
-        value={formatVisibleSubscriptionCount(count.count)}
-        accessibleValue={formatAccessibleSubscriptionCount(count.count)}
+        label={t(locale, "emma.subscriptions")}
+        value={formatVisibleSubscriptionCount(locale, count.count)}
+        accessibleValue={formatAccessibleSubscriptionCount(locale, count.count)}
       />
     </ReportRowLink>
   );
@@ -244,6 +275,8 @@ export function RedeemedSubscriptionRow(
     count: RedeemedSubscriptionCounts;
   }>
 ) {
+  const locale = useBrowserLocale();
+
   const tokenId = getMemeTokenIdLabel(props.count.token_id);
 
   return (
@@ -251,13 +284,16 @@ export function RedeemedSubscriptionRow(
       href={`/the-memes/${tokenId}`}
       gridClassName={`tw-grid-cols-[minmax(0,1fr)_auto] ${STANDARD_REPORT_GRID_CLASS_NAME}`}
       className={STANDARD_REPORT_ROW_CLASS_NAME}
-      ariaLabel={getMemeCardAriaLabel(props.count)}
+      ariaLabel={getMemeCardAriaLabel(locale, props.count)}
     >
       <MemeCardSummary count={props.count} />
       <ReportCountStat
-        label="Subscriptions"
-        value={formatVisibleSubscriptionCount(props.count.count)}
-        accessibleValue={formatAccessibleSubscriptionCount(props.count.count)}
+        label={t(locale, "emma.subscriptions")}
+        value={formatVisibleSubscriptionCount(locale, props.count.count)}
+        accessibleValue={formatAccessibleSubscriptionCount(
+          locale,
+          props.count.count
+        )}
       />
     </ReportRowLink>
   );

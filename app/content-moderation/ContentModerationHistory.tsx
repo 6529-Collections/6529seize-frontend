@@ -114,7 +114,7 @@ export default function ContentModerationHistory({
                   </p>
                 )}
                 {timestamp !== null && (
-                  <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-text-iron-600">
+                  <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-text-iron-400">
                     {timestamp}
                   </p>
                 )}

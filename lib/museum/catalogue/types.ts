@@ -713,7 +713,7 @@ export interface CatalogueCounts {
 
 /** Where the page was computed from: shown on the home page and in every footer. */
 export interface CatalogueSource {
-  /** `chain` for Sepolia reads; `fixture` in tests and local captures. */
+  /** `chain` for registry reads; `fixture` in tests and local captures. */
   readonly source: "chain" | "fixture";
   readonly chainId: number;
   readonly registryAddress: Hex | null;

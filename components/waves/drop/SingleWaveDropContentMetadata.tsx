@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import React, { useState } from "react";
 import type { ApiDropMetadataResponse } from "@/generated/models/ApiDropMetadataResponse";
 import { Tooltip } from "react-tooltip";
@@ -26,6 +27,7 @@ const MetadataItem: React.FC<{
   readonly isCompactLayout: boolean;
   readonly onCompactSelect: (metadata: SelectedMetadata) => void;
 }> = ({ label, value, isCompactLayout, onCompactSelect }) => {
+  const locale = useBrowserLocale();
   const tooltipId = buildTooltipId("metadata", label, value);
   const content = (
     <>
@@ -65,7 +67,10 @@ const MetadataItem: React.FC<{
     return (
       <button
         type="button"
-        aria-label={`View full ${label} metadata: ${value}`}
+        aria-label={t(locale, "waves.dropControls.expandMetadata", {
+          label,
+          value,
+        })}
         className={`${className} tw-cursor-pointer tw-appearance-none`}
         onClick={(event) => {
           event.stopPropagation();

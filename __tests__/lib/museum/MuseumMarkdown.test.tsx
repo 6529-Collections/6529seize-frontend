@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import index from "@/__tests__/fixtures/museum-source-file-index.json";
 import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { sourceFileResolver } from "@/lib/museum/catalogue/sourceFiles";
 
 const SOURCE_PATH =
@@ -170,6 +172,24 @@ describe("MuseumMarkdown public links", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("marks the scroll region in the label language and retains English table content", async () => {
+    await loadLocaleMessages("de-DE");
+    saveLanguagePreference("de-DE");
+    try {
+      renderMarkdown("| Fact | Source |\n| --- | --- |\n| Date | Record |");
+      const region = screen.getByRole("region", {
+        name: "Scrollbare Forschungstabelle",
+      });
+      expect(region).toHaveAttribute("lang", "de-DE");
+      const cell = screen.getByRole("columnheader", { name: "Fact" });
+      expect(cell.closest("[lang]")).toHaveAttribute("lang", "en-US");
+      act(() => saveLanguagePreference("en-US"));
+      expect(region).toHaveAccessibleName("Scrollable research table");
+      expect(region).toHaveAttribute("lang", "en-US");
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
 
   it("contains wide tables in a keyboard-focusable region", () => {
     renderMarkdown("| Fact | Source |\n| --- | --- |\n| Date | Record |");

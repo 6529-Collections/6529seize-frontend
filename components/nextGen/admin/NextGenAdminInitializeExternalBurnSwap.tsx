@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -23,6 +26,10 @@ import {
 import NextGenContractWriteStatus from "../NextGenContractWriteStatus";
 import { printAdminErrors } from "./NextGenAdmin";
 import {
+  getAdminSigningError,
+  getAdminResponseError,
+} from "./NextGenAdminErrors";
+import {
   Button,
   Col,
   Container,
@@ -40,6 +47,7 @@ interface Props {
 export default function NextGenAdminInitializeExternalBurnSwap(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
   const signMessage = useSignMessage();
   const uuid = useRef(uuidv4()).current;
@@ -102,7 +110,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
     if (valid) {
       const signerAddress = account.address;
       if (!signerAddress) {
-        setUploadError("Error: Connect a wallet before signing");
+        setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
         setLoading(false);
         return;
       }
@@ -128,7 +136,13 @@ export default function NextGenAdminInitializeExternalBurnSwap(
   useEffect(() => {
     if (signMessage.isError) {
       setLoading(false);
-      setUploadError(`Error: ${signMessage.error?.message.split(".")[0]}`);
+      setUploadError(
+        t(locale, "nextgenActions.admin.form.error", {
+          message:
+            getAdminSigningError(signMessage.error) ??
+            t(locale, "nextgenActions.admin.form.unknownError"),
+        })
+      );
     }
   }, [signMessage.isError]);
 
@@ -136,7 +150,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
     if (signMessage.isSuccess && signMessage.data) {
       const signerAddress = signerAddressRef.current;
       if (!signerAddress) {
-        setUploadError("Error: Connect a wallet before signing");
+        setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
         setLoading(false);
         return;
       }
@@ -157,11 +171,11 @@ export default function NextGenAdminInitializeExternalBurnSwap(
           setSubmitting(true);
         } else {
           setUploadError(
-            `Error: ${
-              response.response.error
-                ? response.response.error
-                : "Unknown error"
-            }`
+            t(locale, "nextgenActions.admin.form.error", {
+              message:
+                getAdminResponseError(response.response) ??
+                t(locale, "nextgenActions.admin.form.unknownError"),
+            })
           );
           setLoading(false);
         }
@@ -173,25 +187,25 @@ export default function NextGenAdminInitializeExternalBurnSwap(
     const errors = [];
 
     if (!erc721Collection) {
-      errors.push("ERC721 Collection is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.erc"));
     }
     if (!burnCollectionID) {
-      errors.push("Burn Collection ID is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.burn"));
     }
     if (!mintCollectionID) {
-      errors.push("Mint Collection ID is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.mint"));
     }
     if (!tokenMin) {
-      errors.push("Token Min is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.min"));
     }
     if (!tokenMax) {
-      errors.push("Token Max is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.maxIndex"));
     }
     if (!burnSwapAddress) {
-      errors.push("Burn Swap Address is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.swap"));
     }
     if (status === undefined) {
-      errors.push("Status is required");
+      errors.push(t(locale, "nextgenActions.admin.statusRequired"));
     }
 
     if (errors.length > 0) {
@@ -243,24 +257,26 @@ export default function NextGenAdminInitializeExternalBurnSwap(
   return (
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
-        title="Initialize External Burn/Swap"
+        title={t(locale, "nextgenActions.admin.form.initSwap")}
         close={props.close}
       />
       <Row className="tw-pt-4">
         <Col>
           <Form>
             <NextGenAdminTextFormGroup
-              title="ERC721 Collection"
+              title={t(locale, "nextgenActions.admin.form.erc")}
               value={erc721Collection}
               setValue={setErc721Collection}
             />
             <NextGenAdminTextFormGroup
-              title="Burn Collection ID"
+              title={t(locale, "nextgenActions.admin.form.burnId")}
               value={burnCollectionID}
               setValue={setBurnCollectionID}
             />
             <Form.Group className="tw-mb-4">
-              <Form.Label>Mint Collection ID</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.mintId")}
+              </Form.Label>
               <Form.Select
                 value={mintCollectionID}
                 onChange={(e) => {
@@ -269,7 +285,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
                 }}
               >
                 <option value="" disabled>
-                  Select Collection
+                  {t(locale, "nextgenActions.admin.selectCollection")}
                 </option>
                 {collectionIds.map((id) => (
                   <option key={`mint-collection-id-${id}`} value={id}>
@@ -279,22 +295,22 @@ export default function NextGenAdminInitializeExternalBurnSwap(
               </Form.Select>
             </Form.Group>
             <NextGenAdminTextFormGroup
-              title="Min Token Index"
+              title={t(locale, "nextgenActions.admin.form.min")}
               value={tokenMin}
               setValue={setTokenMin}
             />
             <NextGenAdminTextFormGroup
-              title="Max Token Index"
+              title={t(locale, "nextgenActions.admin.form.maxIndex")}
               value={tokenMax}
               setValue={setTokenMax}
             />
             <NextGenAdminTextFormGroup
-              title="Burn/Swap Address"
+              title={t(locale, "nextgenActions.admin.form.swap")}
               value={burnSwapAddress}
               setValue={setBurnSwapAddress}
             />
             <NextGenAdminStatusFormGroup
-              title="Burn Status"
+              title={t(locale, "nextgenActions.admin.burnStatus")}
               status={status}
               setStatus={setStatus}
             />
@@ -305,18 +321,21 @@ export default function NextGenAdminInitializeExternalBurnSwap(
                 disabled={submitting || loading}
                 onClick={() => syncDB()}
               >
-                Submit
+                {t(locale, "common.submit")}
               </Button>
             </Form.Group>
           </Form>
           {uploadError && <div className="tw-text-error">{uploadError}</div>}
           {loading && !contractWrite.isLoading && (
             <div>
-              Syncing with DB... Sign Message <code>{uuid}</code> in your
-              wallet...
+              {tRich(locale, "nextgenActions.admin.syncSigning", {
+                message: <code key="message">{uuid}</code>,
+              })}
             </div>
           )}
-          {loading && contractWrite.isLoading && <div>Synced with DB.</div>}
+          {loading && contractWrite.isLoading && (
+            <div>{t(locale, "nextgenActions.admin.synced")}</div>
+          )}
           <NextGenContractWriteStatus
             isLoading={contractWrite.isLoading}
             hash={contractWrite.data}

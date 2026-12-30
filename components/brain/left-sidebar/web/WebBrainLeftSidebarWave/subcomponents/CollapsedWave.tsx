@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-sidebar";
 import { WaveAvatar } from "./WaveAvatar";
 import type { WaveTooltipPlacement } from "./WaveTooltip";
 import { WaveTooltip } from "./WaveTooltip";
@@ -21,24 +26,23 @@ interface CollapsedWaveProps {
   readonly hasUnreadSubwaves?: boolean | undefined;
 }
 
-const getUnreadDropsLabel = (count: number) =>
-  `${count} unread ${count === 1 ? "drop" : "drops"}`;
-
-const getCollapsedWaveLinkLabel = ({
-  formattedWaveName,
-  haveNewDrops,
-  isActive,
-  hasUnreadSubwaves,
-  wave,
-}: Pick<
-  CollapsedWaveProps,
-  | "formattedWaveName"
-  | "haveNewDrops"
-  | "isActive"
-  | "hasUnreadSubwaves"
-  | "wave"
->) => {
-  const labelParts = [formattedWaveName];
+const getCollapsedWaveLinkLabel = (
+  locale: SupportedLocale,
+  {
+    formattedWaveName: name,
+    haveNewDrops,
+    isActive,
+    hasUnreadSubwaves,
+    wave,
+  }: Pick<
+    CollapsedWaveProps,
+    | "formattedWaveName"
+    | "haveNewDrops"
+    | "isActive"
+    | "hasUnreadSubwaves"
+    | "wave"
+  >
+) => {
   const showsUnreadDropsBadge =
     !wave.isMuted && (wave.unreadDropsCount > 0 || (!isActive && haveNewDrops));
   const unreadDropsCount = Math.max(
@@ -46,15 +50,30 @@ const getCollapsedWaveLinkLabel = ({
     wave.newDropsCount.count
   );
 
-  if (showsUnreadDropsBadge && unreadDropsCount > 0) {
-    labelParts.push(getUnreadDropsLabel(unreadDropsCount));
+  if (!showsUnreadDropsBadge || unreadDropsCount <= 0) {
+    return hasUnreadSubwaves
+      ? t(locale, "waves.sidebar.collapsedUnreadSubwaves", { name })
+      : name;
   }
 
+  const one = selectPluralCategory(locale, unreadDropsCount) === "one";
+  const params = { name, count: formatInteger(locale, unreadDropsCount) };
   if (hasUnreadSubwaves) {
-    labelParts.push("has unread subwaves");
+    return t(
+      locale,
+      one
+        ? "waves.sidebar.collapsedUnreadWithSubwaves.one"
+        : "waves.sidebar.collapsedUnreadWithSubwaves.other",
+      params
+    );
   }
-
-  return labelParts.join(", ");
+  return t(
+    locale,
+    one
+      ? "waves.sidebar.collapsedUnread.one"
+      : "waves.sidebar.collapsedUnread.other",
+    params
+  );
 };
 
 export const CollapsedWave = ({
@@ -73,7 +92,8 @@ export const CollapsedWave = ({
   wave,
   hasUnreadSubwaves = false,
 }: CollapsedWaveProps) => {
-  const linkLabel = getCollapsedWaveLinkLabel({
+  const locale = useBrowserLocale();
+  const linkLabel = getCollapsedWaveLinkLabel(locale, {
     formattedWaveName,
     haveNewDrops,
     isActive,

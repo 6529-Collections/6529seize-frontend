@@ -38,7 +38,12 @@ export interface PrivilegedDropCreatorProps {
   readonly onCancelReplyQuote: () => void;
   readonly onReplyTargetUnavailable?: (() => void) | undefined;
   readonly onDropAddedToQueue: () => void;
+  readonly onReplyQueuedWithDraft?: (() => void) | undefined;
   readonly onAllDropsAdded?: (() => void) | undefined;
+  readonly onDropQueueFailed?: (() => void) | undefined;
+  readonly onSavedDropWithoutReadback?:
+    | ((error: unknown) => Promise<void>)
+    | undefined;
   readonly onServerDropCreated?:
     | ((drop: ApiDrop) => Promise<void> | void)
     | undefined;
@@ -117,9 +122,12 @@ export default function PrivilegedDropCreator({
   dropId,
   fixedDropMode,
   onAllDropsAdded,
+  onDropQueueFailed,
+  onSavedDropWithoutReadback,
   onServerDropCreated,
   onExitFixedDropMode,
   onDropAddedToQueue,
+  onReplyQueuedWithDraft,
   curationComposerVariant = "default",
   initialCurationUrl = null,
   onSubmitCurationUrl,
@@ -268,6 +276,8 @@ export default function PrivilegedDropCreator({
       onCancelReplyQuote={onCancelReplyQuote}
       onReplyTargetUnavailable={onReplyTargetUnavailable}
       onAllDropsAdded={onAllDropsAdded}
+      onDropQueueFailed={onDropQueueFailed}
+      onSavedDropWithoutReadback={onSavedDropWithoutReadback}
       onServerDropCreated={onServerDropCreated}
       onExitFixedDropMode={onExitFixedDropMode}
       wave={wave}
@@ -278,6 +288,7 @@ export default function PrivilegedDropCreator({
         chatRestriction,
       }}
       onDropAddedToQueue={onDropAddedToQueue}
+      onReplyQueuedWithDraft={onReplyQueuedWithDraft}
       curationComposerVariant={curationComposerVariant}
       initialCurationUrl={initialCurationUrl}
       onSubmitCurationUrl={onSubmitCurationUrl}

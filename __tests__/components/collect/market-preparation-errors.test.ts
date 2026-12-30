@@ -26,6 +26,10 @@ const cases: readonly [unknown, MessageKey][] = [
   [apiError(503, "PROVIDER_UNAVAILABLE"), "collect.error.prepareService"],
   [apiError(502, "UNKNOWN_CODE"), "collect.error.prepareService"],
   [apiError(400), "collect.error.prepareDetails"],
+  [
+    apiError(409, "OFFER_EXPIRY_TOO_SOON"),
+    "collect.expiry.invalid.offerTooSoon",
+  ],
   [apiError(409, "AMOUNT_MISMATCH"), "collect.error.prepareTerms"],
   [apiError(409, "UNSUPPORTED_ZONE", true), "collect.error.prepareUnsupported"],
   [
@@ -43,6 +47,10 @@ const cases: readonly [unknown, MessageKey][] = [
   ],
   [new Error("MARKET_EXECUTION_ALREADY_ACTIVE"), "collect.trade.lockActive"],
   [new Error("MARKET_BROADCAST_UNKNOWN"), "collect.trade.broadcastUnknown"],
+  [
+    new Error("MARKET_OFFER_EXPIRY_INVALID"),
+    "collect.trade.invalid.offerExpiry",
+  ],
   [new Error("MARKET_OFFER_LIMIT_EXCEEDED"), "collect.error.offerLimit"],
   [new TypeError("Failed to fetch"), "collect.error.prepareNetwork"],
   [new TypeError("Load failed"), "collect.error.prepareNetwork"],

@@ -41,6 +41,7 @@ function identity(fields) {
 // The signed document's two banner colors, the same as the validator page's.
 const northlight = identity({
   id: north.profileId,
+  chain_id: north.principalId,
   handle: north.handle,
   banner1: "#1f3a8a",
   banner2: "#0f766e",
@@ -62,6 +63,7 @@ const northlight = identity({
 
 const quietharbor = identity({
   id: quiet.profileId,
+  chain_id: quiet.principalId,
   handle: quiet.handle,
   banner1: "#7c2d12",
   banner2: "#a16207",
@@ -173,6 +175,14 @@ function activity(profile) {
       "2026-12-04T11:15:00.000Z",
       rating("NIC", "", 100, 400),
       other
+    ),
+    log(
+      profile,
+      5,
+      "RATING_EDIT",
+      "2026-11-30T12:00:00.000Z",
+      rating("REP", "GenerativeArtCommunityContributions", 1250000, 1249999),
+      { ...other, handle: "generative_art_collector_6529" }
     ),
     log(profile, 3, "BANNER_1_EDIT", "2026-11-21T09:02:00.000Z", {
       old_value: "#1f2937",
@@ -488,6 +498,9 @@ function collectedRead(pathname) {
  * returns false for everything else, so the sandbox's own answers apply.
  */
 function handleIdentityPageRead(pathname, url, res, writeJsonResponse) {
+  if (pathname === "/api/identity-content/capabilities") {
+    return writeJsonResponse(res, { images: true, documents: true });
+  }
   const identityMatch = /^\/api\/identities\/([^/]+)$/.exec(pathname);
   if (identityMatch) {
     const found = findIdentity(identityMatch[1]);

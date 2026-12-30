@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { PROFILE_ACTIVITY_BODY } from "@/components/profile-activity/profileActivityTypography";
 
 import { Tooltip } from "react-tooltip";
@@ -16,6 +18,7 @@ export default function ProfileActivityLogItemValueWithCopy({
   readonly title: string;
   readonly value: string;
 }) {
+  const locale = useBrowserLocale();
   const isTouchScreen = useIsTouchDevice();
 
   const [_, copyToClipboard] = useCopyToClipboard();
@@ -39,7 +42,7 @@ export default function ProfileActivityLogItemValueWithCopy({
       <>
         <button
           type="button"
-          aria-label="Copy"
+          aria-label={t(locale, "common.copy")}
           onClick={handleCopy}
           className={`${
             isTouchScreen
@@ -61,7 +64,7 @@ export default function ProfileActivityLogItemValueWithCopy({
             opacity={1}
             style={TOOLTIP_STYLES}
           >
-            <span className="tw-text-xs">Copy</span>
+            <span className="tw-text-xs">{t(locale, "common.copy")}</span>
           </Tooltip>
         )}
       </>

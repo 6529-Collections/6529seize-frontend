@@ -148,6 +148,15 @@ it("lists bounded summaries without retaining private candidate content", async 
   await expect(listCmsAgentGrants("draft", 0)).rejects.toThrow();
 });
 
+it("requires the candidate package for proposal details only", async () => {
+  const summary = { ...proposal };
+  Reflect.deleteProperty(summary, "candidate_package");
+  fetchApi.mockResolvedValueOnce([summary]).mockResolvedValueOnce(summary);
+
+  await expect(listCmsAgentProposals("draft", 0)).resolves.toEqual([summary]);
+  await expect(getCmsAgentProposal(id)).rejects.toThrow("candidate_package");
+});
+
 it("loads owner proposal details and revokes grants through separate authenticated paths", async () => {
   const signal = new AbortController().signal;
   fetchApi.mockResolvedValue(proposal);

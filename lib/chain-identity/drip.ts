@@ -22,10 +22,25 @@ export async function requestDrip(
   wallet: Hex,
   signal?: AbortSignal
 ): Promise<DripOutcome> {
-  const signature = await signWalletMessage(config, wallet, dripMessage(wallet));
+  const signature = await signWalletMessage(
+    config,
+    wallet,
+    dripMessage(wallet)
+  );
+  // The owner may have changed accounts or closed the editor at the prompt.
+  if (signal?.aborted) {
+    throw new DOMException("Editor closed", "AbortError");
+  }
   try {
     const result = await chainGateway.postDrip(wallet, signature, signal);
-    return { kind: "sent", txId: result.tx_id ?? null };
+    return {
+      kind: "sent",
+      txId:
+        typeof result.to === "string" &&
+        result.to.toLowerCase() === wallet.toLowerCase()
+          ? (result.tx_id ?? null)
+          : null,
+    };
   } catch (error) {
     if (!(error instanceof ChainGatewayError)) {
       throw error;

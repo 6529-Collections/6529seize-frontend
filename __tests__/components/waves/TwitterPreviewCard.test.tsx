@@ -49,6 +49,26 @@ describe("TwitterPreviewCard", () => {
     });
   });
 
+  it("names the avatar link even when the author image and name are missing", async () => {
+    const href = "https://x.com/artist/status/2049202644879565155";
+    mockedFetchTwitterPreview.mockResolvedValue({
+      tweetId: "2049202644879565155",
+      url: href,
+      authorName: "  ",
+      authorHandle: "artist",
+      authorUrl: "https://x.com/artist",
+      text: "An artwork",
+    });
+    render(<TwitterPreviewCard href={href} tweetId="2049202644879565155" />);
+    const card = await screen.findByTestId("twitter-post-preview");
+    expect(screen.getByText("artist")).toHaveClass("tw-min-h-6");
+    expect(screen.getByText("@artist")).toHaveClass("tw-min-h-6");
+    expect(card.querySelector('a[aria-label="artist"]')).toHaveAttribute(
+      "href",
+      "https://x.com/artist"
+    );
+  });
+
   it("renders oEmbed metadata in a tweet-like card", async () => {
     mockedFetchTwitterPreview.mockResolvedValue({
       tweetId: "2049202644879565155",
@@ -133,32 +153,37 @@ describe("TwitterPreviewCard", () => {
     ["UTC", /^7:02\sPM, Apr 28, 2026$/],
     ["America/Los_Angeles", /^12:02\sPM, Apr 28, 2026$/],
     ["Pacific/Auckland", /^7:02\sAM, Apr 29, 2026$/],
-  ])("shows the post time in the viewer's zone (%s)", async (zone, expected) => {
-    mockedFetchTwitterPreview.mockResolvedValue({
-      tweetId: "2049202644879565155",
-      url: "https://x.com/Mayudropsphotos/status/2049202644879565155",
-      authorName: "Mayudrops",
-      authorHandle: "Mayudropsphotos",
-      text: "These jobs won't be here forever.",
-      createdAtIso: "2026-04-28T19:02:00.000Z",
-    });
-    const restoreTimeZone = mockDefaultTimeZone(zone);
-    try {
-      render(
-        <TwitterPreviewCard
-          href="https://x.com/Mayudropsphotos/status/2049202644879565155"
-          tweetId="2049202644879565155"
-        />
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId("twitter-post-preview")).toBeInTheDocument();
+  ])(
+    "shows the post time in the viewer's zone (%s)",
+    async (zone, expected) => {
+      mockedFetchTwitterPreview.mockResolvedValue({
+        tweetId: "2049202644879565155",
+        url: "https://x.com/Mayudropsphotos/status/2049202644879565155",
+        authorName: "Mayudrops",
+        authorHandle: "Mayudropsphotos",
+        text: "These jobs won't be here forever.",
+        createdAtIso: "2026-04-28T19:02:00.000Z",
       });
-      expect(screen.getByText(expected)).toBeInTheDocument();
-    } finally {
-      restoreTimeZone();
+      const restoreTimeZone = mockDefaultTimeZone(zone);
+      try {
+        render(
+          <TwitterPreviewCard
+            href="https://x.com/Mayudropsphotos/status/2049202644879565155"
+            tweetId="2049202644879565155"
+          />
+        );
+
+        await waitFor(() => {
+          expect(
+            screen.getByTestId("twitter-post-preview")
+          ).toBeInTheDocument();
+        });
+        expect(screen.getByText(expected)).toBeInTheDocument();
+      } finally {
+        restoreTimeZone();
+      }
     }
-  });
+  );
 
   it("renders canonical X Article metadata instead of the redirect URL", async () => {
     mockedFetchTwitterPreview.mockResolvedValue({
@@ -236,6 +261,87 @@ describe("TwitterPreviewCard", () => {
     expect(mockedFetchTwitterPreview).toHaveBeenCalledTimes(1);
     expect(mockedFetchTwitterPreview).toHaveBeenCalledWith(
       "https://x.com/Mayudropsphotos/status/2049202644879565155?s=20"
+    );
+  });
+
+  it("falls back from a silent looping GIF to the thumbnail, then to the original post", async () => {
+    const href = "https://x.com/artist/status/43";
+    const videoUrl = "https://video.twimg.com/tweet_video/HaY5mUnbQAAkzjY.mp4";
+    const posterUrl =
+      "https://pbs.twimg.com/tweet_video_thumb/HaY5mUnbQAAkzjY?format=webp&name=large";
+    mockedFetchTwitterPreview.mockResolvedValue({
+      tweetId: "43",
+      url: href,
+      text: "Moving art",
+      mediaVideoUrl: videoUrl,
+      mediaPosterUrl: posterUrl,
+      media: [{ type: "video", isAnimatedGif: true, posterUrl, videoUrl }],
+    });
+    const { queryClient } = render(
+      <TwitterPreviewCard href={href} tweetId="43" />
+    );
+    const card = await screen.findByTestId("twitter-post-preview");
+    const link = screen.getByRole("link", { name: "Moving art" });
+    const smallPoster = posterUrl.replace("large", "small");
+    const poster = screen.getByRole("img", { name: "Moving art" });
+    expect(poster).toHaveAttribute("src", smallPoster);
+    link.focus();
+    const video = screen.getByTestId<HTMLVideoElement>("twitter-gif");
+    expect(video).toHaveAttribute("inert");
+    expect(video).toHaveAttribute("src", videoUrl);
+    expect(video).toHaveAttribute("preload", "none");
+    expect(video.muted).toBe(true);
+    expect(video.loop).toBe(true);
+    expect(video.playsInline).toBe(true);
+    expect(video.controls).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Play animation" })
+    ).toBeInTheDocument();
+    fireEvent.playing(video);
+    expect(link).toHaveFocus();
+    expect(link).toHaveAttribute("href", href);
+    expect(
+      screen.getByRole("button", { name: "Pause animation" })
+    ).toBeInTheDocument();
+    fireEvent.pause(video);
+    expect(link).toHaveFocus();
+    fireEvent.error(video);
+    expect(link).toHaveFocus();
+    expect(card.querySelector("video")).toBeNull();
+    expect(poster).toHaveAttribute("src", smallPoster);
+    fireEvent.error(poster);
+    expect(poster).toHaveAttribute("src", posterUrl);
+    fireEvent.error(poster);
+    expect(link).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Media on X" })).toHaveAttribute(
+      "href",
+      href
+    );
+
+    mockedFetchTwitterPreview.mockResolvedValue({
+      tweetId: "43",
+      url: href,
+      text: "Moving art",
+      mediaVideoUrl: videoUrl,
+      mediaPosterUrl: smallPoster,
+      media: [
+        {
+          type: "video",
+          isAnimatedGif: true,
+          posterUrl: smallPoster,
+          videoUrl,
+        },
+      ],
+    });
+    await queryClient.invalidateQueries();
+    expect(
+      await screen.findByRole("img", { name: "Moving art" })
+    ).toHaveAttribute("src", smallPoster);
+    expect(screen.getByTestId("twitter-gif")).toHaveAttribute("src", videoUrl);
+    fireEvent.error(screen.getByRole("img", { name: "Moving art" }));
+    expect(screen.getByRole("link", { name: "Media on X" })).toHaveAttribute(
+      "href",
+      href
     );
   });
 

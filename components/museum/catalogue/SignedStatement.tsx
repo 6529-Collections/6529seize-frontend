@@ -1,8 +1,10 @@
+"use client";
+import type { MessageLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import AiCopyButton from "@/components/ai-page/AiCopyButton";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import type {
@@ -24,8 +26,6 @@ interface SignedStatementProps {
   readonly lotHrefs?: Readonly<Record<string, string>> | undefined;
 }
 
-const locale = DEFAULT_LOCALE;
-
 const SUBHEADING_LEVEL = { 2: "h3", 3: "h4", 4: "h5" } as const;
 
 const FACT_LABEL = "tw-text-sm tw-font-medium tw-text-iron-400";
@@ -33,8 +33,11 @@ const FACT_VALUE =
   "tw-m-0 tw-min-w-0 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-100";
 
 /** "29 November 2026"; null when the recorded value is not a date. */
-function signedOnText(value: string | null): string | null {
-  return museumDate(value);
+function signedOnText(
+  value: string | null,
+  locale: MessageLocale
+): string | null {
+  return museumDate(value, locale);
 }
 
 /** A long value shown short, read in full by assistive technology, copyable. */
@@ -43,6 +46,8 @@ function LongValue({
   spoken,
   copyLabel,
 }: Readonly<{ value: string; spoken: string; copyLabel: string }>) {
+  const locale = useBrowserLocale();
+
   return (
     <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1">
       <span title={value}>
@@ -117,11 +122,13 @@ export function SignedStatement({
   headingLevel = 3,
   lotHrefs,
 }: SignedStatementProps) {
+  const locale = useBrowserLocale();
+
   const Heading = `h${headingLevel}` as const;
   const SubHeading = SUBHEADING_LEVEL[headingLevel];
   const headingId = `statement-${statement.proof.subjectId.slice(2, 14)}`;
   const [primaryName, ...otherNames] = statement.signerNames;
-  const signedOn = signedOnText(statement.signedOn);
+  const signedOn = signedOnText(statement.signedOn, locale);
 
   return (
     <article aria-labelledby={headingId} className="tw-min-w-0 tw-max-w-3xl">
@@ -138,7 +145,10 @@ export function SignedStatement({
         tabIndex={0}
         className={`tw-mt-4 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-px-6 sm:tw-py-5 md:tw-max-h-[28rem] md:tw-overflow-y-auto md:tw-pb-0 ${SCROLL_AREA}`}
       >
-        <blockquote className="tw-m-0 tw-whitespace-pre-wrap tw-text-[0.9375rem] tw-leading-7 tw-text-iron-100 [overflow-wrap:anywhere]">
+        <blockquote
+          lang="en-US"
+          className="tw-m-0 tw-whitespace-pre-wrap tw-text-[0.9375rem] tw-leading-7 tw-text-iron-100 [overflow-wrap:anywhere]"
+        >
           {statement.message}
         </blockquote>
         {/* From md up the box scrolls: the text fades at its lower edge

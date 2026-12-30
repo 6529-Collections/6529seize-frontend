@@ -7,6 +7,10 @@ Parent: [Shared Index](README.md)
 Shared loading indicators show when list data is still loading.
 The shared spinner pattern shows loading copy and a polite screen-reader status.
 
+When your device requests reduced motion, common spinners and loading pulses
+stop repeating. The loading message can stay on screen until the request
+finishes. Artwork and videos can continue to play.
+
 ## Location in the Site
 
 - `/{user}/brain` profile drop feed.

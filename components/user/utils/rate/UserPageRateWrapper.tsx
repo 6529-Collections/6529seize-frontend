@@ -9,17 +9,17 @@ import { useRatingPaused } from "@/hooks/useIdentityMovePhase";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { amIUser } from "@/helpers/Helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import "@/i18n/namespaces/controls-feedback";
 import { t } from "@/i18n/messages";
 import { RateMatter } from "@/types/enums";
-import { useContext, useEffect, useState } from "react";
+import { useContext } from "react";
 
-const SUB_TITLE: Record<RateMatter, string> = {
-  [RateMatter.NIC]: "NIC rate",
-  [RateMatter.REP]: "give Rep for",
-  [RateMatter.DROP_REP]: "give Drop Rep for",
-  [RateMatter.WAVE_REP]: t(DEFAULT_LOCALE, "user.rate.subtitle.waveRep"),
-};
+const ratingKinds = {
+  [RateMatter.NIC]: "nic",
+  [RateMatter.REP]: "rep",
+  [RateMatter.DROP_REP]: "drop",
+  [RateMatter.WAVE_REP]: "wave",
+} as const satisfies Record<RateMatter, string>;
 
 enum RaterContext {
   NOT_CONNECTED = "NOT_CONNECTED",
@@ -91,45 +91,35 @@ export default function UserPageRateWrapper({
   };
 
   const getRaterContextMessage = (context: RaterContext): string | null => {
+    const kind = ratingKinds[type];
+    const values = {
+      profile: profile.query ?? profile.handle ?? profile.primary_wallet,
+    };
     switch (context) {
       case RaterContext.NOT_CONNECTED:
-        return `Please connect to ${SUB_TITLE[type]} ${profile.query}`;
+        return t(locale, `controlsFeedback.rating.${kind}.connect`, values);
       case RaterContext.DONT_HAVE_PROFILE:
-        return `Please make profile to ${SUB_TITLE[type]} ${profile.query}`;
+        return t(locale, `controlsFeedback.rating.${kind}.create`, values);
       case RaterContext.PROXY_NO_ALLOWANCE:
-        return `You are acting as proxy and don't have allowance to ${SUB_TITLE[type]} ${profile.query}`;
+        return t(locale, `controlsFeedback.rating.${kind}.allowance`, values);
       case RaterContext.PROXY_GRANTOR_PROFILE:
-        return `You are acting as proxy and can't ${SUB_TITLE[type]} proxy grantor profile`;
+        return t(locale, `controlsFeedback.rating.${kind}.grantor`);
       case RaterContext.MY_PROFILE:
-        return `You can't ${SUB_TITLE[type]} your own profile`;
+        return t(locale, `controlsFeedback.rating.${kind}.self`);
       case RaterContext.CAN_RATE:
         return null;
     }
   };
 
-  const [raterContext, setRaterContext] = useState<RaterContext>(() =>
-    getRaterContext()
-  );
-
-  const [raterContextMessage, setRaterContextMessage] = useState<string | null>(
-    () => getRaterContextMessage(raterContext)
-  );
-
-  useEffect(() => {
-    const context = getRaterContext();
-    setRaterContext(context);
-    setRaterContextMessage(getRaterContextMessage(context));
-  }, [connectedProfile, activeProfileProxy, address, profile, type]);
+  const raterContext = getRaterContext();
+  const raterContextMessage = getRaterContextMessage(raterContext);
 
   if (raterContext === RaterContext.MY_PROFILE && hideOwnProfileMessage) {
     return null;
   }
 
   // REP and NIC move to the 6529 Network; wave and drop ratings stay here.
-  if (
-    ratingPaused &&
-    (type === RateMatter.REP || type === RateMatter.NIC)
-  ) {
+  if (ratingPaused && (type === RateMatter.REP || type === RateMatter.NIC)) {
     return <CommonInfoBox message={t(locale, "identityMove.paused")} />;
   }
 

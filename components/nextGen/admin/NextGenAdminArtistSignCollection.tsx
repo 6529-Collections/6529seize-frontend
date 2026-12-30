@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useEffect, useState } from "react";
 import {
   useCollectionIndex,
@@ -29,6 +32,7 @@ interface Props {
 export default function NextGenAdminArtistSignCollection(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const collectionIndex = useCollectionIndex();
@@ -73,10 +77,10 @@ export default function NextGenAdminArtistSignCollection(
     const errors = [];
 
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (!signature) {
-      errors.push("Signature is required");
+      errors.push(t(locale, "nextgenActions.admin.signatureRequired"));
     }
     if (errors.length > 0) {
       setErrors(errors);
@@ -107,7 +111,7 @@ export default function NextGenAdminArtistSignCollection(
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
         close={props.close}
-        title="Sign Collection As Artist"
+        title={t(locale, "nextgenActions.admin.artistHeading")}
       />
       {isArtist ? (
         <Row className="tw-pt-4">
@@ -121,11 +125,17 @@ export default function NextGenAdminArtistSignCollection(
                 }}
               />
               <Form.Group className="tw-mb-4">
-                <Form.Label>Signature</Form.Label>
+                <Form.Label>
+                  {t(locale, "nextgenActions.admin.signature")}
+                </Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}
-                  placeholder="signature..."
+                  aria-label={t(locale, "nextgenActions.admin.signature")}
+                  placeholder={t(
+                    locale,
+                    "nextgenActions.admin.signaturePlaceholder"
+                  )}
                   value={signature}
                   onChange={(e) => {
                     setSignature(e.target.value);
@@ -138,7 +148,7 @@ export default function NextGenAdminArtistSignCollection(
                 disabled={submitting || loading}
                 onClick={() => submit()}
               >
-                Submit
+                {t(locale, "common.submit")}
               </Button>
             </Form>
             <NextGenContractWriteStatus
@@ -151,7 +161,7 @@ export default function NextGenAdminArtistSignCollection(
       ) : (
         <Row className="tw-pt-4">
           <Col>
-            <b>ONLY COLLECTION ARTISTS CAN USE THIS SECTION.</b>
+            <b>{t(locale, "nextgenActions.admin.artistOnly")}</b>
           </Col>
         </Row>
       )}

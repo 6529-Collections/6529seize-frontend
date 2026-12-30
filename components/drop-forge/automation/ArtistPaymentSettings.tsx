@@ -4,6 +4,7 @@ import { darkInputClassName } from "@/components/utils/input/dark-input-styles";
 import type { ApiDropForgeSettings } from "@/generated/models/ApiDropForgeSettings";
 import type { ApiDropForgeSettingsRequest } from "@/generated/models/ApiDropForgeSettingsRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 
@@ -205,7 +206,7 @@ function PaymentLimitSummary({
           )}
         </p>
         <p className="tw-mb-0 tw-mt-1 tw-break-words tw-text-xl tw-font-semibold tw-text-iron-100">
-          {savedLimit ?? "0"} ETH
+          {formatDecimalString(locale, savedLimit ?? "0")} ETH
         </p>
       </div>
       <div className="tw-grid tw-auto-cols-fr tw-grid-flow-col tw-gap-2">

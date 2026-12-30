@@ -1,5 +1,6 @@
 "use client";
 
+import RatingDisplaySource from "./RatingDisplaySource";
 import { AuthContext } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import Button from "@/components/utils/button/Button";
@@ -13,6 +14,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { chainRatingBlockedText } from "@/components/chain-identity/chainErrorMessage";
 import { useRepAllocation } from "@/hooks/useRepAllocation";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";
@@ -323,7 +325,7 @@ export default function RepCategoryDetails({
         signal,
       }),
     initialPageParam: 1,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
     getNextPageParam: (page) => (page.next ? page.page + 1 : undefined),
   });
   const items = useMemo(
@@ -474,7 +476,7 @@ export default function RepCategoryDetails({
                       handleOrWallet:
                         row.profile.handle ?? row.profile.primary_address,
                     }),
-                    staleTime: 5 * 60 * 1000,
+                    staleTime: 0,
                   }),
                   row.profile.handle ?? row.profile.primary_address
                 ),
@@ -664,6 +666,9 @@ export default function RepCategoryDetails({
         }
       }}
     >
+      <RatingDisplaySource
+        identity={`profiles/${encodeURIComponent(identity)}/rep/categories/${encodeURIComponent(category.category)}/contributors`}
+      />
       {activeProfileProxy && (
         <p className="tw-m-0 tw-px-2.5 tw-py-2 tw-text-xs tw-text-iron-400">
           {tRich(locale, "rep.categories.edit.proxy", {

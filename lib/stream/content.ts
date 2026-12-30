@@ -65,7 +65,14 @@ const STEP_GAS = {
   curated: 284_000n + 842_000n + 2_762_000n + 300_000n,
   newCollection: 482_000n,
   editionSale: 1_500_000n,
+  // WorkDelivery.addLocator: the address (three words), its counts and the metadata refresh.
+  linkArt: 200_000n,
 } as const;
+/**
+ * Art on IPFS is only registered: one hash per piece of 24,575 bytes, about
+ * 112,000 gas each (ContentStore.registerManifest on r12, 11 December 2026).
+ */
+const GAS_PER_REGISTERED_PIECE = 112_000n;
 /** The Independent run also stores a small start file (about 1.5 KB) so anyone can start the sale. */
 const START_FILE_BYTES = 1_500;
 
@@ -76,11 +83,15 @@ export function estimateCreateGas(args: {
   readonly curated: boolean;
   readonly newCollection: boolean;
   readonly editions: boolean;
+  /** The art is stored on IPFS: its bytes are not paid for, its fingerprint and its link are. */
+  readonly artOnIpfs?: boolean | undefined;
 }): bigint {
   const startFile = args.curated ? 0 : START_FILE_BYTES;
-  const stored = BigInt(args.mediaBytes + args.recordBytes + startFile);
-  const files = BigInt(Math.ceil(args.mediaBytes / CHUNK_SIZE) + (args.curated ? 1 : 2));
+  const pieces = Math.ceil(args.mediaBytes / CHUNK_SIZE);
+  const stored = BigInt((args.artOnIpfs ? 0 : args.mediaBytes) + args.recordBytes + startFile);
+  const files = BigInt((args.artOnIpfs ? 1 : pieces) + (args.curated ? 1 : 2));
   let steps = args.curated ? STEP_GAS.curated : STEP_GAS.independent;
+  if (args.artOnIpfs) steps += GAS_PER_REGISTERED_PIECE * BigInt(pieces) + STEP_GAS.linkArt;
   if (args.curated && args.newCollection) steps += STEP_GAS.newCollection;
   if (args.editions) steps += STEP_GAS.editionSale;
   return stored * GAS_PER_STORED_BYTE + files * GAS_PER_FILE + steps;

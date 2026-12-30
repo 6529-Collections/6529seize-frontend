@@ -9,6 +9,7 @@ import LazyBodyLoading from "@/components/utils/lazy-load/LazyBodyLoading";
 import type { ComponentProps } from "react";
 import UserPageRateWrapper from "../../utils/rate/UserPageRateWrapper";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import type UserPageRepNewRepComponent from "./UserPageRepNewRep";
 

@@ -1,5 +1,7 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import { SingleWaveDropAuthor } from "@/components/waves/drop/SingleWaveDropAuthor";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -95,6 +97,26 @@ describe("SingleWaveDropAuthor", () => {
       "/alice"
     );
     expect(screen.getByTestId("tooltip-wrapper")).toBeInTheDocument();
+  });
+
+  it("localizes the avatar without translating its handle or changing its link", () => {
+    const drop = createDrop("alice", "0xabc");
+    const view = render(
+      <SingleWaveDropAuthor
+        drop={{ ...drop, author: { ...drop.author, pfp: CDN_AVATAR_URL } }}
+      />
+    );
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      const alt = t("fr-FR", "waveDropControls.profilePictureForName", {
+        value: "alice",
+      });
+      expect(screen.getByAltText(alt)).toBeVisible();
+      expect(screen.getByRole("link")).toHaveAttribute("href", "/alice");
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
   });
 
   it("renders the handle when present and uses it for the tooltip lookup", () => {

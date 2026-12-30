@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useEffect, useState } from "react";
 import { FunctionSelectors } from "../nextgen_contracts";
 import {
@@ -30,6 +33,7 @@ interface Props {
 }
 
 export default function NextGenAdminPayArtist(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -71,19 +75,27 @@ export default function NextGenAdminPayArtist(props: Readonly<Props>) {
     contractWrite.reset();
     const errors = [];
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (!address1) {
-      errors.push("Address 1 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.address", { index: "1" })
+      );
     }
     if (!percentage1) {
-      errors.push("Percentage 1 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.percent", { index: "1" })
+      );
     }
     if (!address2) {
-      errors.push("Address 2 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.address", { index: "2" })
+      );
     }
     if (!percentage2) {
-      errors.push("Percentage 2 is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.percent", { index: "2" })
+      );
     }
 
     if (errors.length > 0) {
@@ -113,7 +125,10 @@ export default function NextGenAdminPayArtist(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow close={props.close} title="Pay Artist" />
+      <NextGenAdminHeadingRow
+        close={props.close}
+        title={t(locale, "nextgenActions.admin.form.payArtist")}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
@@ -125,22 +140,26 @@ export default function NextGenAdminPayArtist(props: Readonly<Props>) {
               }}
             />
             <NextGenAdminTextFormGroup
-              title="Artist Address"
+              title={t(locale, "nextgenActions.admin.form.artistAddress")}
               value={address1}
               setValue={setAddress1}
             />
             <NextGenAdminTextFormGroup
-              title="Percentage for Address 1"
+              title={t(locale, "nextgenActions.admin.form.percentage", {
+                index: "1",
+              })}
               value={percentage1}
               setValue={setPercentage1}
             />
             <NextGenAdminTextFormGroup
-              title="Artist Address"
+              title={t(locale, "nextgenActions.admin.form.artistAddress")}
               value={address2}
               setValue={setAddress2}
             />
             <NextGenAdminTextFormGroup
-              title="Percentage for Address 2"
+              title={t(locale, "nextgenActions.admin.form.percentage", {
+                index: "2",
+              })}
               value={percentage2}
               setValue={setPercentage2}
             />
@@ -150,7 +169,7 @@ export default function NextGenAdminPayArtist(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

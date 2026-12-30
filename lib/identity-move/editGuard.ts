@@ -1,7 +1,16 @@
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import { getBrowserLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { isIdentityEditingPaused } from "./schedule";
+import { isChainWavesEnabled } from "@/lib/chain-waves/config";
+import {
+  getWavesMovePhase,
+  getWavesMoveSchedule,
+} from "@/lib/waves-move/schedule";
+import {
+  getIdentityMovePhase,
+  getIdentityFreezeAtMs,
+  isIdentityEditingPaused,
+} from "./schedule";
 
 const READ_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -18,19 +27,64 @@ const RATING_PROXY_ACTIONS: ReadonlySet<string> = new Set([
 export const isRatingProxyAction = (actionType: unknown): boolean =>
   typeof actionType === "string" && RATING_PROXY_ACTIONS.has(actionType);
 
-const readActionType = (body: unknown): unknown => {
+const readBody = (body: unknown): Record<string, unknown> | undefined => {
   if (typeof body !== "string") {
     return undefined;
   }
   try {
     const parsed: unknown = JSON.parse(body);
     return typeof parsed === "object" && parsed !== null
-      ? (parsed as { action_type?: unknown }).action_type
+      ? (parsed as Record<string, unknown>)
       : undefined;
   } catch {
     return undefined;
   }
 };
+
+export function nativeProfileCurationAvailable(): boolean {
+  const now = Date.now();
+  return (
+    getIdentityMovePhase(now, getIdentityFreezeAtMs()) === "moved" &&
+    getWavesMovePhase(now, getWavesMoveSchedule()) === "moved" &&
+    isChainWavesEnabled()
+  );
+}
+
+const selectionId = (value: unknown, limit: number): boolean =>
+  typeof value === "string" && value.trim().length > 0 && value.length <= limit;
+
+// This is a site display preference. The API checks ownership, public
+// visibility, curation membership and the previous selection under lock.
+function isNetworkSelection(
+  segments: readonly string[],
+  method: string,
+  body: unknown
+): boolean {
+  if (
+    method.toUpperCase() !== "POST" ||
+    segments.length !== 3 ||
+    segments[0] !== "profiles" ||
+    segments[2] !== "wave"
+  )
+    return false;
+  const payload = readBody(body);
+  if (!payload) return false;
+  const {
+    wave_id: wave,
+    profile_curation_id: curation,
+    expected_profile_wave_id: priorWave,
+    expected_profile_curation_id: priorCuration,
+  } = payload;
+  return (
+    Object.keys(payload).length === 4 &&
+    typeof wave === "string" &&
+    /^0x[0-9a-f]{64}$/.test(wave) &&
+    selectionId(curation, 50) &&
+    (priorWave === null || selectionId(priorWave, 100)) &&
+    (priorCuration === null || selectionId(priorCuration, 50)) &&
+    nativeProfileCurationAvailable()
+  );
+}
 
 /**
  * The browser's guard is a convenience: the 6529.io API's own freeze decides
@@ -41,7 +95,8 @@ const readActionType = (body: unknown): unknown => {
  * Whether a request changes a profile, handle, classification, picture,
  * banner, statement, profile wave, REP or NIC rating, or adds a REP or NIC
  * proxy action. These move to the 6529 Network, and from the freeze the API
- * refuses them (423 IDENTITY_FROZEN): every write under `profiles`, and
+ * refuses them (423 IDENTITY_FROZEN): writes under `profiles` except the
+ * post-move Network Curation preference handled below, and
  * `ratings`, `bulk-rep`, and `proxies/{id}/actions` with ALLOCATE_REP or
  * ALLOCATE_CIC. `segments` are the path segments after `/api/`.
  */
@@ -60,7 +115,7 @@ const isIdentityEdit = (
     root === "proxies" &&
     segments.length === 3 &&
     leaf === "actions" &&
-    isRatingProxyAction(readActionType(body))
+    isRatingProxyAction(readBody(body)?.["action_type"])
   );
 };
 
@@ -99,7 +154,10 @@ export function assertIdentityEditAllowed(request: {
   if (segments === null || !isIdentityEdit(segments, request.body)) {
     return;
   }
-  if (isIdentityEditingPaused()) {
+  if (
+    isIdentityEditingPaused() &&
+    !isNetworkSelection(segments, request.method, request.body)
+  ) {
     throw new IdentityEditingPausedError();
   }
 }

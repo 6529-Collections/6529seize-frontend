@@ -16,6 +16,8 @@ describe('SnapshotSelectTokenIds', () => {
     const onSelectTokenIds = jest.fn();
     render(<SnapshotSelectTokenIds title="t" onNextStep={onNextStep} onSelectTokenIds={onSelectTokenIds} onClose={jest.fn()} />);
     const input = screen.getByPlaceholderText('Example: 1,3,54-78');
+    expect(input).toHaveAccessibleName('Token ID(s)');
+    expect(input).toHaveAccessibleDescription('Example: 1,3,54-78');
     await userEvent.type(input, '1,2');
     await userEvent.click(screen.getByTestId('next'));
     expect(onSelectTokenIds).toHaveBeenCalledWith('1,2');

@@ -1,6 +1,9 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 import { PROFILE_ACTIVITY_BODY } from "@/components/profile-activity/profileActivityTypography";
 import type { ProfileActivityLogClassificationEdit } from "@/entities/IProfile";
-import { CLASSIFICATIONS } from "@/entities/IProfile";
+import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import ProfileActivityLogItemAction from "./utils/ProfileActivityLogItemAction";
 
 export default function ProfileActivityLogClassification({
@@ -8,6 +11,8 @@ export default function ProfileActivityLogClassification({
 }: {
   readonly log: ProfileActivityLogClassificationEdit;
 }) {
+  const locale = useBrowserLocale();
+
   const isAdded = !log.contents.old_value;
   return (
     <>
@@ -15,7 +20,7 @@ export default function ProfileActivityLogClassification({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        classification
+        {t(locale, "profileDisplay.classification")}
       </span>
       {!isAdded && (
         <>
@@ -23,7 +28,7 @@ export default function ProfileActivityLogClassification({
             className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
           >
             {log.contents.old_value &&
-              CLASSIFICATIONS[log.contents.old_value].title}
+              profileClassificationLabel(locale, log.contents.old_value)}
           </span>
           <svg
             className="tw-h-5 tw-w-5 tw-flex-shrink-0 tw-text-iron-400"
@@ -45,7 +50,7 @@ export default function ProfileActivityLogClassification({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        {CLASSIFICATIONS[log.contents.new_value].title}
+        {profileClassificationLabel(locale, log.contents.new_value)}
       </span>
     </>
   );

@@ -18,8 +18,8 @@ import {
 } from "@/components/device-signing/deviceSetup";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import {
-  getEncryptedMessagesRoute,
-  isEncryptedMessagesPathname,
+  canShowEncryptedInbox,
+  isMessagesInboxPathname,
 } from "@/helpers/navigation.helpers";
 import type { E2eeBackupManager } from "@/lib/e2ee/backup";
 import type { E2eeEngine } from "@/lib/e2ee/types";
@@ -200,7 +200,7 @@ function E2eeProviderEnabled({
   }, [requestEngine]);
   const engineRequested = useE2eeEngineRequested();
   const wantsEngine =
-    isEncryptedMessagesPathname(pathname) ||
+    canShowEncryptedInbox(pathname) ||
     hasMarker ||
     engineRequested ||
     (sessionKey !== null && sessionKey === setupSession);
@@ -358,7 +358,7 @@ function E2eeProviderEnabled({
   ]);
 
   useE2eeReadSyncFlush(value.engine);
-  useE2eeRecoverySync(value.engine, pathname === getEncryptedMessagesRoute());
+  useE2eeRecoverySync(value.engine, isMessagesInboxPathname(pathname));
 
   return (
     <E2eeContext.Provider value={value}>

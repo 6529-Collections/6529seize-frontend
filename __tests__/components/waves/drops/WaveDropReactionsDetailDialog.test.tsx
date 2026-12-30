@@ -122,10 +122,13 @@ describe("WaveDropReactionsDetailDialog", () => {
 
     expect(screen.getAllByText("alice").length).toBeGreaterThan(0);
 
-    const heartButton = screen.getByText("1").closest("button");
-    if (heartButton) {
-      fireEvent.click(heartButton);
-    }
+    const thumbs = screen.getByRole("button", { name: /👍/, pressed: true });
+    const heart = screen.getByRole("button", { name: /❤️/, pressed: false });
+    fireEvent.click(heart);
+
+    expect(thumbs).toHaveAttribute("aria-pressed", "false");
+    expect(heart).toHaveAttribute("aria-pressed", "true");
+    expect(heart).toHaveClass("tw-underline");
 
     expect(screen.getAllByText("charlie").length).toBeGreaterThan(0);
     expect(screen.queryByText("alice")).not.toBeInTheDocument();

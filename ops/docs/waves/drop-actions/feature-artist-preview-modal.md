@@ -15,7 +15,7 @@ Badge state decides which section opens first.
 ## Location in the Site
 
 - Profile headers on `/{user}` routes that reuse the shared profile header:
-  `/{user}`, `/{user}/brain`, `/{user}/collected`, `/{user}/xtdh`,
+  `/{user}`, `/{user}/brain`, `/{user}/collected`,
   `/{user}/subscriptions`, and `/{user}/proxy`.
 - Wave and direct-message drop headers:
   `/waves/{waveId}` and `/messages/{waveId}`.
@@ -55,7 +55,9 @@ Badge state decides which section opens first.
   appears.
 - `Active Submissions` loading state shows `Loading submissions...`.
 - `Active Submissions` cards show artwork preview, optional title, position,
-  current score, submission date, and mini vote control.
+  current score, submission date, and voting controls. If you already voted,
+  the controls show your saved amount. Adjust it on the card and choose
+  **Vote** to save the new amount.
 - In decision-backed submissions, `Slider` and `Numeric` stay compact and
   vertically centered beside `Your vote`, with larger invisible tap areas on
   touch screens.

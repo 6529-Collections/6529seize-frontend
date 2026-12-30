@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useMemo } from "react";
 import { isAddress, parseEther } from "viem";
 import {
@@ -23,7 +24,10 @@ import {
   getSubscriptionAirdropSectionConfigs,
 } from "@/components/drop-forge/launch/launch-claim-derived-state";
 import type { LaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
-import { getMintTimelineDetails as getClaimTimelineDetails } from "@/components/meme-calendar/meme-calendar.helpers";
+import {
+  getMintTimelineDetails as getClaimTimelineDetails,
+  MAX_MODELED_MINT_NUMBER,
+} from "@/components/meme-calendar/meme-calendar.helpers";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
 import { useDropForgeMintingConfig } from "@/components/drop-forge/drop-forge-config";
 import { useDropForgeLaunch } from "@/hooks/useDropForgeLaunch";
@@ -89,6 +93,7 @@ export function useLaunchClaimViewModel({
     payArtistAddressLoading,
     payArtistAddressHasEnsError,
   } = state;
+  const locale = useBrowserLocale();
 
   const artistAirdropSummary = useMemo(
     () => summarizeAirdrops(artistAirdrops),
@@ -103,8 +108,8 @@ export function useLaunchClaimViewModel({
     Number(manifoldClaim?.remaining ?? 0)
   );
   const subscriptionAirdropSectionConfigs = useMemo(() => {
-    return getSubscriptionAirdropSectionConfigs(selectedPhase);
-  }, [selectedPhase]);
+    return getSubscriptionAirdropSectionConfigs(selectedPhase, locale);
+  }, [locale, selectedPhase]);
   const subscriptionAirdropSections = useMemo(
     () =>
       subscriptionAirdropSectionConfigs.map((section) => {
@@ -197,6 +202,7 @@ export function useLaunchClaimViewModel({
       return primaryStatus;
     }
     return getLaunchListStatus({
+      locale,
       primaryStatus,
       manifoldClaim,
       researchAirdropCompleted,
@@ -204,6 +210,7 @@ export function useLaunchClaimViewModel({
       actionsLoaded: mintingClaimActionsLoaded,
     });
   }, [
+    locale,
     primaryStatus,
     manifoldClaim,
     researchAirdropCompleted,
@@ -224,7 +231,10 @@ export function useLaunchClaimViewModel({
   const savedPhases =
     savedLaunch.data?.phases ?? (coordinateManualWrites ? undefined : null);
   const mintTimeline = useMemo(
-    () => (claimId > 0 ? getClaimTimelineDetails(claimId) : null),
+    () =>
+      claimId > 0 && claimId <= MAX_MODELED_MINT_NUMBER
+        ? getClaimTimelineDetails(claimId)
+        : null,
     [claimId]
   );
 
@@ -350,7 +360,8 @@ export function useLaunchClaimViewModel({
   }, [phaseData]);
   const selectedPhaseActionLabel = getSelectedPhaseActionLabel(
     selectedPhase,
-    isInitialized
+    isInitialized,
+    locale
   );
   const claimWritePending = claimWrite.isPending || waitClaimWrite.isLoading;
   const payArtistWritePending =
@@ -446,6 +457,7 @@ export function useLaunchClaimViewModel({
     payArtistResolvedAddressTrimmed as `0x${string}`
   );
   const payArtistAddressError = getPayArtistAddressError({
+    locale,
     payArtistAddressHasEnsError,
     payArtistAddressMissing,
     payArtistAddressLoading,

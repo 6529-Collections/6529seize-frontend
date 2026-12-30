@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import GroupCriteriaReadinessHint from "@/components/groups/assignment/GroupCriteriaReadinessHint";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export default function CreateWaveInlineGroupDraftSummary({
@@ -15,6 +16,7 @@ export default function CreateWaveInlineGroupDraftSummary({
   simplifyCriteriaCopy = false,
   mobilePresentation = false,
   privacyControl,
+  saveModeControl,
   draftMembersPreview,
   onCreateAndUse,
   quiet = false,
@@ -29,6 +31,8 @@ export default function CreateWaveInlineGroupDraftSummary({
   readonly simplifyCriteriaCopy?: boolean;
   readonly mobilePresentation?: boolean;
   readonly privacyControl?: ReactNode | undefined;
+  /** Picks a new group or a change to the group itself, when both apply. */
+  readonly saveModeControl?: ReactNode | undefined;
   readonly draftMembersPreview?: ReactNode | undefined;
   readonly onCreateAndUse: () => void;
   readonly quiet?: boolean;
@@ -44,7 +48,13 @@ export default function CreateWaveInlineGroupDraftSummary({
     submitLabel = t(locale, "waves.create.groups.draft.saveChanges");
   }
   if (isCreating) {
-    submitLabel = t(locale, "waves.create.groups.draft.creating");
+    // Saving an edited group may change it in place, not create one.
+    submitLabel = t(
+      locale,
+      saveChangesLabel
+        ? "waves.create.groups.draft.saving"
+        : "waves.create.groups.draft.creating"
+    );
   }
 
   if (!showDraftActions) {
@@ -141,6 +151,7 @@ export default function CreateWaveInlineGroupDraftSummary({
             {simplifyCriteriaCopy && !isValid && <GroupCriteriaReadinessHint />}
           </div>
         </div>
+        {saveModeControl}
         {(!pinnedActions || mobilePresentation) && privacyControl}
         {actionsContainer !== null &&
           (actionsContainer

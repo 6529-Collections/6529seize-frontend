@@ -6,6 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import React from "react";
+import userEvent from "@testing-library/user-event";
 import DropMobileMenuHandler from "@/components/waves/drops/DropMobileMenuHandler";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
@@ -171,6 +172,30 @@ test("keeps selection suppression for compact hybrid touch layouts with hover", 
 
   expect(getHandlerRoot(getByTestId("child"))).toHaveClass(
     TOUCH_ACTION_SHEET_SELECT_NONE_CLASS
+  );
+});
+
+test("opens the touch menu with Space and omits the trigger on temporary drops", async () => {
+  const user = userEvent.setup();
+  const renderHandler = (id: string) => (
+    <DropMobileMenuHandler
+      drop={{ ...drop, id }}
+      showReplyAndQuote
+      onReply={jest.fn()}
+    >
+      <div data-testid="child" />
+    </DropMobileMenuHandler>
+  );
+  const { rerender } = render(renderHandler("temp-pending"));
+  expect(screen.queryByRole("button", { name: "Drop actions" })).toBeNull();
+  rerender(renderHandler("saved"));
+  const trigger = screen.getByRole("button", { name: "Drop actions" });
+  await user.tab();
+  expect(trigger).toHaveFocus();
+  await user.keyboard(" ");
+  expect(await screen.findByTestId("menu")).toHaveAttribute(
+    "data-open",
+    "true"
   );
 });
 

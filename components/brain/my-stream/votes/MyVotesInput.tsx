@@ -15,6 +15,7 @@ import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import Button from "@/components/utils/button/Button";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
+import { parseMyVotesDraft } from "./myVotesDraft";
 import {
   MY_VOTES_EFFECT_TRANSITION,
   MY_VOTES_FADE_TRANSITION,
@@ -42,6 +43,7 @@ interface MyVotesInputProps {
   readonly helperText: string;
   readonly error?: ReactNode;
   readonly saveLabel: string;
+  readonly savingLabel?: string | undefined;
   readonly saveAriaLabel?: string | undefined;
   readonly explainLabel: string;
   readonly explainDescription: string;
@@ -168,6 +170,7 @@ export function MyVotesInput({
   helperText,
   error,
   saveLabel,
+  savingLabel,
   saveAriaLabel,
   explainLabel,
   explainDescription,
@@ -248,8 +251,8 @@ export function MyVotesInput({
               onBlur?.();
             }}
             onChange={(event) => {
-              const next = event.target.value.replaceAll(",", "").trim();
-              if (/^-?\d*$/.test(next)) onChange(next);
+              const next = parseMyVotesDraft(locale, event.target.value);
+              if (next !== null) onChange(next);
             }}
             className="tw-h-11 tw-w-0 tw-min-w-0 tw-flex-1 tw-rounded-lg tw-border-0 tw-bg-transparent tw-py-0 tw-pl-2 tw-pr-1 tw-text-base tw-font-semibold !tw-tabular-nums tw-text-iron-50 tw-outline-none focus:tw-ring-0 disabled:tw-opacity-50 @[40rem]/my-vote:tw-pl-1.5"
           />
@@ -279,6 +282,23 @@ export function MyVotesInput({
           >
             {helperText}
           </p>
+        )}
+        {savingLabel && (
+          <output
+            htmlFor={id}
+            aria-atomic="true"
+            className="tw-col-span-full tw-flex tw-min-w-0 tw-items-center tw-gap-1.5 tw-text-xs tw-leading-5 tw-text-iron-200 empty:tw-sr-only"
+          >
+            {busy && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="tw-size-3.5 tw-flex-none tw-rounded-full tw-border-2 tw-border-solid tw-border-iron-600 tw-border-t-primary-400 motion-safe:tw-animate-spin"
+                />
+                <span className="tw-min-w-0 tw-break-words">{savingLabel}</span>
+              </>
+            )}
+          </output>
         )}
         {error && (
           <p

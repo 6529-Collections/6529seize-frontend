@@ -4,12 +4,17 @@ import {
   commonApiPatch,
   commonApiPost,
   commonApiPut,
+  postPeerRequest,
 } from "@/services/api/common-api";
+import { getApiBase } from "@/services/api/api-endpoints";
 import { getAuthJwt } from "@/services/auth/auth.utils";
 import {
   DisplayedProfileChangedError,
   showSignedInWallet,
 } from "@/services/auth/displayed-wallet-guard";
+
+// Exercise the real request boundary even when Jest discovers the root API mock.
+jest.unmock("@/services/api/common-api");
 
 jest.mock("@/services/auth/auth.utils", () => ({
   AUTH_STORAGE_KEYS: { activeAddress: "6529-wallet-active-address" },
@@ -209,5 +214,81 @@ describe("writes and the profile this tab shows", () => {
     await expect(
       commonApiPost({ endpoint: "drops", body: {} })
     ).resolves.toEqual({ ok: true });
+  });
+});
+
+describe("a public Wave request belongs to the displayed session", () => {
+  function input() {
+    const token = tokenFor(WALLET_X);
+    getAuthJwtMock.mockReturnValue(token);
+    resetShownWallet = showSignedInWallet(WALLET_X);
+    return {
+      token,
+      operation: "checkpoint" as const,
+      api: getApiBase(),
+      body: { purpose: "read" },
+      signal: new AbortController().signal,
+    };
+  }
+
+  it("pins a single POST to the selected API with the original account", async () => {
+    const request = input();
+    await expect(postPeerRequest(request)).resolves.toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      request.api + "/api/wave-peer/public-associations/checkpoint",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer " + request.token,
+        }),
+        method: "POST",
+        body: JSON.stringify(request.body),
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error",
+        signal: request.signal,
+      })
+    );
+  });
+
+  it("does not substitute a refreshed session, a different service or a cancelled request", async () => {
+    const request = input();
+    await expect(
+      postPeerRequest({ ...request, api: request.api + "/other" })
+    ).resolves.toBeNull();
+    const closed = new AbortController();
+    closed.abort();
+    await expect(
+      postPeerRequest({ ...request, signal: closed.signal })
+    ).resolves.toBeNull();
+    getAuthJwtMock.mockReturnValue(tokenFor(WALLET_Y));
+    await expect(postPeerRequest(request)).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("retains the displayed-wallet check when automatic session refresh is off", async () => {
+    jest.useFakeTimers();
+    const request = input();
+    const other = tokenFor(WALLET_Y);
+    getAuthJwtMock.mockReturnValue(other);
+    await expect(
+      postPeerRequest({ ...request, token: other })
+    ).rejects.toBeInstanceOf(DisplayedProfileChangedError);
+    expect(fetchMock).not.toHaveBeenCalled();
+    jest.runOnlyPendingTimers();
+  });
+
+  it("does not silently replay a consent request after a 401", async () => {
+    const request = input();
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      statusText: "Unauthorized",
+      text: async () => "",
+    });
+    await expect(
+      postPeerRequest({ ...request, operation: "link" })
+    ).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

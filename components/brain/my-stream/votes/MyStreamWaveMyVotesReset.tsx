@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import React, { useContext, useState } from "react";
 import {
   COMPACT_ACTION_BUTTON_CLASS,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/chain-waves/optimistic";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface MyStreamWaveMyVotesResetProps {
@@ -199,15 +201,17 @@ const MyStreamWaveMyVotesReset: React.FC<MyStreamWaveMyVotesResetProps> = ({
     return null;
   const selectedLabel = t(
     locale,
-    selectedCount === 1
-      ? "waves.myVotes.selected.one"
-      : "waves.myVotes.selected.other",
+    selectCountKey(locale, selectedCount, {
+      one: "waves.myVotes.selected.one",
+      other: "waves.myVotes.selected.other",
+    }),
     { count: formatInteger(locale, selectedCount) }
   );
-  const resetSelectedMessage =
-    selectedCount === 1
-      ? "waves.myVotes.resetSelected.one"
-      : "waves.myVotes.resetSelected.other";
+  const resetSelectedMessage = selectCountKey(locale, selectedCount, {
+    one: "waves.myVotes.resetSelected.one",
+    other: "waves.myVotes.resetSelected.other",
+    few: "waves.myVotes.resetSelected.few",
+  });
   const resetButtonAriaLabel = selectedCount
     ? t(locale, resetSelectedMessage, {
         count: formatInteger(locale, selectedCount),
@@ -324,9 +328,11 @@ const MyStreamWaveMyVotesReset: React.FC<MyStreamWaveMyVotesResetProps> = ({
         onConfirm={handleConfirmReset}
         title={t(
           locale,
-          selectedCount === 1
-            ? "waves.myVotes.resetTitle.one"
-            : "waves.myVotes.resetTitle.other",
+          selectCountKey(locale, selectedCount, {
+            one: "waves.myVotes.resetTitle.one",
+            other: "waves.myVotes.resetTitle.other",
+            few: "waves.myVotes.resetTitle.few",
+          }),
           { count: formatInteger(locale, selectedCount) }
         )}
         message={t(

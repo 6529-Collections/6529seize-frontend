@@ -125,11 +125,10 @@ const extractNextData = (html: string): FoundationNextData | null => {
   // deps.fetchHtml (the open-graph route's capped reader) already limited the
   // page to its byte cap, and Next.js renders __NEXT_DATA__ at the end of the
   // body, so scan all of it.
-  const rawPayload = loadHtmlMetadata(html, { maxChars: html.length })(
-    "script#__NEXT_DATA__"
-  )
-    .first()
-    .text();
+  const rawPayload = loadHtmlMetadata(html, { maxChars: html.length }).find(
+    ({ tagName, attributes }) =>
+      tagName === "script" && attributes.get("id") === "__NEXT_DATA__"
+  )?.text;
   if (!rawPayload) {
     return null;
   }

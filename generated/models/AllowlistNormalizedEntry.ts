@@ -16,8 +16,14 @@ import { HttpFile } from '../http/http';
 export class AllowlistNormalizedEntry {
     'phase': string;
     'spots': number;
-    'spots_airdrop': number;
-    'spots_allowlist': number;
+    /**
+    * Absent on allowlist entries stored before this count was recorded.
+    */
+    'spots_airdrop'?: number;
+    /**
+    * Absent on allowlist entries stored before this count was recorded.
+    */
+    'spots_allowlist'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 

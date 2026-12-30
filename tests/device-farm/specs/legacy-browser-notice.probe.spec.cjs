@@ -35,6 +35,7 @@ const {
   startWebSession,
   targetUrl,
 } = require("../lib/driver.cjs");
+const { deviceSuite } = require("../lib/device-suite.cjs");
 
 const GATE = JSON.parse(
   fs.readFileSync(
@@ -188,20 +189,14 @@ function writeArtifact(result) {
   }
 }
 
-describe("Legacy-browser notice probe (real device)", function () {
-  let driver;
+const suite = {
+  title: "Legacy-browser notice probe (real device)",
+  start: startWebSession,
+  retry: false,
+};
 
-  before(async function () {
-    driver = await startWebSession();
-  });
-
-  after(async function () {
-    if (driver) {
-      await driver.deleteSession().catch(() => {});
-    }
-  });
-
-  it("records whether the legacy-browser notice shows", async function () {
+module.exports = deviceSuite(module, suite, function (it) {
+  it("records whether the legacy-browser notice shows", async function (driver) {
     const navigation = await openPageWithFallback(
       driver,
       new URL("/", targetUrl()).toString()

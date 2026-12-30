@@ -1,9 +1,15 @@
 import type { Page, Route } from "@playwright/test";
 import type { Hex } from "viem";
 
-import { toHex } from "@/lib/chain/codec/ce";
+import { toHex, zeroValue } from "@/lib/chain/codec/ce";
 import { encodeUnsignedTx, txHeader, txIdOf } from "@/lib/chain/codec/envelope";
-import { BALANCE_TRANSFER, PENDING_CLAIM } from "@/lib/chain/codec/ops";
+import { ASSET_BURN, NFT_BURN } from "@/lib/chain/codec/families/assets";
+import {
+  BALANCE_TRANSFER,
+  PENDING_CLAIM,
+  type OperationSchema,
+} from "@/lib/chain/codec/ops";
+import type { CeType, StructType } from "@/lib/chain/codec/schema";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 
 import { CHAIN_OPS } from "./chainOps";
@@ -13,16 +19,18 @@ import { CHAIN_OPS } from "./chainOps";
  * "northlight" holds the signed-in wallet and one more, with transfers
  * waiting to be claimed and a sponsorship that pays its transfers' fees;
  * "quietharbor" has two wallets; one wallet is locked and one has rules
- * with a daily limit. Drafts are built here as the node builds them, so
- * the page's whole-draft check runs against real bytes. Every handle,
- * wallet and id is made up.
+ * with a daily limit. The signed-in wallet also holds tokens identities
+ * made and NFTs of three works. Drafts are built here as the node builds
+ * them, so the page's whole-draft check runs against real bytes. Every
+ * handle, wallet and id is made up.
  *
  * Each answer has the shape the 6529 validator's gateway gives at release
  * 0.31.10 (crates/chain-api/src/api_mode: routes.rs, draft.rs, held.rs,
- * wallets.rs, sponsors.rs, reads.rs, json.rs): the same fields with the
- * same types, u64 and up as strings where the route writes them so, and
- * the read stamp on every answer. The rule version and the fee figures
- * are the ones that release serves:
+ * wallets.rs, sponsors.rs, reads.rs, json.rs; a wallet's tokens and NFTs
+ * are reads.rs wallet_assets and holdings): the same fields with the same
+ * types, u64 and up as strings where the route writes them so, and the
+ * read stamp on every answer. The rule version and the fee figures are the
+ * ones that release serves:
  *
  * - ruleVersion 16: crates/chain-node/release/schedule.json, rule version
  *   16 from 2026-12-11.
@@ -40,6 +48,11 @@ import { CHAIN_OPS } from "./chainOps";
  *   ENVELOPE_STATE_BYTES, CLAIM_HANDLER_STATE_BYTES): 157,300 + 23,200 n.
  *   The same parts give the transfer's 224,600: 55,300 + 24,600 opWork,
  *   90,000, and (236 + 858) x 50.
+ * - A burn, which principal zero signs: its opWork, which holds that
+ *   envelope and every read its handler makes (chain-tx work/asset.rs
+ *   ASSET_BURN 32,800, work/nft.rs NFT_BURN 43,900), keyType 1's 90,000,
+ *   and the envelope's 236 state bytes at 50, the handler writing none
+ *   (work.rs handler_bound_bytes_under): 134,600 and 145,700.
  * - Fee mode 1 adds three reads at 3,700 and a SponsorUse record's 156
  *   bytes at 50: 18,900 (chain-exec fees/sponsor.rs bound, chain-tx
  *   work/sponsor.rs).
@@ -67,6 +80,9 @@ const TRANSFER_STATE = (236n + 858n) * 50n;
 const CLAIM_START_USED = 27_300n + 90_000n;
 const CLAIM_ITEM_USED = 23_200n;
 const CLAIM_STATE = (236n + 564n) * 50n;
+const BURN_STATE = 236n * 50n;
+const ASSET_BURN_USED = 32_800n + 90_000n;
+const NFT_BURN_USED = 43_900n + 90_000n;
 const SPONSOR_MODE_1 = 3n * 3_700n + 156n * 50n;
 const DRAFT_WORK_MARGIN = 150_000n;
 const HEAD = 1205;
@@ -108,6 +124,94 @@ const SENDERS = [
   "0x8f3e1d7c5b9a2e4f6d0c8b1a3e5f7d9c2b4a6e18",
 ] as const;
 
+/** One row of GET /v1/assets/by-wallet (reads.rs wallet_assets). */
+export interface HeldTokenRow {
+  readonly assetId: Hex;
+  /** Base units. */
+  readonly amount: string;
+  readonly kind: number;
+  readonly kindName: string;
+  readonly symbol: string;
+  readonly decimals: number;
+}
+
+const created = (
+  assetId: Hex,
+  symbol: string,
+  amount: string,
+  decimals: number
+): HeldTokenRow => ({
+  assetId,
+  amount,
+  kind: 2,
+  kindName: "created",
+  symbol,
+  decimals,
+});
+
+/**
+ * Tokens identities made that the signed-in wallet holds, by asset ID:
+ * EMBER and MOSS with no decimal places, TIDE with two (1,234.5). The
+ * wallet's $fake6529 is read from its Balance record, so its row is left
+ * out here.
+ */
+export const HELD_TOKENS: readonly HeldTokenRow[] = [
+  created(`0x1e7a${"52c9".repeat(15)}`, "EMBER", "12", 0),
+  created(`0x4d2e${"8a1c".repeat(15)}`, "MOSS", "250", 0),
+  created(`0x9b1c${"5e7a".repeat(15)}`, "TIDE", "123450", 2),
+];
+
+/** One row of GET /v1/holdings/by-wallet (reads.rs holdings). */
+export interface HoldingRow {
+  readonly workId: Hex;
+  readonly classIndex: number;
+  readonly numbered: boolean;
+  readonly quantity: string;
+  /** In a listing: these can't move or burn. */
+  readonly locked: string;
+  readonly granted: string;
+  readonly primaryQty: string;
+  readonly openReceipts: number;
+  readonly avgAcquiredMs: number;
+}
+
+/** The works the signed-in wallet holds NFTs of. */
+export const WORKS = {
+  lantern: `0x2f6d${"a3c8".repeat(15)}` as Hex,
+  harbor: `0x7c3b${"91e4".repeat(15)}` as Hex,
+  listed: `0xb84e${"5d17".repeat(15)}` as Hex,
+} as const;
+
+const holding = (
+  workId: Hex,
+  classIndex: number,
+  quantity: number,
+  over: Partial<HoldingRow> = {}
+): HoldingRow => ({
+  workId,
+  classIndex,
+  numbered: false,
+  quantity: String(quantity),
+  locked: "0",
+  granted: "0",
+  primaryQty: String(quantity),
+  openReceipts: 0,
+  avgAcquiredMs: Date.UTC(2026, 10, 20, 15, 30),
+  ...over,
+});
+
+/**
+ * The signed-in wallet's NFTs: 5 of the lantern work's class 1; 7 of its
+ * class 2, 3 of them in a listing; 2 numbered ones of the harbor work's
+ * class 1; and 4 of the listed work's class 3, all in a listing.
+ */
+export const HELD_NFTS: readonly HoldingRow[] = [
+  holding(WORKS.lantern, 1, 5),
+  holding(WORKS.lantern, 2, 7, { locked: "3" }),
+  holding(WORKS.harbor, 1, 2, { numbered: true }),
+  holding(WORKS.listed, 3, 4, { locked: "4" }),
+];
+
 export interface TxGatewayState {
   /** The signed-in wallet, northlight's primary. */
   readonly me: Hex;
@@ -121,6 +225,7 @@ export interface TxGatewayState {
   sponsored: boolean;
   /** Whether the chain lists PENDING_CLAIM. */
   claimListed: boolean;
+  feeAsset?: Hex;
   /** Drafts and submits the page sent, and the drafts answered. */
   readonly drafts: Record<string, unknown>[];
   readonly answered: {
@@ -136,6 +241,109 @@ export interface TxGatewayState {
   hold: Promise<void> | null;
   /** How the gateway answers a transaction read: its status. */
   txStatus: "pending" | "in_block" | "final";
+  /** Transactions of other kinds the chain holds, by id. */
+  readonly ops: Map<string, ChainOpRead>;
+  /** The tokens the signed-in wallet holds, by asset ID. */
+  tokens: readonly HeldTokenRow[];
+  /** The NFTs it holds, a row a class of a work, in key order. */
+  nfts: readonly HoldingRow[];
+  /**
+   * Holding records one holdings page reads at most, standing in for the
+   * node's 10,000 (reads.rs HOLDINGS_SCANNED): a smaller figure makes the
+   * page read the wallet's NFTs a page at a time.
+   */
+  holdingsScan: number;
+}
+
+/**
+ * A transaction of another kind as GET /v1/tx/{id} reads it: its status
+ * and result, and the node's own row of it (what was signed, by whom,
+ * for which identity, its fee and block), as release 0.31.13 writes the
+ * row; null where the node gives none.
+ */
+export interface ChainOpRead {
+  readonly status: "in_block" | "final" | "failed";
+  readonly opType: number;
+  readonly result: { readonly code: string; readonly name: string };
+  readonly feePaid: string;
+  readonly row: Readonly<Record<string, unknown>> | null;
+  /** Whether its block is final; by default, once it is out of in_block. */
+  readonly final?: boolean;
+}
+
+/** The read of an op the chain holds, with the node's row of it. */
+export function chainOpRead(input: {
+  readonly txId: Hex;
+  readonly name: string;
+  readonly opType: number;
+  readonly op: Record<string, unknown>;
+  /** The wallet that signed it; null for a validator's key. */
+  readonly signer: Hex | null;
+  readonly principal: Hex | null;
+  readonly status: ChainOpRead["status"];
+  readonly refused?: {
+    readonly code: string;
+    readonly name: string;
+    readonly words: string;
+  };
+  readonly feePaid: string;
+  readonly final?: boolean;
+  /** Its body's version, 1 by default, and the case of a variant body. */
+  readonly opVersion?: number;
+  readonly variant?: Readonly<Record<string, unknown>> | null;
+}): ChainOpRead {
+  const { refused } = input;
+  const height = 1204;
+  const final = input.final ?? input.status !== "in_block";
+  return {
+    final,
+    status: input.status,
+    opType: input.opType,
+    result: refused ?? { code: "0x0000", name: "OK" },
+    feePaid: input.feePaid,
+    row: {
+      id: input.txId,
+      kind: "op",
+      name: input.name,
+      opType: input.opType,
+      opVersion: input.opVersion ?? 1,
+      variant: input.variant ?? null,
+      op: input.op,
+      signer: {
+        keyType: input.signer === null ? 2 : 1,
+        keyId:
+          input.signer === null
+            ? `0x${"5e".repeat(32)}`
+            : `0x${"00".repeat(12)}${input.signer.slice(2)}`,
+        address: input.signer,
+      },
+      principal: input.principal,
+      from: input.signer,
+      to: null,
+      amount: null,
+      asset: null,
+      fee: input.feePaid,
+      maxFee: (BigInt(input.feePaid) * 3n).toString(),
+      nonce: "7",
+      result: {
+        ok: refused === undefined,
+        code: refused?.code ?? "0x0000",
+        detail: 0,
+        words: refused?.words ?? null,
+      },
+      state: input.status,
+      block: {
+        height,
+        root: `0x${height.toString(16).padStart(64, "b")}`,
+        time: String(Date.UTC(2026, 11, 12, 9, 41)),
+        position: 1,
+        of: 3,
+        final,
+        safe: true,
+      },
+      via: [],
+    },
+  };
 }
 
 export const txGatewayState = (me: string): TxGatewayState => ({
@@ -150,6 +358,10 @@ export const txGatewayState = (me: string): TxGatewayState => ({
   submits: [],
   hold: null,
   txStatus: "final",
+  ops: new Map(),
+  tokens: HELD_TOKENS,
+  nfts: HELD_NFTS,
+  holdingsScan: 10_000,
 });
 
 /**
@@ -161,10 +373,10 @@ export const txGatewayState = (me: string): TxGatewayState => ({
 export const LISTED_OPS = CHAIN_OPS.filter((op) => op.listed);
 
 /** GET /v1/ops at rule version 16, with or without PENDING_CLAIM. */
-function opsAnswer(claimListed: boolean) {
+function opsAnswer(claimListed: boolean, currencyAsset: Hex = CURRENCY) {
   return {
     ruleVersion: RULE_VERSION,
-    currencyAsset: CURRENCY,
+    currencyAsset,
     rejoinWaitMs: DAY,
     maxValidityMs: DAY,
     assetCreateFee: "0",
@@ -401,6 +613,57 @@ const BALANCES = (state: TxGatewayState): Record<string, string> => ({
 });
 
 /**
+ * One page of a wallet's tokens (reads.rs wallet_assets): its rows after
+ * the asset ID `after`, at most `limit`; `next` the last ID when the page
+ * is full.
+ */
+function tokensPage(rows: readonly HeldTokenRow[], url: URL) {
+  const after = url.searchParams.get("after")?.toLowerCase() ?? null;
+  const limit = Math.max(1, Number(url.searchParams.get("limit") ?? 100));
+  const page = rows
+    .filter((row) => after === null || row.assetId > after)
+    .slice(0, limit);
+  return {
+    data: page,
+    next: page.length === limit ? (page.at(-1)?.assetId ?? null) : null,
+  };
+}
+
+/**
+ * A Holding record's key, as `next` writes it: the family (0x1704), the
+ * work, the class and the holder's word.
+ */
+const holdingKey = (row: HoldingRow, holder: Hex): string =>
+  `0x1704${row.workId.slice(2)}${row.classIndex.toString(16).padStart(2, "0")}${word(holder).slice(2)}`;
+
+/**
+ * One page of a wallet's NFTs (reads.rs holdings): its rows after the
+ * Holding key `after`, at most `limit` of them and at most `holdingsScan`
+ * read; `next` the last key read when the list stops before its end.
+ */
+function holdingsPage(
+  state: TxGatewayState,
+  holder: Hex,
+  rows: readonly HoldingRow[],
+  url: URL
+) {
+  const after = url.searchParams.get("after")?.toLowerCase() ?? null;
+  const limit = Math.max(1, Number(url.searchParams.get("limit") ?? 1000));
+  const left = rows
+    .map((row) => ({ row, key: holdingKey(row, holder) }))
+    .filter(({ key }) => after === null || key > after)
+    .sort((a, b) => (a.key < b.key ? -1 : 1));
+  const page = left.slice(0, Math.min(limit, state.holdingsScan));
+  const next = left.length > page.length ? (page.at(-1)?.key ?? null) : null;
+  return {
+    count: page.length,
+    more: next !== null,
+    next,
+    holdings: page.map(({ row }) => row),
+  };
+}
+
+/**
  * A header as the typed data's message writes it (chain-api draft.rs):
  * u64 and up as strings, EIP-712's field names (tipPerRU).
  */
@@ -440,58 +703,108 @@ const atFloors = (bytes: number, work: bigint) =>
   BigInt(bytes) * BYTE_FEE + work * RU_FEE;
 
 /**
+ * An operation drafted here, with its figures (module doc): the work a
+ * block uses, the work each of a claim's pendingIds adds, and its state
+ * bytes at 50 RU a byte.
+ */
+interface Drafted {
+  readonly codec: OperationSchema;
+  readonly used: bigint;
+  readonly item: bigint;
+  readonly state: bigint;
+}
+
+/** The operations drafted here, by the name a draft request gives. */
+const DRAFTED: Readonly<Record<string, Drafted>> = {
+  BALANCE_TRANSFER: {
+    codec: BALANCE_TRANSFER,
+    used: TRANSFER_USED,
+    item: 0n,
+    state: TRANSFER_STATE,
+  },
+  PENDING_CLAIM: {
+    codec: PENDING_CLAIM,
+    used: CLAIM_START_USED,
+    item: CLAIM_ITEM_USED,
+    state: CLAIM_STATE,
+  },
+  ASSET_BURN: {
+    codec: ASSET_BURN,
+    used: ASSET_BURN_USED,
+    item: 0n,
+    state: BURN_STATE,
+  },
+  NFT_BURN: {
+    codec: NFT_BURN,
+    used: NFT_BURN_USED,
+    item: 0n,
+    state: BURN_STATE,
+  },
+};
+
+/** The operation `request` names, or null where it isn't drafted here. */
+function draftedOf(request: Record<string, unknown>): Drafted | null {
+  const name = request["opType"];
+  return typeof name === "string" && Object.hasOwn(DRAFTED, name)
+    ? (DRAFTED[name] ?? null)
+    : null;
+}
+
+function mustDraft(request: Record<string, unknown>): Drafted {
+  const drafted = draftedOf(request);
+  if (drafted === null) {
+    throw new Error(`The sandbox drafts no ${String(request["opType"])}.`);
+  }
+  return drafted;
+}
+
+const askBodyOf = (request: Record<string, unknown>) =>
+  (request["body"] ?? {}) as Record<string, unknown>;
+
+/**
  * A draft's figures (module doc): its step 9 bound and the work a block
  * uses, by operation and fee mode.
  */
-function draftWork(transfer: boolean, items: number, sponsored: boolean) {
-  const used = transfer
-    ? TRANSFER_USED
-    : CLAIM_START_USED + CLAIM_ITEM_USED * BigInt(items);
+function draftWork(request: Record<string, unknown>) {
+  const drafted = mustDraft(request);
+  const ids = askBodyOf(request)["pendingIds"];
+  const items = BigInt(Array.isArray(ids) ? ids.length : 0);
+  const sponsored = request["feeMode"] === 1;
+  const used = drafted.used + drafted.item * items;
   const sponsorUsed = sponsored ? 3n * 3_700n : 0n;
-  const bound =
-    used +
-    (transfer ? TRANSFER_STATE : CLAIM_STATE) +
-    (sponsored ? SPONSOR_MODE_1 : 0n);
+  const bound = used + drafted.state + (sponsored ? SPONSOR_MODE_1 : 0n);
   return { used: used + sponsorUsed, maxWork: bound + DRAFT_WORK_MARGIN };
 }
 
 /** The draft the node would answer for `request`. */
 export function nodeDraft(request: Record<string, unknown>, now: number) {
-  const transfer = request["opType"] === "BALANCE_TRANSFER";
-  const primary = transfer ? "BalanceTransfer" : "PendingClaim";
-  const askBody = (request["body"] ?? {}) as Record<string, unknown>;
-  const ids = transfer ? [] : (askBody["pendingIds"] as Hex[]);
-  const work = draftWork(transfer, ids.length, request["feeMode"] === 1);
+  const { codec } = mustDraft(request);
+  const work = draftWork(request);
   // The bytes don't depend on the figures: every header field is fixed in
   // width, so a first pass at maxFee 0 gives the size.
   const size = signedSize(
-    unsignedOf(
-      request,
-      askBody,
-      ids,
-      nodeHeader(request, work.maxWork, 0n, now)
-    )
+    unsignedOf(request, nodeHeader(request, work.maxWork, 0n, now))
   );
   const worst = atFloors(size, work.maxWork);
   const header = nodeHeader(request, work.maxWork, (worst * 9n) / 4n, now);
-  const { tx, body } = unsignedOf(request, askBody, ids, header);
+  const { tx, body } = unsignedOf(request, header);
   const sponsored = header.feeMode === 1;
   const { tipPerRU, ...envelopeHeader } = header;
   return {
     txId: txIdOf(tx),
-    opType: transfer ? 0x0901 : 0x0903,
+    opType: codec.opType,
     opName: request["opType"],
-    opVersion: 1,
+    opVersion: codec.opVersion,
     typedData: {
       domain: { name: "6529 Network", version: "1", salt: TX_NETWORK },
-      primaryType: primary,
+      primaryType: codec.primaryType,
       types: {
         EIP712Domain: [
           { name: "name", type: "string" },
           { name: "version", type: "string" },
           { name: "salt", type: "bytes32" },
         ],
-        ...pinnedTypes(primary),
+        ...pinnedTypes(codec.primaryType),
       },
       message: { header, body },
     },
@@ -533,12 +846,7 @@ function chargeOf(
   request: Record<string, unknown>,
   draft: ReturnType<typeof nodeDraft>
 ) {
-  const askBody = (request["body"] ?? {}) as { pendingIds?: unknown[] };
-  const { used } = draftWork(
-    draft.opType === 0x0901,
-    askBody.pendingIds?.length ?? 0,
-    request["feeMode"] === 1
-  );
+  const { used } = draftWork(request);
   return {
     ruUsed: Number(used),
     feePaid: atFloors(draft.fee.sizeBytes, used).toString(),
@@ -552,39 +860,90 @@ function chargeOf(
  */
 function signedSize(built: ReturnType<typeof unsignedOf>): number {
   const sample = unsignedOf(
-    { opType: "BALANCE_TRANSFER", signer: ZERO32.slice(0, 42) },
     {
-      assetId: ZERO32,
-      amount: "0",
-      recipientKind: 2,
-      recipient: ZERO32,
-      memo: ZERO32,
+      opType: "BALANCE_TRANSFER",
+      signer: ZERO32.slice(0, 42),
+      body: {
+        assetId: ZERO32,
+        amount: "0",
+        recipientKind: 2,
+        recipient: ZERO32,
+        memo: ZERO32,
+      },
     },
-    [],
     nodeHeader({ signer: ZERO32.slice(0, 42) }, 0n, 0n, 60_000)
   );
   const signature = TRANSFER_BYTES - encodeUnsignedTx(sample.tx).length;
   return encodeUnsignedTx(built.tx).length + signature;
 }
 
+/**
+ * Each field of a struct, as `each` writes it; an absent struct is read as
+ * one with every field absent.
+ */
+function fieldsOf(
+  type: StructType,
+  value: unknown,
+  each: (type: CeType, value: unknown) => unknown
+): Record<string, unknown> {
+  const record = (value ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    type.fields.map(([name, inner]) => [name, each(inner, record[name])])
+  );
+}
+
+/**
+ * A body value as the node's typed data writes it (draft.rs): integers past
+ * 32 bits as decimal strings, smaller ones as numbers, bytes in lower case,
+ * and an optional value left out as its zero.
+ */
+function messageValue(type: CeType, value: unknown): unknown {
+  switch (type.kind) {
+    case "uint":
+    case "int":
+      return type.bits > 32 ? String(value) : Number(value);
+    case "address":
+    case "bytes":
+    case "bytesN":
+      return String(value).toLowerCase();
+    case "list":
+    case "set":
+      return (value as unknown[]).map((item) => messageValue(type.item, item));
+    case "optional":
+      return messageValue(type.inner, value ?? zeroValue(type.inner));
+    case "struct":
+      return fieldsOf(type, value, messageValue);
+    case "bool":
+    case "string":
+      return value;
+  }
+}
+
+/** A message value as the codec takes it: integers past 32 bits as bigint. */
+function codecValue(type: CeType, value: unknown): unknown {
+  switch (type.kind) {
+    case "uint":
+    case "int":
+      return type.bits > 32 ? BigInt(String(value)) : Number(value);
+    case "list":
+    case "set":
+      return (value as unknown[]).map((item) => codecValue(type.item, item));
+    case "optional":
+      return codecValue(type.inner, value);
+    case "struct":
+      return fieldsOf(type, value, codecValue);
+    default:
+      return value;
+  }
+}
+
 /** The unsigned transaction of `request` under `header`, and its body. */
 function unsignedOf(
   request: Record<string, unknown>,
-  askBody: Record<string, unknown>,
-  ids: readonly Hex[],
   header: ReturnType<typeof nodeHeader>
 ) {
-  const transfer = request["opType"] === "BALANCE_TRANSFER";
-  const body = transfer
-    ? {
-        assetId: String(askBody["assetId"]).toLowerCase(),
-        amount: String(askBody["amount"]),
-        recipientKind: Number(askBody["recipientKind"]),
-        recipient: String(askBody["recipient"]).toLowerCase(),
-        memo: (askBody["memo"] as string | null) ?? ZERO32,
-      }
-    : { pendingIds: ids.map((id) => id.toLowerCase()) };
-  const op = transfer ? BALANCE_TRANSFER : PENDING_CLAIM;
+  const op = mustDraft(request).codec;
+  const body = fieldsOf(op.body, askBodyOf(request), messageValue);
   const tx = {
     networkId: TX_NETWORK,
     header: txHeader({
@@ -606,15 +965,7 @@ function unsignedOf(
       tipPerRU: 0n,
     }),
     op,
-    body: transfer
-      ? {
-          assetId: body["assetId"] as Hex,
-          amount: big(body["amount"]),
-          recipientKind: Number(body["recipientKind"]),
-          recipient: body["recipient"] as Hex,
-          memo: body["memo"] as Hex,
-        }
-      : { pendingIds: ids.map((id) => id.toLowerCase() as Hex) },
+    body: fieldsOf(op.body, body, codecValue),
   } as Parameters<typeof txIdOf>[0];
   return { tx, body };
 }
@@ -666,7 +1017,7 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
       });
     }
     if (path === "/v1/ops") {
-      return answer(route, opsAnswer(state.claimListed));
+      return answer(route, opsAnswer(state.claimListed, state.feeAsset));
     }
     const byWallet = /^\/v1\/identities\/by-wallet\/(0x[0-9a-f]{40})$/.exec(
       path
@@ -695,6 +1046,26 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
     const held = /^\/v1\/held\/(0x[0-9a-f]{40})$/.exec(path);
     if (held) {
       return answer(route, heldRead(state, held[1] as string, now));
+    }
+    const tokens = /^\/v1\/assets\/by-wallet\/(0x[0-9a-f]{40})$/.exec(path);
+    if (tokens) {
+      // routes.rs list: the page's rows, and where the next one starts
+      const { data, next } = tokensPage(
+        tokens[1] === state.me ? state.tokens : [],
+        url
+      );
+      return route.fulfill({
+        headers: CORS,
+        json: { read: stamp("head", now), data, next },
+      });
+    }
+    const nfts = /^\/v1\/holdings\/by-wallet\/(0x[0-9a-f]{40})$/.exec(path);
+    if (nfts) {
+      const holder = nfts[1] as Hex;
+      return answer(
+        route,
+        holdingsPage(state, holder, holder === state.me ? state.nfts : [], url)
+      );
     }
     const wallet = /^\/v1\/wallets\/(0x[0-9a-f]{40})$/.exec(path);
     if (wallet) {
@@ -765,6 +1136,16 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
       if (state.hold !== null) {
         await state.hold;
       }
+      if (draftedOf(body) === null) {
+        return route.fulfill({
+          status: 400,
+          headers: CORS,
+          json: {
+            read: stamp("head", now),
+            error: { code: "bad_request", message: "not drafted here" },
+          },
+        });
+      }
       const draft = {
         ...nodeDraft(body, Date.now()),
         walletPolicy:
@@ -798,6 +1179,31 @@ export async function answerTxGateway(page: Page, state: TxGatewayState) {
       // draft.rs tx_status: in the pool, only the id and "pending"; in a
       // block, the block, its place and the result. Read at the default
       // side, the finalized one.
+      const op = state.ops.get(tx[1] as string);
+      if (op !== undefined) {
+        const final = op.final ?? op.status !== "in_block";
+        const height = final ? 1204 : FINALIZED;
+        return answer(
+          route,
+          {
+            txId: tx[1],
+            status: op.status,
+            final,
+            height: 1204,
+            block: `0x${(1204).toString(16).padStart(64, "b")}`,
+            position: 1,
+            opType: op.opType,
+            result: {
+              ...op.result,
+              detail: 0,
+              feePaid: op.feePaid,
+              ruUsed: 41_000,
+            },
+            row: op.row,
+          },
+          { ...stamp("finalized", now), height, finalizedHeight: height }
+        );
+      }
       const done = state.answered.find((a) => a.txId === tx[1]);
       const final = state.txStatus === "final" ? 1204 : FINALIZED;
       const read = {

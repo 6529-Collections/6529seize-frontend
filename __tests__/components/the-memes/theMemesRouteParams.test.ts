@@ -41,6 +41,19 @@ describe("The Memes route params", () => {
     ).toBe("/the-memes?sort=age");
   });
 
+  it("preserves an explicit default locale with both browse filters", () => {
+    expect(
+      getTheMemesBrowseHref({
+        keepDefaultLocale: true,
+        locale: "en-US",
+        seasonId: 16,
+        sort: "age",
+        sortDir: "desc",
+        yearId: 4,
+      })
+    ).toBe("/the-memes?sort=age&sort_dir=desc&year=4&szn=16&locale=en-US");
+  });
+
   it("builds list and detail hrefs with locale-aware query behavior", () => {
     expect(
       getTheMemesBrowseHref({

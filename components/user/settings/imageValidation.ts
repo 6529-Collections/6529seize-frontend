@@ -1,4 +1,19 @@
 import { getFileExtension } from "@/components/waves/memes/file-upload/utils/formatHelpers";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import { formatFileSizeLabel } from "@/lib/link-preview/filePreviewI18n";
+
+const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
+
+export function isProfileImageTooLarge(file: File): boolean {
+  return file.size > MAX_PROFILE_IMAGE_BYTES;
+}
+
+export function getProfileImageSizeError(locale: SupportedLocale): string {
+  return t(locale, "profile.avatar.fileSizeError", {
+    limit: formatFileSizeLabel(MAX_PROFILE_IMAGE_BYTES, locale)!,
+  });
+}
 
 const ACCEPTED_FORMATS = [
   "image/jpeg",

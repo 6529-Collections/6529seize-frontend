@@ -70,6 +70,33 @@ describe("WaveDropsScrollControls unread jump", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
+  it("keeps the unread marker when a focused menu handles Escape", async () => {
+    const { moveDivider, onDismissUnread } = renderControls();
+    await moveDivider(-70);
+    const jump = screen.getByRole("button", { name: JUMP_LABEL });
+    const menu = render(
+      <div role="menu">
+        <button type="button" role="menuitem">
+          Copy link
+        </button>
+      </div>
+    );
+    const item = screen.getByRole("menuitem");
+    item.focus();
+    fireEvent.keyDown(item, { key: "Escape" });
+    expect(onDismissUnread).not.toHaveBeenCalled();
+    menu.unmount();
+
+    jump.focus();
+    jump.addEventListener("keydown", (event) => event.preventDefault(), {
+      once: true,
+    });
+    fireEvent.keyDown(jump, { key: "Escape" });
+    expect(onDismissUnread).not.toHaveBeenCalled();
+    fireEvent.keyDown(jump, { key: "Escape" });
+    expect(onDismissUnread).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the jump available through a partial and a brief full appearance", async () => {
     const { moveDivider, onDismissUnread, onScrollToUnread } = renderControls();
     await moveDivider(-70);

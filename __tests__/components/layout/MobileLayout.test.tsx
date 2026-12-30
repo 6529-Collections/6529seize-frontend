@@ -43,12 +43,12 @@ describe("MobileLayout", () => {
     expect(screen.getByTestId("small-layout")).toBeInTheDocument();
   });
 
-  it("renders children directly otherwise", () => {
+  it("keeps a main landmark when neither layout applies", () => {
     useDeviceInfo.mockReturnValue({ isApp: false });
     useIsMobileScreen.mockReturnValue(false);
     render(<MobileLayout>child</MobileLayout>);
     expect(screen.queryByTestId("app-layout")).not.toBeInTheDocument();
     expect(screen.queryByTestId("small-layout")).not.toBeInTheDocument();
-    expect(screen.getByText("child")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveTextContent("child");
   });
 });

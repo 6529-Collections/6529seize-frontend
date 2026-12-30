@@ -78,6 +78,8 @@ export function useOpenConnectModal({
       signal?: AbortSignal
     ): Promise<void> => {
       if (isSigningOutAllRef.current || signal?.aborted) return;
+      // The trigger can lose focus when it becomes disabled during bootstrap.
+      const opener = document.activeElement;
       const intent = Symbol("connect modal");
       latestIntent.current = intent;
       const signOutGeneration = getSignOutAllGeneration();
@@ -132,6 +134,9 @@ export function useOpenConnectModal({
         // while this one closes the modal it opened after being superseded.
         const completion = Promise.withResolvers<boolean>();
         const opening = (async () => {
+          appKitModalBridgeStore.setOpener(
+            opener instanceof HTMLElement ? opener : null
+          );
           await openAppKit({ view });
         })();
         const transition = opening.finally(async () => {

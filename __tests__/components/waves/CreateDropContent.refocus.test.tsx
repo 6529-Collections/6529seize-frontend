@@ -9,9 +9,15 @@ import {
 import userEvent from "@testing-library/user-event";
 import CreateDropContent from "@/components/waves/CreateDropContent";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import type { DropMutationBody } from "@/components/waves/create-drop-content/drop-submission.types";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { WaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
+import {
+  ActiveDropAction,
+  type ActiveDropState,
+} from "@/types/dropInteractionTypes";
 
 const mockInputFocus = jest.fn();
 const mockInputBlur = jest.fn();
@@ -101,6 +107,7 @@ jest.mock("@/components/waves/CreateDropInput", () => {
         }),
         focus: mockInputFocus,
         blur: mockInputBlur,
+        setMarkdown: jest.fn(),
       }));
       return (
         <div
@@ -183,11 +190,33 @@ jest.mock("@/components/waves/hooks/useLatestEditableChatDropTarget", () => ({
   useLatestEditableChatDropTarget: jest.fn(() => null),
 }));
 
+const mockSignDrop = jest.fn(async () => ({
+  success: true,
+  signature: "0xabc",
+}));
 jest.mock("@/hooks/drops/useDropSignature", () => ({
   useDropSignature: jest.fn(() => ({
-    signDrop: jest.fn(),
+    signDrop: mockSignDrop,
   })),
 }));
+
+let mockChainWaves = false;
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useWavesMovePhase"),
+  useChainWavesActive: () => mockChainWaves,
+}));
+
+jest.mock("@/lib/chain-identity/gateway", () => {
+  const actual = jest.requireActual("@/lib/chain-identity/gateway");
+  return {
+    ...actual,
+    chainGateway: { ...actual.chainGateway, getReadiness: jest.fn() },
+  };
+});
+const mockGetReadiness = jest.requireMock("@/lib/chain-identity/gateway")
+  .chainGateway.getReadiness as jest.Mock;
+const CATCHING_UP =
+  "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.";
 
 jest.mock("@/services/websocket", () => ({
   useWebSocket: jest.fn(() => ({
@@ -243,22 +272,24 @@ const renderSubject = ({
   drop = createStoredDrop(),
   waveOverride = wave,
   submitDrop = jest.fn(() => true),
+  activeDrop = null,
 }: {
   readonly isDropMode?: boolean;
   readonly isChatBlockedBySlowMode?: boolean;
   readonly drop?: any;
   readonly waveOverride?: any;
   readonly submitDrop?: jest.Mock;
+  readonly activeDrop?: ActiveDropState | null;
 } = {}) => {
-  render(
+  const subject = (currentDrop: typeof drop) => (
     <ReactQueryWrapperContext.Provider
       value={{ addOptimisticDrop: mockAddOptimisticDrop } as any}
     >
       <CreateDropContent
-        activeDrop={null}
+        activeDrop={activeDrop}
         onCancelReplyQuote={jest.fn()}
         wave={waveOverride}
-        drop={drop}
+        drop={currentDrop}
         isStormMode={false}
         isDropMode={isDropMode}
         dropId={null}
@@ -274,8 +305,14 @@ const renderSubject = ({
       />
     </ReactQueryWrapperContext.Provider>
   );
+  const view = render(subject(drop));
 
-  return { submitDrop };
+  return {
+    submitDrop,
+    // The parent's draft after it applies setDrop.
+    rerenderWithDrop: (next: typeof drop) => view.rerender(subject(next)),
+    unmount: view.unmount,
+  };
 };
 
 describe("CreateDropContent submission focus", () => {
@@ -737,5 +774,177 @@ describe("CreateDropContent submission focus", () => {
     );
     await waitFor(() => expect(mockInputClear).toHaveBeenCalled());
     expect(mockInputFocus).not.toHaveBeenCalled();
+  });
+
+  describe("a signed entry in a wave on the 6529 Network", () => {
+    beforeEach(() => {
+      mockGetReadiness.mockReset();
+    });
+    afterEach(() => {
+      mockChainWaves = false;
+    });
+
+    const signedWave = (terms: string | null) => ({
+      ...wave,
+      participation: {
+        ...wave.participation,
+        signature_required: true,
+        terms,
+      },
+    });
+    const submit = async (submitDrop: jest.Mock, terms: string | null) => {
+      renderSubject({
+        isDropMode: true,
+        submitDrop,
+        waveOverride: signedWave(terms),
+      });
+      await userEvent.click(screen.getByText("submit"));
+    };
+
+    it.each([
+      ["without terms", null],
+      ["with terms", "Sign these terms."],
+    ])(
+      "asks the wallet for nothing %s while the gateway catches up",
+      async (_label, terms) => {
+        mockChainWaves = true;
+        mockGetReadiness.mockResolvedValue({
+          ready: false,
+          notReady: "behind",
+        });
+        const showTerms = jest.fn();
+        document.addEventListener("showTermsModal", showTerms);
+        const submitDrop = jest.fn(() => true);
+        await submit(submitDrop, terms);
+
+        await waitFor(() =>
+          expect(mockSetToast).toHaveBeenCalledWith({
+            type: "error",
+            message: CATCHING_UP,
+          })
+        );
+        document.removeEventListener("showTermsModal", showTerms);
+        expect(mockSignDrop).not.toHaveBeenCalled();
+        expect(showTerms).not.toHaveBeenCalled();
+        expect(submitDrop).not.toHaveBeenCalled();
+      }
+    );
+
+    it("checks the gateway before the wallet signs, then signs and sends", async () => {
+      mockChainWaves = true;
+      mockGetReadiness.mockResolvedValue({ ready: true });
+      const submitDrop = jest.fn(() => true);
+      await submit(submitDrop, null);
+
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      expect(mockSignDrop).toHaveBeenCalledTimes(1);
+      expect(mockGetReadiness.mock.invocationCallOrder[0]).toBeLessThan(
+        mockSignDrop.mock.invocationCallOrder[0]!
+      );
+      expect(submitDrop).toHaveBeenCalledWith(
+        expect.objectContaining({
+          drop: expect.objectContaining({ signature: "0xabc" }),
+        })
+      );
+      expect(mockSetToast).not.toHaveBeenCalled();
+    });
+
+    it("checks the gateway before the terms dialog opens", async () => {
+      mockChainWaves = true;
+      mockGetReadiness.mockResolvedValue({ ready: true });
+      const showTerms = jest.fn((event: Event) => {
+        (
+          event as CustomEvent<{
+            readonly onComplete: (result: {
+              success: boolean;
+              signature?: string;
+            }) => void;
+          }>
+        ).detail.onComplete({ success: true, signature: "0xdef" });
+      });
+      document.addEventListener("showTermsModal", showTerms);
+      const submitDrop = jest.fn(() => true);
+      await submit(submitDrop, "Sign these terms.");
+
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      document.removeEventListener("showTermsModal", showTerms);
+      expect(showTerms).toHaveBeenCalledTimes(1);
+      expect(mockGetReadiness.mock.invocationCallOrder[0]).toBeLessThan(
+        showTerms.mock.invocationCallOrder[0]!
+      );
+      expect(submitDrop).toHaveBeenCalledWith(
+        expect.objectContaining({
+          drop: expect.objectContaining({ signature: "0xdef" }),
+        })
+      );
+    });
+
+    it("reads nothing in a wave whose writes stay on 6529.io", async () => {
+      const submitDrop = jest.fn(() => true);
+      await submit(submitDrop, null);
+
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      expect(mockGetReadiness).not.toHaveBeenCalled();
+      expect(mockSignDrop).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("a reply whose message is gone", () => {
+    const replyTarget: ActiveDropState = {
+      action: ActiveDropAction.REPLY,
+      drop: { id: "parent" } as ApiDrop,
+      partId: 1,
+    };
+    const replyGone = new Error("Invalid reply. Drop parent/1 doesn't exist");
+
+    /** Sends a reply, and the parent clears the composer's draft. */
+    const sendReply = async () => {
+      const subject = renderSubject({ activeDrop: replyTarget });
+      fireEvent.keyDown(screen.getByTestId("input"), { key: "Enter" });
+      await waitFor(() => expect(subject.submitDrop).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(mockSetDrop).toHaveBeenCalledWith(null));
+      subject.rerenderWithDrop(null);
+      const body = subject.submitDrop.mock.calls[0]?.[0] as DropMutationBody;
+      expect(body.drop.reply_to).toEqual({
+        drop_id: "parent",
+        drop_part_id: 1,
+      });
+      return { ...subject, body };
+    };
+
+    it("reports that it put the draft back when the composer is empty", async () => {
+      const { body } = await sendReply();
+      const draftRestored = jest.fn();
+
+      act(() => {
+        body.onError?.(replyGone, { draftRestored });
+      });
+
+      expect(draftRestored).toHaveBeenCalledTimes(1);
+    });
+
+    it("reports no restore when the composer holds a new draft", async () => {
+      const { body, rerenderWithDrop } = await sendReply();
+      rerenderWithDrop(createStoredDrop());
+      const draftRestored = jest.fn();
+
+      act(() => {
+        body.onError?.(replyGone, { draftRestored });
+      });
+
+      expect(draftRestored).not.toHaveBeenCalled();
+    });
+
+    it("reports no restore once the composer has unmounted", async () => {
+      const { body, unmount } = await sendReply();
+      unmount();
+      const draftRestored = jest.fn();
+
+      act(() => {
+        body.onError?.(replyGone, { draftRestored });
+      });
+
+      expect(draftRestored).not.toHaveBeenCalled();
+    });
   });
 });

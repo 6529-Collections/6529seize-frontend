@@ -277,7 +277,7 @@ describe("AppWallet", () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
-        message: "Unable to copy recovery phrase.",
+        title: "Unable to copy recovery phrase.",
         type: "error",
       })
     );
@@ -308,7 +308,7 @@ describe("AppWallet", () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
-        message: "Unable to copy private key.",
+        title: "Unable to copy private key.",
         type: "error",
       })
     );
@@ -325,13 +325,12 @@ describe("AppWallet", () => {
       /^share-temp\/\d{13}-Test-0xABC-encrypted-recovery\.json$/
     );
 
-    let alertSpy: jest.SpyInstance;
+    const exportToast = jest.fn();
+    const fileWriteError = { title: "Unable to write file", type: "error" };
     beforeEach(() => {
-      alertSpy = jest
-        .spyOn(window, "alert")
-        .mockImplementation(() => undefined);
+      exportToast.mockClear();
+      mockedUseAuth.mockReturnValue({ setToast: exportToast });
     });
-    afterEach(() => alertSpy.mockRestore());
 
     const exportEncrypted = async () => {
       renderComponent(supported());
@@ -362,7 +361,7 @@ describe("AppWallet", () => {
         directory: "CACHE",
         path: expectedPath,
       });
-      expect(alertSpy).not.toHaveBeenCalled();
+      expect(exportToast).not.toHaveBeenCalled();
     });
 
     it("removes the plaintext export when sharing is cancelled", async () => {
@@ -394,7 +393,7 @@ describe("AppWallet", () => {
           encoding: "utf8",
         })
       );
-      expect(alertSpy).toHaveBeenCalledWith("Unable to write file");
+      expect(exportToast).toHaveBeenCalledWith(fileWriteError);
     });
 
     it("removes the export when sharing fails", async () => {
@@ -404,7 +403,7 @@ describe("AppWallet", () => {
       await exportEncrypted();
 
       await waitFor(() =>
-        expect(alertSpy).toHaveBeenCalledWith("Unable to write file")
+        expect(exportToast).toHaveBeenCalledWith(fileWriteError)
       );
       expect(Filesystem.deleteFile).toHaveBeenCalledWith({
         directory: "CACHE",
@@ -419,7 +418,7 @@ describe("AppWallet", () => {
       await exportEncrypted();
 
       await waitFor(() =>
-        expect(alertSpy).toHaveBeenCalledWith("Unable to write file")
+        expect(exportToast).toHaveBeenCalledWith(fileWriteError)
       );
       expect(Share.share).not.toHaveBeenCalled();
       expect(Filesystem.deleteFile).toHaveBeenCalledWith({

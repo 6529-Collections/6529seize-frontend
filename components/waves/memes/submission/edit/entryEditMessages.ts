@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import "@/i18n/namespaces/entry-edit";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -10,9 +11,11 @@ export function formatEntryEditTimeLeft(
 ): string {
   return t(
     locale,
-    selectPluralCategory(locale, minutes) === "one"
-      ? "memes.entryEdit.minutesLeft.one"
-      : "memes.entryEdit.minutesLeft.other",
+    selectCountKey(locale, minutes, {
+      one: "memes.entryEdit.minutesLeft.one",
+      other: "memes.entryEdit.minutesLeft.other",
+      few: "memes.entryEdit.minutesLeft.few",
+    }),
     { count: formatInteger(locale, minutes) }
   );
 }

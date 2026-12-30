@@ -7,9 +7,9 @@ import type { Metadata } from "next";
 
 export default function Downloads() {
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <CommunityDownloads />
-    </main>
+    </div>
   );
 }
 

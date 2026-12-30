@@ -1,4 +1,7 @@
-const DEFAULT_SCREEN_READER_MESSAGE = "Loading...";
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 interface SpinnerLoaderProps {
   readonly text?: string | undefined;
@@ -7,16 +10,15 @@ interface SpinnerLoaderProps {
 }
 
 export default function SpinnerLoader({
-  text = DEFAULT_SCREEN_READER_MESSAGE,
+  text: suppliedText,
   ariaLabel,
   textClassName = "tw-text-iron-400 tw-text-sm",
 }: SpinnerLoaderProps) {
+  const locale = useBrowserLocale();
+  const loadingLabel = t(locale, "interface.spinnerLoading");
+  const text = suppliedText ?? loadingLabel;
   const screenReaderMessage =
-    ariaLabel && ariaLabel.trim().length > 0
-      ? ariaLabel
-      : text && text.trim().length > 0
-        ? text
-        : DEFAULT_SCREEN_READER_MESSAGE;
+    [ariaLabel, text].find((label) => label?.trim()) ?? loadingLabel;
 
   return (
     <div className="tw-w-full tw-py-8">

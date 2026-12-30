@@ -76,12 +76,9 @@ const SEIZED_VALUES = Object.values(CollectionSeized);
 const SORT_VALUES = Object.values(CollectionSort);
 const SORT_DIRECTION_VALUES = Object.values(SortDirection);
 
-const getDefaultSortBy = (
-  collection: CollectedCollectionType | null
-): CollectionSort =>
-  collection === CollectedCollectionType.NETWORK
-    ? CollectionSort.XTDH
-    : DEFAULT_SORT_BY;
+const hasSortOptions = (collection: CollectedCollectionType | null): boolean =>
+  collection === null ||
+  COLLECTED_COLLECTIONS_META[collection].filters.sort.length > 0;
 
 export const convertSeized = ({
   seized,
@@ -131,8 +128,7 @@ export const convertSortedBy = ({
   readonly sortBy: string | null;
   readonly collection: CollectedCollectionType | null;
 }): CollectionSort => {
-  const defaultCollectionSortBy = getDefaultSortBy(collection);
-  if (sortBy === null) return defaultCollectionSortBy;
+  if (sortBy === null) return DEFAULT_SORT_BY;
   const normalizedSortBy = sortBy.toUpperCase() as CollectionSort;
   if (
     collection !== null &&
@@ -140,11 +136,11 @@ export const convertSortedBy = ({
       normalizedSortBy
     )
   ) {
-    return defaultCollectionSortBy;
+    return DEFAULT_SORT_BY;
   }
   return SORT_VALUES.includes(normalizedSortBy)
     ? normalizedSortBy
-    : defaultCollectionSortBy;
+    : DEFAULT_SORT_BY;
 };
 
 export const convertSortDirection = (
@@ -196,7 +192,8 @@ export const setCanonicalCollectedQueryParams = ({
     normalizedParams.set(SEARCH_PARAMS_FIELDS.szn, state.sznId.toString());
   if (state.page > 1)
     normalizedParams.set(SEARCH_PARAMS_FIELDS.page, state.page.toString());
-  if (state.sortBy !== getDefaultSortBy(state.collection))
+  if (!hasSortOptions(state.collection)) return;
+  if (state.sortBy !== DEFAULT_SORT_BY)
     normalizedParams.set(
       SEARCH_PARAMS_FIELDS.sortBy,
       state.sortBy.toLowerCase()

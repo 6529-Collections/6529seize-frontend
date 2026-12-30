@@ -2,7 +2,9 @@ import {
   getAiReleaseFeedSnapshot,
   getOfferedAiRelease,
   type AiRelease,
+  type AiReleaseFile,
 } from "./releaseFeed";
+import { readAiReleaseNotes } from "./releaseNotes";
 import {
   getAiReleaseObjectKey,
   presignAiReleaseObject,
@@ -13,6 +15,8 @@ const DOWNLOAD_URL_TTL_SECONDS = 300;
 
 type AiReleaseDownloadResult =
   | { readonly state: "found"; readonly url: string }
+  | { readonly state: "notes"; readonly body: Uint8Array<ArrayBuffer> }
+  | { readonly state: "notes-unavailable" }
   | { readonly state: "not-found" }
   | { readonly state: "unavailable" };
 
@@ -36,11 +40,8 @@ function decodeSegment(segment: string | undefined): string | null {
 function listedFile(
   release: AiRelease,
   fileName: string | null
-): string | null {
-  return fileName !== null &&
-    release.files.some((file) => file.name === fileName)
-    ? fileName
-    : null;
+): AiReleaseFile | null {
+  return release.files.find((file) => file.name === fileName) ?? null;
 }
 
 /**
@@ -51,7 +52,7 @@ function listedFile(
 function findFile(
   release: AiRelease,
   segments: readonly string[]
-): string | null {
+): AiReleaseFile | null {
   if (segments.length === 1) {
     return listedFile(release, decodeSegment(segments[0]));
   }
@@ -62,7 +63,7 @@ function findFile(
 }
 
 /**
- * Finds a file of the newest release in the signed list and presigns it.
+ * Serves verified full notes directly and presigns other listed files.
  * A file the list does not name is never fetched, so the path cannot reach
  * any other object in the bucket. A newest release the list calls unsafe
  * hands out nothing.
@@ -75,9 +76,14 @@ export async function resolveAiReleaseDownload(
     return { state: "unavailable" };
   }
   const release = getOfferedAiRelease(snapshot.releases);
-  const fileName = release ? findFile(release, segments) : null;
-  if (!release || !fileName) {
+  const file = release ? findFile(release, segments) : null;
+  if (!release || !file) {
     return { state: "not-found" };
+  }
+  const fileName = file.name;
+  if (snapshot.source === "list" && fileName === "NOTES.md") {
+    const body = await readAiReleaseNotes(release.version, file);
+    return body ? { state: "notes", body } : { state: "notes-unavailable" };
   }
   const inlineType = INLINE_TYPES[fileName];
   const responseParams: Record<string, string> = inlineType

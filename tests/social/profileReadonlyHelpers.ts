@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import {
   expect,
@@ -8,6 +8,31 @@ import {
 import { gotoDocumentWithTransientRetry } from "../support/routeReadiness";
 
 export const PROFILE_HANDLE = "punk6529";
+
+// Compact controls extend their tap area beyond the visible border.
+export async function expectProfileTouchTarget(control: Locator) {
+  await control.scrollIntoViewIfNeeded();
+  // A closing editor can still intercept taps until its exit animation ends.
+  const hits = () =>
+    control.evaluate((link) => {
+      const { x, y, width, height } = link.getBoundingClientRect();
+      const cx = x + width / 2;
+      const cy = y + height / 2;
+      // Sample all four edges on the CSS pixel grid. Chromium can round
+      // a half-pixel hit at the lower edge into the next row.
+      const left = Math.ceil(cx - 22);
+      const top = Math.ceil(cy - 22);
+      const hit = (x: number, y: number) =>
+        link.contains(document.elementFromPoint(x, y));
+      return [
+        hit(cx, top),
+        hit(cx, top + 43),
+        hit(left, cy),
+        hit(left + 43, cy),
+      ];
+    });
+  await expect.poll(hits).toEqual([true, true, true, true]);
+}
 
 export async function gotoReady(page: Page, path: string) {
   await gotoDocumentWithTransientRetry(page, path);
@@ -45,9 +70,9 @@ export async function expectProfileTabLinks(page: Page) {
   await expect(
     profileSections.getByRole("link", { name: "Collected" })
   ).toHaveAttribute("href", `/${PROFILE_HANDLE}/collected`);
-  await expect(
-    profileSections.getByRole("link", { name: /xTDH/ })
-  ).toHaveAttribute("href", `/${PROFILE_HANDLE}/xtdh?tab=granted`);
+  await expect(profileSections.getByRole("link", { name: /xTDH/ })).toHaveCount(
+    0
+  );
 }
 
 export async function expectPersonalCollectedActionsAbsent(page: Page) {

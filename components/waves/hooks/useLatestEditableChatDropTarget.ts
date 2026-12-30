@@ -1,6 +1,7 @@
 "use client";
 
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { getDropEditDeadline } from "@/helpers/waves/drop-edit-window";
 import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import type { WaveMessages } from "@/contexts/wave/hooks/types";
@@ -12,6 +13,7 @@ import { getLatestEditableChatDrop } from "../utils/getLatestEditableChatDrop";
 type LatestEditableChatDropTarget = {
   readonly id: string;
   readonly serialNo: number;
+  readonly editUntil: number | null;
   /** The post has a poll, which can't be edited while its wave moves. */
   readonly hasPoll: boolean;
   /**
@@ -62,6 +64,7 @@ const getTargetFromWaveMessages = ({
     ? {
         id: latestDrop.id,
         serialNo: latestDrop.serial_no,
+        editUntil: getDropEditDeadline(latestDrop),
         hasPoll: !!latestDrop.poll,
         isEntry: isEntryDrop(latestDrop),
       }
@@ -125,6 +128,7 @@ export function useLatestEditableChatDropTarget({
           currentState.isProxyMode === nextState.isProxyMode &&
           currentState.target?.id === nextState.target?.id &&
           currentState.target?.serialNo === nextState.target?.serialNo &&
+          currentState.target?.editUntil === nextState.target?.editUntil &&
           currentState.target?.hasPoll === nextState.target?.hasPoll &&
           currentState.target?.isEntry === nextState.target?.isEntry
         ) {

@@ -1,11 +1,14 @@
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import {
-  AI_USE_FOOTNOTE,
-  AI_USE_INTRO,
-  AI_USE_LEAD,
-  AI_USE_SECTIONS,
+  getAiUseFootnote,
+  getAiUseIntro,
+  getAiUseLead,
+  getAiUseSections,
   type AiUseBlock,
 } from "@/lib/ai-page/content/use";
 import AiPageFrame, { AI_BODY, AI_H2 } from "../AiPageFrame";
@@ -13,9 +16,6 @@ import AiReportProblem from "../AiReportProblem";
 import InlineText from "../InlineText";
 import AiUseBlocks from "./AiUseBlocks";
 import AiUseContents from "./AiUseContents";
-
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 
 /**
  * The newest release's version in what the commands print, where the
@@ -64,17 +64,20 @@ export default function AiUsePage({
   /** The newest release's version, for the eyebrow. */
   readonly version: string | undefined;
 }) {
-  const sections = AI_USE_SECTIONS.map(({ id, title }) => ({ id, title }));
-  const contents = t(LOCALE, "ai.use.contents");
-  const backToTop = t(LOCALE, "ai.use.backToTop");
+  const locale = useBrowserLocale();
+  const allSections = getAiUseSections(locale);
+  const sections = allSections.map(({ id, title }) => ({ id, title }));
+  const contents = t(locale, "ai.use.contents");
+  const backToTop = t(locale, "ai.use.backToTop");
   return (
     <AiPageFrame
+      locale={locale}
       current="use"
       wide
-      eyebrow={t(LOCALE, "ai.use.eyebrow")}
+      eyebrow={t(locale, "ai.use.eyebrow")}
       version={version}
-      title={t(LOCALE, "ai.use.title")}
-      lead={AI_USE_LEAD}
+      title={t(locale, "ai.use.title")}
+      lead={getAiUseLead(locale)}
     >
       <div className="tw-mt-8 lg:tw-grid lg:tw-grid-cols-[13rem_minmax(0,1fr)] lg:tw-gap-12">
         <div className="tw-hidden lg:tw-block">
@@ -95,9 +98,9 @@ export default function AiUsePage({
             layout="bar"
           />
           <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-4 lg:tw-mt-2">
-            <AiUseBlocks blocks={AI_USE_INTRO} />
+            <AiUseBlocks locale={locale} blocks={getAiUseIntro(locale)} />
           </div>
-          {AI_USE_SECTIONS.map((section, index) => (
+          {allSections.map((section, index) => (
             <section
               key={section.id}
               aria-labelledby={section.id}
@@ -112,19 +115,22 @@ export default function AiUsePage({
                 </span>
                 {section.title}
               </h2>
-              <AiUseBlocks blocks={withVersion(section.blocks, version)} />
+              <AiUseBlocks
+                locale={locale}
+                blocks={withVersion(section.blocks, version)}
+              />
             </section>
           ))}
           <p
             className={`tw-mb-0 tw-mt-14 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-10 ${AI_BODY}`}
           >
-            <InlineText text={t(LOCALE, "ai.use.issues")} />
+            <InlineText text={t(locale, "ai.use.issues")} />
           </p>
           <div className="tw-mt-8">
-            <AiReportProblem />
+            <AiReportProblem locale={locale} />
           </div>
           <p className="tw-mb-0 tw-mt-8 tw-max-w-3xl tw-text-xs tw-leading-5 tw-text-iron-500">
-            <InlineText text={AI_USE_FOOTNOTE} />
+            <InlineText text={getAiUseFootnote(locale)} />
           </p>
         </div>
       </div>

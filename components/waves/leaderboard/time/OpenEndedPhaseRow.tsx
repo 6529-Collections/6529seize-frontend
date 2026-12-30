@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-thread";
 import { CompactPhaseStatus } from "./CompactPhaseStatus";
 
 /** Compact status for phases without an end date, rather than a countdown. */

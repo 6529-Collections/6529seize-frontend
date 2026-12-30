@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { CIC_META } from "@/components/user/utils/user-cic-status/UserCICStatus";
@@ -7,7 +10,8 @@ import type { RatingWithProfileInfoAndLevel } from "@/entities/IProfile";
 import { CICType } from "@/entities/IProfile";
 import { SortDirection } from "@/entities/ISort";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { amIUser, cicToType, formatNumberWithCommas } from "@/helpers/Helpers";
+import { amIUser, cicToType } from "@/helpers/Helpers";
+import { formatNumber, formatInteger } from "@/i18n/format";
 import type { Page } from "@/helpers/Types";
 import { commonApiFetch } from "@/services/api/common-api";
 import { ProfileRatersParamsOrderBy, RateMatter } from "@/types/enums";
@@ -20,6 +24,7 @@ export default function UserCICTypeIconTooltip({
 }: {
   readonly profile: ApiIdentity;
 }) {
+  const locale = useBrowserLocale();
   const { address } = useSeizeConnectContext();
   const [isMyProfile, setIsMyProfile] = useState<boolean>(true);
 
@@ -67,31 +72,29 @@ export default function UserCICTypeIconTooltip({
       <UserCICTypeIconTooltipHeaders />
       <div className="tw-mt-4 tw-space-y-0.5">
         <span className="tw-block tw-font-semibold tw-text-iron-200">
-          <span>Rating:</span>
+          <span>{t(locale, "profileDisplay.nic.ratingLabel")}</span>
           <span className="tw-ml-1 tw-font-bold tw-text-iron-200">
-            {formatNumberWithCommas(profile.cic)}
+            {formatNumber(locale, profile.cic, { maximumFractionDigits: 20 })}
           </span>
         </span>
         <span className="tw-block tw-font-semibold tw-text-iron-200">
-          <span>Status:</span>
+          <span>{t(locale, "profileDisplay.nic.statusLabel")}</span>
           <span className={`${CIC_META[cicType].class} tw-ml-1 tw-font-bold`}>
             {CIC_META[cicType].title}
           </span>
         </span>
 
         <span className="tw-block tw-font-semibold tw-text-iron-200">
-          <span>Raters:</span>
+          <span>{t(locale, "profileDisplay.nic.ratersLabel")}</span>
           <span className="tw-ml-1 tw-font-bold tw-text-iron-200">
-            {formatNumberWithCommas(ratings?.count ?? 0)}
+            {formatInteger(locale, ratings?.count ?? 0)}
           </span>
         </span>
       </div>
       {cicType === CICType.INACCURATE && (
         <div className="tw-mt-2">
           <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-font-medium tw-text-iron-400">
-            This profile is at risk of losing its handle if its NIC does not
-            turn positive. The detailed process will go live after the
-            experimental period is complete.
+            {t(locale, "profileDisplay.handleRiskNotice")}
           </p>
         </div>
       )}

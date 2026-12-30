@@ -1,6 +1,6 @@
 import "next/dist/compiled/server-only";
 
-import { load } from "cheerio";
+import { defaultTreeAdapter, parseFragment } from "parse5";
 
 /**
  * Remote pages are read with a byte cap, but link-preview metadata sits near
@@ -305,15 +305,30 @@ function extractMetadataMarkup(html: string, maxChars: number): string {
   return elements.join("");
 }
 
+export type HtmlMetadata = readonly {
+  readonly tagName: string;
+  readonly attributes: ReadonlyMap<string, string>;
+  readonly text: string;
+}[];
+
 /**
- * Loads only the metadata elements of untrusted remote HTML for Cheerio
- * queries. Use this instead of `load(html)` for fetched pages: document
- * structure outside `meta`, `link`, `title`, and `script` elements is dropped,
- * and only the first `maxChars` characters are scanned.
+ * Parse only the flat metadata fragment from the bounded scan. Remote page
+ * structure stays out of the parser. Titles decode HTML entities and script
+ * text remains raw, as required for JSON payloads.
  */
 export function loadHtmlMetadata(
   html: string,
   { maxChars = DEFAULT_SCAN_MAX_CHARS }: HtmlMetadataOptions = {}
-): ReturnType<typeof load> {
-  return load(extractMetadataMarkup(html, maxChars));
+): HtmlMetadata {
+  const fragment = parseFragment(extractMetadataMarkup(html, maxChars));
+  return fragment.childNodes
+    .filter((node) => defaultTreeAdapter.isElementNode(node))
+    .map(({ tagName, attrs, childNodes }) => ({
+      tagName,
+      attributes: new Map(attrs.map(({ name, value }) => [name, value])),
+      text: childNodes
+        .filter((node) => defaultTreeAdapter.isTextNode(node))
+        .map((node) => node.value)
+        .join(""),
+    }));
 }

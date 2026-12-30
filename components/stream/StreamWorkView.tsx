@@ -18,13 +18,19 @@ import { t, tRich } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream";
 import "@/i18n/namespaces/stream-sepolia";
-import { getStreamInstance, isInstanceName, switchStreamInstance } from "@/lib/stream/instances";
+import {
+  getStreamInstance,
+  isInstanceName,
+  olderInstanceOfToken,
+  switchStreamInstance,
+} from "@/lib/stream/instances";
+import { STREAM_TOOLS_BASE } from "@/lib/stream/paths";
 import { AUCTION_STATE, EDITION_STATUS } from "@/lib/stream/state";
 
 import { StreamApiMessage } from "./StreamApiMessage";
 import { StreamArt } from "./StreamArt";
 import type { StreamListFrom } from "./StreamSaleCard";
-import { useStreamWork, type StreamWork } from "./useStreamApi";
+import { StreamApiError, useStreamWork, type StreamWork } from "./useStreamApi";
 
 const LINK =
   "tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400";
@@ -49,6 +55,36 @@ function InstanceNotice({ instance }: { readonly instance: string }) {
           </Button>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * A link to a work of a replaced test instance. These pages read the current instance
+ * only, so say where the work is and offer the way there: the developer pages, switched
+ * to that instance.
+ */
+function OlderInstanceWork({
+  instance,
+  token,
+  tokenId,
+}: {
+  readonly instance: Parameters<typeof switchStreamInstance>[0];
+  readonly token: string;
+  readonly tokenId: string;
+}) {
+  const locale = useBrowserLocale();
+  const path = `${STREAM_TOOLS_BASE}/work/${encodeURIComponent(token)}/${encodeURIComponent(tokenId)}`;
+  return (
+    <div className={CARD}>
+      <p className="tw-m-0 tw-text-sm tw-text-iron-200">
+        {t(locale, "stream.instance.olderWork", { name: instance })}
+      </p>
+      <div className="tw-mt-3">
+        <Button variant="secondary" size="md" onClick={() => switchStreamInstance(instance, path)}>
+          {t(locale, "stream.instance.olderWorkOpen", { name: instance })}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -190,7 +226,7 @@ function WorkBody({ work, from }: { readonly work: StreamWork; readonly from?: S
         </Link>
       </nav>
       <div className="tw-grid tw-gap-8 lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:tw-gap-10">
-        <StreamArt src={work.work.art} title={title} size="large" />
+        <StreamArt src={work.work.art} title={title} size="large" work={sameInstance ? work.work : undefined} />
         <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-5">
           <header>
             <p className={LABEL}>{t(locale, "streamSepolia.work.eyebrow", { product, id: work.work.tokenId })}</p>
@@ -256,9 +292,12 @@ export function StreamWorkView({
   useEffect(() => {
     if (!globalThis.location.hash) globalThis.scrollTo({ top: 0 });
   }, [token, tokenId]);
+  const missing = work.error instanceof StreamApiError && work.error.status === 404;
+  const madeOn = missing ? olderInstanceOfToken(token) : null;
   let body;
   if (work.data) body = <WorkBody work={work.data} from={from} />;
   else if (work.isPending) body = <StreamLoading onRetry={() => void work.refetch()} />;
+  else if (madeOn) body = <OlderInstanceWork instance={madeOn} token={token} tokenId={tokenId} />;
   else body = <StreamApiMessage error={work.error} onRetry={() => void work.refetch()} />;
   return <ServerChainClockProvider chainNow={work.data?.chainNow}>{body}</ServerChainClockProvider>;
 }

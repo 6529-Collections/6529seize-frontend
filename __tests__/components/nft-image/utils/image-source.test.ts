@@ -42,6 +42,15 @@ const createMockNFTLite = (overrides: Partial<NFTLite> = {}): NFTLite => ({
 });
 
 describe("getResolvedImageSrc", () => {
+  it.each(["onchain:image/jpeg", " Web3://reader/tokenJSON/1 "])(
+    "selects the indexed file instead of %s",
+    (image) => {
+      const nft = createMockNFT({ metadata: { image } });
+      expect(getResolvedImageSrc(nft)).toBe(nft.image);
+      expect(getResolvedImageSrc({ ...nft, image })).toBeUndefined();
+    }
+  );
+
   it("returns undefined for missing nft", () => {
     expect(getResolvedImageSrc(undefined)).toBeUndefined();
   });

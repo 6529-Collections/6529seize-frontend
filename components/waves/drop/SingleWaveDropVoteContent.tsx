@@ -3,6 +3,7 @@
 import type { Dispatch, FC, SetStateAction } from "react";
 import { useRef, useState } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import {
   type SingleWaveDropVoteMode,
@@ -19,7 +20,10 @@ import { useSingleWaveDropVoteState } from "./useSingleWaveDropVoteState";
 import { useSingleWaveDropVoteRationale } from "./useSingleWaveDropVoteRationale";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-feedback";
+import "@/i18n/namespaces/wave-drop-controls";
 import { VotePanel } from "@/components/voting/VotePanel";
 import { VoteModeControl } from "@/components/voting/VoteModeControl";
 import { VoteRationaleControl } from "@/components/voting/VoteRationaleControl";
@@ -150,7 +154,7 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
     voteValue,
     setVoteValue,
     submitVoteValue,
-    submitBlockReason,
+    loadedVoteOutOfRange,
     handleSliderValueAccepted,
     handleVoteApplied,
   } = useSingleWaveDropVoteState({ drop });
@@ -167,8 +171,12 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
   const setCurrentVoteMode = voteModeControl.setValue;
   const isSliderMode = currentVoteMode === "slider";
 
+  const creditType = displayDrop.wave.voting_credit_type;
   const voteLabel =
-    WAVE_VOTING_LABELS[displayDrop.wave.voting_credit_type] || "votes";
+    creditType === ApiWaveCreditType.CardSetTdh
+      ? t(locale, "waveFeedback.voting.cardSetTdh")
+      : WAVE_VOTING_LABELS[creditType] ||
+        t(locale, "memes.waveFooter.uncastPower.votesVisible");
   const currentVoteValue = displayDrop.context_profile_context?.rating ?? 0;
   const rationaleVoteTotal = Number.isFinite(submitVoteValue)
     ? submitVoteValue
@@ -185,6 +193,9 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
   // The voter can delete the generated prefix while the reply switch stays on.
   const isRationaleEmpty = voteRationale.rationaleText.trim().length === 0;
   const showRationaleValidation = shouldPostRationale && isRationaleEmpty;
+  const submitBlockReason = loadedVoteOutOfRange
+    ? t(locale, "waves.dropControls.dropVoting.changeBeforeSubmitting")
+    : null;
   const rationaleSubmitBlockReason = showRationaleValidation
     ? t(locale, "waves.voteRationale.emptyBlockReason")
     : submitBlockReason;
@@ -232,7 +243,7 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
         data-vote-input-area
         className={`tw-flex tw-min-w-0 tw-flex-col tw-justify-center ${VOTE_INPUT_AREA_CLASSES[controlVariant]}`}
       >
-        <div className={isSliderMode && isMini ? "tw-pt-8" : undefined}>
+        <div className={isSliderMode && isMini ? "tw-pt-[26px]" : undefined}>
           <VoteModeField
             isSliderMode={isSliderMode}
             voteValue={voteValue}
@@ -252,7 +263,11 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
         label={voteLabel}
         creditScope={creditScope}
         subtle={isMini}
-        className="tw-justify-between"
+        className={
+          isMini
+            ? "tw-mb-3.5 tw-mt-2.5 tw-justify-between"
+            : "tw-justify-between"
+        }
       />
       {!isMini && canPostRationale && (
         <VoteRationaleControl

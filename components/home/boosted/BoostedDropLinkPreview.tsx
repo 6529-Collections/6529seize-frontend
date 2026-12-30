@@ -4,7 +4,8 @@ import { ensureTwitterLink } from "@/components/drops/view/part/dropPartMarkdown
 import SmartLinkPreview from "@/components/waves/SmartLinkPreview";
 import TwitterPreviewCard from "@/components/waves/TwitterPreviewCard";
 import type { LinkPreviewVariant } from "@/components/waves/LinkPreviewContext";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 
 const KNOWN_INTERNAL_LINK_TITLE_KEYS: Record<string, MessageKey> = {
@@ -22,11 +23,10 @@ const getUrlDisplayTitle = ({
   return `${source}${path}${url.search}${url.hash}`;
 };
 
-const getFallbackPreview = ({
-  href,
-}: {
-  readonly href: string;
-}): {
+const getFallbackPreview = (
+  href: string,
+  locale: MessageLocale
+): {
   readonly isInternal6529: boolean;
   readonly source: string;
   readonly title: string;
@@ -44,7 +44,7 @@ const getFallbackPreview = ({
       return {
         isInternal6529,
         source,
-        title: t(DEFAULT_LOCALE, knownTitleKey),
+        title: t(locale, knownTitleKey),
       };
     }
 
@@ -66,15 +66,18 @@ const getTwitterPayload = (href: string) => {
   }
 };
 
-const getFallbackSourceLabel = ({
-  isInternal6529,
-  source,
-}: {
-  readonly isInternal6529: boolean;
-  readonly source: string;
-}): string =>
+const getFallbackSourceLabel = (
+  {
+    isInternal6529,
+    source,
+  }: {
+    readonly isInternal6529: boolean;
+    readonly source: string;
+  },
+  locale: MessageLocale
+): string =>
   isInternal6529
-    ? t(DEFAULT_LOCALE, "home.boostedDrop.internalLinkSource", { source })
+    ? t(locale, "home.boostedDrop.internalLinkSource", { source })
     : source;
 
 export default function BoostedDropLinkPreview({
@@ -84,6 +87,7 @@ export default function BoostedDropLinkPreview({
   readonly href: string;
   readonly variant?: LinkPreviewVariant | undefined;
 }) {
+  const locale = useBrowserLocale();
   const twitterPayload = getTwitterPayload(href);
   if (twitterPayload) {
     const { tweetId, href: normalizedHref } = twitterPayload;
@@ -101,8 +105,8 @@ export default function BoostedDropLinkPreview({
         href={href}
         variant={variant}
         renderFallback={() => {
-          const fallback = getFallbackPreview({ href });
-          const sourceLabel = getFallbackSourceLabel(fallback);
+          const fallback = getFallbackPreview(href, locale);
+          const sourceLabel = getFallbackSourceLabel(fallback, locale);
 
           return (
             <a

@@ -24,10 +24,15 @@ import {
   loadProfileStatements,
   loadUserProfile,
 } from "@/helpers/user-page.server";
+import { drawnContentOf } from "@/lib/identity-content/headerContent";
+import { readPageIdentityContent } from "@/lib/identity-content/serverContent";
 import JsonLdScript from "@/lib/structured-data/json-ld";
 import { buildProfilePageJsonLd } from "@/lib/structured-data/profile";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import CompletedIdentityView from "@/components/user/identity-page/CompletedIdentityView";
+import { readCompletedIdentity } from "@/lib/identity-page/completedIdentity";
+import "@/i18n/namespaces/identity-page";
 
 type TabProps = { readonly profile: ApiIdentity };
 type UserRouteParams = { user: string };
@@ -79,16 +84,6 @@ const normalizeSearchParams = (
   }, {} as UserSearchParams);
 };
 
-const serializeSearchParams = (query: UserSearchParams): string => {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    for (const entry of Array.isArray(value) ? value : [value]) {
-      if (entry !== undefined) params.append(key, entry);
-    }
-  }
-  return params.toString();
-};
-
 const isNotFoundError = (error: unknown): boolean => {
   if (
     error === null ||
@@ -118,20 +113,39 @@ const isProbeLikeUserSlug = (user: string): boolean => {
   return PROBE_USER_SUFFIXES.some((suffix) => normalized.endsWith(suffix));
 };
 
-// The identity request itself is shared with generateMetadata through
-// loadUserProfile, so the layout, page and metadata make one request.
+// A missing wallet may be an empty site placeholder instead of a 404.
+// Never fabricate an ApiIdentity, populate the profile cache or resolve an
+// owner from the public projection. These reads are request-scoped only.
+const completed = cache(async (user: string) =>
+  readCompletedIdentity(user).catch(() => null)
+);
+const publicTab = (route: string) => route === "" || route === "history";
+function emptyWallet(user: string, profile: ApiIdentity) {
+  return (
+    /^0x[0-9a-f]{40}$/i.test(user) &&
+    profile.id === null &&
+    profile.handle === null
+  );
+}
+function conflicts(user: string, profile: ApiIdentity) {
+  return (
+    /^0x[0-9a-f]{64}$/i.test(user) &&
+    profile.chain_id?.toLowerCase() !== user.toLowerCase()
+  );
+}
+
 export const getUserPageProfile = cache(
-  async (user: string): Promise<ApiIdentity> => {
-    if (!user || isProbeLikeUserSlug(user)) {
+  async (user: string): Promise<ApiIdentity | null> => {
+    if (!user || isProbeLikeUserSlug(user)) notFound();
+    const key = user.toLowerCase();
+    const result = await loadUserProfile(key);
+    if (!result.ok) {
+      if (!isNotFoundError(result.error)) throw result.error;
+      if (await completed(key)) return null;
       notFound();
     }
-    const result = await loadUserProfile(user.toLowerCase());
-    if (!result.ok) {
-      if (isNotFoundError(result.error)) {
-        notFound();
-      }
-      throw result.error;
-    }
+    if (conflicts(key, result.profile)) notFound();
+    if (emptyWallet(key, result.profile) && (await completed(key))) return null;
     return result.profile;
   }
 );
@@ -194,12 +208,20 @@ export function createUserTabPage<
       searchParams,
       getUserPageProfile(user),
     ]);
-    const query: UserSearchParams = normalizeSearchParams(resolvedSearchParams);
-    const needsXtdhDefault = subroute === "xtdh" && query["tab"] === undefined;
-    if (needsXtdhDefault) {
-      query["tab"] = "granted";
+    if (!profile) {
+      if (!publicTab(subroute)) notFound();
+      const snapshot = await completed(normalizedUser);
+      if (!snapshot) notFound();
+      return (
+        <CompletedIdentityView
+          key={normalizedUser}
+          user={normalizedUser}
+          snapshot={snapshot}
+          history={subroute === "history"}
+        />
+      );
     }
-
+    const query: UserSearchParams = normalizeSearchParams(resolvedSearchParams);
     const needsRedirect = userPageNeedsRedirect({
       profile,
       req: { query: { ...query, user } },
@@ -208,11 +230,6 @@ export function createUserTabPage<
 
     if (needsRedirect) {
       return redirect(needsRedirect.redirect.destination);
-    }
-    if (needsXtdhDefault) {
-      return redirect(
-        `/${encodeURIComponent(user)}/xtdh?${serializeSearchParams(query)}`
-      );
     }
 
     const headerStatePromise = getUserPageHeaderState(
@@ -288,6 +305,17 @@ export function createUserTabPage<
     const profilePromise = loadUserProfile(normalizedUser);
     const publicBioPromise = loadPublicProfileBio(normalizedUser);
     const profileResult = await profilePromise;
+    if (profileResult.ok && conflicts(normalizedUser, profileResult.profile))
+      notFound();
+    const missing = profileResult.ok
+      ? emptyWallet(normalizedUser, profileResult.profile)
+      : isNotFoundError(profileResult.error);
+    if (missing && publicTab(subroute) && (await completed(normalizedUser))) {
+      return getAppMetadata(
+        { title: t(DEFAULT_LOCALE, "identityPage.completed.title") },
+        { robots: { index: false, follow: false } }
+      );
+    }
     if (!profileResult.ok) {
       if (isNotFoundError(profileResult.error)) {
         notFound();
@@ -304,7 +332,13 @@ export function createUserTabPage<
       );
     }
     const profile = profileResult.profile;
-    const publicBio = await publicBioPromise;
+    // The description and card follow what the page shows: the identity's
+    // profile document where it has one, read once with the header's read.
+    const [publicBio, content] = await Promise.all([
+      publicBioPromise,
+      readPageIdentityContent(profile),
+    ]);
+    const shown = drawnContentOf(profile, publicBio, content);
     const canonicalUser = profile.handle ?? profile.primary_wallet;
     const canonicalUserPath = canonicalUser
       ? `/${encodeURIComponent(canonicalUser)}`
@@ -314,7 +348,9 @@ export function createUserTabPage<
         ? `${canonicalUserPath}/${subroute}`
         : canonicalUserPath;
     return getAppMetadata(
-      getMetadataForUserPage(profile, subroute, publicBio),
+      getMetadataForUserPage(profile, subroute, shown.about, {
+        sitePicture: shown.sitePicture,
+      }),
       {
         canonicalPath,
         robots: {

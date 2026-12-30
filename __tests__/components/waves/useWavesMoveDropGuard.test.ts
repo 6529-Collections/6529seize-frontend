@@ -95,7 +95,7 @@ describe("useWavesMoveDropGuard", () => {
   });
 
   it("lets an entry through after the switch-on while new polls stay paused", () => {
-    mockPausedFor = (kind) => kind === undefined;
+    mockPausedFor = (kind) => kind === "newPolls";
     const removed = jest.fn();
     const { result } = renderHook(() => useWavesMoveDropGuard(removed));
     const entry = send(ApiDropType.Participatory);
@@ -114,7 +114,7 @@ describe("useWavesMoveDropGuard", () => {
   });
 
   it("says new polls aren't open yet for a poll in a wave that moved", () => {
-    mockPausedFor = (kind) => kind === undefined;
+    mockPausedFor = (kind) => kind === "newPolls";
     mockMovedToChain = true;
     const { result } = renderHook(() => useWavesMoveDropGuard(jest.fn()));
     const poll = send(ApiDropType.Chat, { poll: { options: [] } });
@@ -124,6 +124,21 @@ describe("useWavesMoveDropGuard", () => {
       message: "New polls aren't open yet.",
       type: "error",
     });
+  });
+
+  it("lets a poll through in a wave that moved once new polls open there", () => {
+    // Every write but those not yet on the 6529 Network.
+    mockPausedFor = (kind) => kind === undefined;
+    mockMovedToChain = true;
+    const removed = jest.fn();
+    const { result } = renderHook(() => useWavesMoveDropGuard(removed));
+    const poll = send(ApiDropType.Chat, { poll: { options: [] } });
+
+    expect(result.current.refusePausedDrop(poll)).toBe(false);
+    jest.runAllTimers();
+    expect(removed).not.toHaveBeenCalled();
+    expect(poll.onError).not.toHaveBeenCalled();
+    expect(mockSetToast).not.toHaveBeenCalled();
   });
 
   it("keeps the paused line for an entry refused in a wave that moved", () => {

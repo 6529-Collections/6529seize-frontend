@@ -120,7 +120,7 @@ describe("WaveDropActionsSetPinnedDrop", () => {
         expect(requestAuth).toHaveBeenCalledTimes(1);
         expect(setPinnedDrop).toHaveBeenCalledWith({ dropId: "drop-1" });
         expect(setToast).toHaveBeenCalledWith({
-          message: "Pinned drop updated.",
+          title: "Pinned drop updated.",
           type: "success",
         });
         expect(onPinnedDropSet).toHaveBeenCalledTimes(1);

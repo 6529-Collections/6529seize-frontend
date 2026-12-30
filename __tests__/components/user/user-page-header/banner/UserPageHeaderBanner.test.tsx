@@ -1,6 +1,8 @@
+import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import type { BannerContent } from "@/components/user/identity-page/useIdentityContent";
 import UserPageHeaderBanner from "@/components/user/user-page-header/banner/UserPageHeaderBanner";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 
@@ -31,6 +33,15 @@ jest.mock(
 
 describe("UserPageHeaderBanner", () => {
   const baseProfile: ApiIdentity = {
+    chain_id: null,
+    tdh_rate: 0,
+    xtdh: 0,
+    xtdh_rate: 0,
+    active_main_stage_submission_ids: [],
+    winner_main_stage_drop_ids: [],
+    artist_of_prevote_cards: [],
+    profile_wave_id: null,
+    is_wave_creator: false,
     id: "1",
     handle: "alice",
     normalised_handle: null,
@@ -44,7 +55,7 @@ describe("UserPageHeaderBanner", () => {
     primary_wallet: "0xabc",
     banner1: null,
     banner2: null,
-    classification: 0 as any,
+    classification: ApiProfileClassification.Pseudonym,
     sub_classification: null,
   };
 
@@ -177,5 +188,63 @@ describe("UserPageHeaderBanner", () => {
       "src",
       banner.replace("banner.gif", "AUTOx800/banner.gif")
     );
+  });
+
+  describe("with the identity's profile document", () => {
+    const withImage = {
+      ...baseProfile,
+      banner1: "https://example.com/banner.jpg",
+    };
+    const banner = (profile: ApiIdentity, content: BannerContent | null) =>
+      render(
+        <UserPageHeaderBanner
+          profile={profile}
+          defaultBanner1="#000"
+          defaultBanner2="#fff"
+          canEdit={false}
+          profileLabel="alice"
+          content={content}
+        />
+      );
+
+    it("draws the document's colours over 6529.io's", () => {
+      const { container } = banner(
+        { ...baseProfile, banner1: "#111111", banner2: "#222222" },
+        { colors: ["#1f3a8a", "#0f766e"], image: null }
+      );
+      expect(
+        container.querySelector('div[style*="linear-gradient"]')
+      ).toHaveAttribute(
+        "style",
+        "background: linear-gradient(45deg, #1f3a8a 0%, #0f766e 100%);"
+      );
+    });
+
+    it("draws the document's image, not 6529.io's", () => {
+      const { container } = banner(withImage, {
+        colors: null,
+        image: { kind: "shown", src: "blob:banner" },
+      });
+      const images = container.querySelectorAll("img");
+      expect(images).toHaveLength(1);
+      expect(images[0]).toHaveAttribute("src", "blob:banner");
+    });
+
+    it("says a blocked banner isn't shown, and shows no image", () => {
+      const { container } = banner(withImage, {
+        colors: ["#1f3a8a", "#0f766e"],
+        image: { kind: "blocked" },
+      });
+      expect(container.querySelector("img")).toBeNull();
+      expect(screen.getByText("This banner isn't shown.")).toBeVisible();
+    });
+
+    it("keeps 6529.io's image where the document gives no banner", () => {
+      const { container } = banner(withImage, null);
+      expect(container.querySelector("img")).toHaveAttribute(
+        "src",
+        expect.stringContaining("banner.jpg")
+      );
+    });
   });
 });

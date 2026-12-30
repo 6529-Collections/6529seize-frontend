@@ -277,6 +277,35 @@ describe("WaveNotificationSettings", () => {
     }
   );
 
+  it("hides saved choices on leaving a wave and restores them on rejoining without writing preferences", async () => {
+    setPreferences(true, []);
+    const view = (current: ApiWave) => (
+      <TestAuthProvider>
+        <WaveNotificationSettings wave={current} />
+      </TestAuthProvider>
+    );
+    const { rerender } = render(view(wave));
+    await openMenu();
+    expect(choice(ALL)).toHaveAttribute("aria-checked", "true");
+
+    rerender(view({ ...wave, subscribed_actions: [] }));
+    if (!screen.queryByRole("menu")) await openMenu();
+    expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0);
+    expect(
+      screen.queryByRole("menuitem", { name: "Retry notification settings" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Mute wave" })).toBeEnabled();
+
+    rerender(view(wave));
+    if (!screen.queryByRole("menu")) await openMenu();
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(3);
+    expect(screen.getByRole("menuitemradio", { checked: true })).toBe(
+      choice(ALL)
+    );
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
   it("offers only mute when unjoined preferences are unavailable", async () => {
     mockSubscription.mockReturnValue({
       data: undefined,

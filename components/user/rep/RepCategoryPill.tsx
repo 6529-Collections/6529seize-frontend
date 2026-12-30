@@ -3,6 +3,7 @@ import OverlappingAvatars from "@/components/common/OverlappingAvatars";
 import type { ApiRepCategory } from "@/generated/models/ApiRepCategory";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useId } from "react";
@@ -39,9 +40,14 @@ export default function RepCategoryPill({
     showPersonalContribution && contribution !== null && contribution !== 0;
   const avatarCount = 3;
   const avatars = buildRepAvatarItems(category.top_contributors, avatarCount, {
+    locale,
     omitHref: !linkAvatars || disabled,
   });
-  const label = `${formatInteger(locale, category.contributor_count)} ${getContributorLabel(direction, category.contributor_count)}`;
+  const label = getContributorLabel(
+    locale,
+    direction,
+    category.contributor_count
+  );
   const backgroundClass = compact ? "tw-bg-iron-950" : "tw-bg-white/5";
   const openBackgroundClass = compact ? "tw-bg-iron-900" : "tw-bg-[#17171B]";
   return (

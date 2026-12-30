@@ -7,8 +7,8 @@
  * Device Farm exports on its test hosts:
  * https://docs.aws.amazon.com/devicefarm/latest/developerguide/custom-test-environment-variables.html
  *
- * The Appium server is started by the test spec file (tests/device-farm/testspecs)
- * before mocha runs, so this module only opens client sessions against it.
+ * Device Farm starts Appium before the Node.js test runner starts.
+ * This module opens client sessions against that server.
  */
 
 const path = require("node:path");

@@ -10,6 +10,9 @@ import {
   ManifoldPhase,
   useManifoldClaim,
 } from "@/hooks/useManifoldClaim";
+import { formatMintPhaseName } from "@/helpers/manifold-display-helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { Time } from "@/helpers/time";
 import type { Abi } from "viem";
 
@@ -39,6 +42,7 @@ export function useMintCountdownState(
   nftId: number,
   opts: UseMintCountdownStateOptions
 ): MintCountdownState {
+  const locale = useBrowserLocale();
   const [errorFromCallback, setErrorFromCallback] = useState(false);
   const {
     contract,
@@ -102,7 +106,9 @@ export function useMintCountdownState(
       return {
         type: "countdown",
         countdown: {
-          title: `${nextPhase.name} Starts In`,
+          title: t(locale, "home.nowMinting.countdown.startsIn", {
+            phase: formatMintPhaseName(locale, nextPhase.name),
+          }),
           targetDate: nextPhase.start.toSeconds(),
           showAllowlistInfo: nextPhase.type === ManifoldPhase.ALLOWLIST,
           showMintBtn: showMintBtn && !hasReachedNextPhaseStart,
@@ -125,7 +131,13 @@ export function useMintCountdownState(
     return {
       type: "countdown",
       countdown: {
-        title: `${phaseName} ${isUpcoming ? "Starts In" : "Ends In"}`,
+        title: t(
+          locale,
+          isUpcoming
+            ? "home.nowMinting.countdown.startsIn"
+            : "home.nowMinting.countdown.endsIn",
+          { phase: formatMintPhaseName(locale, phaseName) }
+        ),
         targetDate: isUpcoming
           ? manifoldClaim.startDate
           : manifoldClaim.endDate,
@@ -134,5 +146,5 @@ export function useMintCountdownState(
         isActive: !isUpcoming,
       },
     };
-  }, [manifoldClaim, isError, now, showMintBtn]);
+  }, [locale, manifoldClaim, isError, now, showMintBtn]);
 }

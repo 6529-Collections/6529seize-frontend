@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCalendarPlus } from "@fortawesome/free-regular-svg-icons";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
@@ -14,6 +15,7 @@ import {
 } from "../utils/createWaveFormStyles";
 import CreateWaveAdvancedSection from "../utils/CreateWaveAdvancedSection";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, tRich } from "@/i18n/messages";
 import type { ReactNode } from "react";
 
@@ -53,9 +55,10 @@ function DecisionsCollapsedContent({
           <span className="tw-text-sm tw-font-medium tw-text-iron-50">
             {t(
               locale,
-              totalDecisionPoints === 1
-                ? "waves.create.dates.rank.announcements.summarySingular"
-                : "waves.create.dates.rank.announcements.summaryPlural",
+              selectCountKey(locale, totalDecisionPoints, {
+                one: "waves.create.dates.rank.announcements.summarySingular",
+                other: "waves.create.dates.rank.announcements.summaryPlural",
+              }),
               { count: totalDecisionPoints }
             )}
           </span>

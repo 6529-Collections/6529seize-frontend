@@ -307,6 +307,34 @@ describe("/api/pepe/resolve", () => {
     expect(mockFetchPublicUrl).not.toHaveBeenCalled();
   });
 
+  it("uses the first exact Next payload and ranks image metadata by attribute and key", async () => {
+    mockFetchPublicUrl.mockResolvedValueOnce(
+      createTextResponse(`
+        <meta name="twitter:image" content="https://images.example/twitter.jpg">
+        <meta property="og:image" content="https://images.example/og.jpg">
+        <meta name="Image" content="https://images.example/other.jpg">
+        <meta name="image" content=" https://images.example/first.jpg ">
+        <meta name="image" content="https://images.example/second.jpg">
+        <script id="__next_data__">{"name":"Other"}</script>
+        <script id="__NEXT_DATA__">{"name":"Series 3"}</script>
+        <script id="__NEXT_DATA__">{"name":"Later"}</script>
+      `)
+    );
+    const response = await GET({
+      headers: new Headers(),
+      nextUrl: new URL(
+        "https://app.local/api/pepe/resolve?kind=collection&slug=third-series"
+      ),
+    } as unknown as Parameters<typeof GET>[0]);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      kind: "collection",
+      name: "Series 3",
+      image: "https://images.example/first.jpg",
+    });
+  });
+
   it("falls back safely when Pepe HTML exceeds the byte limit", async () => {
     mockFetchPublicUrl.mockImplementation(async (input: string | URL) => {
       const url = typeof input === "string" ? input : input.toString();

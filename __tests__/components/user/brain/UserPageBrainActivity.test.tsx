@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import UserPageBrainActivity from "@/components/user/brain/UserPageBrainActivity";
 import { useIdentityActivity } from "@/hooks/useIdentityActivity";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { Time } from "@/helpers/time";
 
+jest.mock("@/hooks/useBrowserLocale", () => ({ useBrowserLocale: jest.fn() }));
 jest.mock("@/hooks/useIdentityActivity", () => ({
   useIdentityActivity: jest.fn(),
 }));
@@ -44,6 +46,7 @@ function buildActivityResponse() {
 describe("UserPageBrainActivity", () => {
   beforeEach(() => {
     mockedUseIdentityActivity.mockReset();
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
   });
 
   it("renders a loading skeleton", () => {
@@ -115,6 +118,32 @@ describe("UserPageBrainActivity", () => {
     expect(screen.getAllByText("Mar")).not.toHaveLength(0);
   });
 
+  it("keeps the activity summary and the loaded graphic in the selected language", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    mockedUseIdentityActivity.mockReturnValue({
+      status: "success",
+      data: buildActivityResponse(),
+    } as unknown as ReturnType<typeof useIdentityActivity>);
+    render(
+      <UserPageBrainActivity
+        profile={
+          { handle: "alice", primary_wallet: "0x1" } as React.ComponentProps<
+            typeof UserPageBrainActivity
+          >["profile"]
+        }
+      />
+    );
+    expect(
+      screen.getByRole("img", {
+        name: "Carte thermique de l’activité publique au cours des 12 derniers mois",
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Publications publiques au cours des 12 derniers mois : 12"
+      )
+    ).toBeInTheDocument();
+  });
   it("renders the empty activity state", () => {
     mockedUseIdentityActivity.mockReturnValue({
       status: "success",

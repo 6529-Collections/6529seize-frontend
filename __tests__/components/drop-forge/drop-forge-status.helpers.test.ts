@@ -80,7 +80,7 @@ describe("getClaimPrimaryStatus", () => {
       })
     ).toMatchObject({
       key: "pending_initialization_missing_info",
-      label: "Pending Initialization — Missing Info",
+      label: "Pending initialization (missing info)",
       tone: "pending",
     });
   });
@@ -151,7 +151,7 @@ describe("getClaimPrimaryStatus", () => {
       })
     ).toMatchObject({
       key: "live_needs_update",
-      label: "Live — Needs Update",
+      label: "Live (needs update)",
       tone: "update",
     });
   });

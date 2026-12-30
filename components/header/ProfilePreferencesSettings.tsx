@@ -124,7 +124,10 @@ export default function ProfilePreferencesSettings({
           className="tw-flex tw-min-h-48 tw-items-center tw-justify-center"
           aria-label={t(locale, "profilePreferences.loading")}
         >
-          <div className="tw-size-6 tw-animate-spin tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400" />
+          <span
+            aria-hidden="true"
+            className="tw-size-6 tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400 motion-safe:tw-animate-spin"
+          />
         </output>
       )}
       {preferencesQuery.isError && (

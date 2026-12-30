@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import { useContext, useRef, useState, type ReactNode } from "react";
 import {
   QueryKey,
@@ -415,7 +416,9 @@ export default function UserFollowBtn({
             positionStrategy="fixed"
             style={TOOLTIP_STYLES}
           >
-            <span className="tw-text-xs">Direct Message</span>
+            <span className="tw-text-xs">
+              {t(locale, "profileDisplay.controls.directMessage")}
+            </span>
           </Tooltip>
         </>
       )}

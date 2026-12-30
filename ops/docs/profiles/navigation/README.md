@@ -8,9 +8,9 @@ It covers:
 
 - canonical handle/wallet redirects and query carry-over
 - supported tab routes (`/{user}`, `/{user}/brain`, `/{user}/collected`,
-  `/{user}/xtdh`, `/{user}/subscriptions`, `/{user}/proxy`)
+  `/{user}/subscriptions`, `/{user}/proxy`)
 - hidden-tab fallback to the first visible tab
-- legacy aliases (`/{user}/identity`, `/{user}/waves`, `/{user}/groups`, `/{user}/followers`) redirecting to `/{user}`
+- legacy aliases (`/{user}/identity`, `/{user}/waves`, `/{user}/groups`, `/{user}/followers`, `/{user}/xtdh`) redirecting to `/{user}`
 - shared header behavior and header edit entry points
 
 Tab-specific behavior lives in the Profiles Tabs index (`ops/docs/profiles/tabs/README.md`).

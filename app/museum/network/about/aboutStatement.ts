@@ -8,8 +8,20 @@ import { plainHeading } from "../_reading/museumText";
  * to the Museum's texts) where the draft has them.
  */
 
-/** The section the signers box follows. */
-export const HELD_SECTION = "held-for-the-network-forever";
+/**
+ * The section the signers box follows, under either heading the statement
+ * has used: "Held for the network, forever", then "Held for the network".
+ */
+const HELD_SECTIONS: ReadonlySet<string> = new Set([
+  "held-for-the-network-forever",
+  "held-for-the-network",
+]);
+
+/** Whether a section is the one on custody, which the signers box follows. */
+export function isHeldSection(id: string): boolean {
+  return HELD_SECTIONS.has(id);
+}
+
 /** The section the links to the Museum's texts sit in. */
 export const WORKS_SECTION = "how-the-museum-works";
 /** The section the links to where people take part follow. */
@@ -187,7 +199,7 @@ function leadOf(
 /** Whether the page can place the signers and the links in the statement. */
 function hasLiveAnchors(layout: StatementLayout): boolean {
   return (
-    layout.idea.some((section) => section.id === HELD_SECTION) &&
+    layout.idea.some((section) => isHeldSection(section.id)) &&
     layout.practical.some((section) => section.id === WORKS_SECTION)
   );
 }

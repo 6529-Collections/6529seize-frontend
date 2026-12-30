@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import NextGenComponent from "@/components/nextGen/collections/NextGen";
 import NextgenAboutComponent from "@/components/nextGen/collections/NextGenAbout";
 import NextgenArtistsComponent from "@/components/nextGen/collections/NextGenArtists";
@@ -25,6 +28,7 @@ export default function NextGenPageClient({
   readonly featuredCollection: NextGenCollection | null;
   readonly initialView?: NextgenView | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { setTitle } = useTitle();
 
   const [view, setView] = useState<NextgenView | undefined>(initialView);
@@ -59,7 +63,7 @@ export default function NextGenPageClient({
   }, [setTitle]);
 
   return (
-    <main className={`${NEXTGEN_PAGE_FRAME_CLASSNAME} tw-pb-12`}>
+    <div className={`${NEXTGEN_PAGE_FRAME_CLASSNAME} tw-pb-12`}>
       {featuredCollection !== null && featuredCollection.id > 0 ? (
         <>
           <NextGenNavigationHeader view={view} setView={updateView} />
@@ -87,10 +91,10 @@ export default function NextGenPageClient({
             height={882}
             className="tw-h-auto tw-w-48 tw-max-w-[50vw]"
             src="/question.png"
-            alt="NextGen collection unavailable"
+            alt={t(locale, "nextgenGallery.collection.unavailableAlt")}
           />
         </div>
       )}
-    </main>
+    </div>
   );
 }

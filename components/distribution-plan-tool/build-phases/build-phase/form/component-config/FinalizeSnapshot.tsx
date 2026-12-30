@@ -1,11 +1,15 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import type { BuildPhasesPhase } from "@/components/distribution-plan-tool/build-phases/BuildPhases";
 import DistributionPlanSecondaryText from "@/components/distribution-plan-tool/common/DistributionPlanSecondaryText";
 import { useEffect } from "react";
 import type {
-    DistributionPlanSnapshot,
-    PhaseGroupSnapshotConfig,
+  DistributionPlanSnapshot,
+  PhaseGroupSnapshotConfig,
 } from "../BuildPhaseFormConfigModal";
 import BuildPhaseFormConfigModalTitle from "./BuildPhaseFormConfigModalTitle";
 import ComponentConfigMeta from "./ComponentConfigMeta";
@@ -38,6 +42,7 @@ export default function FinalizeSnapshot({
   onClose,
   phases,
 }: FinalizeSnapshotProps) {
+  const locale = useBrowserLocale();
   useEffect(() => {
     if (!groupSnapshots.length) {
       onStartAgain();
@@ -48,10 +53,12 @@ export default function FinalizeSnapshot({
     <div className="tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        Here you can see your snapshot configurations.
+        {t(locale, "distributionPlanActions.snapshotSummary")}
         <br />
-        If you would like to add another snapshot, click &ldquo;Add another
-        snapshot&rdquo;, otherwise click &ldquo;Configure Group&rdquo;.
+        {t(locale, "distributionPlanActions.snapshotSummaryNext", {
+          add: t(locale, "emma.plan.addAnotherSnapshot"),
+          configure: t(locale, "emma.plan.configureGroup"),
+        })}
       </DistributionPlanSecondaryText>
       {!!groupSnapshots.length && (
         <div className="tw-mt-6">
@@ -63,24 +70,26 @@ export default function FinalizeSnapshot({
           />
         </div>
       )}
-      <div className="tw-mt-8 tw-w-full tw-flex tw-items-center tw-justify-between">
+      <div className="tw-mt-8 tw-flex tw-w-full tw-items-center tw-justify-between">
         <ComponentConfigMeta
           tags={[]}
           walletsCount={uniqueWalletsCount}
           isLoading={isLoadingUniqueWalletsCount}
         />
-        <div className="tw-gap-x-4 tw-flex tw-justify-end">
+        <div className="tw-flex tw-justify-end tw-gap-x-4">
           <button
             onClick={onAddAnotherSnapshot}
             type="button"
-            className="tw-inline-flex tw-items-center tw-justify-center tw-cursor-pointer tw-bg-transparent hover:tw-bg-iron-800/80 tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-border-2 tw-border-solid tw-border-iron-700 tw-rounded-lg tw-transition tw-duration-300 tw-ease-out">
-            Add another snapshot
+            className="tw-inline-flex tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800/80"
+          >
+            {t(locale, "emma.plan.addAnotherSnapshot")}
           </button>
           <button
             onClick={onConfigureGroup}
             type="button"
-            className="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-cursor-pointer tw-bg-primary-500 tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-border tw-border-solid tw-border-primary-500 tw-rounded-lg hover:tw-bg-primary-600 hover:tw-border-primary-600 tw-transition tw-duration-300 tw-ease-out">
-            Configure Group
+            className="tw-relative tw-inline-flex tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-primary-500 tw-bg-primary-500 tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out hover:tw-border-primary-600 hover:tw-bg-primary-600"
+          >
+            {t(locale, "emma.plan.configureGroup")}
           </button>
         </div>
       </div>

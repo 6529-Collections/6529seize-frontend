@@ -7,6 +7,7 @@ import {
   buildEmptyExternalMediaState,
   buildExternalMediaState,
   type ExternalMediaState,
+  type MediaError,
 } from "./artworkExternalMediaState";
 import type {
   AdditionalMedia,
@@ -15,7 +16,7 @@ import type {
   OperationalData,
   PaymentInfo,
 } from "../types/OperationalData";
-import { AIRDROP_TOTAL } from "../types/OperationalData";
+import { getDefaultOperationalData } from "../utils/operationalDefaults";
 import { SubmissionStep } from "../types/Steps";
 import type { TraitsData } from "../types/TraitsData";
 import type {
@@ -56,7 +57,7 @@ export type FormAction =
       type: "SET_EXTERNAL_MEDIA_VALIDATION";
       payload: {
         status: ExternalMediaState["status"];
-        error: string | null;
+        error: MediaError;
         finalUrl?: string | undefined;
       };
     }
@@ -64,7 +65,7 @@ export type FormAction =
       type: "SET_UPLOAD_MEDIA";
       payload: { file: File; artworkUrl: string };
     }
-  | { type: "SET_UPLOAD_ERROR"; payload: string | null }
+  | { type: "SET_UPLOAD_ERROR"; payload: MediaError }
   | { type: "RESET_UPLOAD_MEDIA" }
   | { type: "SET_AIRDROP_CONFIG"; payload: AirdropEntry[] }
   | { type: "SET_PAYMENT_INFO"; payload: PaymentInfo }
@@ -82,7 +83,7 @@ export interface FormState {
   artworkUploaded: boolean;
   artworkUrl: string;
   uploadArtworkUrl: string;
-  uploadError: string | null;
+  uploadError: MediaError;
   traits: TraitsData;
   mediaSource: MediaSource;
   selectedFile: File | null;
@@ -91,26 +92,6 @@ export interface FormState {
   operationalData: OperationalData;
   isAdditionalActionPromised: boolean;
 }
-
-/** Initialize optional submission fields, including an empty action plan, without publishing defaults. */
-const getDefaultOperationalData = (): OperationalData => ({
-  airdrop_config: [{ id: "initial", address: "", count: AIRDROP_TOTAL }],
-  payment_info: {
-    payment_address: "",
-    has_designated_payee: false,
-    designated_payee_name: "",
-  },
-  allowlist_batches: [],
-  additional_media: {
-    artist_profile_media: [],
-    artwork_commentary_media: [],
-    preview_image: "",
-    promo_video: "",
-  },
-  commentary: "",
-  about_artist: "",
-  additional_action_plan: "",
-});
 
 export interface CreateInitialStateInput {
   readonly initialDraft?: MemesSubmissionInitialDraft | undefined;
@@ -522,7 +503,7 @@ const reduceResetUploadMedia = (state: FormState): FormState => {
 
 const reduceUploadError = (
   state: FormState,
-  uploadError: string | null
+  uploadError: MediaError
 ): FormState => {
   if (!uploadError) {
     return {

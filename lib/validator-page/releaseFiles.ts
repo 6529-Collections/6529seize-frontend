@@ -1,3 +1,5 @@
+import { formatDate, formatNumber } from "@/i18n/format";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import type { ValidatorRelease, ValidatorReleaseFile } from "./releaseFeed";
 
 export type ValidatorInstallerKind =
@@ -360,14 +362,33 @@ export function getReleaseDownloadPath(
 }
 
 /** "55.1 MB" style sizes, in decimal megabytes like most download pages. */
-export function formatFileSize(bytes: number | null): string | null {
+export function formatFileSize(
+  bytes: number | null,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   if (bytes === null) {
     return null;
   }
   if (bytes < 1_000_000) {
-    return `${Math.max(1, Math.round(bytes / 1000))} kB`;
+    const kilobytes = Math.max(1, Math.round(bytes / 1000));
+    return `${formatNumber(locale, kilobytes, { useGrouping: false })} kB`;
   }
-  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  if (locale === DEFAULT_LOCALE) {
+    return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  }
+  return `${formatNumber(locale, bytes / 1_000_000, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} MB`;
+}
+
+/** Keep the feed's calendar day, including the original US ISO display. */
+export function formatReleaseDate(
+  locale: MessageLocale,
+  publishedAt: string
+): string {
+  const day = publishedAt.slice(0, 10);
+  return locale === DEFAULT_LOCALE ? day : formatDate(locale, day);
 }
 
 /** The first characters of a commit, as `git log --oneline` shows them. */

@@ -36,7 +36,7 @@ Mobile (`< lg`):
   top-rater avatars, `Rate NIC`, and NIC activity log
 - `ID Statements` subview: a possessive profile heading, short public-data
   description, statement card, and the statement add action beside the heading
-  when editing is allowed. The statement count appears inside this view.
+  when editing is allowed.
 
 ## Entry Points
 
@@ -57,6 +57,13 @@ Mobile (`< lg`):
 7. Review activity logs and apply filters.
 8. On mobile, switch between `REP`, `NIC`, and `ID Statements` as
    needed.
+
+When you save a REP or NIC rating on the 6529 Network, you see
+`Waiting for your wallet.` if your wallet needs to sign. After signing, the
+message changes to `Sending to the 6529 Network.` Once the network accepts
+the rating, `Sent, not in a block yet` appears. A block usually takes under
+a minute. Wait for the result before signing again. If the result is
+uncertain, check the rating before you retry.
 
 ## Getting Started After Profile Setup
 
@@ -227,6 +234,18 @@ show the profile-creation welcome.
   Typing filters your assigned categories; after selection, all assigned pills
   remain available. Short lists fit their content without reserving an empty
   second row; longer lists use the dialog's content scroll area.
+- Once ratings are on the 6529 Network, Grant Rep and Rate NIC show the
+  connected wallet. They warn you before you fill anything in if no wallet is
+  connected or the wallet isn't one of your active profile's. If a Grant Rep
+  save fails because of the wallet, the error is headed
+  `Check your connected wallet`.
+- If saving asks you to connect your wallet, connect a wallet on your signed-in
+  profile. Signing in by scanning the Connect Device QR code alone does not
+  provide a signer for REP on the 6529 Network. Your draft stays in the dialog.
+  You can keep the same category.
+- If the site asks you to log in, sign in to your profile. For a permission
+  error, check which profile you are using. For too many requests, wait.
+  If the save is unconfirmed, check your rating before trying again.
 - Category search accepts 3-100 characters for searching all categories;
   existing assigned-category chips can be selected without typing. Focusing an
   empty search or selecting `Change category` opens the
@@ -244,7 +263,7 @@ show the profile-creation welcome.
   takes `& - _`, so an assigned category with them can still be picked, but a
   new name can't use them. Grant Rep says what's wrong as you type, for example
   `Start with a letter or a number.` or `Use plain letters A to Z and numbers 0
-  to 9, for example n for ñ.`, and never checks or saves a name the network
+to 9, for example n for ñ.`, and never checks or saves a name the network
   would refuse.
 - Existing ratings load in the background without a visible loading row. You can
   search and enter an amount while waiting. Assigned category pills appear when
@@ -490,7 +509,8 @@ safe area and software keyboard.
 - Changing the window between mobile and desktop layouts may briefly show the
   activity loading placeholders. While you stay on the same profile, each
   layout keeps its selected filters and current page when you return to it.
-- Empty results show `No Activity Log`.
+- Empty results show `No Activity Log`. If a refresh empties a later page of
+  `All` or `REP` activity, use `Previous` to return to a newer page.
 - If the first NIC activity page cannot load, `Unable to load activity log.`
   replaces the placeholders. Use `Retry` to try again. A failed later page
   keeps the current entries and paging controls available.

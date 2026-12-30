@@ -1,4 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { dismissAndroidBackLayer } from "@/services/capacitor/android-back-layers";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ShareDropsImageDialog from "@/components/waves/drops/share-image/ShareDropsImageDialog";
 import {
@@ -18,6 +25,13 @@ jest.mock("@/contexts/EmojiContext", () => ({
   }),
 }));
 let mockIsCapacitor = false;
+jest.mock("@capacitor/core", () => ({
+  ...jest.requireActual("@capacitor/core"),
+  Capacitor: {
+    isNativePlatform: () => mockIsCapacitor,
+    getPlatform: () => (mockIsCapacitor ? "android" : "web"),
+  },
+}));
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
   default: () => ({ isCapacitor: mockIsCapacitor }),
@@ -109,6 +123,37 @@ describe("ShareDropsImageDialog", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
     mockCanSaveToDevice = false;
+  });
+
+  it("uses Android Back to return to selection and Close to abandon it", async () => {
+    const user = userEvent.setup();
+    mockIsCapacitor = true;
+    const onBack = jest.fn();
+    const onClose = jest.fn();
+    const { unmount } = render(
+      <ShareDropsImageDialog
+        wave={PUBLIC_WAVE}
+        drops={DROPS}
+        onBack={onBack}
+        onClose={onClose}
+      />
+    );
+
+    expect(dismissAndroidBackLayer()).toBe(true);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent(
+      screen.getByRole("dialog"),
+      new Event("cancel", { cancelable: true })
+    );
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onBack).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(dismissAndroidBackLayer()).toBe(false);
   });
 
   it("defaults to UTC times and names the zone in the image", () => {

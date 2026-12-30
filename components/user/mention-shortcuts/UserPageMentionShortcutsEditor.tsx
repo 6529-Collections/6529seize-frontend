@@ -18,7 +18,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { useQuery } from "@tanstack/react-query";
 import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useRef, type ReactNode, type RefObject } from "react";
@@ -114,12 +114,9 @@ export function AliasEditor({
       { param: debouncedSearch, only_profile_owners: "true" },
     ],
     queryFn: async () =>
-      await commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params: {
-          param: debouncedSearch,
-          only_profile_owners: "true",
-        },
+      await searchIdentities({
+        search: debouncedSearch,
+        onlyProfileOwners: true,
       }),
     enabled:
       debouncedSearch.length >= MIN_SEARCH_LENGTH && debouncedSearch === search,
@@ -379,7 +376,7 @@ export function AliasEditor({
                 )}
                 disabled={members.length >= MAX_MEMBERS}
                 autoComplete="off"
-                className="tw-min-h-11 tw-w-full tw-border-0 tw-bg-transparent tw-px-2 tw-py-2.5 tw-text-base/5 tw-font-normal tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-600 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 md:desktop-hover:tw-text-sm/5"
+                className="tw-min-h-11 tw-w-full tw-border-0 tw-bg-transparent tw-px-2 tw-py-2.5 tw-text-base/5 tw-font-normal tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 md:desktop-hover:tw-text-sm/5"
               />
             </div>
 

@@ -13,16 +13,20 @@ import { renderToString } from "react-dom/server";
 import type { CicStatement } from "@/entities/IProfile";
 import { STATEMENT_GROUP, STATEMENT_TYPE } from "@/helpers/Types";
 import UserPageHeaderClient from "@/components/user/user-page-header/UserPageHeaderClient";
+import { WEBSITE_LABEL_MAX } from "@/components/user/user-page-header/HeaderWebsite";
 import {
   PROFILE_MESSAGE_PREFILL_PARAM,
   useE2eeComposePrefill,
 } from "@/components/e2ee/e2eeComposePrefill";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useIdentity } from "@/hooks/useIdentity";
+import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useProfileBlockState } from "@/hooks/content-moderation/useProfileBlockState";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
@@ -31,6 +35,10 @@ let mockIsSuspended = false;
 let mockIsModerator = false;
 
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: jest.fn() }));
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useIdentityMovePhase"),
+  useIdentityEditingPaused: jest.fn(),
+}));
 jest.mock("next/dynamic", () => () => () => <div />);
 jest.mock(
   "@/components/user/user-page-header/banner/UserPageHeaderBanner",
@@ -49,11 +57,21 @@ jest.mock(
   "@/components/user/user-page-header/about/UserPageHeaderAbout",
   () => () => <div data-testid="about" />
 );
+jest.mock("@/components/user/user-page-header/name/UserPageHeaderName", () => ({
+  __esModule: true,
+  ProfileNetworkHistory: () => null,
+  default: ({
+    titleAccessory,
+  }: {
+    readonly titleAccessory?: React.ReactNode;
+  }) => <div data-testid="name">{titleAccessory}</div>,
+}));
+// The handle links have their own tests; here they mark where they sit.
 jest.mock(
-  "@/components/user/user-page-header/name/UserPageHeaderName",
+  "@/components/user/identity-page/IdentityHandleLinksLazy",
   () =>
-    ({ titleAccessory }: { readonly titleAccessory?: React.ReactNode }) => (
-      <div data-testid="name">{titleAccessory}</div>
+    ({ profile }: { readonly profile: { readonly handle: string } }) => (
+      <div data-testid="handle-links" data-handle={profile.handle} />
     )
 );
 jest.mock(
@@ -63,11 +81,9 @@ jest.mock(
 jest.mock(
   "@/components/user/user-page-header/UserPageHeaderSubscriptionStatus",
   () =>
-    ({
-      layout = "card",
-    }: {
-      readonly layout?: "card" | "subtle" | "wide-row";
-    }) => <div data-testid="subscription-status" data-layout={layout} />
+    ({ layout = "card" }: { readonly layout?: "card" | "button" }) => (
+      <div data-testid="subscription-status" data-layout={layout} />
+    )
 );
 jest.mock(
   "@/components/user/user-page-header/ProfileBlockActionMenu",
@@ -104,13 +120,17 @@ jest.mock(
   "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog",
   () =>
     ({
+      cancelText,
       confirmText,
       isOpen,
+      onClose,
       message,
       onConfirm,
       title,
     }: {
+      readonly cancelText: string;
       readonly confirmText: string;
+      readonly onClose: () => void;
       readonly isOpen: boolean;
       readonly message: string;
       readonly onConfirm: () => void;
@@ -119,6 +139,9 @@ jest.mock(
       isOpen ? (
         <div role="dialog" aria-label={title}>
           <p>{message}</p>
+          <button type="button" onClick={onClose}>
+            {cancelText}
+          </button>
           <button type="button" onClick={onConfirm}>
             {confirmText}
           </button>
@@ -239,6 +262,7 @@ describe("UserPageHeader", () => {
     mockIsModerator = false;
     jest.clearAllMocks();
     jest.mocked(isE2eeEnabled).mockReturnValue(false);
+    jest.mocked(useIdentityEditingPaused).mockReturnValue(true);
     (useContentModeratorAccess as jest.Mock).mockImplementation(() => ({
       data: { moderator: mockIsModerator },
     }));
@@ -273,6 +297,82 @@ describe("UserPageHeader", () => {
           : undefined,
     }));
   });
+
+  it.each([
+    {
+      blocked: false,
+      trigger: "Block profile",
+      title: "Bloquer @bob ?",
+      message: "Masquez son contenu",
+      confirm: "Bloquer le profil",
+      moderator: "Suspendre le profil",
+    },
+    {
+      blocked: true,
+      trigger: "Unblock",
+      title: "Débloquer @bob ?",
+      message: "Son contenu et son activité seront à nouveau visibles.",
+      confirm: "Débloquer",
+      moderator: "Rétablir le profil",
+    },
+  ])(
+    "localizes $confirm and keeps moderator review separate",
+    async ({ blocked, trigger, title, message, confirm, moderator }) => {
+      await loadLocaleMessages("fr-FR");
+      mockIsModerator = true;
+      mockIsSuspended = blocked;
+      const bob = { ...profile, id: "profile-bob" };
+      jest
+        .mocked(useIdentity)
+        .mockReturnValue({ profile: bob, isLoading: false });
+      const block = jest.fn();
+      const unblock = jest.fn();
+      jest.mocked(useProfileBlockState).mockReturnValue({
+        canManage: true,
+        isBlocked: blocked,
+        isLoading: false,
+        isBlocking: false,
+        isUnblocking: false,
+        block,
+        unblock,
+      });
+      render(
+        <RouteLanguageContext.Provider value="fr-FR">
+          <AuthContext.Provider value={auth}>
+            <UserPageHeaderClient
+              profile={bob}
+              handleOrWallet="bob"
+              fallbackMainAddress="0x1"
+              defaultBanner1="#000000"
+              defaultBanner2="#111111"
+              initialStatements={[]}
+              profileEnabledAt={null}
+              followersCount={5}
+              cmsWebsiteHref={null}
+            />
+          </AuthContext.Provider>
+        </RouteLanguageContext.Provider>
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: trigger }));
+      const dialog = screen.getByRole("dialog", { name: title });
+      expect(dialog).toHaveTextContent(message);
+      expect(
+        within(dialog).getByRole("button", { name: confirm })
+      ).toBeVisible();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+      expect(dialog).not.toBeInTheDocument();
+      expect(block).not.toHaveBeenCalled();
+      expect(unblock).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: moderator }));
+      expect(useRouterMock().push).toHaveBeenCalledWith(
+        "/content-moderation/checks?profile=profile-bob"
+      );
+      expect(block).not.toHaveBeenCalled();
+      expect(unblock).not.toHaveBeenCalled();
+    }
+  );
 
   it("opens developer profile review without changing personal block state", async () => {
     mockIsModerator = true;
@@ -433,6 +533,40 @@ describe("UserPageHeader", () => {
     expect(screen.getByTestId("follow")).toBeInTheDocument();
     expect(screen.getByTestId("about")).toBeInTheDocument();
     expect(screen.queryByTestId("subscription-status")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a document the holder signed clears it", false, false],
+    ["the import's own document has none", true, true],
+  ])("shows 6529.io's About, or none, where %s", (_, imported, shown) => {
+    render(
+      <AuthContext.Provider value={auth}>
+        <UserPageHeaderClient
+          profile={profile}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[
+            { statement_type: "BIO", statement_group: "GENERAL" } as any,
+          ]}
+          profileEnabledAt="2024-01-01T00:00:00Z"
+          followersCount={5}
+          cmsWebsiteHref={null}
+          initialDocument={{
+            about: null,
+            picture: null,
+            bannerImage: null,
+            bannerColors: null,
+            website: null,
+            sitePicture: false,
+            siteBanner: false,
+            imported,
+          }}
+        />
+      </AuthContext.Provider>
+    );
+    expect(screen.queryByTestId("about") !== null).toBe(shown);
   });
 
   it.each([
@@ -648,7 +782,29 @@ describe("UserPageHeader", () => {
     await waitFor(() => expect(block).toHaveBeenCalledTimes(1));
   });
 
-  it("does not render follow or DM actions on your own profile", () => {
+  it("keeps the owner's handle controls beside the name", () => {
+    render(
+      <AuthContext.Provider value={ownProfileAuth}>
+        <UserPageHeaderClient
+          profile={profile}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[]}
+          profileEnabledAt="2024-01-01T00:00:00Z"
+          followersCount={5}
+          cmsWebsiteHref={null}
+        />
+      </AuthContext.Provider>
+    );
+    const name = screen.getByTestId("name");
+    const links = screen.getByTestId("handle-links");
+    expect(name).toContainElement(links);
+    expect(links).toHaveAttribute("data-handle", "bob");
+  });
+
+  it("keeps owner shortcuts without the old editor after the identity move", () => {
     render(
       <AuthContext.Provider value={ownProfileAuth}>
         <UserPageHeaderClient
@@ -671,39 +827,26 @@ describe("UserPageHeader", () => {
     );
 
     expect(screen.queryByTestId("follow")).not.toBeInTheDocument();
-    const subscriptionStatuses = screen.getAllByTestId("subscription-status");
-    expect(subscriptionStatuses).toHaveLength(2);
     expect(
-      subscriptionStatuses.filter(
-        (subscriptionStatus) =>
-          subscriptionStatus.dataset["layout"] === "subtle"
-      )
-    ).toHaveLength(1);
-    expect(
-      subscriptionStatuses.filter(
-        (subscriptionStatus) =>
-          subscriptionStatus.dataset["layout"] === "wide-row"
-      )
-    ).toHaveLength(1);
+      screen.queryByRole("button", { name: "Edit profile", hidden: true })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("subscription-status")).toHaveAttribute(
+      "data-layout",
+      "button"
+    );
     const preferencesButtons = screen.getAllByRole("link", {
       name: "Preferences",
     });
-    expect(preferencesButtons).toHaveLength(2);
-    expect(preferencesButtons[0]).toHaveClass(
-      "tw-size-11",
-      "!tw-bg-transparent"
-    );
-    expect(screen.getByTestId("banner").parentElement).toContainElement(
+    expect(preferencesButtons).toHaveLength(1);
+    expect(screen.getByTestId("banner").parentElement).not.toContainElement(
       preferencesButtons[0]!
     );
-    preferencesButtons.slice(1).forEach((preferencesButton) => {
-      expect(preferencesButton).toHaveClass(
-        "!tw-border-white/10",
-        "!tw-bg-iron-950",
-        "tw-shadow-md",
-        "tw-shadow-black/40"
-      );
-    });
+    expect(preferencesButtons[0]).toHaveClass(
+      "!tw-border-white/10",
+      "!tw-bg-iron-950",
+      "tw-shadow-md",
+      "tw-shadow-black/40"
+    );
     preferencesButtons.forEach((preferencesButton) => {
       expect(preferencesButton).toHaveAttribute(
         "href",
@@ -713,8 +856,9 @@ describe("UserPageHeader", () => {
   });
 
   it.each([true, false, undefined])(
-    "only enables profile editing for a confirmed direct session (%s)",
+    "before the move, only enables editing for a confirmed direct session (%s)",
     (isDirectProfileSession) => {
+      jest.mocked(useIdentityEditingPaused).mockReturnValue(false);
       render(
         <AuthContext.Provider
           value={{ ...ownProfileAuth, isDirectProfileSession }}
@@ -840,31 +984,40 @@ describe("UserPageHeader", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders profile website link when a primary CMS site exists", () => {
-    render(
-      <AuthContext.Provider value={auth}>
-        <UserPageHeaderClient
-          profile={profile}
-          handleOrWallet="bob"
-          fallbackMainAddress="0x1"
-          defaultBanner1="#000000"
-          defaultBanner2="#111111"
-          initialStatements={[]}
-          profileEnabledAt="2024-01-01T00:00:00Z"
-          followersCount={5}
-          cmsWebsiteHref="/bob/index.html"
-        />
-      </AuthContext.Provider>
-    );
+  it.each([
+    ["en-US", "Open bob website", "Website"],
+    ["fr-FR", "Ouvrir le site web bob", "Site web"],
+  ] as const)(
+    "labels the profile website link in %s",
+    async (locale, name, label) => {
+      await loadLocaleMessages(locale);
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <AuthContext.Provider value={auth}>
+            <UserPageHeaderClient
+              profile={profile}
+              handleOrWallet="bob"
+              fallbackMainAddress="0x1"
+              defaultBanner1="#000000"
+              defaultBanner2="#111111"
+              initialStatements={[]}
+              profileEnabledAt="2024-01-01T00:00:00Z"
+              followersCount={5}
+              cmsWebsiteHref="/bob/index.html"
+            />
+          </AuthContext.Provider>
+        </RouteLanguageContext.Provider>
+      );
 
-    const websiteLinks = screen.getAllByRole("link", {
-      name: "Open bob website",
-    });
-    expect(websiteLinks).toHaveLength(2);
-    for (const websiteLink of websiteLinks) {
-      expect(websiteLink).toHaveAttribute("href", "/bob/index.html");
+      const websiteLinks = screen.getAllByRole("link", { name });
+      expect(websiteLinks).toHaveLength(1);
+      for (const websiteLink of websiteLinks) {
+        expect(websiteLink).toHaveAttribute("href", "/bob/index.html");
+        expect(websiteLink).toHaveAttribute("lang", locale);
+        expect(websiteLink).toHaveTextContent(label);
+      }
     }
-  });
+  );
 
   it("does not render profile website link without a primary CMS site", () => {
     render(
@@ -937,6 +1090,9 @@ describe("UserPageHeader", () => {
           within(container).queryAllByRole("link", { name: "Preferences" })
             .length > 0
         ).toBe(showsPreferences);
+        expect(
+          within(container).queryAllByTestId("subscription-status")
+        ).toHaveLength(viewer === "owner" ? 1 : 0);
         expect(within(container).queryAllByTestId("follow").length > 0).toBe(
           viewer === "visitor"
         );
@@ -999,7 +1155,7 @@ describe("UserPageHeader", () => {
     container.remove();
   });
 
-  it("shows the identity's website in the phone header too", () => {
+  it("shows one website link in the profile details at all web widths", () => {
     (useQuery as jest.Mock).mockImplementation(() => ({
       isFetched: true,
       data: undefined,
@@ -1026,12 +1182,12 @@ describe("UserPageHeader", () => {
         />
       </AuthContext.Provider>
     );
-    const phone = container.querySelector("[data-header-website-phone]");
-    expect(phone).not.toBeNull();
-    // Shown below the wide layout, where the details column is hidden.
-    expect(phone).toHaveClass("lg:tw-hidden");
-    expect(phone).not.toHaveClass("tw-hidden");
-    const link = phone!.querySelector("a[data-header-website]");
+    expect(container.querySelectorAll("a[data-header-website]")).toHaveLength(
+      1
+    );
+    const link = container.querySelector(
+      "[data-header-details] a[data-header-website]"
+    );
     expect(link).toHaveAttribute("href", "https://example.org/bob");
     expect(link).toHaveTextContent("example.org/bob");
     // A long address wraps inside the header: the link keeps to its width,
@@ -1041,6 +1197,65 @@ describe("UserPageHeader", () => {
     expect(label).toHaveTextContent("example.org/bob");
     expect(label).toHaveClass("tw-min-w-0", "tw-break-all");
     expect(link!.firstElementChild).toHaveClass("tw-shrink-0");
+  });
+
+  it.each([
+    [
+      "the holder's document's website, its label cut short",
+      `https://northlight.example/${"skies/".repeat(20)}`,
+    ],
+    ["no website where the holder's document has none", null],
+  ])("shows %s, never 6529.io's in its place", (_, website) => {
+    (useQuery as jest.Mock).mockImplementation(() => ({
+      isFetched: true,
+      data: undefined,
+    }));
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <AuthContext.Provider value={auth}>
+        <UserPageHeaderClient
+          profile={profile}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[
+            {
+              statement_type: STATEMENT_TYPE.WEBSITE,
+              statement_group: STATEMENT_GROUP.SOCIAL_MEDIA_ACCOUNT,
+              statement_value: "https://example.org/bob",
+            } as CicStatement,
+          ]}
+          profileEnabledAt={null}
+          followersCount={null}
+          cmsWebsiteHref={null}
+          initialDocument={{
+            about: null,
+            picture: null,
+            bannerImage: null,
+            bannerColors: null,
+            website,
+            sitePicture: false,
+            siteBanner: false,
+            imported: false,
+          }}
+        />
+      </AuthContext.Provider>
+    );
+    const links = container.querySelectorAll("a[data-header-website]");
+    if (website === null) {
+      expect(links).toHaveLength(0);
+      return;
+    }
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", website);
+      expect(link).toHaveAttribute("title", website);
+      const label = link.lastElementChild!.textContent!;
+      expect(Array.from(label)).toHaveLength(WEBSITE_LABEL_MAX);
+      expect(label.startsWith("northlight.example/skies/")).toBe(true);
+      expect(label.endsWith("…")).toBe(true);
+    }
   });
 
   it("server-renders the snapshot bio while the shared statements query is still empty", () => {

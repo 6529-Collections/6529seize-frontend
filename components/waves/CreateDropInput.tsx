@@ -57,8 +57,12 @@ import {
   CREATE_DROP_MARKDOWN_TRANSFORMERS,
 } from "@/components/drops/create/lexical/transformers/createDropMarkdownTransformers";
 import EditLastDropArrowUpPlugin from "./EditLastDropArrowUpPlugin";
-import { $selectEndOfRootBlock } from "@/components/drops/create/lexical/utils/rootContent";
+import {
+  $ensureRootHasBlock,
+  $selectEndOfRootBlock,
+} from "@/components/drops/create/lexical/utils/rootContent";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { COMPOSER_INPUT_CLASS_NAME } from "./composerPresentation";
 import { MAX_DROP_PART_UTF16_UNITS } from "@/helpers/waves/drop-content-limits";
@@ -265,6 +269,20 @@ const CreateDropInput = forwardRef<
     const validationHelperTextId = useId();
     const showValidationError =
       hasValidationError && validationHelperText !== null;
+    const initialEditorState =
+      typeof initialEditorStateJson === "string"
+        ? (editor: LexicalEditor) => {
+            try {
+              editor.setEditorState(
+                editor.parseEditorState(initialEditorStateJson)
+              );
+            } catch {
+              // Discard drafts that the current editor can no longer read.
+              clearWaveDraft(waveId);
+              $ensureRootHasBlock();
+            }
+          }
+        : editorState;
     const editorConfig: InitialConfigType = {
       namespace: "User Drop",
       nodes: [
@@ -275,27 +293,8 @@ const CreateDropInput = forwardRef<
         WaveMentionNode,
         ImageNode,
       ],
-      // A restored draft (JSON string) wins at creation; otherwise the live
-      // editorState object. The draft is parsed inside a try/catch because a
-      // malformed or schema-incompatible draft (e.g. saved by an older app
-      // version whose node types have since changed) would otherwise throw
-      // through onError — which re-throws — and crash the composer mount. On
-      // failure the broken draft is removed from storage so it is not retried
-      // on every mount, and we silently fall back to an empty editor.
-      editorState:
-        typeof initialEditorStateJson === "string"
-          ? (editor: LexicalEditor) => {
-              try {
-                editor.setEditorState(
-                  editor.parseEditorState(initialEditorStateJson)
-                );
-              } catch {
-                // Unrestorable draft — clear it and start empty rather than
-                // crash or retry the same broken payload forever.
-                clearWaveDraft(waveId);
-              }
-            }
-          : editorState,
+      // Passing null skips the empty paragraph Lexical needs to focus after Enter.
+      ...(initialEditorState && { editorState: initialEditorState }),
       editable: preserveKeyboardOnSubmit || !submitting,
       onError(error: Error): void {
         throw error;

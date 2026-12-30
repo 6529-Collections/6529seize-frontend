@@ -1,9 +1,22 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { formatEther } from "viem";
 
 import { formatDate, formatInteger, formatNumber, formatPercent } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-ipfs";
+
+/**
+ * The edition auction's rule for how many editions a sale sells, for the sale's breadth
+ * margin (out of 100,000). A margin of zero leaves only ties to break. A margin under 1%
+ * keeps its decimals, so it never reads as "within 0%".
+ */
+export function editionCountRule(marginShare: number, locale: SupportedLocale): string {
+  if (marginShare === 0) return t(locale, "streamSepolia.ed.whyRuleTie");
+  const margin = formatNumber(locale, marginShare / 1000, { maximumFractionDigits: 3 });
+  return t(locale, "streamSepolia.ed.whyRule", { margin });
+}
 
 /** An ETH amount with up to six decimals (eight below 0.001), in the viewer's number format. */
 export function formatEth(wei: bigint, locale: SupportedLocale): string {
@@ -11,6 +24,14 @@ export function formatEth(wei: bigint, locale: SupportedLocale): string {
   return formatNumber(locale, value, {
     maximumFractionDigits: value !== 0 && Math.abs(value) < 0.001 ? 8 : 6,
   });
+}
+
+/** A file size in KB below 1 MB, else in MB with one decimal (1,024 bytes to the KB, as the limits here count). */
+export function formatBytes(bytes: number, locale: SupportedLocale): string {
+  if (bytes < 1_048_576) return t(locale, "streamSepolia.size.kb", { size: formatInteger(locale, Math.ceil(bytes / 1024)) });
+  // Rounded down, so a limit is never shown larger than it is.
+  const tenths = Math.floor((bytes / 1_048_576) * 10) / 10;
+  return t(locale, "streamSepolia.size.mb", { size: formatNumber(locale, tenths, { maximumFractionDigits: 1 }) });
 }
 
 export function formatCount(value: number | bigint, locale: SupportedLocale): string {
@@ -54,9 +75,9 @@ export function formatSpan(seconds: number, locale: SupportedLocale): string {
   const hours = Math.floor(total / 3_600);
   const minutes = Math.floor((total % 3_600) / 60);
   const parts: string[] = [];
-  if (hours > 0) parts.push(t(locale, hours === 1 ? "streamSepolia.span.hour" : "streamSepolia.span.hours", { hours }));
+  if (hours > 0) parts.push(t(locale, selectCountKey(locale, hours, { one: "streamSepolia.span.hour", other: "streamSepolia.span.hours", few: "streamSepolia.span.hoursFew" }), { hours }));
   if (minutes > 0) {
-    parts.push(t(locale, minutes === 1 ? "streamSepolia.span.minute" : "streamSepolia.span.minutes", { minutes }));
+    parts.push(t(locale, selectCountKey(locale, minutes, { one: "streamSepolia.span.minute", other: "streamSepolia.span.minutes", few: "streamSepolia.span.minutesFew" }), { minutes }));
   }
   if (parts.length === 0) return formatDuration(total, locale);
   return parts.join(" ");

@@ -1,3 +1,5 @@
+import { squiggleFacts } from "@/lib/museum/squiggle/facts";
+import { squiggleNumbers } from "../../_squiggle/numbers/numbersModel";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
@@ -25,7 +27,14 @@ export default async function NumbersRoomPage({ params }: SlugParams) {
   return (
     <RoomShell room="numbers">
       {state.status === "ready" ? (
-        <NumbersRoom set={state.set} cid={state.cid} />
+        <NumbersRoom
+          numbers={squiggleNumbers(state.set, squiggleFacts(state.set))}
+          set={{
+            evidenceBlock: state.set.evidenceBlock,
+            evidenceUnix: state.set.evidenceUnix,
+          }}
+          cid={state.cid}
+        />
       ) : (
         <TokenSetUnavailable retryHref={squiggleRoutes.room("numbers")} />
       )}

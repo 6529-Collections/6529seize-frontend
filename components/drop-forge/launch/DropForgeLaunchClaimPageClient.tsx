@@ -1,10 +1,24 @@
 "use client";
 
-import { getMemesMintingClaimActions } from "@/services/api/memes-minting-claims-api";
+import { rememberReplacement } from "./airdrop-reservation";
+import { useQuery } from "@tanstack/react-query";
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
+import {
+  getNetworkMuseumAirdrop,
+  getMemesMintingClaimActions,
+} from "@/services/api/memes-minting-claims-api";
+import {
+  AirdropReservations,
+  useAirdropReservations,
+} from "./useAirdropReservations";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
 import { withLocalManualSubmission } from "./DropForgeInlineStatus";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import type { Hash } from "viem";
 import {
   useSendTransaction,
   useWaitForTransactionReceipt,
@@ -34,13 +48,13 @@ interface DropForgeLaunchClaimPageClientProps {
   claimId: number;
 }
 
-const TRANSACTION_DETAILS_CHANGED_MESSAGE =
-  "Transaction details changed while connecting. Review and try again.";
-
 export default function DropForgeLaunchClaimPageClient({
   claimId,
 }: Readonly<DropForgeLaunchClaimPageClientProps>) {
-  const pageTitle = `Launch Claim #${claimId}`;
+  const locale = useBrowserLocale();
+  const pageTitle = t(locale, "dropForge.feedback.launchClaim", {
+    id: claimId,
+  });
   const { requestAuth, setToast } = useAuth();
   const { contract: forgeMintingContract, chain: forgeMintingChain } =
     useDropForgeMintingConfig();
@@ -52,10 +66,33 @@ export default function DropForgeLaunchClaimPageClient({
   } = useDropForgePermissions();
   const claimWrite = useWriteContract();
   const payArtistWrite = useSendTransaction();
+  const repricedClaimTransaction = useRef<{
+    original: Hash;
+    replacement: Hash;
+  } | null>(null);
   const waitClaimWrite = useWaitForTransactionReceipt({
     chainId: forgeMintingChain.id,
     confirmations: 1,
     hash: claimWrite.data,
+    onReplaced: ({ reason, replacedTransaction, transactionReceipt }) => {
+      if (
+        claimWrite.variables?.functionName === "airdrop" &&
+        (reason === "repriced" || reason === "cancelled")
+      ) {
+        rememberReplacement(
+          replacedTransaction.hash,
+          transactionReceipt.transactionHash
+        );
+        reservations.refresh();
+      }
+      repricedClaimTransaction.current =
+        reason === "repriced"
+          ? {
+              original: replacedTransaction.hash,
+              replacement: transactionReceipt.transactionHash,
+            }
+          : null;
+    },
   });
   const waitPayArtistWrite = useWaitForTransactionReceipt({
     chainId: forgeMintingChain.id,
@@ -136,6 +173,25 @@ export default function DropForgeLaunchClaimPageClient({
     state: launchClaimState,
   });
 
+  const needsMuseum =
+    hasWallet &&
+    canAccessLaunchPage &&
+    selectedPhase === "phase0" &&
+    claim?.claim_id === claimId &&
+    claim.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum;
+  const museum = useQuery({
+    queryKey: [
+      "forge-museum-allocation",
+      forgeMintingChain.id,
+      forgeMintingContract,
+      claimId,
+    ],
+    enabled: needsMuseum,
+    queryFn: () => getNetworkMuseumAirdrop(forgeMintingContract, claimId),
+    retry: false,
+  });
+  const museumAirdrop =
+    needsMuseum && !museum.isError ? museum.data : undefined;
   const { data: automationSettings } = useDropForgeSettings();
   const automaticLaunchEnabled =
     automationSettings?.automation_enabled === true &&
@@ -213,6 +269,7 @@ export default function DropForgeLaunchClaimPageClient({
     selectedPhase,
     artistAirdrops,
     teamAirdrops,
+    museumAirdrop,
     launchClaimState.subscriptionAirdropsByPhase,
     researchAirdropCount,
     payArtistAmountEth,
@@ -222,34 +279,45 @@ export default function DropForgeLaunchClaimPageClient({
     payArtistResolvedAddressTrimmed,
     payArtistAddressValid,
   ]);
+  const reservations = useAirdropReservations({
+    contract: forgeMintingContract,
+    chainId: forgeMintingChain.id,
+    claim: claimId,
+    fingerprint: connectedActionContextFingerprint,
+    enabled: canAccessLaunchPage && !!claim,
+  });
   const coordinateWrites = coordinateManualWrites || automaticLaunchEnabled;
-  const { execute: executeManual, submitted: manualSubmission } =
-    useDropForgeManualWrite(
-      forgeMintingContract,
-      claimId,
-      claimWrite.data,
-      claimWrite.error,
-      {
-        fingerprint: connectedActionContextFingerprint,
-        coordinate: coordinateWrites,
-      }
-    );
-  const { execute: executePayment } = useDropForgeManualWrite(
+  const {
+    execute: executeManual,
+    submitted: manualSubmission,
+    recording,
+  } = useDropForgeManualWrite(
     forgeMintingContract,
     claimId,
-    payArtistWrite.data,
-    payArtistWrite.error,
+    claimWrite.data,
+    claimWrite.error,
     {
       fingerprint: connectedActionContextFingerprint,
-      storageSuffix: "payment",
       coordinate: coordinateWrites,
     }
   );
+  const { execute: executePayment, recording: paymentRecording } =
+    useDropForgeManualWrite(
+      forgeMintingContract,
+      claimId,
+      payArtistWrite.data,
+      payArtistWrite.error,
+      {
+        fingerprint: connectedActionContextFingerprint,
+        storageSuffix: "payment",
+        coordinate: coordinateWrites,
+      }
+    );
   const runConnectedAction = useConnectedAction({
     contextFingerprint: connectedActionContextFingerprint,
     onContextChanged: () =>
       setToast({
-        message: TRANSACTION_DETAILS_CHANGED_MESSAGE,
+        message: t(locale, "dropForge.feedback.transactionChanged"),
         type: "error",
       }),
     switchToConnectedAccount: true,
@@ -288,6 +356,7 @@ export default function DropForgeLaunchClaimPageClient({
   });
 
   const {
+    museumReceipt,
     runAirdropWrite,
     runResearchAirdropWrite,
     runPayArtistWrite,
@@ -309,6 +378,7 @@ export default function DropForgeLaunchClaimPageClient({
     claimWrite,
     payArtistWrite,
     waitClaimWrite,
+    repricedClaimTransaction,
     waitPayArtistWrite,
     refetchOnChainClaim,
     updateMintingClaimAction,
@@ -323,6 +393,7 @@ export default function DropForgeLaunchClaimPageClient({
     payArtistAddressValid,
     runConnectedAction,
     executeManual,
+    executeAirdrop: reservations.execute,
     executePayment,
   });
 
@@ -338,7 +409,7 @@ export default function DropForgeLaunchClaimPageClient({
   }
 
   return (
-    <>
+    <AirdropReservations.Provider value={reservations.value}>
       <DropForgeLaunchClaimPageView
         pageTitle={pageTitle}
         craftHref={`/drop-forge/craft/${claimId}`}
@@ -349,6 +420,11 @@ export default function DropForgeLaunchClaimPageClient({
               key={claimId}
               claimId={claimId}
               onConfirmedWork={refreshManualView}
+              recording={
+                [recording, paymentRecording].find((item) => item?.failed) ??
+                recording ??
+                paymentRecording
+              }
             />
           ) : null
         }
@@ -427,7 +503,12 @@ export default function DropForgeLaunchClaimPageClient({
         onSelectedPhaseAction={handleSelectedPhaseAction}
         selectedPhaseActionLabel={selectedPhaseActionLabel}
         showPhase0AirdropSections={showPhase0AirdropSections}
-        phase0AirdropsError={phase0AirdropsError}
+        museumAirdrop={museumAirdrop}
+        museumLoading={needsMuseum && museum.isPending}
+        phase0AirdropsError={
+          phase0AirdropsError ??
+          (needsMuseum && museum.isError ? museum.error.message : null)
+        }
         phase0AirdropsLoading={phase0AirdropsLoading}
         artistAirdropSummary={artistAirdropSummary}
         teamAirdropSummary={teamAirdropSummary}
@@ -435,6 +516,7 @@ export default function DropForgeLaunchClaimPageClient({
         teamAirdrops={teamAirdrops}
         runAirdropWrite={runAirdropWrite}
         subscriptionAirdropSections={subscriptionAirdropSections}
+        museumReceipt={museumReceipt}
         mintingClaimActionsByName={
           mintingClaimActionViewState.mintingClaimActionsByName
         }
@@ -449,6 +531,6 @@ export default function DropForgeLaunchClaimPageClient({
         onClose={closeActiveTxModal}
         showAirdropSummary={coordinateWrites}
       />
-    </>
+    </AirdropReservations.Provider>
   );
 }

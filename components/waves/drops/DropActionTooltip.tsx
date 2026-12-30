@@ -34,12 +34,14 @@ export default function DropActionTooltip({
   const tooltipId = buildTooltipId("drop-action", useId());
   const [isOpen, setIsOpen] = useState(false);
   const suppressPointerFocus = useRef(false);
+  const focusModal = useRef<Element | null>(null);
   const close = useCallback(() => setIsOpen(false), []);
   const visible = isOpen && !disabled;
 
-  const open = () => {
+  const open = (modal: Element | null = null) => {
     // Switching between keyboard and pointer input must not stack labels.
     document.dispatchEvent(new Event(CLOSE_DROP_ACTION_TOOLTIPS_EVENT));
+    focusModal.current = modal;
     setIsOpen(true);
   };
 
@@ -58,7 +60,7 @@ export default function DropActionTooltip({
       !suppressPointerFocus.current &&
       event.target.matches(":focus-visible")
     ) {
-      open();
+      open(event.currentTarget.closest('[aria-modal="true"]'));
     }
   };
 
@@ -69,8 +71,19 @@ export default function DropActionTooltip({
       if (event.key === "Escape") close();
     };
 
-    // Capture catches scrolling in every ancestor, including nested lists.
-    window.addEventListener("scroll", close, {
+    const handleScroll = ({ target }: Event) => {
+      const modal = focusModal.current;
+      // Filtering may scroll background results while the dialog stays put.
+      if (
+        !modal ||
+        (target instanceof Element &&
+          (modal.contains(target) || target.contains(modal)))
+      ) {
+        close();
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, {
       capture: true,
       passive: true,
     });
@@ -80,7 +93,7 @@ export default function DropActionTooltip({
     document.addEventListener(CLOSE_DROP_ACTION_TOOLTIPS_EVENT, close);
 
     return () => {
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", handleScroll, true);
       window.removeEventListener("resize", close);
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("pointerdown", close, true);

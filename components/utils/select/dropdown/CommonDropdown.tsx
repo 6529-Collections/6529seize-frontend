@@ -1,12 +1,15 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import CommonTableSortIcon from "@/components/user/utils/icons/CommonTableSortIcon";
 import type { SortDirection } from "@/entities/ISort";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { CommonSelectProps } from "../CommonSelect";
 import { useDropdownToolbarMetrics } from "./DropdownToolbar";
 import CommonDropdownItem from "./CommonDropdownItem";
 import CommonDropdownItemsWrapper from "./CommonDropdownItemsWrapper";
+import { useDropdownMenuFocus } from "./useDropdownMenuFocus";
 import {
   DROPDOWN_CHEVRON_CLASSES,
   getDropdownTriggerClasses,
@@ -66,6 +69,7 @@ export default function CommonDropdown<T, U = unknown>(
     showFilterLabel = false,
     menuMinWidth,
   } = props;
+  const locale = useBrowserLocale();
   const [isOpen, setIsOpen] = useState(false);
   const toolbarMetrics = useDropdownToolbarMetrics();
   const isEditorial = presentation === "editorial";
@@ -83,25 +87,36 @@ export default function CommonDropdown<T, U = unknown>(
       activeItemMatch?.mobileLabel ??
       activeItemMatch?.label ??
       noneLabel ??
-      "None Selected"
+      t(locale, "common.noneSelected")
     );
-  }, [activeItemMatch, noneLabel]);
+  }, [activeItemMatch, locale, noneLabel]);
 
   const getSortDirection = (): SortDirection | undefined =>
     "sortDirection" in props ? props.sortDirection : undefined;
 
   const sortDirection = getSortDirection();
 
+  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const {
+    buttonRef,
+    triggerId,
+    menuId,
+    close: closeMenu,
+    onTriggerClick,
+    onTriggerKeyDown,
+    onItemKeyDown,
+  } = useDropdownMenuFocus({
+    isOpen,
+    isMobile,
+    setOpen: setIsOpen,
+    hasItemChildren: !!renderItemChildren,
+  });
+
   const onSelect = (item: T) => {
     setSelected(item);
-    if (closeOnSelect) {
-      setIsOpen(false);
-    }
+    if (closeOnSelect) closeMenu();
   };
 
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  const [isMobile, setIsMobile] = useState<boolean>(false);
   const rootClassName =
     isEditorial || isFilter
       ? "tailwind-scope tw-inline-flex tw-h-full tw-max-w-full"
@@ -131,6 +146,7 @@ export default function CommonDropdown<T, U = unknown>(
     <div className={rootClassName}>
       <div className={triggerWrapperClassName}>
         <button
+          id={triggerId}
           ref={buttonRef}
           {...props.buttonDataAttributes}
           type="button"
@@ -139,7 +155,9 @@ export default function CommonDropdown<T, U = unknown>(
             props.triggerAriaLabel ?? `${filterLabel}: ${computedLabel}`
           }
           aria-expanded={isOpen}
-          onClick={() => setIsOpen(!isOpen)}
+          aria-controls={isOpen && !isMobile ? menuId : undefined}
+          onClick={onTriggerClick}
+          onKeyDown={onTriggerKeyDown}
           disabled={disabled}
           className={buttonClasses}
         >
@@ -189,6 +207,8 @@ export default function CommonDropdown<T, U = unknown>(
         isOpen={isOpen}
         setOpen={setIsOpen}
         buttonRef={buttonRef}
+        menuId={menuId}
+        menuLabelledBy={triggerId}
         filterLabel={filterLabel}
         dynamicPosition={dynamicPosition}
         horizontalAlign={isEditorial ? "right" : "auto"}
@@ -211,6 +231,7 @@ export default function CommonDropdown<T, U = unknown>(
             sortDirection={sortDirection}
             isMobile={isMobile}
             setSelected={onSelect}
+            onKeyDown={isMobile ? undefined : onItemKeyDown}
           >
             {renderItemChildren?.(item)}
           </CommonDropdownItem>

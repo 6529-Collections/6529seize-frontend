@@ -16,6 +16,8 @@ import {
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import { delegationUseCaseLabel } from "../delegation-labels";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import {
   faInfoCircle,
@@ -88,12 +90,12 @@ function getCollectionLockUseCaseItems(
       isLocked || isLockedGlobally || Boolean(locks.collectionLockRead.data)
         ? t(locale, "delegation.collection.locks.option.locked", {
             useCase: useCase.use_case,
-            name: useCase.display,
+            name: delegationUseCaseLabel(locale, useCase),
             globalMarker: isLockedGlobally ? " *" : "",
           })
         : t(locale, "delegation.collection.locks.option.unlocked", {
             useCase: useCase.use_case,
-            name: useCase.display,
+            name: delegationUseCaseLabel(locale, useCase),
           });
 
     items.push({
@@ -240,7 +242,7 @@ export function CollectionDelegationLocks(
               : "delegation.collection.toast.lockingUseCase",
             {
               useCase: selectedUseCase.use_case,
-              useCaseName: selectedUseCase.display,
+              useCaseName: delegationUseCaseLabel(locale, selectedUseCase),
             }
           );
           let toast: DelegationToastState = {

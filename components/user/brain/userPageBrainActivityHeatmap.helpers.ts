@@ -47,12 +47,6 @@ export const LOADING_MONTH_HEADER_SEGMENTS = [
   { key: "mar", labelColumn: 48, widthPx: 20 },
 ] as const;
 const MONTH_LABEL_MIN_SPACING_PX = 34;
-export const TOOLTIP_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
 export const TOOLTIP_STYLE = {
   padding: "0",
   background: "transparent",
@@ -109,14 +103,6 @@ const CELL_NODE_CLASS_NAMES: Readonly<
 } as const;
 
 // Tooltip
-export function getTooltipCountLabel(count: number): string {
-  if (count <= 0) {
-    return "No posts";
-  }
-
-  return count === 1 ? "1 post" : `${count} posts`;
-}
-
 function getTooltipIntensity(
   value: number
 ): UserPageBrainActivityCell["intensity"] {

@@ -6,7 +6,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { resetVoteCredit } from "@/lib/chain-waves/entryEdit";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
-import { EDIT_WORDS, editedVoterNote } from "./chainEntryEditWords";
+import { editedVoterNote, entryEditWords } from "./chainEntryEditWords";
 
 /**
  * "Edited", and to a voter with votes an edit reset, how many. The number
@@ -34,6 +34,7 @@ export default function ChainEntryEditedNote({
     staleTime: 15_000,
     retry: false,
   });
+  const words = entryEditWords(locale);
   const voterNote = editedVoterNote(
     locale,
     resetVoteCredit(votes.data?.votes ?? [], edited)
@@ -41,11 +42,9 @@ export default function ChainEntryEditedNote({
   return (
     <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6">
       <span className="tw-inline-flex tw-w-fit tw-items-center tw-rounded-md tw-bg-iron-800 tw-px-2 tw-py-0.5 tw-text-xs tw-font-semibold tw-text-iron-200">
-        {EDIT_WORDS.edited}
+        {words.edited}
       </span>
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {EDIT_WORDS.editedNote}
-      </p>
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">{words.editedNote}</p>
       {voterNote !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-200">
           {voterNote}

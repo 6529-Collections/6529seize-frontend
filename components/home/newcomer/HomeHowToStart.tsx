@@ -1,7 +1,8 @@
 "use client";
+import "@/i18n/namespaces/join-6529";
 
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { formatInteger } from "@/i18n/format";

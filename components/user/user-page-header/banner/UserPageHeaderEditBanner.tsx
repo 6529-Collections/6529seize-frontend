@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -23,13 +26,8 @@ import { commonApiPost } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
 import { useContext, useEffect, useRef, useState } from "react";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
-import { getUserProfileHeaderMessage } from "../user-page-header.messages";
 
 type BannerEditMode = "gradient" | "image";
-const bannerTabs: CommonSelectItem<BannerEditMode>[] = [
-  { key: "gradient", label: "Gradient", value: "gradient" },
-  { key: "image", label: "Image", value: "image" },
-];
 
 export default function UserPageHeaderEditBanner({
   profile,
@@ -52,6 +50,19 @@ export default function UserPageHeaderEditBanner({
   readonly onBusyChange?: ((isBusy: boolean) => void) | undefined;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
+  const bannerTabs: CommonSelectItem<BannerEditMode>[] = [
+    {
+      key: "gradient",
+      label: t(locale, "user.profileHeader.edit.gradient"),
+      value: "gradient",
+    },
+    {
+      key: "image",
+      label: t(locale, "user.profileHeader.edit.image"),
+      value: "image",
+    },
+  ];
   const isSavingRef = useRef(false);
 
   const handleClose = () => {
@@ -115,7 +126,7 @@ export default function UserPageHeaderEditBanner({
     },
     onSuccess: (updatedProfile) => {
       setToast({
-        message: "Profile updated.",
+        title: t(locale, "user.profileHeader.edit.success"),
         type: "success",
       });
       onProfileEdit({ profile: updatedProfile, previousProfile: null });
@@ -123,8 +134,8 @@ export default function UserPageHeaderEditBanner({
     onError: (error: unknown) => {
       setToast({
         type: "error",
-        title: "Couldn't update this profile.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.controls.updateFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },
@@ -149,7 +160,7 @@ export default function UserPageHeaderEditBanner({
     } catch (error) {
       const message = getUploadFailureMessage(
         error,
-        "Failed to upload banner image"
+        t(locale, "profileDisplay.controls.bannerUploadFailed")
       );
       setToast({ message, type: "error" });
       return null;
@@ -165,7 +176,7 @@ export default function UserPageHeaderEditBanner({
     const { success } = await requestAuth();
     if (!success) {
       setToast({
-        message: "Log in to save settings.",
+        message: t(locale, "profileDisplay.controls.logInToSaveSettings"),
         type: "error",
       });
       return;
@@ -173,9 +184,7 @@ export default function UserPageHeaderEditBanner({
 
     if (editMode === "image" && !bannerFile && !initialBannerImageUrl) {
       setToast({
-        message: getUserProfileHeaderMessage(
-          "user.profileHeader.edit.bannerImageRequired"
-        ),
+        message: t(locale, "user.profileHeader.edit.bannerImageRequired"),
         type: "error",
       });
       return;
@@ -222,7 +231,7 @@ export default function UserPageHeaderEditBanner({
         items={bannerTabs}
         activeItem={editMode}
         setSelected={setEditMode}
-        filterLabel="Banner editor mode"
+        filterLabel={t(locale, "profileDisplay.controls.bannerEditorMode")}
         variant="sub-view"
         fill={false}
       />
@@ -258,7 +267,7 @@ export default function UserPageHeaderEditBanner({
           fullWidth
           className="tw-hidden md:tw-inline-flex md:tw-w-auto"
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </Button>
       </div>
     </form>
@@ -270,7 +279,7 @@ export default function UserPageHeaderEditBanner({
 
   return (
     <MobileWrapperDialog
-      title={getUserProfileHeaderMessage("user.profileHeader.edit.banner")}
+      title={t(locale, "user.profileHeader.edit.banner")}
       isOpen={isOpen}
       onClose={handleClose}
       onBack={onBack}
@@ -284,9 +293,7 @@ export default function UserPageHeaderEditBanner({
       maxWidthClass="md:tw-max-w-2xl"
       headerActions={
         <p className="tw-m-0 tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-400">
-          {getUserProfileHeaderMessage(
-            "user.profileHeader.edit.bannerDescription"
-          )}
+          {t(locale, "user.profileHeader.edit.bannerDescription")}
         </p>
       }
       dismissible={!isSaving}

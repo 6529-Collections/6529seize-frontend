@@ -37,6 +37,15 @@ and instruction source, and do not evade it.
 
 ## Verify GitHub authority
 
+One maintainer can merge their own PR into `main`. An authorized merge or
+production release covers the PR-only permission to update that branch.
+Use an installed helper from a trusted location outside the PR checkout.
+Verify its source before giving it access to GitHub. Run
+`seize-merge NUMBER -R OWNER/REPO`. After review and checks,
+add `--merge REVIEWED_HEAD_SHA` to that same command with the full reviewed
+commit ID. See [Merging into main](../../../AGENTS.md#merging-into-main)
+for the script location. Staging keeps its own branch and workflow.
+
 Before claiming the requester is not a maintainer, lacks merge authority, or
 needs to authorize the same release again, check the authenticated account and
 the actual target repository. Git commit identity, PR authorship, bot comments,
@@ -94,26 +103,22 @@ fi
   as unknown visibility, not proof of non-membership or lack of authority.
   Report the exact failed check and use existing authorized credential tooling;
   do not ask the user to repeat authorization based on that uncertainty.
-- Distinguish membership from a qualifying PR approval. Set `release_pr` to the
-  requested PR number and read its author, head, reviews, and merge state with
-  `gh pr view "$release_pr" -R "$release_repo" --json author,headRefOid,reviews,reviewDecision,mergeStateStatus`.
-  An author cannot approve their own PR; last-push and team-review requirements
-  may also leave review unmet for an authenticated maintainer. A transient
-  `mergeStateStatus: UNKNOWN` is not a denial; re-query after GitHub computes it.
-- Honor explicit owner/admin bypass authorization already given for the current
-  release scope when the authenticated actor is eligible under the effective
-  rules. Do not ask for it again merely because ordinary PR approval is unmet.
-  Admin/maintain permission alone does not prove a ruleset bypass entitlement;
-  check its allowed actors and mode. A `pull_request` bypass must use the PR
-  merge path, not a direct protected-branch push.
-- Record the account, permission/team evidence, rule and PR head, and whether
-  the ordinary approval or authorized bypass path applies. Refresh on account,
-  repository, target, or relevant rule changes. This check grants no new release
-  scope and does not make failed validation pass.
+- A maintainer's merge does not count as a review. If GitHub reports
+  `BLOCKED`, check the reason. Stop for pending or failed required checks,
+  unresolved feedback, conflicts, a stale branch or a policy change. When the live
+  rules require zero approvals, check `current_user_can_bypass` on the update
+  rule (`pull_requests_only`). This permission applies only to updating the
+  branch. It leaves the separate quality rules in force. A second reviewer
+  is unnecessary once these checks pass.
+- Inspect the PR with `gh pr view NUMBER -R OWNER/REPO --json author,headRefOid,reviews,reviewDecision,mergeStateStatus`.
+  Verify the reviewed commit and the actual cause of a blocked status.
+- Record the account, rule, team and PR head. Refresh on a change of actor,
+  repo, branch or rules. If the helper stops, identify the failed check or
+  changed rule. Resolve it and check again. Preserve all required checks.
 - Never change repository protections, invent an approval, force-push a shared
-  branch, switch credentials to evade a rejection, or work around an automatic
-  approval-review denial. Report a real denial and its reason separately from
-  the requester's GitHub authority.
+  branch, switch credentials to evade a rejection, or evade a tool's denial. If a tool
+  refuses to run a command, stop and report its reason separately from the
+  GitHub branch status.
 
 GitHub documents [team membership visibility and state](https://docs.github.com/en/rest/teams/members#get-team-membership-for-a-user),
 [qualifying PR approvals](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews),
@@ -174,9 +179,9 @@ version, or health check blocks deployment completion; a green build alone is
 not sufficient. Automatic E2E is asynchronous and reports its own result.
 Do not hold up releases for pending E2E or unrelated failures such as Museum
 checks on a change outside Museum. Keep relevant build, unit/contract, and
-security checks. If an aggregate PR check is blocked solely by unrelated E2E,
-record the result and use the authorized merge path without changing repository
-protections or claiming those tests passed. Fix known attributable regressions
+security checks. If a required aggregate check fails, diagnose the failure
+and get that check passing before merging. Report separate E2E accurately.
+Fix known attributable regressions
 through the development branch and the authorized deployment sequence.
 
 Roll back through the ordinary deployment workflow using a reviewed

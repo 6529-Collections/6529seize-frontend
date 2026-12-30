@@ -1,12 +1,13 @@
+import "@/i18n/namespaces/museum-catalogue";
 import { compareLocalized } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
   CatalogueLink,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
 
-const locale = DEFAULT_LOCALE;
+const sourceLocale = DEFAULT_LOCALE;
 
 /** The Collection's filters, in the order the form shows them. */
 export const COLLECTION_FILTER_KEYS = [
@@ -120,7 +121,9 @@ function linkOptions(
   }
   return [...byValue]
     .map(([value, label]) => ({ value, label }))
-    .sort((left, right) => compareLocalized(locale, left.label, right.label));
+    .sort((left, right) =>
+      compareLocalized(sourceLocale, left.label, right.label)
+    );
 }
 
 function mediumOptions(
@@ -132,7 +135,7 @@ function mediumOptions(
     if (key !== null) keys.add(key);
   }
   return [...keys]
-    .sort((left, right) => compareLocalized(locale, left, right))
+    .sort((left, right) => compareLocalized(sourceLocale, left, right))
     .map((key) => ({ value: key, label: key }));
 }
 
@@ -152,7 +155,7 @@ function dateOptions(
   const decades = [...new Set(years.map(decadeOf))];
   return decades.map((decade) => ({
     value: `${decade}s`,
-    label: t(locale, "museum.catalogue.collection.filter.decade", {
+    label: t(sourceLocale, "museum.catalogue.collection.filter.decade", {
       decade: String(decade),
     }),
   }));
@@ -286,7 +289,8 @@ export function collectionCountText(
   shown: number,
   total: number,
   filtered: boolean,
-  formatNumber: (value: number) => string
+  formatNumber: (value: number) => string,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   if (filtered) {
     return t(locale, "museum.catalogue.collection.countFiltered", {

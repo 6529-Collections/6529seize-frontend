@@ -7,8 +7,9 @@ import {
   getAboutNavItemLabel,
   getVisibleAboutNavGroups,
 } from "@/components/about/about.routes";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import {
   BuildingLibraryIcon,
   DocumentTextIcon,
@@ -19,12 +20,23 @@ import useCapacitor from "./useCapacitor";
 type SidebarSubsection = NonNullable<SidebarSection["subsections"]>[number];
 type SidebarNavItem = SidebarSubsection["items"][number];
 
+// Flag only fallbacks. An explicitly translated product name can match the US wording.
+function sidebarLabel(
+  locale: SupportedLocale,
+  key: MessageKey,
+  name = t(locale, key)
+) {
+  const labelLocale = getMessageLocale(locale, key);
+  return labelLocale === locale ? { name } : { name, labelLocale };
+}
+
 function mapAboutNavItemToSidebarItem(
-  item: ReturnType<typeof getVisibleAboutNavGroups>[number]["items"][number]
+  item: ReturnType<typeof getVisibleAboutNavGroups>[number]["items"][number],
+  locale: SupportedLocale
 ): SidebarNavItem {
   const activePathPrefixes = getAboutNavItemActivePathPrefixes(item);
   const sidebarItem = {
-    name: getAboutNavItemLabel(item, DEFAULT_LOCALE),
+    ...sidebarLabel(locale, item.labelKey, getAboutNavItemLabel(item, locale)),
     href: getAboutNavItemHref(item),
   };
 
@@ -34,27 +46,31 @@ function mapAboutNavItemToSidebarItem(
 }
 
 function mapAboutNavGroupToSubsection(
-  group: ReturnType<typeof getVisibleAboutNavGroups>[number]
+  group: ReturnType<typeof getVisibleAboutNavGroups>[number],
+  locale: SupportedLocale
 ): SidebarSubsection {
   return {
-    name: t(DEFAULT_LOCALE, group.labelKey),
-    items: group.items.map(mapAboutNavItemToSidebarItem),
+    key: group.id,
+    ...sidebarLabel(locale, group.labelKey),
+    items: group.items.map((item) =>
+      mapAboutNavItemToSidebarItem(item, locale)
+    ),
   };
 }
 
-function getWavesSection(): SidebarSection {
+function getWavesSection(locale: SupportedLocale): SidebarSection {
   return {
     key: "waves",
-    name: t(DEFAULT_LOCALE, "navigation.primary.waves"),
+    ...sidebarLabel(locale, "navigation.primary.waves"),
     icon: WavesIcon,
     items: [
       {
-        name: t(DEFAULT_LOCALE, "navigation.primary.waves"),
+        ...sidebarLabel(locale, "navigation.primary.waves"),
         href: "/waves",
         activePathPrefixes: ["/waves/"],
       },
       {
-        name: t(DEFAULT_LOCALE, "navigation.waves.discover"),
+        ...sidebarLabel(locale, "navigation.waves.discover"),
         href: "/discover",
       },
     ],
@@ -62,14 +78,14 @@ function getWavesSection(): SidebarSection {
   };
 }
 
-function getMuseumSection(): SidebarSection {
+function getMuseumSection(locale: SupportedLocale): SidebarSection {
   return {
     key: "museum",
-    name: t(DEFAULT_LOCALE, "navigation.primary.museum"),
+    ...sidebarLabel(locale, "navigation.primary.museum"),
     icon: BuildingLibraryIcon,
     items: [
       {
-        name: t(DEFAULT_LOCALE, "navigation.primary.museum"),
+        ...sidebarLabel(locale, "navigation.primary.museum"),
         href: "/museum/network",
         activePathPrefixes: ["/museum/network/"],
       },
@@ -89,25 +105,28 @@ const NFT_SECTION_ROUTES: ReadonlyArray<readonly [MessageKey, string]> = [
   ["navigation.nfts.stream", "/stream"],
 ];
 
-function getNftsSection(hideNftPurchasing: boolean): SidebarSection {
+function getNftsSection(
+  hideNftPurchasing: boolean,
+  locale: SupportedLocale
+): SidebarSection {
   return {
     key: "nfts",
-    name: t(DEFAULT_LOCALE, "navigation.primary.nfts"),
+    ...sidebarLabel(locale, "navigation.primary.nfts"),
     icon: CollectionsMenuIcon,
     items: [
       ...NFT_SECTION_ROUTES.filter(
         ([, href]) => !hideNftPurchasing || href !== "/collect"
       ).map(([nameKey, href]) => ({
-        name: t(DEFAULT_LOCALE, nameKey),
+        ...sidebarLabel(locale, nameKey),
         href,
         activePathPrefixes: [`${href}/`],
       })),
       {
-        name: t(DEFAULT_LOCALE, "navigation.nfts.activity"),
+        ...sidebarLabel(locale, "navigation.nfts.activity"),
         href: "/nft-activity",
       },
       {
-        name: t(DEFAULT_LOCALE, "navigation.nfts.memesCalendar"),
+        ...sidebarLabel(locale, "navigation.nfts.memesCalendar"),
         href: "/meme-calendar",
       },
     ],
@@ -118,7 +137,8 @@ function getNftsSection(hideNftPurchasing: boolean): SidebarSection {
 function getAboutSection(
   appWalletsSupported: boolean,
   hideSubscriptions: boolean,
-  inNativeApp: boolean
+  inNativeApp: boolean,
+  locale: SupportedLocale
 ): SidebarSection {
   const aboutGroups = getVisibleAboutNavGroups({
     hideSubscriptions,
@@ -128,42 +148,58 @@ function getAboutSection(
 
   return {
     key: "about",
-    name: t(DEFAULT_LOCALE, "navigation.primary.about"),
+    ...sidebarLabel(locale, "navigation.primary.about"),
     icon: DocumentTextIcon,
     items: [
       {
-        name: t(DEFAULT_LOCALE, "navigation.about.overview"),
+        ...sidebarLabel(locale, "navigation.about.overview"),
         href: "/about",
         activePathPrefixes: ["/about/"],
       },
     ],
-    subsections: aboutGroups.map(mapAboutNavGroupToSubsection),
+    subsections: aboutGroups.map((group) =>
+      mapAboutNavGroupToSubsection(group, locale)
+    ),
   };
 }
 
 function buildSidebarSections(
   appWalletsSupported: boolean,
   hideSubscriptions: boolean,
-  inNativeApp: boolean
+  inNativeApp: boolean,
+  locale: SupportedLocale
 ): SidebarSection[] {
   return [
-    getNftsSection(hideSubscriptions),
-    getMuseumSection(),
-    getWavesSection(),
-    getAboutSection(appWalletsSupported, hideSubscriptions, inNativeApp),
+    getNftsSection(hideSubscriptions, locale),
+    getMuseumSection(locale),
+    getWavesSection(locale),
+    getAboutSection(
+      appWalletsSupported,
+      hideSubscriptions,
+      inNativeApp,
+      locale
+    ),
   ];
 }
 
 export function useSidebarSections(
   appWalletsSupported: boolean,
-  hideSubscriptions: boolean
+  hideSubscriptions: boolean,
+  localeOverride?: SupportedLocale
 ): SidebarSection[] {
+  const browserLocale = useBrowserLocale();
+  const locale = localeOverride ?? browserLocale;
   // The 6529 Mobile app leaves out browser-only pages, such as the API docs.
   const { isCapacitor: inNativeApp } = useCapacitor();
   return useMemo(
     () =>
-      buildSidebarSections(appWalletsSupported, hideSubscriptions, inNativeApp),
-    [appWalletsSupported, hideSubscriptions, inNativeApp]
+      buildSidebarSections(
+        appWalletsSupported,
+        hideSubscriptions,
+        inNativeApp,
+        locale
+      ),
+    [appWalletsSupported, hideSubscriptions, inNativeApp, locale]
   );
 }
 
@@ -175,6 +211,9 @@ export function useSectionMap(sections: SidebarSection[]) {
 }
 
 export interface SidebarPageEntry {
+  titleLocale?: SupportedLocale | undefined;
+  sectionLocale?: SupportedLocale | undefined;
+  subsectionLocale?: SupportedLocale | undefined;
   name: string;
   href: string;
   section: string;
@@ -189,6 +228,8 @@ export function mapSidebarSectionsToPages(
     const sectionIcon = section.icon;
     const sectionItems: SidebarPageEntry[] = section.items.map((item) => ({
       name: item.name,
+      titleLocale: item.labelLocale,
+      sectionLocale: section.labelLocale,
       href: item.href,
       section: section.name,
       icon: sectionIcon,
@@ -198,6 +239,9 @@ export function mapSidebarSectionsToPages(
       section.subsections?.flatMap((subsection) =>
         subsection.items.map((item) => ({
           name: item.name,
+          titleLocale: item.labelLocale,
+          sectionLocale: section.labelLocale,
+          subsectionLocale: subsection.labelLocale,
           href: item.href,
           section: section.name,
           subsection: subsection.name,

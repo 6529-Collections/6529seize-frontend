@@ -1,4 +1,6 @@
 "use client";
+import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { ApiDropForgeJobStatusEnum as JobStatus } from "@/generated/models/ApiDropForgeJob";
 import { useContext, useState } from "react";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
@@ -180,10 +182,14 @@ function ManualSubscriptionLinks({
     tokenId: string;
     onDownload: () => Promise<void>;
   }>) {
+  const uiLocale = useBrowserLocale();
+
   const { setToast } = useContext(AuthContext);
   const [downloading, setDownloading] = useState(false);
   const isPublic = phase.phaseId === PUBLIC_SUBSCRIPTIONS_PHASE_ID;
-  const label = isPublic ? "Public Subscriptions" : "Subscription Lists";
+  const label = isPublic
+    ? t(uiLocale, "distributionPlanActions.publicSubscriptions")
+    : t(uiLocale, "distributionPlanActions.subscriptionLists");
   const contract = MEMES_CONTRACT;
 
   const handleDownload = async () => {
@@ -194,16 +200,17 @@ function ManualSubscriptionLinks({
         tokenId,
         plan.id,
         isPublic ? "public" : phase.id,
-        isPublic ? "public" : phase.name
+        isPublic ? "public" : phase.name,
+        uiLocale
       );
       setToast({
         type: downloadResponse.success ? "success" : "error",
         title: downloadResponse.success
-          ? "Download ready."
-          : "Couldn't download subscriptions.",
+          ? t(uiLocale, "dropForge.downloadReadyStatus")
+          : t(uiLocale, "dropForge.downloadSubscriptionsError"),
         description: downloadResponse.success
           ? downloadResponse.message
-          : "Please try again.",
+          : t(uiLocale, "dropForge.pleaseTryAgainDownload"),
         details: downloadResponse.success
           ? undefined
           : downloadResponse.message,
@@ -212,8 +219,8 @@ function ManualSubscriptionLinks({
       console.error("Download failed", error);
       setToast({
         type: "error",
-        title: "Couldn't download subscriptions.",
-        description: "Please try again.",
+        title: t(uiLocale, "dropForge.downloadSubscriptionsError"),
+        description: t(uiLocale, "dropForge.pleaseTryAgainDownload"),
         details: getToastErrorDetails(error),
       });
     } finally {
@@ -236,7 +243,8 @@ const download = async (
   tokenId: string,
   planId: string,
   phaseId: string,
-  phaseName: string
+  phaseName: string,
+  locale: SupportedLocale
 ) => {
   return await commonApiFetch<SubscriptionResult>({
     endpoint: `subscriptions/allowlists/${contract}/${tokenId}/${planId}/${phaseId}`,
@@ -245,13 +253,15 @@ const download = async (
       processResults(phaseName, response);
       return {
         success: true,
-        message: "Subscription lists downloaded.",
+        message: t(locale, "distributionPlanActions.listsDownloaded"),
       };
     })
     .catch((error) => {
       return {
         success: false,
-        message: getToastErrorDetails(error) ?? "Download failed.",
+        message:
+          getToastErrorDetails(error) ??
+          t(locale, "distributionPlanActions.downloadFailed"),
       };
     });
 };

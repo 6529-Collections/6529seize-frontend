@@ -1,5 +1,10 @@
 "use client";
 
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
+import "@/i18n/namespaces/emma";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { AllowlistOperation } from "@/components/allowlist-tool/allowlist-tool.types";
 import {
   AllowlistOperationCode,
@@ -12,6 +17,7 @@ import DistributionPlanTableWrapper from "@/components/distribution-plan-tool/co
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { useContext } from "react";
+const translateUi = t;
 
 interface ExcludedSnapshot {
   readonly id: string;
@@ -26,6 +32,7 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
 }: {
   excludedSnapshots: { snapshotId: string; snapshotType: Pool }[];
 }) {
+  const locale = useBrowserLocale();
   const { operations, tokenPools } = useContext(DistributionPlanToolContext);
 
   const tokenPoolOperations = operations.filter((operation) =>
@@ -44,7 +51,7 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
     return {
       id: operation.params["id"],
       name: tokenPool?.name || "",
-      type: "Snapshot",
+      type: t(locale, "emma.phase.snapshot"),
       walletsCount: tokenPool?.walletsCount ?? null,
       tokensCount: tokenPool?.tokensCount ?? null,
     };
@@ -55,7 +62,7 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
   ): ExcludedSnapshot => ({
     id: operation.params["id"],
     name: operation.params["name"],
-    type: "Custom Snapshot",
+    type: t(locale, "emma.phase.customSnapshot"),
     walletsCount: new Set(
       operation.params["tokens"].map((t: { owner: string }) => t.owner)
     ).size,
@@ -91,25 +98,25 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
           scope="col"
           className="tw-whitespace-nowrap tw-py-3 tw-pl-4 tw-pr-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-pl-6"
         >
-          Name
+          {t(locale, "emma.snapshots.name")}
         </th>
         <th
           scope="col"
           className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
         >
-          Type
+          {t(locale, "emma.plan.typeHeading")}
         </th>
         <th
           scope="col"
           className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
         >
-          Wallets
+          {translateUi(locale, "emma.walletsLabel")}
         </th>
         <th
           scope="col"
           className="tw-whitespace-nowrap tw-py-3 tw-pl-3 tw-pr-4 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
         >
-          Tokens
+          {t(locale, "emma.plan.tokensHeading")}
         </th>
       </DistributionPlanTableHeaderWrapper>
       <DistributionPlanTableBodyWrapper>
@@ -119,13 +126,17 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
               {excludedSnapshot.name}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.type ?? "N/A"}
+              {excludedSnapshot.type}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.walletsCount ?? "N/A"}
+              {typeof excludedSnapshot.walletsCount !== "number"
+                ? t(locale, "distributionPlanActions.notAvailable")
+                : formatInteger(locale, excludedSnapshot.walletsCount)}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.tokensCount ?? "N/A"}
+              {typeof excludedSnapshot.tokensCount !== "number"
+                ? t(locale, "distributionPlanActions.notAvailable")
+                : formatInteger(locale, excludedSnapshot.tokensCount)}
             </td>
           </DistributionPlanTableRowWrapper>
         ))}

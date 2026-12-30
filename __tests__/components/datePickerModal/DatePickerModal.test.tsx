@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
 import type { MouseEventHandler } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DatePickerModal from "@/components/datePickerModal/DatePickerModal";
@@ -11,6 +13,24 @@ jest.mock("@fortawesome/react-fontawesome", () => ({
 }));
 
 describe("DatePickerModal", () => {
+  it.each([
+    ["date", "Daten auswählen", "Startdatum", "Enddatum"],
+    ["block", "Blöcke auswählen", "Startblock", "Endblock"],
+  ] as const)(
+    "exposes a translated title and range labels for %s",
+    async (mode, title, start, end) => {
+      await loadLocaleMessages("de-DE");
+      render(
+        <RouteLanguageContext.Provider value="de-DE">
+          <DatePickerModal mode={mode} show onHide={jest.fn()} />
+        </RouteLanguageContext.Provider>
+      );
+      expect(screen.getByRole("dialog", { name: title })).toBeVisible();
+      expect(screen.getByLabelText(start)).toHaveAccessibleName(start);
+      expect(screen.getByLabelText(end)).toHaveAccessibleName(end);
+    }
+  );
+
   it("prefills date inputs with initial values", () => {
     const from = new Date("2022-01-01");
     const to = new Date("2022-01-02");
@@ -71,6 +91,37 @@ describe("DatePickerModal", () => {
       ).not.toBeInTheDocument();
       expect(onApplyDate).toHaveBeenCalledTimes(1);
       expect(onHide).toHaveBeenCalled();
+    });
+
+    it.each([
+      ["2024-03-01", ""],
+      ["", "2024-03-31"],
+      ["", ""],
+    ])("applies open UTC bounds %s to %s", (start, end) => {
+      const onApplyDate = jest.fn();
+      const onHide = jest.fn();
+      render(
+        <DatePickerModal
+          mode="date"
+          show
+          initial_from_date={new Date("2024-02-01")}
+          initial_to_date={new Date("2024-02-29")}
+          onApplyDate={onApplyDate}
+          onHide={onHide}
+        />
+      );
+      fireEvent.change(screen.getByPlaceholderText("Start Date"), {
+        target: { value: start },
+      });
+      fireEvent.change(screen.getByPlaceholderText("End Date"), {
+        target: { value: end },
+      });
+      fireEvent.click(screen.getByText("Apply"));
+      expect(onApplyDate).toHaveBeenCalledWith(
+        start ? new Date(`${start}T00:00:00Z`) : undefined,
+        end ? new Date(`${end}T00:00:00Z`) : undefined
+      );
+      expect(onHide).toHaveBeenCalledTimes(1);
     });
 
     it("emits each chosen day as 00:00 UTC", () => {
@@ -240,9 +291,9 @@ describe("DatePickerModal", () => {
       );
       for (const placeholder of ["Start Date", "End Date"]) {
         expect(
-          screen.getByPlaceholderText(placeholder).getAttribute(
-            "aria-describedby"
-          )
+          screen
+            .getByPlaceholderText(placeholder)
+            .getAttribute("aria-describedby")
         ).toContain(note.id);
       }
     });

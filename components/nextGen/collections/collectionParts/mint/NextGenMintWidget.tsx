@@ -1,4 +1,9 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
@@ -94,6 +99,9 @@ function toCurrentProof(
 }
 
 export default function NextGenMintWidget(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+  const unavailableLabel = t(locale, "nextgenActions.unavailable");
+
   const chainId = useChainId();
   const connection = useSeizeConnectContext();
   const { address, isConnected, seizeConnect } = connection;
@@ -235,7 +243,7 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
   function validate() {
     let e: string[] = [];
     if (isAllowlistError()) {
-      e.push("Not in Allowlist");
+      e.push(t(locale, "nextgenActions.notAllowlisted"));
     }
     return e;
   }
@@ -387,7 +395,7 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
           : 0
       ).map((i) => (
         <option key={`allowlist-mint-count-${i}`} value={i}>
-          {i > 0 ? i : `n/a`}
+          {i > 0 ? formatInteger(locale, i) : unavailableLabel}
         </option>
       ));
     }
@@ -401,24 +409,26 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
         props.collection.max_purchases - props.mint_counts.public
       ).map((i) => (
         <option key={`public-mint-count-${i}`} value={i}>
-          {i > 0 ? i : `n/a`}
+          {i > 0 ? formatInteger(locale, i) : unavailableLabel}
         </option>
       ));
     }
-    return <option value={0}>n/a</option>;
+    return <option value={0}>{unavailableLabel}</option>;
   }
 
   function renderButtonText() {
     if (!isConnected) {
-      return "Connect Wallet";
+      return t(locale, "appSidebar.connectWallet");
     }
     if (chainId !== NEXTGEN_CHAIN_ID) {
-      return `Switch to ${getNetworkName(NEXTGEN_CHAIN_ID)}`;
+      return t(locale, "appSidebar.switchChain", {
+        chain: getNetworkName(NEXTGEN_CHAIN_ID),
+      });
     }
     if (isMinting) {
-      return "Processing...";
+      return t(locale, "nextgenActions.processing");
     }
-    return "Mint";
+    return t(locale, "nextgenGallery.actionMint");
   }
 
   if (isWalletConnectionResolving(connection))
@@ -434,7 +444,7 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
         }}
       >
         <NextGenMintingFor
-          title="Mint For"
+          title={t(locale, "nextgenActions.mintFor")}
           delegators={props.delegators}
           mintForAddress={mintForAddress}
           setMintForAddress={setMintForAddress}
@@ -445,12 +455,12 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
               htmlFor={`mint-to-${props.collection.id}`}
               className="tw-text-sm tw-font-medium tw-text-iron-300"
             >
-              Mint To
+              {t(locale, "nextgenActions.mintTo")}
             </label>
             <MintInfoTooltip
               id={`mint-to-info-${props.collection.id}`}
-              label="Mint recipient help"
-              content="Address to receive the minted tokens"
+              label={t(locale, "nextgenGallery.helpMintRecipient")}
+              content={t(locale, "nextgenActions.recipientHint")}
             />
           </div>
           <input
@@ -473,10 +483,10 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
           !proofsFailed &&
           (fetchingProofs ? (
             <output
-              aria-label="Loading allowlist proofs"
+              aria-label={t(locale, "nextgenActions.loadingProofs")}
               className="tw-text-sm tw-text-iron-400"
             >
-              Loading allowlist proofs <DotLoader />
+              {t(locale, "nextgenActions.loadingProofs")} <DotLoader />
             </output>
           ) : (
             proofResponse.map((response, index) => (
@@ -497,10 +507,13 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
                     }
                   />
                   <span>
-                    Spots: {response.spots}
+                    {t(locale, "nextgenActions.spots", {
+                      count: formatInteger(locale, response.spots),
+                    })}
                     <br />
                     <span className="tw-flex tw-gap-1">
-                      Data: {getJsonData(response.keccak, response.info)}
+                      {t(locale, "nextgenGallery.labelData")}:{" "}
+                      {getJsonData(response.keccak, response.info)}
                     </span>
                   </span>
                 </label>
@@ -508,7 +521,9 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
             ))
           ))}
         <fieldset className="tw-m-0 tw-grid tw-gap-3 tw-border-0 tw-p-0">
-          <legend className="tw-sr-only">Mint options</legend>
+          <legend className="tw-sr-only">
+            {t(locale, "nextgenGallery.labelMintOptions")}
+          </legend>
           <div className="tw-grid tw-gap-3 sm:tw-grid-cols-[minmax(8rem,0.35fr)_minmax(0,0.65fr)] sm:tw-items-end">
             <div className="tw-grid tw-gap-2">
               <div className="tw-flex tw-items-center">
@@ -516,12 +531,12 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
                   htmlFor={`mint-count-${props.collection.id}`}
                   className="tw-text-sm tw-font-medium tw-text-iron-300"
                 >
-                  Mint Count
+                  {t(locale, "nextgenGallery.labelMintCount")}
                 </label>
                 <MintInfoTooltip
                   id={`mint-count-info-${props.collection.id}`}
-                  label="Mint count help"
-                  content="How many tokens to mint"
+                  label={t(locale, "nextgenGallery.helpMintCount")}
+                  content={t(locale, "nextgenActions.countHint")}
                 />
               </div>
               <select
@@ -542,7 +557,7 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
                 {props.mint_counts ? (
                   (renderAllowlistOptions() ?? renderPublicOptions())
                 ) : (
-                  <option value={0}>n/a</option>
+                  <option value={0}>{unavailableLabel}</option>
                 )}
               </select>
             </div>
