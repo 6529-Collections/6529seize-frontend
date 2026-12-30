@@ -11,6 +11,11 @@ import { getDropForgeManualAction } from "@/services/api/drop-forge-api";
 import { upsertMemesMintingClaimAction } from "@/services/api/memes-minting-claims-api";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+jest.mock("wagmi", () => ({
+  ...jest.requireActual("wagmi"),
+  useWaitForTransactionReceipt: () => ({ data: undefined }),
+}));
+
 jest.mock("@/services/api/memes-minting-claims-api", () => ({
   upsertMemesMintingClaimAction: jest.fn(),
 }));
@@ -307,7 +312,7 @@ it("uses the settled backend hash even when this browser remembers a different r
 
 it.each([
   [State.Reserved, "Awaiting wallet"],
-  [State.Submitted, "Submitted"],
+  [State.Submitted, "Sent"],
   [State.Confirmed, "Transaction verified"],
 ] as const)(
   "shows a %s manual batch after reload without blocking Artist",
@@ -414,12 +419,14 @@ it("can register a replacement without releasing the submitted batch", async () 
     false,
     [{ ...reserved, state: State.Submitted, hash: transactionHash }]
   );
-  fireEvent.click(screen.getByText("Register a replacement transaction"));
+  fireEvent.click(screen.getByText("Transaction recovery"));
   expect(screen.queryByText("I didn’t submit")).toBeNull();
   fireEvent.change(screen.getByLabelText("Transaction hash"), {
     target: { value: recordedTransactionHash },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Register transaction" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Register a replacement transaction" })
+  );
   await waitFor(() =>
     expect(recover).toHaveBeenCalledWith(reserved.id, recordedTransactionHash)
   );

@@ -40,6 +40,7 @@ it.each(SUPPORTED_LOCALES)(
     expect(t(locale, "airdropPolicy.networkMuseum")).toBe(
       "Airdrop Policy: Network Museum"
     );
+    expect(t(locale, "dropForge.inline.sent")).toBe("Sent");
     expect(t(locale, "dropForge.admins.confirmAdd")).toBe("Confirm Add Admin");
     expect(t(locale, "dropForge.admins.confirmRevoke")).toBe("Confirm Revoke");
   }

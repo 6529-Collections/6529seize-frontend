@@ -188,5 +188,6 @@ export function coordinateForgeAirdrop(
   return commonApiPost<ApiDropForgeManualRequest, ApiDropForgeManualResponse>({
     endpoint: `${claimPath(contract, claim)}/manual`,
     body,
+    errorMode: "structured",
   });
 }

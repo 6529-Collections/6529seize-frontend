@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isHash, type Hash } from "viem";
+import { useWaitForTransactionReceipt } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -19,7 +20,6 @@ import {
   ApiDropForgeManualRequestOperationEnum as Op,
   type ApiDropForgeManualRequest,
 } from "@/generated/models/ApiDropForgeManualRequest";
-import type { ApiDropForgeAirdropReservation as Reservation } from "@/generated/models/ApiDropForgeAirdropReservation";
 import { coordinateForgeAirdrop } from "@/services/api/drop-forge-api";
 import { forgeLaunchKey } from "@/hooks/drop-forge-query-keys";
 import {
@@ -28,16 +28,17 @@ import {
   recoverAirdrops,
   canDismissReservation,
   sendReservedAirdrop,
+  type AirdropReservationView,
   type ExecuteAirdrop,
 } from "./airdrop-reservation";
 
 interface Reservations {
-  rows: Reservation[];
+  rows: AirdropReservationView[];
   chainId: number;
   recover: (id: string, hash?: Hash) => Promise<void>;
 }
 export const AirdropReservations = createContext<Reservations | null>(null);
-const empty: Reservation[] = [];
+const empty: AirdropReservationView[] = [];
 export function useAirdropReservations({
   chainId,
   contract,
@@ -150,14 +151,18 @@ export function useAirdropReservations({
 function Recovery({
   row,
   recover,
-}: Readonly<{ row: Reservation; recover: Reservations["recover"] }>) {
+  hasSentHash,
+}: Readonly<{
+  row: AirdropReservationView;
+  recover: Reservations["recover"];
+  hasSentHash: boolean;
+}>) {
   const locale = useBrowserLocale();
   const [value, setValue] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const mayDismiss =
-    !row.hash && !row.replacement_hash && canDismissReservation(row.id);
+  const mayDismiss = !hasSentHash && canDismissReservation(row.id);
   const hash = value.trim();
   async function submit(transaction?: Hash) {
     setPending(true);
@@ -193,7 +198,12 @@ function Recovery({
           if (isHash(hash)) void submit(hash);
         }}
       >
-        {t(locale, "dropForge.airdrop.recover")}
+        {t(
+          locale,
+          row.hash
+            ? "dropForge.airdrop.replacement"
+            : "dropForge.airdrop.recover"
+        )}
       </button>
       {mayDismiss && !hash && (
         <button
@@ -236,12 +246,20 @@ function Recovery({
 export function useAirdropRow(action: string, wallets?: string[]) {
   const context = useContext(AirdropReservations);
   const locale = useBrowserLocale();
-  if (!context) return undefined;
-  const row = findAirdropReservation(context.rows, action, wallets);
-  if (!row) return undefined;
+  const row = context && findAirdropReservation(context.rows, action, wallets);
+  const displayHash = row?.replacement_hash ?? row?.hash ?? row?.localHash;
+  const hash = displayHash && isHash(displayHash) ? displayHash : undefined;
+  const receipt = useWaitForTransactionReceipt({
+    chainId: context?.chainId,
+    hash,
+    confirmations: 1,
+    checkReplacement: false,
+    query: { enabled: !!hash && row?.state !== State.Confirmed && !row?.error },
+  });
+  if (!context || !row) return undefined;
   const status = {
     chainId: context.chainId,
-    hash: row.replacement_hash ?? row.hash,
+    hash: displayHash,
   };
   if (row.state === State.Confirmed)
     return {
@@ -251,32 +269,39 @@ export function useAirdropRow(action: string, wallets?: string[]) {
           ? ("transactionVerified" as const)
           : ("completedManually" as const),
       },
+      pending: false,
     };
   const recovery = (
     <Recovery
       key={row.id + (row.hash ?? "")}
       row={row}
       recover={context.recover}
+      hasSentHash={!!hash}
     />
   );
-  if (row.hash && !row.error)
-    return {
-      status: { ...status, key: "submitted" as const },
-      recovery: row.owned ? (
-        <details className="tw-text-sm tw-text-iron-300">
-          <summary className="tw-cursor-pointer tw-py-2">
-            {t(locale, "dropForge.airdrop.replacement")}
-          </summary>
-          {recovery}
-        </details>
-      ) : null,
-    };
+  let key: "reserved" | "sent" | "mined" | "needsReview" = "reserved";
+  if (row.error) key = "needsReview";
+  else if (hash) key = receipt.data?.status === "success" ? "mined" : "sent";
+
+  const recoveryControl = hash ? (
+    <details className="tw-text-sm tw-text-iron-300">
+      <summary className="tw-cursor-pointer tw-py-2">
+        {t(locale, "dropForge.transactionRecovery")}
+      </summary>
+      {recovery}
+    </details>
+  ) : (
+    recovery
+  );
   return {
+    pending: true,
     status: {
       ...status,
-      key: row.error ? ("needsReview" as const) : ("reserved" as const),
-      detail: row.error ?? t(locale, "dropForge.airdrop.reserved"),
+      key,
+      detail:
+        row.error ??
+        (hash ? undefined : t(locale, "dropForge.airdrop.reserved")),
     },
-    recovery: row.owned ? recovery : null,
+    recovery: row.owned ? recoveryControl : null,
   };
 }

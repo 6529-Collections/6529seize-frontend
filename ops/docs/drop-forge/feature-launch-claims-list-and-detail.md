@@ -209,13 +209,16 @@ plan; Launch exposes progress and transaction recovery controls.
     transaction in the wallet history, use **Register transaction** with its
     hash.
   - If you used Speed Up or Cancel, Launch tries to register the replacement.
-    You can also use **Register a replacement transaction** and paste the new
+    You can also open **Transaction recovery**, choose
+    **Register a replacement transaction**, and paste the new
     hash. Launch checks that it replaced the original transaction. A speed-up
     must send the same airdrop. A cancellation must be verified on-chain before
     anyone retries. If verification fails, the batch stays reserved.
-  - **Submitted** means Launch is verifying the transaction. After confirmation,
-    **Transaction verified** appears with an explorer link. The batch stays
-    protected even if you change the **Completed** toggle.
+  - **Sent** means the wallet returned a hash. Launch retries registration in
+    the background while Ethereum providers catch up. The explorer link is
+    available immediately. **On-chain · verifying** means a successful receipt
+    is visible and Launch is still verifying the batch. **Transaction verified**
+    means the batch is complete. Another send stays blocked throughout.
   - You can retry after rejecting the wallet prompt, a known failure before
     submission (such as a network mismatch), or a verified revert. If the
     outcome is uncertain, recover the transaction hash first.

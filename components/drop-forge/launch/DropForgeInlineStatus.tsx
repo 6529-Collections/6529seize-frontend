@@ -31,6 +31,7 @@ type Status = {
     | "waitingInit"
     | "waitingPhase"
     | "reserved"
+    | "sent"
     | "submitted"
     | "mined"
     | "waitingFinalizedSupply"

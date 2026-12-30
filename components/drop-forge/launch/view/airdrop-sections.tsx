@@ -90,7 +90,7 @@ function DropForgeAirdropSummaryActionRow({
             status={airdropStatus(reservation, inlineStatus)}
           />
         }
-        action={showCompletionToggle ? action : undefined}
+        action={showCompletionToggle && !reservation ? action : undefined}
         toggleDisabled={isActionToggleDisabled}
         toggleAriaLabel={t(locale, "dropForge.titleCompletedStatus", {
           title: `${title}`,
@@ -125,7 +125,7 @@ function DropForgeAirdropSummaryActionRow({
           >
             {buttonLabel}
           </button>
-          {completionControl}
+          {!reservation?.pending && completionControl}
           {reservation?.recovery}
         </div>
       </div>
@@ -142,7 +142,7 @@ function airdropStatus(
   const saved = reservation?.status;
   if (!saved) return inline;
   if (
-    saved.key === "submitted" &&
+    (saved.key === "sent" || saved.key === "mined") &&
     inline?.hash &&
     inline.hash.toLowerCase() === saved.hash?.toLowerCase() &&
     (inline.key === "mined" || inline.key === "needsReview")
@@ -579,7 +579,7 @@ export function DropForgeResearchAirdropSection({
             )}
           />
         }
-        action={researchAction}
+        action={reservation ? undefined : researchAction}
         toggleDisabled={isActionToggleDisabled}
         toggleAriaLabel={t(locale, "dropForge.research.completed")}
         onActionToggle={onMintingClaimActionToggle}

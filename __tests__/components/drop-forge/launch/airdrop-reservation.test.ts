@@ -131,6 +131,99 @@ it("replays the saved hash on reload without opening a second wallet prompt", as
   expect(reload.write).not.toHaveBeenCalled();
   expect(localStorage.getItem("drop-forge:airdrop:artist")).toBeNull();
 });
+
+it.each([
+  {
+    status: 409,
+    code: "AIRDROP_TRANSACTION_NOT_VISIBLE",
+    message: "Waiting for transaction",
+  },
+  {
+    status: 400,
+    code: undefined,
+    message:
+      "Manual transaction is not yet available; retain its hash and retry",
+  },
+])(
+  "replays claim 594 through seven publication misses with API $status",
+  async (waiting) => {
+    const phase1 = {
+      action: "PHASE1_AIRDROP",
+      recipients: Array.from({ length: 15 }, (_, i) => ({
+        wallet: `0x${(i + 1).toString(16).padStart(40, "0")}`,
+        amount: 1,
+      })),
+    };
+    const reserved = { ...row, id: "claim-594-phase1", batches: [phase1] };
+    const submitted = { ...reserved, state: State.Submitted, hash };
+    const confirmed = { ...reserved, state: State.Confirmed, hash };
+    const storageKey = "drop-forge:airdrop:claim-594-phase1";
+    const waitingError = Object.assign(new Error(waiting.message), {
+      status: waiting.status,
+      response: { body: { code: waiting.code } },
+    });
+    const first = setup();
+    first.send
+      .mockResolvedValueOnce({
+        lease_id: reserved.id,
+        reservations: [reserved],
+      })
+      .mockRejectedValueOnce(waitingError);
+    await sendReservedAirdrop({ ...first, batch: phase1 });
+    expect(first.write).toHaveBeenCalledTimes(1);
+    expect(first.onUnrecorded).not.toHaveBeenCalled();
+    expect(canDismissReservation(reserved.id)).toBe(false);
+    expect(localStorage.getItem(storageKey)).toBe(hash);
+
+    await jest.isolateModulesAsync(async () => {
+      const { recoverAirdrops: recoverAfterReload } =
+        await import("@/components/drop-forge/launch/airdrop-reservation");
+      const reload = setup();
+      for (let count = 0; count < 6; count++) {
+        reload.send
+          .mockResolvedValueOnce({ lease_id: null, reservations: [reserved] })
+          .mockRejectedValueOnce(waitingError);
+        await expect(
+          recoverAfterReload(reload.send, "needs review")
+        ).resolves.toEqual([{ ...reserved, localHash: hash }]);
+        expect(localStorage.getItem(storageKey)).toBe(hash);
+      }
+      reload.send
+        .mockResolvedValueOnce({ lease_id: null, reservations: [reserved] })
+        .mockResolvedValueOnce({ lease_id: null, reservations: [submitted] })
+        .mockResolvedValueOnce({ lease_id: null, reservations: [confirmed] });
+      await expect(
+        recoverAfterReload(reload.send, "needs review")
+      ).resolves.toEqual([submitted]);
+      expect(localStorage.getItem(storageKey)).toBeNull();
+      await expect(
+        recoverAfterReload(reload.send, "needs review")
+      ).resolves.toEqual([confirmed]);
+      expect(reload.write).not.toHaveBeenCalled();
+      expect(
+        reload.send.mock.calls.every(
+          ([request]) => request.operation !== Op.ReserveAirdrop
+        )
+      ).toBe(true);
+    });
+  }
+);
+
+it("keeps a genuine registration conflict visible and retains the hash", async () => {
+  const rejected = { ...row, id: "different-hash" };
+  const request = setup();
+  request.send
+    .mockResolvedValueOnce({ lease_id: rejected.id, reservations: [rejected] })
+    .mockRejectedValueOnce(
+      Object.assign(
+        new Error("A different transaction is already registered"),
+        { status: 409 }
+      )
+    );
+  await sendReservedAirdrop(request);
+  expect(request.onUnrecorded).toHaveBeenCalledWith(hash);
+  expect(canDismissReservation(rejected.id)).toBe(false);
+});
 it("keeps overlapping allocations distinct by category and recipient", () => {
   for (const state of [State.Reserved, State.Submitted, State.Confirmed]) {
     const reservations = [{ ...row, state }];
@@ -171,7 +264,7 @@ it("keeps the failed batch reserved and recovers independent hashes on reload", 
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce({ reservations: [first, submitted, done] });
   await expect(recoverAirdrops(send, "retry")).resolves.toEqual([
-    { ...first, error: "retry" },
+    { ...first, localHash: hash, error: "retry" },
     submitted,
     done,
   ]);

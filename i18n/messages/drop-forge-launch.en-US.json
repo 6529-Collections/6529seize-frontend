@@ -62,6 +62,7 @@
   "dropForge.inline.waitingPhase": "Waiting for {phase} update",
   "dropForge.inline.reserved": "Awaiting wallet",
   "dropForge.inline.submitted": "Submitted",
+  "dropForge.inline.sent": "Sent",
   "dropForge.inline.mined": "On-chain · verifying",
   "dropForge.inline.transactionVerified": "Transaction verified",
   "dropForge.inline.reverted": "Transaction reverted",
