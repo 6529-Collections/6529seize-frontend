@@ -89,18 +89,25 @@ beforeEach(() => {
 });
 
 describe("IdentityHandleLinks under the name", () => {
-  it("links Change your handle to the handle section on the Identity tab, and opens it", () => {
-    render(
-      <>
-        <IdentityHandleLinks profile={apiIdentity("northlight")} />
-        <OpenSections />
-      </>
-    );
-    const link = screen.getByRole("link", { name: "Change your handle" });
-    expect(link).toHaveAttribute("href", "/northlight#chain-identity-handle");
-    fireEvent.click(link);
-    expect(screen.getByTestId("open")).toHaveTextContent(HANDLE_SECTION);
-  });
+  it.each([true, false])(
+    "opens the handle form on the Identity tab (compact %s)",
+    (compact) => {
+      render(
+        <>
+          <IdentityHandleLinks
+            profile={apiIdentity("northlight")}
+            compact={compact}
+          />
+          <OpenSections />
+        </>
+      );
+      const link = screen.getByRole("link", { name: "Change your handle" });
+      expect(link).toHaveAttribute("href", "/northlight#chain-identity-handle");
+      expect(link.textContent).toBe(compact ? "" : "Change your handle");
+      fireEvent.click(link);
+      expect(screen.getByTestId("open")).toHaveTextContent(HANDLE_SECTION);
+    }
+  );
 
   it("keeps the address the page was opened at", () => {
     mockUser = "0xABC";
@@ -110,34 +117,50 @@ describe("IdentityHandleLinks under the name", () => {
     ).toHaveAttribute("href", "/0xabc#chain-identity-handle");
   });
 
-  it("says Claim a handle while the identity has none", () => {
-    jest
-      .mocked(useChainIdentityData)
-      .mockReturnValue(
-        chainData({ ...chainIdentity("northlight"), handle: null }) as never
+  it.each([true, false])(
+    "shows the Claim a handle link when there is no handle (compact %s)",
+    (compact) => {
+      jest
+        .mocked(useChainIdentityData)
+        .mockReturnValue(
+          chainData({ ...chainIdentity("northlight"), handle: null }) as never
+        );
+      render(
+        <IdentityHandleLinks
+          profile={apiIdentity("northlight")}
+          compact={compact}
+        />
       );
-    render(<IdentityHandleLinks profile={apiIdentity("northlight")} />);
-    expect(
-      screen.getByRole("link", { name: "Claim a handle" })
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Release your handle")).not.toBeInTheDocument();
-  });
+      expect(
+        screen.getByRole("link", { name: "Claim a handle" })
+      ).toHaveTextContent("Claim a handle");
+      expect(screen.queryByText("Release your handle")).not.toBeInTheDocument();
+    }
+  );
 
   it("shows no Release your handle while its screen doesn't exist", () => {
     render(<IdentityHandleLinks profile={apiIdentity("northlight")} />);
     expect(screen.queryByText("Release your handle")).not.toBeInTheDocument();
   });
 
-  it("shows Release your handle beside Change your handle once its screen exists", () => {
-    mockReleaseHref = "/release-screen";
-    render(<IdentityHandleLinks profile={apiIdentity("northlight")} />);
-    expect(
-      screen.getByRole("link", { name: "Release your handle" })
-    ).toHaveAttribute("href", "/release-screen");
-    expect(
-      screen.getByRole("link", { name: "Change your handle" })
-    ).toBeInTheDocument();
-  });
+  it.each([true, false])(
+    "keeps Release your handle reachable when available (compact %s)",
+    (compact) => {
+      mockReleaseHref = "/release-screen";
+      render(
+        <IdentityHandleLinks
+          profile={apiIdentity("northlight")}
+          compact={compact}
+        />
+      );
+      expect(
+        screen.getByRole("link", { name: "Release your handle" })
+      ).toHaveAttribute("href", "/release-screen");
+      expect(
+        screen.getByRole("link", { name: "Change your handle" })
+      ).toBeInTheDocument();
+    }
+  );
 
   it("loads on your own identity, after hydration", async () => {
     render(<IdentityHandleLinksLazy profile={apiIdentity("northlight")} />);

@@ -5,7 +5,10 @@ import {
   CollectedCollectionType,
   type CollectedCard,
 } from "@/entities/IProfile";
-import { expectPersonalCollectedActionsAbsent } from "./profileReadonlyHelpers";
+import {
+  expectPersonalCollectedActionsAbsent,
+  expectProfileTouchTarget,
+} from "./profileReadonlyHelpers";
 import { routeAppKitHostedReads } from "../support/appKitHostedReads";
 import { expectUrlState } from "../support/urlState";
 import {
@@ -856,8 +859,21 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           const preferences = await page
             .getByRole("link", { name: "Preferences", exact: true })
             .boundingBox();
-          expect(edit!.y).toBeGreaterThanOrEqual(bannerBox.y);
-          expect(edit!.y + edit!.height).toBeLessThan(avatarBox.y);
+          // The edit target includes 4px around the visible 36px icon.
+          const bannerBottom = bannerBox.y + bannerBox.height;
+          expect(avatarBox.y + avatarBox.height / 2).toBeCloseTo(
+            bannerBottom,
+            1
+          );
+          expect(edit!.height).toBe(44);
+          expect(edit!.y + 4).toBeGreaterThanOrEqual(bannerBottom + 8);
+          expect(edit!.y + edit!.height).toBeCloseTo(
+            preferences!.y + preferences!.height,
+            0
+          );
+          await expectProfileTouchTarget(
+            page.getByRole("link", { name: "Preferences", exact: true })
+          );
           expect(preferences!.x).toBeGreaterThan(edit!.x);
         } else {
           const follow = await page
@@ -1815,16 +1831,17 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           throw new Error("Owner header controls must have visible bounds");
         }
         expect(editBox.y + editBox.height).toBeLessThan(headingBox.y);
-        if ((page.viewportSize()?.width ?? 0) < 640) {
-          expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
-          expect(preferencesBox.x).toBeGreaterThan(editBox.x);
-        } else {
-          await expect(preferences).toHaveText("Preferences");
-          expect(preferencesBox.y).toBeGreaterThan(editBox.y + editBox.height);
-          expect(preferencesBox.y + preferencesBox.height).toBeLessThan(
-            headingBox.y
-          );
-        }
+        await expect(preferences).toHaveText("");
+        const editCenter = editBox.y + editBox.height / 2;
+        const preferencesCenter = preferencesBox.y + preferencesBox.height / 2;
+        expect(Math.abs(editCenter - preferencesCenter)).toBeLessThanOrEqual(4);
+        expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        expect(preferencesBox.height).toBe(36);
+        expect(preferencesBox.width).toBe(36);
+        await expectProfileTouchTarget(preferences);
+        expect(preferencesBox.y + preferencesBox.height).toBeLessThanOrEqual(
+          headingBox.y
+        );
         expect(preferencesBox.x + preferencesBox.width).toBeGreaterThan(
           (page.viewportSize()?.width ?? 0) - 64
         );
@@ -1909,13 +1926,13 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(input).toHaveCount(0);
     await expect(page.getByText(LONG_ABOUT, { exact: true })).toBeVisible();
     if (isMobile) {
-      const [bio, links, level] = await Promise.all([
+      const [bio, stats, level] = await Promise.all([
         page.getByRole("main").locator("#profile-about").boundingBox(),
-        page.getByRole("main").locator("[data-header-details]").boundingBox(),
+        page.getByRole("main").locator("[data-profile-stats]").boundingBox(),
         page.getByRole("main").locator("[data-profile-level]").boundingBox(),
       ]);
-      expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
-      expect(level!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
+      expect(stats!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+      expect(level!.y).toBeGreaterThanOrEqual(stats!.y + stats!.height);
       await page.getByRole("button", { name: "See more", exact: true }).click();
       await expect(
         page.getByRole("button", { name: "See less", exact: true })
@@ -1932,15 +1949,18 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         level.getByText(/^Level \d+$/).boundingBox(),
         level.boundingBox(),
       ]);
-      expect(name!.y).toBeCloseTo(heading!.y, 0);
+      // The 27px level inset and 21px name inset align the two font sizes.
+      expect(heading!.y - name!.y).toBeCloseTo(6, 0);
       expect(bio!.x).toBeCloseTo(name!.x, 0);
       expect(bio!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
       expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
       expect(chart!.x).toBeGreaterThanOrEqual(bio!.x + bio!.width);
       expect(stats!.x).toBeCloseTo(bio!.x, 0);
       expect(stats!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
-      expect(stats!.y).toBeGreaterThanOrEqual(chart!.y + chart!.height);
-      expect(stats!.x + stats!.width).toBeCloseTo(chart!.x + chart!.width, 0);
+      expect(stats!.y - links!.y - links!.height).toBeCloseTo(34, 0);
+      expect(stats!.width).toBeCloseTo(bio!.width, 0);
+      expect(chart!.width).toBe(500);
+      expect(chart!.x - stats!.x - stats!.width).toBeCloseTo(64, 0);
     }
     await openAboutEditor(page);
     await expect(input).toHaveValue(LONG_ABOUT);
@@ -2194,9 +2214,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     if (isMobile) {
       await page.setViewportSize({ width: 800, height: 900 });
       expect((await edit.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      expect((await preferences.boundingBox())?.height).toBeGreaterThanOrEqual(
-        44
-      );
+      await expectProfileTouchTarget(preferences);
       await activate(edit);
       await activate(page.getByRole("button", { name: "About", exact: true }));
       const back = page.getByRole("button", { name: "Back", exact: true });
@@ -2209,9 +2227,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await page.setViewportSize({ width: 1024, height: 900 });
     if (isMobile) {
       expect((await edit.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      expect((await preferences.boundingBox())?.height).toBeGreaterThanOrEqual(
-        44
-      );
+      await expectProfileTouchTarget(preferences);
     }
     await activate(edit);
     if (isMobile) {
@@ -2389,7 +2405,8 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await page.screenshot({ path: testInfo.outputPath("profile-editor.png") });
     await classification.focus();
     await page.keyboard.press("Enter");
-    await page.keyboard.press("Tab");
+    await expect(classification).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
     await expect(
       page
         .getByRole("dialog", { name: "Edit profile", exact: true })

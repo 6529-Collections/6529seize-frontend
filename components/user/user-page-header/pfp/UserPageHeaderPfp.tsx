@@ -11,7 +11,7 @@ import { getUserProfileHeaderMessage } from "../user-page-header.messages";
 import type { ContentImageView } from "@/components/user/identity-page/useIdentityContent";
 
 const PICTURE_CLASS =
-  "tw-h-20 tw-w-auto tw-max-w-20 tw-rounded-xl tw-bg-iron-800 tw-object-contain sm:tw-h-28 sm:tw-max-w-28";
+  "tw-h-[89px] tw-w-auto tw-max-w-[89px] tw-rounded-xl tw-bg-iron-800 tw-object-contain sm:tw-h-28 sm:tw-max-w-28";
 
 export default function UserPageHeaderPfp({
   profile,
@@ -19,7 +19,9 @@ export default function UserPageHeaderPfp({
   defaultBanner1,
   defaultBanner2,
   content = null,
+  compact = false,
 }: {
+  readonly compact?: boolean;
   readonly profile: ApiIdentity;
   readonly profileLabel: string;
   readonly defaultBanner1: string;
@@ -36,8 +38,7 @@ export default function UserPageHeaderPfp({
       ? getScaledImageUri(profile.pfp, ImageScale.W_200_H_200)
       : null;
   const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
-  const glassWrapperClass =
-    "tw-relative tw-z-10 tw-inline-flex tw-flex-shrink-0 tw-p-0.5 tw-rounded-xl tw-bg-white/10 tw-backdrop-blur-md tw-ring-1 tw-ring-white/20 tw-shadow-2xl";
+  const glassWrapperClass = `tw-relative tw-z-10 tw-inline-flex tw-flex-shrink-0 tw-rounded-xl ${compact ? "" : "lg:tw-bg-white/10 lg:tw-p-0.5 lg:tw-shadow-2xl lg:tw-ring-1 lg:tw-ring-white/20 lg:tw-backdrop-blur-md"}`;
   const alt = getUserProfileHeaderMessage(
     locale,
     "user.profileHeader.pfp.alt",
@@ -65,7 +66,7 @@ export default function UserPageHeaderPfp({
     return (
       <div className={glassWrapperClass}>
         <div
-          className="tw-flex tw-h-20 tw-w-20 tw-items-center tw-justify-center tw-rounded-xl tw-p-1.5 tw-text-center sm:tw-h-28 sm:tw-w-28"
+          className="tw-flex tw-size-[89px] tw-items-center tw-justify-center tw-rounded-xl tw-p-1.5 tw-text-center sm:tw-h-28 sm:tw-w-28"
           style={{
             background: `linear-gradient(45deg, ${defaultBanner1} 0%, ${defaultBanner2} 100%)`,
           }}
@@ -95,7 +96,7 @@ export default function UserPageHeaderPfp({
           key={`${avatarSrc}:${unoptimized}`}
           unoptimized={unoptimized}
           src={avatarSrc}
-          sizes="(min-width: 640px) 112px, 80px"
+          sizes="(min-width: 640px) 112px, 89px"
           onError={() => setFailedAvatarSrc(avatarSrc)}
           alt={alt}
           width="144"
@@ -110,7 +111,7 @@ export default function UserPageHeaderPfp({
     <div className={glassWrapperClass}>
       <div
         aria-hidden="true"
-        className="tw-h-20 tw-w-20 tw-rounded-xl sm:tw-h-28 sm:tw-w-28"
+        className="tw-size-[89px] tw-rounded-xl sm:tw-h-28 sm:tw-w-28"
         style={{
           background: `linear-gradient(45deg, ${defaultBanner1} 0%, ${defaultBanner2} 100%)`,
         }}

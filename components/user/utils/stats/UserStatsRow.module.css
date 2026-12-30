@@ -48,6 +48,11 @@
   @apply tw-text-emerald-500;
 }
 
+.header .rate,
+.summary .rate {
+  @apply tw-text-[#72ecd2];
+}
+
 .compact .rate {
   @apply tw-font-medium;
 }
@@ -57,70 +62,139 @@
 }
 
 .header {
-  @apply tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4;
+  @apply tw-grid tw-max-w-[520px] tw-items-baseline tw-gap-x-[13px] tw-gap-y-[21px];
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
 }
 
-/* Wrap TDH/NIC and Rep/Followers as pairs, using the full text to size each. */
-.pair {
-  @apply tw-grid tw-min-w-0 tw-grid-cols-2 tw-items-baseline;
-  column-gap: inherit;
-  flex: 1 1 max-content;
-}
-
-/* The private Following count loads later. Keep it off the paired rows. */
-.pair + button {
-  @apply tw-basis-full;
-}
-
-.header > *,
-.pair > * {
-  @apply tw-min-w-0 tw-text-left tw-no-underline;
+.header .social > button,
+.header > * {
+  @apply tw-min-w-0 tw-text-start tw-no-underline;
   overflow-wrap: anywhere;
 }
 
+.header .value,
+.summary .value {
+  @apply tw-font-semibold tw-text-iron-50;
+}
+
+.header [data-tdh-day] > .action,
 .header .value {
-  @apply tw-text-lg tw-font-semibold tw-text-iron-50;
+  @apply tw-text-base tw-leading-6;
+}
+
+.header .label,
+.summary .label {
+  @apply tw-font-normal tw-text-iron-400;
 }
 
 .header .label {
-  @apply tw-text-sm tw-font-medium tw-text-iron-300;
-}
-
-.header .rate {
-  @apply tw-font-medium;
+  @apply tw-text-base tw-leading-6;
 }
 
 .header .action {
   @apply desktop-hover:hover:tw-underline;
 }
 
-@container (width < 30rem) {
+/* Keep room for the daily change and the Rep marker in narrow columns. */
+@container (width < 31rem) {
   .header {
     @apply tw-gap-x-2;
-  }
-  .header .value {
-    @apply tw-text-sm;
-  }
-  .header .label {
-    @apply tw-text-xs;
+    grid-template-columns:
+      minmax(min(160px, 40%), 1fr) minmax(min(130px, 31%), 1fr)
+      minmax(0, 1fr);
   }
 }
 
-@container (min-width: 48rem) {
-  .pair {
-    @apply tw-contents;
+.summary {
+  @apply tw-grid tw-items-baseline tw-justify-between tw-gap-x-2 tw-gap-y-[5px];
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  grid-auto-columns: minmax(0, max-content);
+}
+
+/* The fifth item is the owner's private Following count. */
+@container (min-width: 30rem) {
+  .summary:not(:has(.social > :nth-child(2))) {
+    grid-auto-flow: column;
   }
-  .header {
-    @apply tw-grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+@container (min-width: 36rem) {
+  .summary {
+    grid-auto-flow: column;
   }
-  /* Keep Rep at the header midpoint even when Following appears. */
-  [data-profile-stats="split"] .header {
-    @apply lg:tw-grid-cols-[25%_25%_repeat(auto-fit,minmax(8rem,1fr))] lg:tw-gap-x-0;
+}
+
+.social {
+  @apply tw-contents;
+}
+
+.summary .social > button,
+.summary > * {
+  @apply tw-min-w-0 tw-text-start tw-text-sm tw-leading-[21px] tw-no-underline;
+  overflow-wrap: anywhere;
+}
+
+.summary .action,
+.summary .social > button {
+  @apply tw-no-underline desktop-hover:hover:tw-underline;
+}
+
+.summary [data-tdh-day-change] {
+  text-wrap: balance;
+}
+
+.summary .action {
+  @apply tw-text-sm tw-leading-[21px];
+}
+
+.summary .social > button {
+  @apply -tw-my-0.5 tw-min-h-[25px];
+}
+
+@container (width < 30rem) {
+  .summary {
+    @apply tw-grid-cols-2 tw-gap-y-[13px];
   }
-  .header > * + *,
-  .pair > * + *,
-  .pair + .pair > :first-child {
-    @apply tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-800 tw-pl-4;
+
+  .summary .action,
+  .summary .social > button {
+    @apply tw-text-base tw-leading-6;
+  }
+
+  .summary .social {
+    @apply tw-flex tw-flex-col;
+  }
+
+  .summary .social > button {
+    @apply tw-my-0 tw-min-h-6;
+  }
+}
+
+/* Allow a long TDH date a little more room on small phones. */
+@container (width < 21rem) {
+  .summary {
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+  }
+
+  .summary .social > button {
+    @apply tw-tracking-tight;
+  }
+}
+
+@media (768px <= width < 1100px) {
+  .header,
+  .summary {
+    @apply tw-max-w-none tw-gap-x-[13px];
+    grid-template-columns: minmax(max-content, 1fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .header .social,
+  .summary .social {
+    @apply tw-flex tw-flex-col;
+  }
+
+  .summary .action,
+  .summary .social > button {
+    @apply tw-my-0 tw-min-h-6 tw-text-base tw-leading-6;
   }
 }

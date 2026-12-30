@@ -45,6 +45,8 @@ import { ChainReadState, IdentitySection } from "./identityPageUi";
 
 const KEY = [QueryKey.CHAIN_IDENTITY, "identity-page", "history"] as const;
 const TEXT = "tw-m-0 tw-py-4 tw-text-sm tw-leading-6 tw-text-iron-300";
+const UNAVAILABLE_TEXT =
+  "tw-m-0 tw-py-4 tw-text-meta/5 tw-font-normal tw-italic tw-text-iron-500";
 const HISTORY_CARD =
   "tw-@container/history !tw-mt-6 tw-min-w-0 tw-break-words tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 sm:tw-px-5";
 const HISTORY_GRID =
@@ -327,7 +329,9 @@ export function HistoryList({
   if (query.data?.pages[0]?.missing) {
     return (
       <div className={HISTORY_CARD}>
-        <p className={TEXT}>{t(locale, "identityPage.history.unavailable")}</p>
+        <p className={UNAVAILABLE_TEXT}>
+          {t(locale, "identityPage.history.unavailable")}
+        </p>
       </div>
     );
   }
@@ -491,7 +495,9 @@ export default function IdentityHistory({
     content = <ChainReadState state="no-gateway" />;
   else if (!principal)
     content = (
-      <p className={TEXT}>{t(locale, "identityPage.history.unavailable")}</p>
+      <p className={UNAVAILABLE_TEXT}>
+        {t(locale, "identityPage.history.unavailable")}
+      </p>
     );
   else
     content = (
