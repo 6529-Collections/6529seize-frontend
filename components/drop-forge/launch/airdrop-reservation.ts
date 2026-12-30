@@ -7,15 +7,20 @@ import {
   type ApiDropForgeManualRequest as Request,
 } from "@/generated/models/ApiDropForgeManualRequest";
 import type { ApiDropForgeManualResponse as Response } from "@/generated/models/ApiDropForgeManualResponse";
+import {
+  getStructuredApiErrorCode,
+  getStructuredApiErrorStatus,
+} from "@/services/api/common-api";
 
 type Send = (body: Request) => Promise<Response>;
+export type AirdropReservationView = Reservation & { localHash?: Hash };
 export type ExecuteAirdrop = (
   batch: Batch,
   write: () => Promise<Hash>
 ) => Promise<void>;
 
 export function findAirdropReservation(
-  rows: Reservation[],
+  rows: AirdropReservationView[],
   action: string,
   wallets?: string[]
 ) {
@@ -228,6 +233,19 @@ async function registerAirdrop(send: Send, id: string, hash: Hash) {
   return result;
 }
 
+function isWaitingForTransaction(error: unknown) {
+  const status = getStructuredApiErrorStatus(error);
+  return (
+    (status === 409 &&
+      getStructuredApiErrorCode(error) === "AIRDROP_TRANSACTION_NOT_VISIBLE") ||
+    // Older API deployments report the same condition as a specific 400.
+    (status === 400 &&
+      error instanceof Error &&
+      error.message ===
+        "Manual transaction is not yet available; retain its hash and retry")
+  );
+}
+
 // The replacement can arrive before registration succeeds. Match it by
 // original hash, never by the currently selected phase or batch.
 export function rememberReplacement(original: Hash, replacement: Hash) {
@@ -270,13 +288,18 @@ export async function recoverAirdrops(send: Send, retryMessage: string) {
     if (!original || !isHash(original)) continue;
     try {
       response = await recoverBatch(send, row, original, response);
-    } catch {
-      failed.add(row.id);
+    } catch (error) {
+      if (!isWaitingForTransaction(error)) failed.add(row.id);
     }
   }
-  return (response.reservations ?? []).map((row) =>
-    failed.has(row.id) && !row.error ? { ...row, error: retryMessage } : row
-  );
+  return (response.reservations ?? []).map((row): AirdropReservationView => {
+    const localHash = row.owned && !row.hash ? saved(row.id) : undefined;
+    return {
+      ...row,
+      ...(localHash && isHash(localHash) ? { localHash } : {}),
+      ...(failed.has(row.id) && !row.error ? { error: retryMessage } : {}),
+    };
+  });
 }
 
 export function sendReservedAirdrop({
@@ -286,6 +309,7 @@ export function sendReservedAirdrop({
   batch,
   write,
   current,
+  onReserved,
   refresh,
   unavailable,
   onUnrecorded,
@@ -296,6 +320,7 @@ export function sendReservedAirdrop({
   batch: Batch;
   write: () => Promise<Hash>;
   current: () => boolean;
+  onReserved: (id: string) => void;
   refresh: () => void;
   unavailable: string;
   onUnrecorded: (hash: Hash) => void;
@@ -308,6 +333,7 @@ export function sendReservedAirdrop({
       batches: [batch],
     });
     if (!id) throw new Error(unavailable);
+    onReserved(id);
     refresh();
     const rejectUnsent = async () => {
       try {
@@ -348,9 +374,9 @@ export function sendReservedAirdrop({
     const hashSaved = remember(id, hash);
     try {
       await registerAirdrop(send, id, hash);
-    } catch {
+    } catch (error) {
       if (hashSaved) releaseEvidenceLock(id);
-      onUnrecorded(hash);
+      if (!hashSaved || !isWaitingForTransaction(error)) onUnrecorded(hash);
     }
   });
 }

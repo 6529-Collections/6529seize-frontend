@@ -194,8 +194,11 @@ plan; Launch exposes progress and transaction recovery controls.
   - Before opening the wallet, Launch reserves the recipients for that
     airdrop. This also applies with automation off. Another admin can send a
     different batch while yours is pending.
-  - **Awaiting wallet** means a batch is reserved. If you already sent it
-    and the hash is missing, use **Register transaction** with the sending
+  - **Awaiting wallet** means a batch is reserved. Hash recovery stays hidden
+    while your wallet is asking for approval. If the approval screen gets
+    stuck, close the wallet prompt and check wallet history before reloading
+    Launch to open the recovery controls. If you already sent it and
+    the hash is missing, use **Register transaction** with the sending
     wallet. After a reload, Launch retries each locally saved hash. If one
     registration fails, that batch stays reserved and the others keep updating.
     If you entered the wrong hash, check the wallet history and register the
@@ -209,13 +212,21 @@ plan; Launch exposes progress and transaction recovery controls.
     transaction in the wallet history, use **Register transaction** with its
     hash.
   - If you used Speed Up or Cancel, Launch tries to register the replacement.
-    You can also use **Register a replacement transaction** and paste the new
+    You can also open **Transaction recovery**, choose
+    **Register a replacement transaction**, and paste the new
     hash. Launch checks that it replaced the original transaction. A speed-up
     must send the same airdrop. A cancellation must be verified on-chain before
     anyone retries. If verification fails, the batch stays reserved.
-  - **Submitted** means Launch is verifying the transaction. After confirmation,
-    **Transaction verified** appears with an explorer link. The batch stays
-    protected even if you change the **Completed** toggle.
+  - **Submitted** means the wallet returned a hash. Launch retries registration in
+    the background while Ethereum providers catch up. The explorer link is
+    available immediately. **On-chain · verifying** means a successful receipt
+    is visible and Launch is still verifying the batch. **Transaction verified**
+    means the batch is complete. If the receipt shows a revert, Launch shows
+    **Transaction reverted**. Launch keeps **Submitted** after the first
+    receipt timeout. After a second failed check, or if the Ethereum provider
+    returns another error, it shows **Needs review** and keeps checking.
+    Check your wallet history and use **Transaction recovery** if you have a
+    replacement hash. The batch stays reserved until the outcome is verified.
   - You can retry after rejecting the wallet prompt, a known failure before
     submission (such as a network mismatch), or a verified revert. If the
     outcome is uncertain, recover the transaction hash first.
