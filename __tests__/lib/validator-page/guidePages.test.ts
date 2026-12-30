@@ -120,32 +120,32 @@ describe("validator setup guide pages", () => {
       "The validator app doesn't offer all of this yet."
     );
     const validator = identity.indexOf(
-      "Signing rules don't cover your validator."
+      "Check [which wallet counts for validation]"
     );
     expect(rule).toBeGreaterThan(identity.indexOf("## Signing rules"));
     expect(app).toBeGreaterThan(rule);
     expect(validator).toBeGreaterThan(app);
     expect(validator).toBeLessThan(identity.indexOf("## Fees"));
 
+    expect(authorize).toContain("Check that your wallet or identity has TDH.");
     expect(authorize).toContain(
-      "That wallet isn't in your identity, its join is still waiting, or it joined today."
+      "wait until the join takes effect and the next day's TDH includes it"
     );
-    expect(authorize).toContain("or wait until it counts");
 
     expect(keys).not.toContain(
       "a stolen wallet that is long-standing can cancel any change"
     );
     for (const sentence of [
-      "If the stolen wallet is long-standing, they can also add wallets to your identity, up to 16, and remove your other wallets.",
+      "Without signing rules, if the stolen wallet is long-standing, they can also add wallets to your identity, up to 16, and remove your other wallets.",
       // A paragraph of its own, after what any stolen wallet can do.
       "and set and revoke its delegations. They can also let other keys sign for it,",
-      "up to a limit the thief chooses.\n\nIf the stolen wallet is long-standing,",
+      "up to a limit the thief chooses.\n\nWithout signing rules, if the stolen wallet is long-standing,",
       "Without signing rules, such a change waits 7 days when your identity has two or more long-standing wallets, and applies at once when the stolen wallet is the only one. They can remove at once a wallet that is still in its seventh-day wait to become long-standing ([Your identity and wallets](/validator/guide/identity#signing-rules)).",
       "the validator app can't remove the stolen wallet. A stolen wallet that is long-standing could also cancel a removal that waits.",
     ]) {
       expect(keys).toContain(sentence);
     }
-    // Any stolen wallet can let other keys sign, once; the seventh-day
+    // The warning about giving other keys permission appears once; the seventh-day
     // removal gives no date.
     expect(keys.split("let other keys sign for it").length).toBe(2);
     expect(keys).not.toContain(
@@ -159,6 +159,50 @@ describe("validator setup guide pages", () => {
       expect(markdown).not.toMatch(
         /IDENTITY_(JOIN|REMOVE)|POLICY_(SET|CANCEL)|NOT_SENIOR|CHANGE_LIMIT/
       );
+    }
+  });
+
+  it("distinguishes watching, authorizing and qualifying to vote", () => {
+    const start = pageBySlug.get("")?.markdown ?? "";
+    expect(start).toContain("without creating an identity or buying a Meme");
+    expect(start).toContain("follow the network without TDH");
+    expect(start).toContain("cannot move your NFTs or funds");
+    expect(start).toContain("Never copy the [validator folder]");
+    expect(start).toContain(
+      "seed phrase, private key, password or one-time link"
+    );
+    const identity = pageBySlug.get("identity")?.markdown ?? "";
+    expect(identity).toContain("a single wallet counts automatically");
+    expect(identity).toContain("no validator counts until the rules pick one");
+    expect(identity).toContain(
+      "Delegation doesn't make it part of your identity"
+    );
+    const authorize = pageBySlug.get("authorize")?.markdown ?? "";
+    expect(authorize).toContain("replaces the whole list of validator keys");
+    expect(authorize).toContain("Reject any mismatch, transaction or fee");
+    for (const { markdown } of VALIDATOR_GUIDE_PAGES) {
+      expect(markdown).not.toContain(
+        "Signing rules don't cover your validator"
+      );
+      expect(markdown).not.toContain("any of them works");
+    }
+  });
+
+  it("explains why a signer can have zero votes or proposals", () => {
+    const check = pageBySlug.get("check")?.markdown ?? "";
+    for (const detail of [
+      "00:15 UTC",
+      "19:00 UTC",
+      "22:00 UTC",
+      "If your key misses the cutoff",
+      "a voting slot about every four minutes",
+      "days without proposing a block",
+      "Included votes can earn $fake6529",
+      "TDH signature for that day",
+      "the network applies the next TDH day",
+      "vest over 90 days",
+    ]) {
+      expect(check).toContain(detail);
     }
   });
 
