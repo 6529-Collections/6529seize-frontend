@@ -19,7 +19,7 @@ import {
 } from "../support/e2ee/e2eeSandboxSession";
 import {
   enroll,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   expectMessage,
   gotoPath,
   notice,
@@ -125,7 +125,7 @@ test.describe("Encrypted messages post-quantum approval @medium @local-only @e2e
 
     // On its next start the laptop pins the enrolment and signs its own
     // approval in its signing worker.
-    await gotoPath(laptop.page, ENCRYPTED_ROUTE);
+    await gotoPath(laptop.page, INBOX_ROUTE);
     await expect
       .poll(
         async () =>
@@ -159,7 +159,7 @@ test.describe("Encrypted messages post-quantum approval @medium @local-only @e2e
     const code = (await codeOutput.textContent())?.trim() ?? "";
 
     // The laptop approves it with that code.
-    await gotoPath(laptop.page, ENCRYPTED_ROUTE);
+    await gotoPath(laptop.page, INBOX_ROUTE);
     await expect(
       laptop.page.getByText(e2eeMessagePattern("e2ee.pq.pending.title"))
     ).toBeVisible({ timeout: E2EE_SYNC_TIMEOUT_MS });
@@ -198,7 +198,7 @@ test.describe("Encrypted messages post-quantum approval @medium @local-only @e2e
         { timeout: DEVICE_ADD_TIMEOUT_MS }
       )
       .toBe(true);
-    await gotoPath(phone.page, ENCRYPTED_ROUTE);
+    await gotoPath(phone.page, INBOX_ROUTE);
     await expect(waiting).toHaveCount(0, { timeout: E2EE_SYNC_TIMEOUT_MS });
     await openConversationFromList(phone.page, "bob");
     await sendMessage(bob.page, "Welcome, new phone.");

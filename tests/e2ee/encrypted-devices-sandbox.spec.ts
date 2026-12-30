@@ -600,7 +600,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
       await expectNoHorizontalOverflow(page);
 
       // The inbox keeps a labelled entry to Devices & security on phones.
-      await gotoPath(page, ENCRYPTED_ROUTE);
+      await gotoPath(page, INBOX_ROUTE);
       await expect(
         page.getByRole("link", { name: e2eeMessage("e2ee.devices.open") })
       ).toContainText(e2eeMessage("e2ee.action.devicesShort"), {
