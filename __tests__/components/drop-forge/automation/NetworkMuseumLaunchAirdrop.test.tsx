@@ -13,7 +13,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 jest.mock("wagmi", () => ({
   ...jest.requireActual("wagmi"),
-  useWaitForTransactionReceipt: () => ({ data: undefined }),
+  usePublicClient: () => undefined,
 }));
 
 jest.mock("@/services/api/memes-minting-claims-api", () => ({
@@ -312,7 +312,7 @@ it("uses the settled backend hash even when this browser remembers a different r
 
 it.each([
   [State.Reserved, "Awaiting wallet"],
-  [State.Submitted, "Sent"],
+  [State.Submitted, "Submitted"],
   [State.Confirmed, "Transaction verified"],
 ] as const)(
   "shows a %s manual batch after reload without blocking Artist",

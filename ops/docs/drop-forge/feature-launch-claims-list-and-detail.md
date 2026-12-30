@@ -195,7 +195,9 @@ plan; Launch exposes progress and transaction recovery controls.
     airdrop. This also applies with automation off. Another admin can send a
     different batch while yours is pending.
   - **Awaiting wallet** means a batch is reserved. Hash recovery stays hidden
-    while your wallet is asking for approval. If you already sent it and
+    while your wallet is asking for approval. If the approval screen gets
+    stuck, close the wallet prompt and check wallet history before reloading
+    Launch to open the recovery controls. If you already sent it and
     the hash is missing, use **Register transaction** with the sending
     wallet. After a reload, Launch retries each locally saved hash. If one
     registration fails, that batch stays reserved and the others keep updating.
@@ -215,11 +217,13 @@ plan; Launch exposes progress and transaction recovery controls.
     hash. Launch checks that it replaced the original transaction. A speed-up
     must send the same airdrop. A cancellation must be verified on-chain before
     anyone retries. If verification fails, the batch stays reserved.
-  - **Sent** means the wallet returned a hash. Launch retries registration in
+  - **Submitted** means the wallet returned a hash. Launch retries registration in
     the background while Ethereum providers catch up. The explorer link is
     available immediately. **On-chain · verifying** means a successful receipt
     is visible and Launch is still verifying the batch. **Transaction verified**
-    means the batch is complete. Another send stays blocked throughout.
+    means the batch is complete. If the receipt shows a revert, Launch shows
+    **Transaction reverted**. If the receipt check times out, Launch shows
+    **Needs review**. The batch stays reserved until the outcome is verified.
   - You can retry after rejecting the wallet prompt, a known failure before
     submission (such as a network mismatch), or a verified revert. If the
     outcome is uncertain, recover the transaction hash first.

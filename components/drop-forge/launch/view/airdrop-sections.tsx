@@ -142,10 +142,12 @@ function airdropStatus(
   const saved = reservation?.status;
   if (!saved) return inline;
   if (
-    (saved.key === "sent" || saved.key === "mined") &&
+    (saved.key === "submitted" || saved.key === "mined") &&
     inline?.hash &&
     inline.hash.toLowerCase() === saved.hash?.toLowerCase() &&
-    (inline.key === "mined" || inline.key === "needsReview")
+    (inline.key === "mined" ||
+      inline.key === "needsReview" ||
+      inline.key === "reverted")
   ) {
     return inline;
   }

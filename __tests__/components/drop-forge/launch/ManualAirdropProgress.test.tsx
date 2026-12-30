@@ -4,13 +4,13 @@ import type { AirdropReservationView } from "@/components/drop-forge/launch/aird
 import { DropForgeSubscriptionAirdropSections } from "@/components/drop-forge/launch/view/airdrop-sections";
 import { ApiDropForgeAirdropReservationStateEnum as State } from "@/generated/models/ApiDropForgeAirdropReservation";
 
-let mockReceiptStatus: "success" | undefined;
+const mockWaitForReceipt = jest.fn();
 jest.mock("wagmi", () => ({
   ...jest.requireActual("wagmi"),
-  useWaitForTransactionReceipt: () => ({
-    data: mockReceiptStatus ? { status: mockReceiptStatus } : undefined,
-  }),
+  usePublicClient: () => ({ waitForTransactionReceipt: mockWaitForReceipt }),
 }));
+
+beforeEach(() => mockWaitForReceipt.mockReset());
 
 const hash = `0x${"ab".repeat(32)}` as const;
 const recipients = Array.from({ length: 15 }, (_, i) => ({
@@ -76,14 +76,15 @@ it("keeps hash recovery hidden for the batch currently awaiting a signature", ()
   ).toBeVisible();
 });
 
-it("shows one status for claim 594 from the saved wallet hash to verified", () => {
-  mockReceiptStatus = undefined;
+it("shows one status for claim 594 from the saved wallet hash to verified", async () => {
+  const receipt = Promise.withResolvers<{ status: "success" }>();
+  mockWaitForReceipt.mockReturnValueOnce(receipt.promise);
   const write = jest.fn();
   const { rerender } = render(renderPhase1([], write));
   // The legacy completion toggle remains available without a reservation.
   expect(screen.getByRole("checkbox")).toBeChecked();
   rerender(renderPhase1([{ ...reserved, localHash: hash }], write));
-  expect(screen.getByText("Sent")).toBeVisible();
+  expect(screen.getByText("Submitted")).toBeVisible();
   expect(screen.getByRole("link", { name: /view tx/i })).toHaveAttribute(
     "href",
     `https://etherscan.io/tx/${hash}`
@@ -99,12 +100,12 @@ it("shows one status for claim 594 from the saved wallet hash to verified", () =
   fireEvent.click(airdrop);
   expect(write).not.toHaveBeenCalled();
 
-  mockReceiptStatus = "success";
   rerender(
     renderPhase1([{ ...reserved, hash, state: State.Submitted }], write)
   );
-  expect(screen.getByText("On-chain · verifying")).toBeVisible();
-  expect(screen.queryByText("Sent")).toBeNull();
+  receipt.resolve({ status: "success" });
+  expect(await screen.findByText("On-chain · verifying")).toBeVisible();
+  expect(screen.queryByText("Submitted")).toBeNull();
   expect(screen.queryByRole("checkbox")).toBeNull();
 
   rerender(
@@ -114,4 +115,53 @@ it("shows one status for claim 594 from the saved wallet hash to verified", () =
   expect(screen.queryByText("Transaction recovery")).toBeNull();
   expect(screen.queryByRole("checkbox")).toBeNull();
   expect(airdrop).toBeDisabled();
+});
+
+it.each([
+  {
+    label: "Transaction reverted",
+    receipt: () => Promise.resolve({ status: "reverted" }),
+  },
+  {
+    label: "Needs review",
+    receipt: () => Promise.reject(new Error("Receipt wait timed out")),
+  },
+])(
+  "shows $label without enabling a duplicate send",
+  async ({ label, receipt }) => {
+    mockWaitForReceipt.mockImplementationOnce(receipt);
+    render(
+      renderPhase1([{ ...reserved, hash, state: State.Submitted }], jest.fn())
+    );
+
+    expect(await screen.findByText(label)).toBeVisible();
+    expect(screen.queryByText("Submitted")).toBeNull();
+    expect(screen.getByText("Transaction recovery")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /airdrop subscriptions/i })
+    ).toBeDisabled();
+  }
+);
+
+it("preserves replacement input and focus when Launch registers the local hash", () => {
+  const receipt = Promise.withResolvers();
+  mockWaitForReceipt.mockReturnValueOnce(receipt.promise);
+  const write = jest.fn();
+  const { rerender } = render(
+    renderPhase1([{ ...reserved, localHash: hash }], write)
+  );
+  const details = screen.getByText("Transaction recovery").closest("details");
+  expect(details).not.toBeNull();
+  if (details) details.open = true;
+  const field = screen.getByLabelText("Transaction hash");
+  field.focus();
+  fireEvent.change(field, { target: { value: "0x12" } });
+
+  rerender(
+    renderPhase1([{ ...reserved, hash, state: State.Submitted }], write)
+  );
+
+  expect(screen.getByLabelText("Transaction hash")).toBe(field);
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue("0x12");
 });

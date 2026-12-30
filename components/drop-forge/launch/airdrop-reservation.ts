@@ -376,7 +376,7 @@ export function sendReservedAirdrop({
       await registerAirdrop(send, id, hash);
     } catch (error) {
       if (hashSaved) releaseEvidenceLock(id);
-      if (!isWaitingForTransaction(error)) onUnrecorded(hash);
+      if (!hashSaved || !isWaitingForTransaction(error)) onUnrecorded(hash);
     }
   });
 }
