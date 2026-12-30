@@ -14122,21 +14122,22 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(dialog).toHaveCount(0);
       expect(sandbox.requests).toHaveLength(1);
       expect(sandbox.requests[0]?.body).toMatchObject({ value: -25 });
-      await expect(
-        detail.getByText("Your vote", { exact: true })
-      ).toBeVisible();
-      await expect(detail.getByText("-25", { exact: true })).toBeVisible();
-      const editVote = detail.getByRole("button", {
-        name: "Edit vote",
+      await expect(detail.getByText("Your vote", { exact: true })).toHaveCount(
+        0
+      );
+      await expect(detail.getByText("-25", { exact: true })).toHaveCount(0);
+      const reopenVote = detail.getByRole("button", {
+        name: "Vote",
         exact: true,
       });
-      await editVote.focus();
-      await expect(editVote).toBeFocused();
+      await expect(reopenVote).toHaveCSS("height", "40px");
+      await reopenVote.focus();
+      await expect(reopenVote).toBeFocused();
       await page.screenshot({
-        path: testInfo.outputPath("edit-vote.png"),
+        path: testInfo.outputPath("saved-vote.png"),
         animations: "disabled",
       });
-      await editVote.press("Enter");
+      await reopenVote.press("Enter");
       await dialog
         .getByRole("button", { name: "Numeric", exact: true })
         .click();
@@ -22942,7 +22943,6 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       sandbox.onlyCompetition("alpha");
       const currentVote = surface === "web" ? 0 : 25;
       sandbox.setVote("alpha", currentVote);
-      const voteLabel = currentVote === 0 ? "Vote" : "Edit vote";
       await sandbox.legacyPrimary("alpha");
       const response = await page.request.get(
         `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
@@ -23030,7 +23030,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const inlineCard = overlay.getByTestId("main-stage-inline-vote");
       const inlineTotal = inlineCard.getByText("TDH Total", { exact: true });
       const inlineVote = inlineCard.getByRole("button", {
-        name: voteLabel,
+        name: "Vote",
         exact: true,
       });
       const body = overlay.getByText(description, { exact: false });
@@ -23041,9 +23041,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(body).toBeVisible();
       await expect(inlineVote).toBeVisible();
       await expect(inlineVote).toHaveCSS("height", "40px");
-      if (currentVote) {
-        await expect(inlineCard.getByText("25", { exact: true })).toBeVisible();
-      }
+      await expect(inlineCard.getByText("25", { exact: true })).toHaveCount(0);
+      await expect(
+        inlineCard.getByText("Your vote", { exact: true })
+      ).toHaveCount(0);
       await expect(inlineVote).toHaveCSS(
         "background-color",
         "rgb(236, 236, 238)"
@@ -23116,7 +23117,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
 
       const stickyVote = sticky.getByRole("button", {
-        name: voteLabel,
+        name: "Vote",
         exact: true,
       });
       const scrollToBottom = () =>
@@ -23133,9 +23134,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         style: "nextjs-portal { visibility: hidden; }",
         scale: "css",
       });
-      if (currentVote) {
-        await expect(sticky.getByText("25", { exact: true })).toBeVisible();
-      }
+      await expect(sticky.getByText("25", { exact: true })).toHaveCount(0);
+      await expect(sticky.getByText("Your vote", { exact: true })).toHaveCount(
+        0
+      );
       await expect(sticky).toContainText("1,234,567,890");
       await expect(sticky).toContainText("2,345,678,901");
       await expect(sticky).toContainText("TDH Total");
@@ -23187,6 +23189,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         name: "Vote for this artwork",
       });
       await expect(voteHeading).toBeVisible();
+      await expect(voteSheet.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        `${currentVote} TDH`
+      );
       await voteSheet
         .getByRole("button", { name: "Close", exact: true })
         .click();
@@ -23198,6 +23204,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(stickyVote).toBeHidden();
       await inlineVote.tap();
       await expect(voteHeading).toBeVisible();
+      await expect(voteSheet.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        `${currentVote} TDH`
+      );
       expect(sandbox.requests).toEqual([]);
       await expectNoHorizontalOverflow(page);
       if (surface === "android") {
@@ -23212,14 +23222,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           });
           globalThis.dispatchEvent(new Event("languagechange"));
         });
-        const edit = page
+        const germanVote = page
           .getByTestId("main-stage-inline-vote")
-          .getByRole("button", { name: "Stimme ändern", exact: true });
-        await expect(edit).toBeVisible();
-        await edit.scrollIntoViewIfNeeded();
+          .getByRole("button", { name: "Abstimmen", exact: true });
+        await expect(germanVote).toBeVisible();
+        await germanVote.scrollIntoViewIfNeeded();
         await expectNoHorizontalOverflow(page);
         await page.screenshot({
-          path: testInfo.outputPath("edit-vote-de.png"),
+          path: testInfo.outputPath("vote-de.png"),
           animations: "disabled",
         });
       }

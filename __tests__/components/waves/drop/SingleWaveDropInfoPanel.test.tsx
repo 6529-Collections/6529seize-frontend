@@ -173,25 +173,29 @@ describe("SingleWaveDropInfoPanel", () => {
     );
   });
 
-  it.each([5, -1234])("shows the saved vote %i until reset", (rating) => {
-    const { rerender } = render(
-      <SingleWaveDropInfoPanel
-        drop={{ ...baseDrop, context_profile_context: { rating } }}
-      />
-    );
-    expect(screen.getByText("Your vote").parentElement).toHaveTextContent(
-      rating < 0 ? "-1,234 Rep" : "5 Rep"
-    );
-    expect(screen.getByRole("button", { name: "Edit vote" })).toBeVisible();
+  it.each([5, -1234])(
+    "keeps vote %i inside the dialog before and after a reset",
+    (rating) => {
+      const { rerender } = render(
+        <SingleWaveDropInfoPanel
+          drop={{ ...baseDrop, context_profile_context: { rating } }}
+        />
+      );
+      expect(screen.queryByText("Your vote")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(rating < 0 ? "-1,234" : "5")
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
 
-    rerender(
-      <SingleWaveDropInfoPanel
-        drop={{ ...baseDrop, context_profile_context: { rating: 0 } }}
-      />
-    );
-    expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
-    expect(screen.queryByText("Your vote")).not.toBeInTheDocument();
-  });
+      rerender(
+        <SingleWaveDropInfoPanel
+          drop={{ ...baseDrop, context_profile_context: { rating: 0 } }}
+        />
+      );
+      expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
+      expect(screen.queryByText("Your vote")).not.toBeInTheDocument();
+    }
+  );
 
   it("hides Vote and keeps the modal closed when voting is locked", () => {
     render(
@@ -212,7 +216,7 @@ describe("SingleWaveDropInfoPanel", () => {
   it("closes an open modal when voting becomes locked", () => {
     const { rerender } = render(<SingleWaveDropInfoPanel drop={baseDrop} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit vote" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vote" }));
     expect(screen.getByTestId("voting-modal")).toHaveAttribute(
       "data-open",
       "true"

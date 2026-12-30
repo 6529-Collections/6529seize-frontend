@@ -2,8 +2,8 @@ import {
   getViewerVote,
   hasSavedVote,
   SavedVote,
-  VoteEditorAction,
 } from "@/components/voting/VoteEditorAction";
+import Button from "@/components/utils/button/Button";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { Tooltip } from "react-tooltip";
@@ -119,19 +119,15 @@ export const WaveDropVoteSummary = ({
       </div>
 
       {canShowVote && (
-        <div
-          className={clsx(
-            "tw-flex tw-min-w-0 tw-grow tw-items-center",
-            !isBar && hasSavedVote(vote) && "tw-ps-4"
-          )}
+        <Button
+          type="button"
+          onClick={onVoteClick}
+          variant="primary"
+          size="md"
+          className={clsx("tw-ms-auto", isBar && "tw-min-h-11")}
         >
-          <VoteEditorAction
-            vote={vote}
-            onClick={onVoteClick}
-            variant="primary"
-            className={isBar ? "tw-min-h-11" : undefined}
-          />
-        </div>
+          {t(locale, "waves.myVotes.vote")}
+        </Button>
       )}
       {showFinalVote && (
         <div className={clsx("tw-min-w-0 tw-text-sm", !isBar && "tw-px-4")}>

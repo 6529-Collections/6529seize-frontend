@@ -1296,8 +1296,9 @@ Competition list corrections: My Votes includes only active nonzero votes; archi
 Voting help records use **Explain vote** for public rationale replies in My Votes and voting dialogs. The My Votes record describes shared desktop/mobile balance-first controls, Select / Done, loaded-row reset confirmation, rank beside the title, matching stats typography, grouped resting numbers, signed keyboard entry, changed-only Save, Enter submission and public rationale replies. Desktop uses bordered Explain vote and solid Save vote buttons; mobile explanations remain quiet text. Desktop range help remains visible; mobile help appears on focus or error. Mobile uses long-press selection and 56px cropped previews with full artwork on opening. Desktop fits votes on one row where space permits and keeps checkboxes visible at rest, supports selecting through row-background clicks, and aligns stats beneath the handle with its profile image. Reduced motion removes movement and scaling. The record keeps Slider / Numeric entry in submission popups distinct from My Votes.
 
 The `waves.reactions-voting` record explains where to find **Edit vote**
-on leaderboard cards, participation drops and open submissions. In the
-Memes leaderboard grid, the button shows the saved amount, such as
+on leaderboard cards and participation drops. On an open submission,
+**Vote** opens the form with the saved amount or zero. In the Memes
+leaderboard grid, the button shows the saved amount, such as
 **You: 69 TDH**, and opens the editor. The Memes list shows **Your vote**
 with the totals and **Edit vote** beside the voter count. In Active Submissions and
 participant entries, the controls show the saved amount

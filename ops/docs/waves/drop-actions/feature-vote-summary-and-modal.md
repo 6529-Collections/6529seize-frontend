@@ -2,8 +2,9 @@
 
 ## Overview
 
-Choose **Vote** on a submission, leaderboard card or participation drop.
-To change a vote, choose **Edit vote**. In the Memes leaderboard list,
+On an open drop, choose **Vote** to see or change your saved amount.
+On leaderboard cards and participation drops, choose **Vote** for a first
+vote or **Edit vote** to change it. In the Memes leaderboard list,
 **Your vote** appears beside the totals or below them on narrow cards.
 Choose **Edit vote** next to the voter count. In the Memes grid, choose the
 blue button showing your amount, such as **You: 69 TDH**. Opening the form
@@ -33,8 +34,8 @@ distribution with signed positive and negative highlights.
 
 - Open a non-chat drop in single-drop view.
 - Review the summary strip.
-- On a phone, you can also use **Vote** or **Edit vote** at the bottom of the
-  screen after scrolling past the total on a Main Stage submission.
+- On a phone, scroll past the total on a Main Stage submission to find
+  **Vote** at the bottom of the screen.
 
 ## User Journey
 
@@ -43,8 +44,8 @@ distribution with signed positive and negative highlights.
    - current total
    - projected total with tooltip when projection differs
    - credit label
-   - your vote amount if you already voted
-3. Select **Vote** or **Edit vote** to open **Vote for this artwork**.
+3. Select **Vote** to open **Vote for this artwork**. The form shows your
+   saved amount or zero if you have no vote.
 4. Use the compact `Slider` / `Numeric` tabs beside `Your vote` and set the
    amount. Where available, the chat-icon `Explain vote` control opens its
    reply field on a separate row.
@@ -94,8 +95,8 @@ ranking, and voting rules retain their usual meaning.
 ## Common Scenarios
 
 - Eligible viewers vote directly from single-drop detail.
-- Both positive and negative votes show **Edit vote** while you can vote.
-  Resetting the amount to zero brings back **Vote**.
+- The button on an open drop still reads **Vote** after you save a
+  positive or negative amount.
 - When voting ends or the submission wins, you can still see the total and
   your nonzero vote under **Your votes**. You can no longer edit it.
 - Default and Memes single-drop panels use the same bottom sheet as

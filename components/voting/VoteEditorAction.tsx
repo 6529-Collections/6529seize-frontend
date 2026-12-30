@@ -99,7 +99,7 @@ export type VoteButtonVariant =
 interface VoteEditorActionProps {
   readonly vote: ViewerVote;
   readonly onClick: () => void;
-  readonly variant?: VoteButtonVariant | "primary";
+  readonly variant?: VoteButtonVariant;
   readonly className?: string | undefined;
   readonly disabledReason?: string | null | undefined;
   readonly children?: ReactNode;
@@ -115,32 +115,30 @@ export function VoteEditorAction({
   children,
 }: VoteEditorActionProps) {
   const editing = hasSavedVote(vote);
-  const detail = variant === "primary";
   const summary = variant === "summaryVote";
   const standalone = variant === "galleryVote" || summary;
-  const cardSize = summary ? "sm" : null;
   const compactAmount =
     variant === "galleryVote" && Math.abs(vote.amount) >= 1_000;
   const action = (
     <Button
       type="button"
       variant={standalone ? "leaderboardVote" : variant}
-      size={detail ? "md" : cardSize}
+      size={summary ? "sm" : null}
       disabled={Boolean(disabledReason)}
       onClick={(event) => {
         event.stopPropagation();
         onClick();
       }}
       className={clsx(
-        "tw-min-w-0",
-        detail && editing ? "tw-max-w-[60%]" : "tw-max-w-full",
-        detail && "tw-ms-auto",
-        summary && COMPACT_ACTION_TOUCH_TARGET_CLASS,
-        !detail &&
-          !summary && [
-            "tw-min-h-9 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
-            compactAmount ? "tw-px-1.5 @[10rem]/vote-slot:tw-px-3" : "tw-px-3",
-          ],
+        "tw-min-w-0 tw-max-w-full",
+        summary
+          ? COMPACT_ACTION_TOUCH_TARGET_CLASS
+          : [
+              "tw-min-h-9 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+              compactAmount
+                ? "tw-px-1.5 @[10rem]/vote-slot:tw-px-3"
+                : "tw-px-3",
+            ],
         className
       )}
     >
@@ -170,14 +168,7 @@ export function VoteEditorAction({
   );
   if (!editing || standalone || variant === "action") return button;
   return (
-    <span
-      className={clsx(
-        "tw-flex tw-min-w-0 tw-max-w-full tw-items-center tw-gap-2",
-        detail
-          ? "tw-grow tw-text-sm"
-          : "tw-flex-wrap tw-justify-between tw-text-xs max-md:tw-w-full"
-      )}
-    >
+    <span className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-text-xs max-md:tw-w-full">
       <SavedVote vote={vote} />
       {button}
     </span>
