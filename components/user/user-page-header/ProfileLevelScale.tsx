@@ -14,9 +14,18 @@ import { formatInteger, formatNumber, formatPercent } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { levelWindow, threshold } from "./profileLevelRange";
-import ProfileLevelExplorer from "./ProfileLevelExplorer";
+import dynamic from "next/dynamic";
 import ProfileLevelTooltip from "./ProfileLevelTooltip";
 import { levelGap } from "./user-page-header.messages";
+
+const ProfileLevelExplorer = dynamic(() => import("./ProfileLevelExplorer"), {
+  loading: () => (
+    <div
+      aria-busy="true"
+      className="tw-mt-5 tw-h-64 tw-rounded-xl tw-bg-iron-950"
+    />
+  ),
+});
 
 type Outlet = RefObject<HTMLDivElement | null>;
 type Selection = {

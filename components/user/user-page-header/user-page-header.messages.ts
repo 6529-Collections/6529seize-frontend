@@ -17,7 +17,7 @@ type UserProfileHeaderMessageKey = Extract<
 
 type MessageParams = Record<string, string | number>;
 
-export function levelPointsKey(locale: MessageLocale, amount: number) {
+function levelPointsKey(locale: MessageLocale, amount: number) {
   return `identityPage.scale.points.${selectPluralCategory(locale, amount)}` as const;
 }
 

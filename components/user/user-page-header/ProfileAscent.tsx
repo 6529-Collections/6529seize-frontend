@@ -9,13 +9,21 @@ import "@/i18n/namespaces/identity-page";
 import { levelCost, threshold } from "./profileLevelRange";
 import { count, firstLevel, lastExactLevel } from "./profileChartModel";
 import type { LevelChart } from "./ProfileLevelScale";
-import { ProfileLevelComparison } from "./ProfileLevelExplorer";
+import dynamic from "next/dynamic";
 import { ProfileLevelPlot } from "./ProfileLevelPlot";
 import ProfileLevelTooltip from "./ProfileLevelTooltip";
 import {
   levelStepCost,
   SELECTED_LEVEL_HINT,
 } from "./user-page-header.messages";
+
+const ProfileLevelComparison = dynamic(
+  () =>
+    import("./ProfileLevelExplorer").then(
+      (module) => module.ProfileLevelComparison
+    ),
+  { loading: () => <div aria-busy="true" className="tw-h-96" /> }
+);
 
 const control =
   "tw-min-h-9 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-text-xs tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-primary-300 disabled:tw-opacity-50";

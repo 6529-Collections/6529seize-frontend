@@ -42,7 +42,7 @@ import type { IdentityContent } from "@/lib/identity-content/profileContent";
 import { useHeaderDocument } from "./useHeaderDocument";
 import UserPageHeaderStats from "./stats/UserPageHeaderStats";
 import UserPageHeaderSubscriptionStatus from "./UserPageHeaderSubscriptionStatus";
-import UserPageHeaderEditProfile from "./UserPageHeaderEditProfile";
+import dynamic from "next/dynamic";
 import UserPageHeaderEditProfileDesktop from "./UserPageHeaderEditProfileDesktop";
 import BlockedProfileHeaderIndicator from "./BlockedProfileHeaderIndicator";
 import ProfileHeaderRelationshipActions, {
@@ -63,6 +63,18 @@ import {
   PROFILE_HEADER_ROW_ACTION_CLASS,
   PROFILE_MOBILE_ACTION_CLASS,
 } from "./user-page-header-surface";
+
+const UserPageHeaderEditProfile = dynamic(
+  () => import("./UserPageHeaderEditProfile"),
+  {
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="tw-size-11 touch-only:tw-size-11 sm:tw-size-10"
+      />
+    ),
+  }
+);
 
 type Props = {
   readonly profile: ApiIdentity;

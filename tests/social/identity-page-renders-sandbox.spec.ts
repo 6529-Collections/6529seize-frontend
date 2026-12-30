@@ -1,3 +1,4 @@
+import { expectProfileTouchTarget } from "./profileReadonlyHelpers";
 import fs from "node:fs";
 import path from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
@@ -988,20 +989,7 @@ for (const width of WIDTHS) {
             expect(settings!.height).toBe(status!.height);
             expect(settings!.x - status!.x - status!.width).toBeCloseTo(8, 0);
             for (const control of [coverage, preferences]) {
-              const hasFullTapArea = await control.evaluate((link) => {
-                const { x, y, width, height } = link.getBoundingClientRect();
-                const cx = x + width / 2;
-                const cy = y + height / 2;
-                const hits = (left: number, top: number) =>
-                  link.contains(document.elementFromPoint(left, top));
-                return (
-                  hits(cx, cy - 21.5) &&
-                  hits(cx, cy + 21.5) &&
-                  hits(cx - 21.5, cy) &&
-                  hits(cx + 21.5, cy)
-                );
-              });
-              expect(hasFullTapArea).toBe(true);
+              await expectProfileTouchTarget(control);
             }
             for (const property of [
               "background-color",
@@ -2454,6 +2442,7 @@ for (const width of WIDTHS) {
           }
           await expectNoHorizontalOverflow(page);
         }
+        await page.setViewportSize(width.viewport);
       }
       if (width.name === "768") {
         await page.evaluate(() => {

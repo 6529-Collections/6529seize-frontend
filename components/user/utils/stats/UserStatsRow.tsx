@@ -121,7 +121,7 @@ function TdhDayRoom({
   );
 }
 
-export function TdhDayChange({
+function TdhDayChange({
   rate,
   day: tdhDay,
   names: tdhDayNames,
