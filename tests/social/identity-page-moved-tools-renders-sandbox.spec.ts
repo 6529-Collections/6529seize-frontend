@@ -1351,43 +1351,55 @@ async function expectRatingLine(
   mobile: boolean,
   browserName: string
 ) {
+  const rating = { name: "REP and NIC", exact: true };
   const line = page
-    .getByRole("region", { name: "REP and NIC", exact: true })
-    .locator("#chain-identity-rating");
-  const label = line.getByText("REP left to give", { exact: true });
-  const rep = line.getByRole("definition").first();
-  const nic = line.getByRole("definition").last();
-  const info = line.getByRole("button", { name: "REP and NIC" });
+    .getByRole("region", rating)
+    .locator("dl#chain-identity-rating");
+  await expect(line).toBeVisible();
+  const values = line.getByRole("definition");
+  await expect(values).toHaveText([
+    "91,201,830 of 91,204,330",
+    "91,203,930 of 91,204,330",
+  ]);
+  const region = page.getByRole("region", rating);
+  const info = region.getByRole("button", rating);
   const tooltip = page.getByRole("tooltip");
+  await page.evaluate(() => document.fonts.ready);
   const wallet = page.getByRole("main").locator("[data-signing-wallet]");
   const centerY = (item: Locator) =>
     item.evaluate((element) => {
       const { top, height } = element.getBoundingClientRect();
       return top + height / 2;
     });
+  const label = line.getByText("REP left to give", { exact: true });
   await expect(label).toBeVisible();
   await expect(line.getByText("NIC left to give")).toBeVisible();
-  await expect(rep).toHaveText("91,201,830 of 91,204,330");
-  await expect(nic).toHaveText("91,203,930 of 91,204,330");
   await expect(info).toBeVisible();
-  expect(await centerY(info)).toBeCloseTo(await centerY(nic), 0);
-  expect(await centerY(rep)).toBeLessThan(await centerY(nic));
-  expect((await rep.boundingBox())!.x).toBeCloseTo(
-    (await nic.boundingBox())!.x,
-    0
-  );
+  const pairs = line.getByRole("term").locator("..");
+  const rep = (await pairs.first().boundingBox())!;
+  const nic = (await pairs.last().boundingBox())!;
+  expect(rep.y).toBe(nic.y);
+  expect(rep.height).toBe(nic.height);
+  expect(nic.x - rep.x - rep.width).toBeCloseTo(mobile ? 32 : 24, 0);
+  expect(await centerY(info)).toBeCloseTo(await centerY(line), 0);
+  const icon = (await region
+    .getByRole("button", rating)
+    .locator("svg")
+    .boundingBox())!;
+  expect(icon.x - nic.x - nic.width).toBeCloseTo(8, 0);
   if (mobile) {
     const details = page.getByRole("button", { name: "Edit your details" });
     expect(await centerY(wallet)).toBeGreaterThan(await centerY(details));
     expect(await centerY(label)).toBeGreaterThan(await centerY(wallet));
-    expect((await wallet.boundingBox())!.x).toBeCloseTo(
-      (await label.boundingBox())!.x,
-      0
-    );
+    const signing = (await wallet.boundingBox())!;
+    expect(signing.x).toBeCloseTo(rep.x, 0);
+    expect(rep.y - signing.y - signing.height).toBeCloseTo(16, 0);
+    expect(rep.height).toBe(62);
     await info.tap();
   } else {
+    expect(rep.height).toBe(20);
     expect(await centerY(line)).toBeCloseTo(await centerY(wallet), 0);
-    expect(await centerY(rep)).toBeCloseTo(await centerY(label), 0);
+    expect(await centerY(values.first())).toBeCloseTo(await centerY(label), 0);
     await info.hover();
     await expect(tooltip).toBeVisible();
     await page.keyboard.press("Escape");
