@@ -17,6 +17,13 @@ const CONTRACTS = [
     inputs: [/^i18n\//u, /^scripts\/translations\//u],
   },
   {
+    test: "__tests__/components/user/identity-page/identityPageWords.test.ts",
+    inputs: [
+      /^i18n\/messages\/(?:chainIdentity|identityPage)\.en-US\.json$/u,
+      /^components\/user\/identity-page\//u,
+    ],
+  },
+  {
     test: "__tests__/ops/cloudfrontPageCacheContract.test.ts",
     inputs: [
       /^(?:app|components|config|contexts|helpers|hooks|lib|services|utils)\/.*\.tsx?$/u,

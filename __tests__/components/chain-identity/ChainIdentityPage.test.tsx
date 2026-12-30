@@ -728,7 +728,7 @@ describe("who pays, by the chain's rule version", () => {
 
 describe("create, then claim a handle, from rule version 8", () => {
   const LATER =
-    "You don’t need TDH or a custom handle to create your identity. Once your profile appears on 6529.io, you can chat in open Waves using your wallet-based ID.";
+    "You don’t need TDH or a custom handle to create your identity. Once your identity appears on 6529.io, you can chat in open Waves using your wallet-based ID.";
   const SHORT = "Short handles open later. Use 5 to 15 characters for now.";
   const NOT_YET = "This name is free, but you can’t claim it right now.";
   const OPEN = {
