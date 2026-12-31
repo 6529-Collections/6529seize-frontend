@@ -134,12 +134,13 @@ function ConnectForTopUp({
         variant="primary"
         size="lg"
         ref={actionRef}
-        loading={connecting}
-        onClick={() => void connectWallet()}
+        aria-busy={connecting}
+        aria-disabled={connecting}
+        onClick={connecting ? undefined : () => void connectWallet()}
         aria-haspopup="dialog"
         aria-describedby={nextStepId}
         fullWidth
-        className="!tw-text-[15px] md:!tw-text-sm"
+        className="!tw-text-[15px] aria-disabled:!tw-cursor-wait md:!tw-text-sm"
       >
         {!connecting && (
           <WalletIcon className="tw-size-4 tw-shrink-0" aria-hidden="true" />

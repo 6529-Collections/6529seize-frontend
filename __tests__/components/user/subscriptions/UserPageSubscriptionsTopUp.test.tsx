@@ -733,10 +733,19 @@ describe("UserPageSubscriptionsTopUp", () => {
     );
     const user = userEvent.setup();
     const { rerender } = render(<UserPageSubscriptionsTopUp />);
-    await user.click(screen.getByRole("button", { name: "Connect Wallet" }));
-    expect(
-      screen.getByRole("button", { name: "Opening account connection" })
-    ).toBeDisabled();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Top up" })).toHaveFocus()
+    );
+    const connect = screen.getByRole("button", { name: "Connect Wallet" });
+    connect.focus();
+    await user.keyboard("{Enter}");
+    expect(connect).toHaveAccessibleName("Opening account connection");
+    expect(connect).toHaveAttribute("aria-disabled", "true");
+    expect(connect).toHaveAttribute("aria-busy", "true");
+    expect(connect).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await user.click(connect);
+    expect(wallet.seizeConnectFresh).toHaveBeenCalledTimes(1);
     rerender(<UserPageSubscriptionsTopUp expanded={false} />);
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Top up" })).toBeNull()
@@ -761,18 +770,24 @@ describe("UserPageSubscriptionsTopUp", () => {
     wallet.isConnected = false;
     wallet.isWalletConnectionPending = true;
     rerender(<UserPageSubscriptionsTopUp />);
-    expect(
-      screen.getByRole("button", { name: "Opening account connection" })
-    ).toBeDisabled();
+    const opening = screen.getByRole("button", {
+      name: "Opening account connection",
+    });
+    expect(opening).toHaveAttribute("aria-disabled", "true");
+    await user.click(opening);
+    expect(wallet.seizeConnectFresh).not.toHaveBeenCalled();
     wallet.isWalletConnectionPending = false;
     rerender(<UserPageSubscriptionsTopUp />);
     const connect = screen.getByRole("button", { name: "Connect Wallet" });
-    await user.click(connect);
+    connect.focus();
+    await user.keyboard("{Enter}");
+    expect(connect).toHaveFocus();
+    expect(connect).toHaveAttribute("aria-disabled", "false");
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Failed to open wallet connection. Please try again."
     );
     expect(screen.getByRole("radio", { name: "1 Card" })).toBeChecked();
-    await user.click(connect);
+    await user.keyboard("{Enter}");
     expect(wallet.seizeConnectFresh).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
