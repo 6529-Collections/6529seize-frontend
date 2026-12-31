@@ -36,7 +36,8 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
    - **Prepare manually** opens the phase controls. Use the blue download icon for Phase 0, Phase 1 and Phase 2 in order, then use it for Public. Click `Finalize Distribution`. You can still select **Process and Finalize** before the first manual write succeeds. A red × beside `Finalize Distribution` indicates that finalization is still needed. A green check shows it is complete.
    - **Process and Finalize** starts a background job. The preparation row shows the current step out of five, and refreshing restores progress. If EMMA couldn’t load processing status, use **Retry status check**. If authorization expires before input capture, click `Sign in to resume`. The blue **Download lists** icon appears in each phase and Public row once the job completes with matching phase inputs. The preparation row shows **Completed** with **Lists ready to download** as secondary text. The information button next to **Prepare distribution** explains both methods and the effects of resetting.
 6. Once finalization completes, **Prepare distribution** shows subscription cards and wallets, and allowlist spots and wallets for each phase. The **Distribution Photos** row below it shows the photo count. Choose **Upload** to add the first photos or **View** to open an existing gallery.
-7. In **Publish distribution**, click `Publish to GitHub` when it becomes enabled and follow its dialog.
+7. Before publishing, check the token ID and each phase total against the lists you downloaded. For the Network Museum policy, verify that the airdrop CSV includes one Museum copy for the Safe. If any value differs, stop and reconcile the distribution.
+8. In **Publish distribution**, click `Publish to GitHub` when it becomes enabled and follow its dialog.
 
 ## Check allocations and publish
 
@@ -75,8 +76,8 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
   - if a saved active or completed job has different phase selections, processing stays disabled. Progress takes priority while the job runs. If a reset is still required after it stops, the panel shows reset guidance. A reset invalidates the old job and allows a new operation. To resume the existing job, restore the original phase selections and sign in.
 - `Publish to GitHub`:
   - publishing requires a finalized distribution and at least one photo. **Airdrop Policy: Epoch 1** also requires at least one Artist or Team airdrop. **Airdrop Policy: Network Museum** requires the single fixed Network Museum copy.
-  - if the button is disabled, check the last row for missing requirements.
-  - keep the dialog open. You can close it once publishing stops.
+  - if the button is disabled, check the **Publish distribution** row for missing requirements.
+  - EMMA keeps the dialog open until publishing stops.
   - after publication, the dialog can show a message, the GitHub folder link and the files EMMA deleted or uploaded.
   - if publication fails, the dialog shows the error and a `Retry` button.
 
@@ -91,7 +92,7 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
 - CSV and image validation errors are shown before upload.
 - If plan run fails, the warning bar shows `Distribution plan building failed` with `Run Analysis`. See [EMMA Distribution Plan Operations Flow](flow-emma-distribution-plan-operations.md).
 
-## What the token ID controls
+## Access and export limits
 
 - Subscriptions admin access is wallet-gated.
 - Subscriptions actions always run against `The Memes` contract context.
@@ -110,5 +111,3 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
 - [Memes Subscriptions Report](../api-tool/feature-memes-subscriptions-report.md)
 - [Sidebar Navigation](../navigation/feature-sidebar-navigation.md)
 - [Docs Home](../README.md)
-
-Before publishing, check the token ID and each phase total against the lists you downloaded. For the Network Museum policy, verify that the airdrop CSV includes one Museum copy for the Safe. If any value differs, stop and reconcile the distribution.
