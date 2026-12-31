@@ -10,6 +10,7 @@ import { CompactVote, getViewerVote, VoteEditorLabel } from "./ViewerVote";
 import { useChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface VotingModalButtonProps {
