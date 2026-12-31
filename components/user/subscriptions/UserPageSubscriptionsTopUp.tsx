@@ -411,12 +411,11 @@ function SubscriptionTopUpForm({
     optionCounts,
   });
 
-  function handleTopUp(): void {
+  function handleTopUp(submittedAt: number): void {
     if (!isConnected) {
       void connectWallet();
       return;
     }
-    const submittedAt = Date.now();
     setError("");
     if (
       isCoverageChoice(selectedOption) &&
@@ -691,7 +690,7 @@ function SubscriptionTopUpForm({
             key={isConnected ? "send" : "connect"}
             loading={isConnected ? isSending : connecting}
             disabled={isConnected && selectedTopUp === null}
-            onClick={handleTopUp}
+            onClick={() => handleTopUp(Date.now())}
             aria-haspopup={isConnected ? undefined : "dialog"}
             fullWidth
             className="!tw-text-[15px] md:!tw-text-sm"
