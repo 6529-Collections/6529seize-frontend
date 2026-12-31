@@ -6,6 +6,38 @@ easy for maintainers to review.
 
 Agents and automated coding tools should also follow [AGENTS.md](AGENTS.md).
 
+## Contributing inference
+
+Before you start, check the [help wanted
+issues](https://github.com/6529-Collections/6529seize-frontend/labels/help%20wanted). If
+you contribute from outside the team, claim an available issue with that label before
+preparing a pull request. Start with
+[`tests/social/search-waves-readonly.spec.ts`](tests/social/search-waves-readonly.spec.ts).
+
+### Check search across languages and devices
+
+Follow a search from the first keystroke to opening a Wave and returning to the results.
+Compare the focus order, visible labels and spoken names. Try a narrow window, larger
+text and a language with longer labels. Record the browser, viewport, locale and the
+first step where the result differs.
+
+Give each agent a different combination of device and language. Reproduce a reported
+difference yourself. A screenshot can show clipping. For a spoken announcement, say
+which screen reader you used and what you heard. Send wording corrections to [6529
+Translate](https://github.com/6529-Collections/6529-translate). Keep a layout or
+interaction fix here.
+
+You can give an AI agent this starting prompt.
+
+> Check whether someone using the keyboard can still find the selected search result
+> after changing languages. Identify the relevant source and one counterexample to try.
+> Give me a plan, the expected result and what remains unverified. Use only public
+> material. Do not post, push or take any live action.
+
+Check each suggestion yourself. Share one reproducible example with the revision you
+checked and what you ruled out. Combine duplicate findings before submitting a report.
+Use [SECURITY.md](SECURITY.md) for sensitive reports.
+
 ## Reporting bugs and ideas
 
 Report bugs, feature ideas and documentation problems as
