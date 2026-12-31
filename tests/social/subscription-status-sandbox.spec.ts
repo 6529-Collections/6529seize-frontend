@@ -1,3 +1,7 @@
+import {
+  routeAppKitConnectorImages,
+  routeAppKitHostedReads,
+} from "../support/appKitHostedReads";
 import type { Page } from "@playwright/test";
 import type { ApiSubscriptionCoverage } from "../../generated/models/ApiSubscriptionCoverage";
 import { ApiSubscriptionCoverageMode as Mode } from "../../generated/models/ApiSubscriptionCoverageMode";
@@ -319,6 +323,8 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await hideNextDevOverlay(context);
     await setSubscriptionViewer(page, true);
     await installSubscriptionFixtures(page);
+    await routeAppKitHostedReads(page);
+    await routeAppKitConnectorImages(page);
     let coverageRequested = false;
     page.on("request", (request) => {
       if (request.url().includes("/subscriptions/consolidation/coverage/")) {
@@ -435,11 +441,40 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     } else {
       await shortcut.press("Enter");
     }
-    const heading = page
-      .getByRole("dialog", { name: "Top up", exact: true })
-      .getByRole("heading", { name: "Top up", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Top up", exact: true });
+    const heading = dialog.getByRole("heading", {
+      name: "Top up",
+      exact: true,
+    });
     await expect(heading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(heading).toBeFocused();
+
+    const count = dialog.getByRole("spinbutton");
+    await count.fill("2");
+    const connect = dialog.getByRole("button", {
+      name: "Connect Wallet",
+      exact: true,
+    });
+    if (testInfo.project.use.hasTouch) {
+      await connect.tap();
+    } else {
+      await connect.press("Enter");
+    }
+    const picker =
+      testInfo.project.name === "capacitor-android-sim"
+        ? page.getByRole("dialog", { name: "Connect", exact: true })
+        : page.getByTestId("w3m-modal-card");
+    const close = picker.getByRole("button", { name: "Close", exact: true });
+    await expect(close).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(count).toBeHidden();
+    await close.click();
+    await expect(count).toHaveValue("2");
+    await expect(dialog.getByRole("status")).toHaveText("0.13058 ETH");
+    await expect(connect).toBeEnabled();
+    await expect(connect).toBeFocused();
+    await expect(connect).toHaveAccessibleDescription(
+      "Next Top up 0.13058 ETH"
+    );
   });
 
   for (const width of [320, 640, 1024]) {
@@ -1804,17 +1839,15 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         await expect(
           dialog.getByRole("heading", { name: "Top up", exact: true })
         ).toBeVisible();
-        await expect(
-          dialog.getByRole("button", {
-            name: "Choose a top-up amount",
-            exact: true,
-          })
-        ).toBeDisabled();
+        const connect = dialog.getByRole("button", {
+          name: "Connect Wallet",
+          exact: true,
+        });
+        await expect(connect).toBeEnabled();
         await dialog.getByRole("radio", { name: "Other", exact: true }).check();
         await dialog.getByRole("spinbutton").fill("2");
-        await expect(
-          dialog.getByRole("button", { name: /Top up 0.13058 ETH/ })
-        ).toBeVisible();
+        await expect(dialog.getByRole("status")).toHaveText("0.13058 ETH");
+        await expect(connect).toBeEnabled();
         await page
           .getByRole("dialog", { name: "Top up", exact: true })
           .locator('[id^="headlessui-dialog-panel-"]')
