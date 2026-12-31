@@ -1,34 +1,32 @@
-# EMMA Subscriptions Distribution Review
-
-## Overview
+# Review a distribution in EMMA
 
 Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is a subscriptions admin wallet, this step also lets you prepare and publish The Memes token distribution outputs.
 
-## Location in the Site
+## Where to find Review
 
 - Route: `/emma/plans/{planId}?step=review`
 - Step: `Review`
 - Surfaces: review table, subscriptions footer (admin only), token confirmation modal
 
-## Entry Points
+## Open the plan
 
 1. Open `About -> Data & Developer Tools -> EMMA`.
 2. Open a plan from `/emma/plans`.
 3. Move to `Review` from the plan sidebar, or reopen a plan already on this step.
 
-## Access and Visibility
+## Who can export and publish
 
 - All plan users:
   - can export `JSON`, `CSV`, and `Manifold` for normal phase/component rows.
 - Subscriptions admins:
-  - get an extra synthetic `Public` phase row.
+  - get an extra `Public` phase row.
   - get blue **Download lists** icons on the phase and Public rows after choosing manual preparation or completing a background job.
   - get footer controls: `Change Token ID`, `Reset Subscriptions`, `Artist Airdrops`, `Team Airdrops` or `Network Museum`, `Distribution Photos`, the preparation controls, and `Publish to GitHub`.
 - Admin users confirm the token ID before footer actions and subscription downloads unlock. EMMA remembers that choice in the same browser for the signed-in profile and plan.
 - The first confirmation is required. EMMA prefills the first number in the plan name when available.
 - **Change Token ID** starts with the current ID. Confirming replaces the saved choice. Closing the dialog keeps the current ID.
 
-## Review Workflow
+## Prepare the distribution
 
 1. Inspect phase and component rows.
 2. Export baseline results (`JSON` / `CSV` / `Manifold`) for normal rows. On narrow screens, use the **Exports** menu.
@@ -40,7 +38,7 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
 6. Once finalization completes, **Prepare distribution** shows subscription cards and wallets, and allowlist spots and wallets for each phase. The **Distribution Photos** row below it shows the photo count. Choose **Upload** to add the first photos or **View** to open an existing gallery.
 7. In **Publish distribution**, click `Publish to GitHub` when it becomes enabled and follow its dialog.
 
-## Subscriptions Action Rules
+## Check allocations and publish
 
 - Subscription CSV downloads:
   - require admin wallet + confirmed token ID.
@@ -58,8 +56,9 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
   - **View** shows the wallet and token totals and a table with full wallet addresses. Longer lists scroll beneath a fixed table header.
   - CSV download is disabled when the current phase count is zero.
 - For **Airdrop Policy: Network Museum**, the **Network Museum** row replaces **Team Airdrops**. EMMA assigns one copy to the 6529 Network Museum Safe at `0x844fe526aEB99Af8A1C14064b9a3c326d4902607` when you first prepare the distribution, manually or in the background. Check that address before publishing or launching. The final distribution and airdrop CSV include this copy.
-- If the address saved for the claim differs from the Safe above, stop and check the transaction history. Before launch, use **Reset Subscriptions** and prepare again only if no Museum transfer is pending or recorded.
-- EMMA blocks a reset while a Museum batch is reserved or a transfer is on record. In [Launch](../drop-forge/feature-launch-claims-list-and-detail.md#common-scenarios), the sending operator can use **I didn’t submit** and **Confirm and release** after checking that the wallet sent nothing. If the wallet sent the transaction, use **Register transaction** with its hash. If the outcome is uncertain, keep the reservation.
+- If the address saved for the claim differs from the Safe above, stop and check the transaction history. Before launch, use **Reset Subscriptions** and prepare again only if no Museum transfer is reserved or recorded.
+- EMMA blocks a reset while a Museum transfer is reserved or recorded. In [Launch](../drop-forge/feature-launch-claims-list-and-detail.md#common-scenarios), the sending operator can use **I didn’t submit** and **Confirm and release** after checking that the wallet sent nothing. If the wallet sent the transaction, use **Register transaction** with its hash. If the outcome is uncertain, keep the reservation.
+- If a transfer went to a different address, stop. Give the Drop Forge admin the claim ID, transaction hash and recipient address for reconciliation. Do not send a second copy.
 - If an Epoch 1 claim shows a Network Museum allocation, EMMA blocks Team airdrop uploads and publishing until the allocation mismatch is resolved.
 - `Distribution Photos`:
   - accepts `jpeg`, `jpg`, `png`, `gif`, `webp`.
@@ -68,39 +67,39 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
   - newly added and replacement photos show a **New** label until saved.
   - selecting a thumbnail opens a larger preview with the full filename. The footer shows the file size for newly selected files and an external-link icon next to **Back to photos**.
 - `Process and Finalize`:
-  - requires a distribution plan, a confirmed token ID, and one phase each for 0, 1, and 2. Names like `Phase 1`, `Phase1`, `P 1`, `P1`, and `1` are equivalent, regardless of case. Missing or duplicate phases are shown beside the action. A phase can have zero wallets. Public is generated automatically.
-  - shows processing, completed, failed or sign-in-required status from a durable backend job.
-  - `Sign in to resume` renews the current admin's authorization for the same job. Captured inputs and completed checkpoints are preserved. Once inputs are saved, later processing and finalization continue without the login token.
-  - snapshot inputs remain consistent across the operation. Conflicting uploads are rejected while the job is active. Reset clears the job between steps.
-  - changed phase selections or distribution inputs require explicit reset and processing again. Subscription downloads unlock only for completed matching jobs; baseline plan exports retain their existing behavior.
+  - requires a distribution plan, a confirmed token ID, and one phase each for 0, 1, and 2. Names like `Phase 1`, `Phase1`, `P 1`, `P1`, and `1` are equivalent, regardless of case. EMMA lists missing or duplicate phases beside the action. A phase can have zero wallets. EMMA adds Public automatically.
+  - shows whether the job is running, finished, failed or waiting for you to sign in.
+  - `Sign in to resume` renews the current admin's authorization for the same job. EMMA keeps the inputs and completed steps. Once inputs are saved, later processing and finalization continue without the login token.
+  - snapshot inputs remain consistent across the operation. EMMA rejects conflicting uploads while the job runs. Reset clears the job between steps.
+  - changed phase selections or distribution inputs require explicit reset and processing again. You can export the original plan at any time. Subscription downloads require a completed job with matching inputs.
   - if a saved active or completed job has different phase selections, processing stays disabled. Progress takes priority while the job runs. If a reset is still required after it stops, the panel shows reset guidance. A reset invalidates the old job and allows a new operation. To resume the existing job, restore the original phase selections and sign in.
 - `Publish to GitHub`:
   - publishing requires a finalized distribution and at least one photo. **Airdrop Policy: Epoch 1** also requires at least one Artist or Team airdrop. **Airdrop Policy: Network Museum** requires the single fixed Network Museum copy.
-  - the finishing row explains the current publishing requirement when disabled.
-  - while publishing, modal close is blocked.
-  - success modal can show message, GitHub folder link, deleted files, uploaded files.
-  - failure modal shows error and `Retry`.
+  - if the button is disabled, check the last row for missing requirements.
+  - keep the dialog open. You can close it once publishing stops.
+  - after publication, the dialog can show a message, the GitHub folder link and the files EMMA deleted or uploaded.
+  - if publication fails, the dialog shows the error and a `Retry` button.
 
-## Failure and Recovery
+## Recover from an error
 
 - Baseline export failures show toast errors such as `Unauthorized` or `Something went wrong, try again`.
 - Check the download message for `Download failed: ...` or `Download successful`.
 - Airdrop and photo viewers can show inline loading, empty, or error states without leaving `Review`.
 - If the photo count fails to load, choose **Retry** in the **Distribution Photos** row.
 - Reset, upload, process and publish failures show toast or inline errors.
-- A failed process can be retried after correcting its cause. Refresh checks the current job before starting another; completed downloads never retry writes.
+- Correct the error before retrying. When you refresh the page, EMMA checks the current job before starting another. Downloading a completed list never repeats the write.
 - CSV and image validation errors are shown before upload.
 - If plan run fails, the warning bar shows `Distribution plan building failed` with `Run Analysis`. See [EMMA Distribution Plan Operations Flow](flow-emma-distribution-plan-operations.md).
 
-## Limitations / Notes
+## What the token ID controls
 
 - Subscriptions admin access is wallet-gated.
 - Subscriptions actions always run against `The Memes` contract context.
 - All counters and assets are tied to the confirmed token ID.
 - For Epoch 1, EMMA tracks artist and team airdrops separately and combines them only for the GitHub publishing requirement.
-- In synthetic `Public` row, `JSON`/`CSV`/`Manifold` buttons are visible but disabled by design.
+- In the `Public` row, EMMA disables the `JSON`, `CSV` and `Manifold` buttons.
 
-## Related Pages
+## Related pages
 
 - [EMMA Index](README.md)
 - [EMMA Access and Plan Management](feature-emma-access-and-plan-management.md)
@@ -111,3 +110,5 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
 - [Memes Subscriptions Report](../api-tool/feature-memes-subscriptions-report.md)
 - [Sidebar Navigation](../navigation/feature-sidebar-navigation.md)
 - [Docs Home](../README.md)
+
+Before publishing, check the token ID and each phase total against the lists you downloaded. For the Network Museum policy, verify that the airdrop CSV includes one Museum copy for the Safe. If any value differs, stop and reconcile the distribution.
