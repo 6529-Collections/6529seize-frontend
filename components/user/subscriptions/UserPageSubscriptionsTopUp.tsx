@@ -323,14 +323,45 @@ function SubscriptionTopUpForm({
     seizeConnectOpen,
   } = useSeizeConnectContext();
   const [walletLaunch, setWalletLaunch] = useState<
-    "idle" | "opening" | "failed"
+    "idle" | "opening" | "opened" | "failed"
   >("idle");
+
+  if (
+    (!expanded && walletLaunch !== "idle") ||
+    (walletLaunch === "failed" && (isConnected || seizeConnectOpen))
+  ) {
+    setWalletLaunch("idle");
+  }
+
+  // Keep the actions separate so a press on Connect cannot finish on Top up.
+  const nextStepId = useId();
+  const actionButtonRef = useRef<HTMLButtonElement>(null);
+  const amountPromptRef = useRef<HTMLParagraphElement>(null);
+  const restoreActionFocus = useRef(false);
+  const actionRef = useCallback((button: HTMLButtonElement | null) => {
+    actionButtonRef.current = button;
+    if (!button) return;
+    if (
+      restoreActionFocus.current &&
+      document.activeElement === document.body
+    ) {
+      const target = button.disabled ? amountPromptRef.current : button;
+      target?.focus({ preventScroll: true });
+    }
+    return () => {
+      actionButtonRef.current = null;
+      restoreActionFocus.current = document.activeElement === button;
+      globalThis.queueMicrotask(() => {
+        restoreActionFocus.current = false;
+      });
+    };
+  }, []);
 
   async function connectWallet() {
     setWalletLaunch("opening");
     try {
       await seizeConnectFresh();
-      setWalletLaunch("idle");
+      setWalletLaunch("opened");
     } catch {
       setWalletLaunch("failed");
     }
@@ -675,9 +706,15 @@ function SubscriptionTopUpForm({
     </>
   );
 
+  const walletReturnTarget =
+    isConnected && selectedTopUp === null ? amountPromptRef : actionButtonRef;
   const form = (
     <div className="tw-px-5 md:tw-px-6">
-      <p className="tw-mb-4 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
+      <p
+        ref={amountPromptRef}
+        tabIndex={-1}
+        className="tw-mb-4 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400"
+      >
         {t(locale, "subscriptions.topUp.chooseAmount")}
       </p>
       {topUpContent}
@@ -688,10 +725,12 @@ function SubscriptionTopUpForm({
             variant="primary"
             size="lg"
             key={isConnected ? "send" : "connect"}
+            ref={actionRef}
             loading={isConnected ? isSending : connecting}
             disabled={isConnected && selectedTopUp === null}
             onClick={() => handleTopUp(Date.now())}
             aria-haspopup={isConnected ? undefined : "dialog"}
+            aria-describedby={isConnected ? undefined : nextStepId}
             fullWidth
             className="!tw-text-[15px] md:!tw-text-sm"
           >
@@ -731,28 +770,54 @@ function SubscriptionTopUpForm({
           </p>
         )}
       </div>
-      <div className="tw-mb-0 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-1 tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-500">
-        {t(locale, "subscriptions.topUp.sendingTo")}{" "}
-        <span className="tw-font-semibold tw-text-iron-300">
-          {SUBSCRIPTIONS_ADDRESS_ENS}
-        </span>
-        <button
-          type="button"
-          data-tooltip-id="subscription-address"
-          aria-describedby="subscription-address"
-          className="tw-min-h-8 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1 tw-text-meta tw-font-normal tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
-        >
-          {formatAddress(SUBSCRIPTIONS_ADDRESS)}
-        </button>
-        <Tooltip
-          id="subscription-address"
-          openEvents={{ mouseover: true, focus: true, click: true }}
-        >
-          <span className="tw-text-meta tw-font-normal">
-            {SUBSCRIPTIONS_ADDRESS}
+      {isConnected ? (
+        <div className="tw-mb-0 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-1 tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-500">
+          {t(locale, "subscriptions.topUp.sendingTo")}{" "}
+          <span className="tw-font-semibold tw-text-iron-300">
+            {SUBSCRIPTIONS_ADDRESS_ENS}
           </span>
-        </Tooltip>
-      </div>
+          <button
+            type="button"
+            data-tooltip-id="subscription-address"
+            aria-describedby="subscription-address"
+            className="tw-min-h-8 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1 tw-text-meta tw-font-normal tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+          >
+            {formatAddress(SUBSCRIPTIONS_ADDRESS)}
+          </button>
+          <Tooltip
+            id="subscription-address"
+            openEvents={{ mouseover: true, focus: true, click: true }}
+          >
+            <span className="tw-text-meta tw-font-normal">
+              {SUBSCRIPTIONS_ADDRESS}
+            </span>
+          </Tooltip>
+        </div>
+      ) : (
+        <p
+          id={nextStepId}
+          className="tw-mb-0 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2 tw-text-center tw-text-sm tw-leading-5 tw-text-iron-400 [overflow-wrap:anywhere]"
+        >
+          <span lang={getMessageLocale(locale, "common.nextStep")}>
+            {t(locale, "common.nextStep")}
+          </span>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="tw-size-3 tw-shrink-0 -tw-rotate-90 rtl:tw-rotate-90"
+          />
+          <span
+            className="tw-tabular-nums tw-text-iron-300"
+            lang={getMessageLocale(
+              locale,
+              selectedAmount === null
+                ? "subscriptions.topUp.chooseAmount"
+                : "subscriptions.topUp.submit"
+            )}
+          >
+            {submitLabel}
+          </span>
+        </p>
+      )}
     </div>
   );
 
@@ -770,6 +835,9 @@ function SubscriptionTopUpForm({
         tall
         fitVisualViewport
         focusTitleOnOpen
+        initialFocusRef={
+          walletLaunch === "opened" ? walletReturnTarget : undefined
+        }
         maxWidthClass="md:tw-max-w-lg"
         headerClassName="!tw-px-5 md:!tw-px-6"
         titleClassName="!tw-text-lg !tw-font-semibold"

@@ -471,6 +471,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expect(count).toHaveValue("2");
     await expect(dialog.getByRole("status")).toHaveText("0.13058 ETH");
     await expect(connect).toBeEnabled();
+    await expect(connect).toBeFocused();
+    await expect(connect).toHaveAccessibleDescription(
+      "Next Top up 0.13058 ETH"
+    );
   });
 
   for (const width of [320, 640, 1024]) {
