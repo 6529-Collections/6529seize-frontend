@@ -5,7 +5,12 @@ import { DropVoteState } from "@/hooks/drops/types";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useWavesPausedReason } from "@/hooks/useWavesMovePhase";
 import clsx from "clsx";
-import { VoteEditorLabel } from "./ViewerVote";
+import { useId } from "react";
+import { CompactVote, getViewerVote, VoteEditorLabel } from "./ViewerVote";
+import { useChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 interface VotingModalButtonProps {
   readonly drop: ExtendedDrop;
@@ -21,12 +26,17 @@ export default function VotingModalButton({
   variant = "action",
 }: VotingModalButtonProps) {
   const { canShowVote, voteState } = useDropInteractionRules(drop);
+  const reasonId = useId();
   const pausedReason = useWavesPausedReason("votes");
+  const locale = useBrowserLocale();
+  const { amount, hasVote } = getViewerVote(drop);
+  const stage = useChainVoteStageDetail(drop.id, amount);
   if (!canShowVote) return null;
 
   const paused = voteState === DropVoteState.PAUSED;
   const summary = variant === "summaryVote";
   const primary = variant === "primary";
+  const compact = !primary && hasVote;
   const size = summary ? "sm" : null;
   const action = (
     <Button
@@ -34,6 +44,7 @@ export default function VotingModalButton({
       variant={summary ? "leaderboardVote" : variant}
       size={primary ? "md" : size}
       disabled={paused}
+      aria-describedby={paused && pausedReason ? reasonId : undefined}
       onClick={(event) => {
         event.stopPropagation();
         onClick();
@@ -43,31 +54,53 @@ export default function VotingModalButton({
         (summary || primary) && COMPACT_ACTION_TOUCH_TARGET_CLASS,
         !summary &&
           !primary &&
-          "tw-min-h-9 tw-px-3 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+          "tw-min-h-9 tw-px-3 tw-text-xs touch-only:tw-min-h-11",
+        !summary && !primary && (compact ? "tw-py-0" : "tw-py-1.5"),
         className
       )}
     >
-      <span
-        className={clsx(
-          "tw-[overflow-wrap:anywhere] tw-whitespace-normal",
-          (summary || variant === "leaderboardVote") && "tw-text-sm",
-          variant === "leaderboardVote" &&
-            "tw-max-w-[calc(100%+1rem)] tw-shrink-0"
-        )}
-      >
-        <VoteEditorLabel drop={drop} />
-      </span>
-      {paused && <span className="tw-sr-only">{pausedReason}</span>}
+      {compact ? (
+        <span
+          className={clsx(
+            "tw-inline-flex tw-min-w-0 tw-max-w-[calc(100%+0.875rem)] tw-shrink-0",
+            variant !== "action" && "tw-text-sm"
+          )}
+        >
+          <CompactVote drop={drop} />
+        </span>
+      ) : (
+        <span
+          className={clsx(
+            "tw-[overflow-wrap:anywhere] tw-min-w-0 tw-whitespace-normal",
+            (summary || variant === "leaderboardVote") && "tw-text-sm"
+          )}
+        >
+          <VoteEditorLabel drop={drop} />
+        </span>
+      )}
     </Button>
   );
-  return paused ? (
-    <span
-      className="tw-inline-flex tw-max-w-full"
-      title={pausedReason ?? undefined}
-    >
+  if (compact && !paused) {
+    return (
+      <CustomTooltip
+        content={stage ?? t(locale, "waves.myVotes.editVote")}
+        placement="top"
+      >
+        {action}
+      </CustomTooltip>
+    );
+  }
+  if (!paused || !pausedReason) return action;
+  return (
+    <span className="tw-inline-flex tw-min-w-0 tw-max-w-full tw-flex-col tw-items-end tw-gap-1">
       {action}
+      <span
+        id={reasonId}
+        className="tw-[overflow-wrap:anywhere] tw-max-w-[14rem] tw-whitespace-normal tw-text-end tw-text-xs tw-font-normal tw-text-iron-400"
+      >
+        {pausedReason}
+        {compact && stage && <> {stage}</>}
+      </span>
     </span>
-  ) : (
-    action
   );
 }

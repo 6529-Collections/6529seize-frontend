@@ -330,7 +330,8 @@ describe("WaveLeaderboardGridItem", () => {
     );
   });
 
-  it("shows a plain open action for compact media cards without text", () => {
+  it("opens compact artwork without a separate Open label", () => {
+    const onDropClick = jest.fn();
     render(
       <WaveLeaderboardGridItem
         drop={{
@@ -343,14 +344,14 @@ describe("WaveLeaderboardGridItem", () => {
           ],
         }}
         mode="compact"
-        onDropClick={jest.fn()}
+        onDropClick={onDropClick}
       />
     );
 
-    expect(screen.queryByText("Read full text")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Open Untitled drop" })
-    ).toHaveTextContent("Open");
+    expect(screen.queryByText("Open")).not.toBeInTheDocument();
+    expect(screen.queryByText("Read full")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open Untitled drop" }));
+    expect(onDropClick).toHaveBeenCalledTimes(1);
   });
 
   it("separates the brighter title from the quieter plain-text description", () => {
@@ -465,22 +466,20 @@ describe("WaveLeaderboardGridItem", () => {
       />
     );
 
-    const button = screen.getByRole("button", { name: "Edit vote" });
-    expect(button.parentElement).not.toHaveTextContent("-4 NIC");
-    expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
-      "Your votes: -4 NIC"
-    );
-    expect(screen.getByText("-4").parentElement).toHaveClass(
-      "tw-text-rose-400",
+    const button = screen.getByRole("button", {
+      name: "You: -4 NIC Edit vote",
+    });
+    expect(button.querySelector("[data-compact-vote]")).toHaveClass(
       "tw-tabular-nums"
     );
+    expect(screen.queryByText("Your votes:")).toBeNull();
     expect(screen.getByLabelText("7 voters")).toBeInTheDocument();
   });
 
   it.each(["compact", "content_only"] as const)(
     "keeps the saved vote when voting closes in %s mode",
     (mode) => {
-      render(
+      const { rerender } = render(
         <WaveLeaderboardGridItem
           drop={{ ...baseDrop, context_profile_context: { rating: -25 } }}
           mode={mode}
@@ -492,8 +491,23 @@ describe("WaveLeaderboardGridItem", () => {
       expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
         "Your votes: -25 NIC"
       );
+      expect(screen.getByText("-25").parentElement).toHaveClass(
+        "tw-text-rose-400",
+        "tw-tabular-nums"
+      );
+      rerender(
+        <WaveLeaderboardGridItem
+          drop={{ ...baseDrop, context_profile_context: { rating: 0 } }}
+          mode={mode}
+          onDropClick={jest.fn()}
+          isVotingClosed
+        />
+      );
+      expect(screen.queryByText("Your votes:")).toBeNull();
       expect(
-        screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+        screen.queryByRole("button", {
+          name: /^(You: .* Edit vote|Edit vote|Vote)$/,
+        })
       ).toBeNull();
     }
   );
@@ -521,7 +535,9 @@ describe("WaveLeaderboardGridItem", () => {
 
     expect(screen.queryByTestId("modal")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
+      })
     ).toBeNull();
   });
 
@@ -538,7 +554,9 @@ describe("WaveLeaderboardGridItem", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
+      })
     ).toBeNull();
     expect(screen.getByTestId("votes")).toHaveAttribute(
       "data-winning-threshold",
@@ -573,7 +591,9 @@ describe("WaveLeaderboardGridItem", () => {
 
     expect(screen.queryByTestId("modal")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
+      })
     ).toBeNull();
   });
 
@@ -897,7 +917,7 @@ describe("WaveLeaderboardGridItem", () => {
       expect(screen.getByTestId("mobile-copy-action")).toBeInTheDocument();
 
       const vote = screen.getByRole("button", {
-        name: rating ? /Edit vote/ : "Vote",
+        name: rating ? "You: -25 NIC Edit vote" : "Vote",
       });
       if (rating) expect(vote).toHaveTextContent("-25 NIC");
       fireEvent.click(vote);
@@ -950,7 +970,9 @@ describe("WaveLeaderboardGridItem", () => {
 
     expect(screen.queryByTestId("desktop-open-action")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
+      })
     ).not.toBeInTheDocument();
     expect(screen.queryByTestId("mobile-copy-action")).not.toBeInTheDocument();
   });
@@ -971,7 +993,9 @@ describe("WaveLeaderboardGridItem", () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId("desktop-open-action")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
+      })
     ).not.toBeInTheDocument();
   });
 });

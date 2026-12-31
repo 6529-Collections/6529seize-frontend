@@ -255,11 +255,11 @@ describe("SingleWaveDropInfoPanel", () => {
         />
       );
       const button = screen.getByRole("button", {
-        name: /Edit vote Paused for the move/,
+        name: "Edit vote",
       });
       expect(button).toBeDisabled();
-      expect(button.parentElement).toHaveAttribute(
-        "title",
+      expect(screen.getByText(/Paused for the move/)).toBeVisible();
+      expect(button).toHaveAccessibleDescription(
         "Paused for the move to the 6529 Network."
       );
       fireEvent.click(button);

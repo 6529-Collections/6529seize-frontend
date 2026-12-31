@@ -216,22 +216,19 @@ export default function MemeParticipationDrop({
           ) : (
             content
           )}
-          <div className="tw-flex tw-flex-col tw-justify-between tw-gap-3 tw-pb-3 @[700px]:tw-flex-row @[700px]:tw-items-center @[700px]:tw-gap-y-0 @[700px]:tw-px-4">
-            <div className="tw-w-full tw-px-4 @[700px]:tw-min-w-0 @[700px]:tw-flex-1 @[700px]:tw-px-0">
-              <MemeDropVoteStats drop={drop} />
-            </div>
-
-            {canShowVotingAction && showInteractions && (
-              <div className="tw-flex tw-w-full tw-justify-center tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-px-6 tw-pt-4 @[700px]:tw-w-auto @[700px]:tw-border-none @[700px]:tw-px-0 @[700px]:tw-pt-0">
-                <div onClick={(e) => e.stopPropagation()}>
+          <div className="tw-px-4 tw-pb-3 tw-@container">
+            <MemeDropVoteStats
+              drop={drop}
+              voteAction={
+                canShowVotingAction && showInteractions ? (
                   <VotingModalButton
                     drop={drop}
                     className="!tw-text-meta"
                     onClick={openVoting}
                   />
-                </div>
-              </div>
-            )}
+                ) : null
+              }
+            />
           </div>
 
           {showInteractions && (

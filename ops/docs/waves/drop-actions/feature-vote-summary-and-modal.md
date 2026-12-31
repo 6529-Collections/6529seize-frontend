@@ -2,10 +2,13 @@
 
 ## Overview
 
-Select **Vote** to cast your first vote on a submission. Once you save a
-positive or negative amount, **Your votes** shows the full amount and unit
-under the total, for example **Your votes: 13,202 TDH**. Select **Edit vote**
-to change it. Opening the form leaves your vote unchanged.
+Select **Vote** to open the form for your first vote. Once you save a
+vote, the button on a leaderboard or chat card shows your amount and unit,
+such as **You: 13,202 TDH**. Select that button to change your vote.
+
+When you open the submission, **Your votes: 13,202 TDH** appears under
+the total. Select **Edit vote** to change it. Opening the form leaves
+your vote unchanged.
 
 The summary shows the current total and, when it differs, the projected
 total. The wave sets the unit to `TDH`, `Rep` or `Card Set TDH`. Waves that
@@ -34,7 +37,7 @@ distribution with signed positive and negative highlights.
 - On a phone, scroll past the total on a Main Stage submission to find
   the same totals, saved amount and action at the bottom of the screen.
 
-## User Journey
+## Change your vote on a submission
 
 1. Open a drop detail view.
 2. Review the vote summary strip:
@@ -95,7 +98,7 @@ ranking, and voting rules retain their usual meaning.
 - Eligible viewers vote directly from single-drop detail.
 - Resetting your vote to zero removes the **Your votes** line and brings
   back **Vote**.
-- When votes pause, the button is disabled. Hover over it for the reason.
+- When voting pauses, the reason appears beside the disabled button.
 - When the 6529 Network has a status for your vote, hover over the amount
   or focus it with the keyboard to check whether the vote is final.
 - When voting ends or the submission wins, you can still see the total and

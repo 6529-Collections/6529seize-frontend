@@ -48,8 +48,15 @@ describe("VotingModalButton", () => {
         </div>
       );
       const { getByRole, container, rerender } = render(renderVote(rating));
-      expect(container).toHaveTextContent(/^Edit vote$/);
-      fireEvent.click(getByRole("button", { name: "Edit vote" }));
+      const value = rating.toLocaleString("en-US");
+      const action = getByRole("button", {
+        name: `You: ${value} TDH Edit vote`,
+      });
+      expect(action.querySelector("svg")).toBeNull();
+      expect(action.querySelector("[data-compact-vote]")).toHaveTextContent(
+        `You: ${value} TDH`
+      );
+      fireEvent.click(action);
       expect(open).toHaveBeenCalledTimes(1);
       expect(card).not.toHaveBeenCalled();
       rerender(renderVote(0));
@@ -58,7 +65,7 @@ describe("VotingModalButton", () => {
     }
   );
 
-  it("keeps the action separate when the summary shows the saved vote", () => {
+  it("uses the same compact vote on list cards", () => {
     useRules.mockReturnValue({ canShowVote: true });
     const open = jest.fn();
     const buttonFor = (rating: number) => (
@@ -70,58 +77,71 @@ describe("VotingModalButton", () => {
     );
     const { rerender } = render(buttonFor(69));
     expect(screen.queryByText("Your vote")).toBeNull();
-    expect(screen.queryByText(/69/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Edit vote" }));
+    expect(screen.getByText("69")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "You: 69 TDH Edit vote" })
+    );
     expect(open).toHaveBeenCalledTimes(1);
     rerender(buttonFor(0));
     expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
   });
 
-  it("explains the network stage on the amount and leaves the action independent", async () => {
-    useRules.mockReturnValue({ canShowVote: true });
-    const onClick = jest.fn();
-    const card = (rating: number) => {
-      const entry = { ...drop, context_profile_context: { rating } };
-      return (
-        <>
-          <SavedVote drop={entry} />
-          <VotingModalButton
-            drop={entry}
-            variant="leaderboardVote"
-            onClick={onClick}
-          />
-        </>
-      );
-    };
-    const rating = -123_456_789;
-    const { rerender } = render(card(rating));
-    const button = screen.getByRole("button", { name: "Edit vote" });
-    expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
-      "Your votes: -123,456,789 TDH"
-    );
-    expect(button.querySelector("[tabindex]")).toBeNull();
-    try {
-      act(() =>
-        setVoteStages(
-          new Map([[drop.id, { amount: rating, stage: "in_block" }]])
-        )
-      );
-      const stage = screen.getByText("-123,456,789").closest('[tabindex="0"]')!;
-      fireEvent.focus(stage);
-      const tooltip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
-      expect(tooltip).toHaveTextContent("In a block, not final yet");
-      expect(stage).toHaveAttribute("aria-describedby", tooltip.id);
-      expect(stage).toHaveAccessibleDescription(/In a block, not final yet/);
-      expect(button).toHaveAccessibleName("Edit vote");
-      expect(onClick).not.toHaveBeenCalled();
-      rerender(card(0));
-      expect(screen.queryByText("Your votes:")).toBeNull();
-      expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
-      expect(screen.queryByRole("tooltip")).toBeNull();
-    } finally {
-      act(() => setVoteStages(new Map()));
+  it.each(["primary", "leaderboardVote"] as const)(
+    "explains the network stage on the saved amount in %s",
+    async (variant) => {
+      useRules.mockReturnValue({ canShowVote: true });
+      const onClick = jest.fn();
+      const single = variant === "primary";
+      const card = (rating: number) => {
+        const entry = { ...drop, context_profile_context: { rating } };
+        return (
+          <>
+            {single && <SavedVote drop={entry} />}
+            <VotingModalButton
+              drop={entry}
+              variant={variant}
+              onClick={onClick}
+            />
+          </>
+        );
+      };
+      const rating = -123_456_789;
+      const { rerender } = render(card(rating));
+      const name = single ? "Edit vote" : "You: -123,456,789 TDH Edit vote";
+      const button = screen.getByRole("button", { name });
+      expect(screen.getAllByText("-123,456,789")).toHaveLength(1);
+      expect(button.querySelector("[tabindex]")).toBeNull();
+      try {
+        act(() =>
+          setVoteStages(
+            new Map([[drop.id, { amount: rating, stage: "in_block" }]])
+          )
+        );
+        const stage = single
+          ? screen.getByText("-123,456,789").closest('[tabindex="0"]')
+          : button;
+        if (!stage)
+          throw new Error("Missing focus target for the network stage");
+        fireEvent.focus(stage);
+        const tooltip = await screen.findByRole(
+          "tooltip",
+          {},
+          { timeout: 2000 }
+        );
+        expect(tooltip).toHaveTextContent("In a block, not final yet");
+        expect(stage).toHaveAttribute("aria-describedby", tooltip.id);
+        expect(stage).toHaveAccessibleDescription(/In a block, not final yet/);
+        expect(button).toHaveAccessibleName(name);
+        expect(onClick).not.toHaveBeenCalled();
+        rerender(card(0));
+        expect(screen.queryByText("Your votes:")).toBeNull();
+        expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      } finally {
+        act(() => setVoteStages(new Map()));
+      }
     }
-  });
+  );
 });
 
 describe("VotingModalButton while votes are paused for the move", () => {
@@ -142,9 +162,11 @@ describe("VotingModalButton while votes are paused for the move", () => {
     );
     const button = getByRole("button");
     expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleName(
-      "Vote Paused for the move to the 6529 Network."
+    expect(button).toHaveAccessibleName("Vote");
+    expect(button).toHaveAccessibleDescription(
+      "Paused for the move to the 6529 Network."
     );
+    expect(screen.getByText(/Paused for the move/)).toBeVisible();
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });

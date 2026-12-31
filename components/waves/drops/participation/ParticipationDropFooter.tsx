@@ -78,10 +78,16 @@ export default function ParticipationDropFooter({
       "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-3";
   }
 
+  const actionWithVoters =
+    Boolean(drop.competition_id) && shouldShowVoteFooter && hasVoteAction;
   const ratings = drop.competition_id ? (
-    <MemeDropVoteStats drop={drop} />
+    <MemeDropVoteStats
+      drop={drop}
+      voteAction={actionWithVoters ? normalizedVoteAction : null}
+    />
   ) : (
     <ParticipationDropRatings
+      showUserVote={!shouldShowVoteFooter || !hasVoteAction}
       drop={drop}
       rank={drop.rank}
       winningThreshold={winningThreshold}
@@ -134,7 +140,7 @@ export default function ParticipationDropFooter({
               </div>
             )}
 
-            {hasVoteAction && (
+            {hasVoteAction && !actionWithVoters && (
               <div
                 className={
                   useInlineVotingLayout

@@ -22,6 +22,7 @@ const MemesLeaderboardDropVoteSummary: React.FC<
   MemesLeaderboardDropVoteSummaryProps
 > = ({ drop, voteButton }) => {
   const locale = useBrowserLocale();
+  const hasVoteButton = Boolean(voteButton);
   const current = drop.rating;
   const projected = drop.rating_prediction;
   const creditType = drop.wave.voting_credit_type;
@@ -60,10 +61,12 @@ const MemesLeaderboardDropVoteSummary: React.FC<
             {t(locale, "waves.leaderboard.voteSummary.total", { creditType })}
           </span>
         </div>
-        <SavedVote
-          drop={drop}
-          className="tw-border-0 tw-border-solid tw-border-white/10 @[500px]:tw-ms-3 @[500px]:tw-border-s @[500px]:tw-ps-3"
-        />
+        {!hasVoteButton && (
+          <SavedVote
+            drop={drop}
+            className="tw-border-0 tw-border-solid tw-border-white/10 @[500px]:tw-ms-3 @[500px]:tw-border-s @[500px]:tw-ps-3"
+          />
+        )}
       </div>
 
       {/* Keep voters and voting centered together, above the secondary summary. */}

@@ -220,6 +220,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
                 }`}
               >
                 <WaveLeaderboardDropRaters
+                  showUserVote={!canShowVotingAction}
                   drop={drop}
                   winningThreshold={winningThreshold}
                   winningThresholdMinDurationMs={winningThresholdMinDurationMs}

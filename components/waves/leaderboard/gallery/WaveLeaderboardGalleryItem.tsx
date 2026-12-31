@@ -1,6 +1,6 @@
 "use client";
 
-import { SavedVote } from "@/components/voting/ViewerVote";
+import { getViewerVote, SavedVote } from "@/components/voting/ViewerVote";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
@@ -43,6 +43,7 @@ interface WaveLeaderboardGalleryItemProps {
   readonly drop: ExtendedDrop;
   readonly onDropClick: (drop: ExtendedDrop) => void;
   readonly onVoteClick?: ((drop: ExtendedDrop) => void) | undefined;
+  readonly openFromTitle?: boolean;
   readonly artFocused?: boolean | undefined;
   readonly activeSort?: WaveDropsLeaderboardSort | undefined;
   readonly animationKey?: number | undefined;
@@ -180,6 +181,7 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
     drop,
     onDropClick,
     onVoteClick,
+    openFromTitle = false,
     artFocused = true,
     activeSort,
     animationKey = 0,
@@ -204,6 +206,11 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
     } = useCardTouchNavigationGuard();
     const { hasTouchScreen, isApp } = useDeviceInfo();
     const opensWholeCard = isApp && hasTouchScreen;
+    const useCardButton = opensWholeCard || openFromTitle;
+    const voteTextSize =
+      Math.abs(getViewerVote(drop).amount) >= 1_000_000
+        ? "[&_[data-compact-vote]]:tw-tracking-tight @[11.5rem]/vote-slot:[&_[data-compact-vote]]:tw-text-[0.875rem]"
+        : "@[9rem]/vote-slot:[&_[data-compact-vote]]:tw-text-[0.875rem]";
     const {
       markNextClickForSuppression,
       releaseSuppressionAfterTouchEnd,
@@ -327,7 +334,7 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
           clearSuppression();
         }}
       >
-        {opensWholeCard && (
+        {useCardButton && (
           <button
             type="button"
             onClick={openDrop}
@@ -338,12 +345,12 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
           />
         )}
         <div
-          className={`tw-relative tw-z-10 tw-flex tw-flex-1 tw-flex-col ${opensWholeCard ? "tw-pointer-events-none [&_[data-tooltip-id]]:tw-pointer-events-auto [&_[tabindex]]:tw-pointer-events-auto [&_a]:tw-pointer-events-auto [&_button]:tw-pointer-events-auto" : ""}`}
+          className={`tw-relative tw-z-10 tw-flex tw-flex-1 tw-flex-col ${useCardButton ? "tw-pointer-events-none [&_[data-tooltip-id]]:tw-pointer-events-auto [&_[tabindex]]:tw-pointer-events-auto [&_a]:tw-pointer-events-auto [&_button]:tw-pointer-events-auto" : ""}`}
         >
           <LeaderboardMediaPreview
             drop={drop}
             title={title}
-            opensWholeCard={opensWholeCard}
+            opensWholeCard={useCardButton}
             hasTouchScreen={hasTouchScreen}
             isHighlighting={isHighlighting}
             onOpen={openDrop}
@@ -372,12 +379,12 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                   />
                 </div>
               </div>
-              {(Boolean(drop.title) || opensWholeCard) && (
+              {(Boolean(drop.title) || useCardButton) && (
                 <h3
                   data-wave-typography="preserve"
                   className="tw-[overflow-wrap:anywhere] tw-mb-0 tw-mt-2 tw-min-h-[2.5em] tw-min-w-0 tw-whitespace-normal tw-break-words tw-text-sm tw-font-semibold tw-leading-tight tw-text-iron-200"
                 >
-                  {opensWholeCard ? title : drop.title}
+                  {useCardButton ? title : drop.title}
                 </h3>
               )}
               {(drop.author.is_anonymous === true ||
@@ -422,7 +429,11 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                   winningThresholdMinDurationMs={winningThresholdMinDurationMs}
                   isVotingClosed={isVotingClosed}
                 />
-                <SavedVote drop={drop} className="tw-mt-1" />
+                {!canShowVotingAction && (
+                  <div className="tw-mt-1 tw-min-h-4">
+                    <SavedVote drop={drop} />
+                  </div>
+                )}
               </div>
             </div>
             <div className="tw-mt-auto tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2 tw-@container/gallery">
@@ -430,16 +441,17 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                 <ParticipationDropVoteDetailsTrigger
                   drop={drop}
                   density="gallery"
+                  expandTouchTarget
                   emphasizeLabel
                 />
               </div>
               {canShowVotingAction && (
-                <div className="tw-ms-auto tw-flex tw-min-w-0 tw-flex-auto tw-justify-end max-md:tw-basis-full">
+                <div className="tw-ms-auto tw-flex tw-min-w-0 tw-grow tw-basis-full tw-justify-end tw-@container/vote-slot @[13rem]/gallery:tw-basis-0">
                   <VotingModalButton
                     drop={drop}
                     variant="leaderboardVote"
                     onClick={handleVoteButtonClick}
-                    className="tw-box-border max-md:tw-min-h-11 max-md:tw-w-full"
+                    className={`tw-box-border tw-w-full @[13rem]/gallery:tw-w-auto max-md:tw-min-h-11 [&_[data-compact-vote]]:tw-text-[0.75rem] ${voteTextSize}`}
                   />
                 </div>
               )}

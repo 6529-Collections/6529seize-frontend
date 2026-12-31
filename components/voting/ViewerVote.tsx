@@ -10,6 +10,31 @@ import { t, tRich } from "@/i18n/messages";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
+export function CompactVote({ drop }: { readonly drop: ApiDrop }) {
+  const locale = useBrowserLocale();
+  const { amount, credit } = getViewerVote(drop);
+  return (
+    <>
+      <span
+        data-wave-typography="preserve"
+        data-compact-vote
+        className="tw-min-w-0 tw-whitespace-normal tw-text-balance tw-font-sans tw-font-semibold tw-tabular-nums tw-leading-[15px] max-[350px]:tw-text-xs max-[350px]:tw-tracking-tight"
+      >
+        {tRich<ReactNode>(locale, "waves.voteInsights.voteByName", {
+          name: t(locale, "waves.leaderboard.grid.you"),
+          vote: (
+            <bdi key="vote" className="tw-whitespace-nowrap">
+              {formatVoteNumber(locale, amount)}
+            </bdi>
+          ),
+          unit: credit,
+        })}
+      </span>
+      <span className="tw-sr-only">{t(locale, "waves.myVotes.editVote")}</span>
+    </>
+  );
+}
+
 export function getViewerVote(drop: ApiDrop) {
   const credit = drop.wave.voting_credit_type;
   const amount = drop.context_profile_context?.rating ?? 0;
@@ -24,11 +49,9 @@ export function getViewerVote(drop: ApiDrop) {
 
 export function SavedVote({
   drop,
-  amountOnly = false,
   className,
 }: {
   readonly drop: ApiDrop;
-  readonly amountOnly?: boolean;
   readonly className?: string;
 }) {
   const locale = useBrowserLocale();
@@ -43,11 +66,7 @@ export function SavedVote({
         className
       )}
     >
-      {!amountOnly && (
-        <>
-          <span>{t(locale, "waves.myVotes.yourVotesLabel")}</span>{" "}
-        </>
-      )}
+      <span>{t(locale, "waves.myVotes.yourVotesLabel")}</span>{" "}
       <span className="tw-inline-block tw-max-w-full">
         {tRich<ReactNode>(locale, "waves.myVotes.savedAmount", {
           value: (
@@ -58,13 +77,9 @@ export function SavedVote({
                 amount < 0 ? "tw-text-rose-400" : "tw-text-iron-100"
               )}
             >
-              {amountOnly ? (
-                number
-              ) : (
-                <ChainVoteStageDetail dropId={drop.id} amount={amount}>
-                  {number}
-                </ChainVoteStageDetail>
-              )}
+              <ChainVoteStageDetail dropId={drop.id} amount={amount}>
+                {number}
+              </ChainVoteStageDetail>
             </span>
           ),
           credit,

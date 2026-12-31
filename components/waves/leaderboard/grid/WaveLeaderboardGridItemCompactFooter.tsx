@@ -155,7 +155,9 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
             {formatInteger(locale, drop.raters_count)}
           </span>
         </div>
-        <SavedVote drop={drop} className="tw-basis-full" />
+        {!canShowVotingAction && (
+          <SavedVote drop={drop} className="tw-basis-full" />
+        )}
       </div>
       {canShowVotingAction && (
         <div className="tw-mt-auto tw-flex tw-min-w-0 tw-items-center tw-justify-end tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2">

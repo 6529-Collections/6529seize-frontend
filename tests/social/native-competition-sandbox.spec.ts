@@ -14012,10 +14012,20 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     ).toBeVisible();
     await expect(page.getByText("12,345", { exact: true })).toBeVisible();
     await expect(page.getByText("12,346", { exact: true })).toBeVisible();
-    const saved = page.getByText("Your votes:", { exact: true }).locator("..");
-    await expect(saved).toHaveText("Your votes: -123,456,789 TDH");
+    const posts = page.locator("[data-wave-drop-id]");
+    const voted = posts.filter({ hasText: "Feed entry 1" });
+    const untouched = posts.filter({ hasText: "Feed entry 2" });
     await expect(
-      page.getByRole("button", { name: "Edit vote", exact: true })
+      voted.getByRole("button", {
+        name: "You: -123,456,789 TDH Edit vote",
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(voted.getByText("Your votes:", { exact: true })).toHaveCount(
+      0
+    );
+    await expect(
+      untouched.getByRole("button", { name: "Vote", exact: true })
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
     expect(batches.length).toBeGreaterThan(0);
@@ -14639,29 +14649,17 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     for (const view of ["List view", "Grid view"]) {
       await page.getByRole("tab", { name: view, exact: true }).click();
       const editVote = card.getByRole("button", {
-        name: "Edit vote",
+        name: "You: -25 TDH Edit vote",
         exact: true,
       });
       await expect(editVote).toBeVisible();
-      const savedVote = card
-        .getByText("Your votes:", { exact: true })
-        .locator("..");
-      await expect(savedVote).toHaveCount(1);
-      await expect(savedVote).toContainText("-25 TDH");
-      const [savedBox, buttonBox] = await Promise.all([
-        savedVote.boundingBox(),
-        editVote.boundingBox(),
-      ]);
-      if (view === "Grid view") {
-        expect(savedBox!.y + savedBox!.height).toBeLessThanOrEqual(
-          buttonBox!.y
-        );
-      } else {
-        expect(
-          savedBox!.x + savedBox!.width <= buttonBox!.x ||
-            savedBox!.y + savedBox!.height <= buttonBox!.y
-        ).toBe(true);
-      }
+      await expect(editVote.locator("[data-compact-vote]")).toHaveText(
+        "You: -25 TDH"
+      );
+      await expect(card.getByText("Your votes:", { exact: true })).toHaveCount(
+        0
+      );
+      await expect(card.locator("[data-compact-vote]")).toHaveCount(1);
       await editVote.scrollIntoViewIfNeeded();
       await expectNoHorizontalOverflow(page);
       await page.screenshot({
@@ -23894,25 +23892,25 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(small).toBeVisible({ timeout: 30_000 });
     await expect(large).toBeVisible();
     const savedVote = small.getByRole("button", {
-      name: "Edit vote",
+      name: "You: 69 TDH Edit vote",
       exact: true,
     });
     const voters = small.getByRole("button", {
       name: "View voters and vote log for 114 voters",
     });
     await expect(savedVote).toBeVisible();
-    const smallAmount = small
-      .getByText("Your votes:", { exact: true })
-      .locator("..");
-    await expect(smallAmount).toHaveText("Your votes: 69 TDH");
-    const largeAmount = large
-      .getByText("Your votes:", { exact: true })
-      .locator("..");
-    await expect(largeAmount).toHaveText("Your votes: 123,456,789 TDH");
+    await expect(savedVote.locator("[data-compact-vote]")).toHaveText(
+      "You: 69 TDH"
+    );
     const largeButton = large.getByRole("button", {
-      name: "Edit vote",
+      name: "You: 123,456,789 TDH Edit vote",
       exact: true,
     });
+    const largeAmount = largeButton.locator("[data-compact-vote]");
+    await expect(largeAmount).toHaveText("You: 123,456,789 TDH");
+    await expect(entries.getByText("Your votes:", { exact: true })).toHaveCount(
+      0
+    );
     const widths = mobile ? [360, 390] : [1680, 1240, 1100];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
@@ -23952,7 +23950,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         expect(zeroBox.y).toBeCloseTo(neighborBox.y, 0);
         expect((await zeroButton.boundingBox())!.y).toBeCloseTo(
           (await neighbor
-            .getByRole("button", { name: "Edit vote", exact: true })
+            .getByRole("button", { name: /^You: .* TDH Edit vote$/ })
             .boundingBox())!.y,
           0
         );
@@ -23980,8 +23978,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         )
       ).toBe(true);
       const amountBox = (await largeAmount.boundingBox())!;
+      const buttonBox = (await largeButton.boundingBox())!;
+      expect(amountBox.y).toBeGreaterThanOrEqual(buttonBox.y);
       expect(amountBox.y + amountBox.height).toBeLessThanOrEqual(
-        (await largeButton.boundingBox())!.y
+        buttonBox.y + buttonBox.height
+      );
+      expect(amountBox.x).toBeGreaterThanOrEqual(buttonBox.x);
+      expect(amountBox.x + amountBox.width).toBeLessThanOrEqual(
+        buttonBox.x + buttonBox.width
       );
       const current = small.getByText("369", { exact: true });
       const projected = small.getByText("1,690", { exact: true });
@@ -24418,21 +24422,19 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           );
           await expect(control).toHaveCSS("font-weight", originalWeight);
         }
-        const label = "Edit vote";
-        const vote = waveView.getByRole("button", { name: label, exact: true });
-        const saved = waveView
-          .getByText("Your votes:", { exact: true })
-          .locator("..");
+        const vote = waveView.getByRole("button", {
+          name: "You: 100 TDH Edit vote",
+          exact: true,
+        });
+        const saved = vote.locator("[data-compact-vote]");
         await expect(saved).toBeVisible();
-        await expect(saved).toHaveText("Your votes: 100 TDH");
+        await expect(saved).toHaveText("You: 100 TDH");
         await expect(
-          saved.getByText("100", { exact: true }).locator("..")
-        ).toHaveCSS("font-weight", "600");
+          waveView.getByText("Your votes:", { exact: true })
+        ).toHaveCount(0);
+        await expect(saved).toHaveCSS("font-weight", "600");
         await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
-        await expect(vote.getByText(label, { exact: true })).toHaveCSS(
-          "font-size",
-          "14px"
-        );
+        await expect(saved).toHaveCSS("font-size", "14px");
         await expect(vote).toHaveCSS("font-weight", "600");
         const voters = waveView.getByRole("button", {
           name: "View voters and vote log for 1 voter",
@@ -24450,7 +24452,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             vote.boundingBox(),
           ]);
           expect(savedBox!.x).toBeGreaterThan(totalBox!.x + totalBox!.width);
-          expect(savedBox!.y).toBeLessThan(totalBox!.y + totalBox!.height);
+          expect(savedBox!.y + savedBox!.height / 2).toBeCloseTo(
+            buttonBox!.y + buttonBox!.height / 2,
+            0
+          );
           expect(buttonBox!.x).toBeGreaterThan(votersBox!.x + votersBox!.width);
           expect(buttonBox!.y).toBeLessThan(votersBox!.y + votersBox!.height);
           expect(buttonBox!.height).toBe(36);
@@ -24547,24 +24552,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           globalThis.dispatchEvent(new Event("languagechange"));
         });
         const expectFullLabel = async () => {
-          const text = "Modifier le vote";
-          const line = page
-            .getByText("Vos votes :", { exact: true })
-            .locator("..");
-          await expect(line).toHaveText("Vos votes : 100 TDH");
           const label = page
-            .getByRole("button", { name: text, exact: true })
-            .getByText(text, { exact: true });
+            .getByRole("button", {
+              name: "Vous : 100 TDH Modifier le vote",
+              exact: true,
+            })
+            .locator("[data-compact-vote]");
           await expect(label).toBeVisible();
+          await expect(label).toHaveText("Vous : 100 TDH");
           expect(
-            await label.evaluate(
-              (node) =>
-                node.clientHeight <=
-                Number.parseFloat(getComputedStyle(node).lineHeight)
-            )
-          ).toBe(true);
-          expect(
-            await label.evaluate((node) => node.scrollWidth <= node.clientWidth)
+            await label.evaluate((node) => {
+              const line = Number.parseFloat(getComputedStyle(node).lineHeight);
+              return (
+                Number.isFinite(line) &&
+                node.clientHeight <= line &&
+                node.scrollWidth <= node.clientWidth
+              );
+            })
           ).toBe(true);
           await expectNoHorizontalOverflow(page);
         };

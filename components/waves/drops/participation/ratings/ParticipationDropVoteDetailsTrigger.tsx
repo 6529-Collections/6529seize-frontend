@@ -4,6 +4,7 @@ import { selectCountKey } from "@/i18n/count-key";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import { COMPACT_ACTION_TOUCH_TARGET_CLASS } from "@/components/utils/button/compactActionButtonStyles";
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -36,6 +37,7 @@ interface ParticipationDropVoteDetailsTriggerProps {
   readonly density?: VoteDetailsTriggerDensity | undefined;
   readonly visualVariant?: "default" | "memes" | undefined;
   readonly emphasizeLabel?: boolean | undefined;
+  readonly expandTouchTarget?: boolean;
 }
 
 const EMPHASIZED_LABEL_CLASSES =
@@ -134,6 +136,7 @@ export default function ParticipationDropVoteDetailsTrigger({
   density = "default",
   visualVariant = "default",
   emphasizeLabel = false,
+  expandTouchTarget = false,
 }: ParticipationDropVoteDetailsTriggerProps) {
   const locale = useBrowserLocale();
   const isMobileScreen = useIsMobileScreen();
@@ -426,6 +429,7 @@ export default function ParticipationDropVoteDetailsTrigger({
         onClick={toggleDetails}
         className={clsx(
           triggerClassName,
+          expandTouchTarget && COMPACT_ACTION_TOUCH_TARGET_CLASS,
           emphasizeLabel && "tw-group/vote-details"
         )}
       >
