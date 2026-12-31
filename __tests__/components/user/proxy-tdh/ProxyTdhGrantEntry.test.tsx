@@ -1,6 +1,5 @@
 import { render } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { SeizeConnectContext } from "@/components/auth/seizeConnectContextValue";
+import { WagmiContext } from "wagmi";
 import ProxyTdhGrantEntry from "@/components/user/proxy-tdh/ProxyTdhGrantEntry";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 
@@ -23,6 +22,10 @@ jest.mock("@/components/auth/authContext", () => ({
     activeProfileProxy: mockActiveProxy,
     fetchingProfile: mockFetching,
   }),
+}));
+
+jest.mock("wagmi/actions", () => ({
+  getAccount: jest.fn(() => ({ address: mockWagmiAddress })),
 }));
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
@@ -48,32 +51,25 @@ let mockConnected: {
 } | null;
 let mockActiveProxy: { id: string } | null;
 let mockFetching: boolean;
+let mockWagmiAddress: string | undefined;
 
 const IDENTITY = {
   primary_wallet: "0xaaaa000000000000000000000000000000000001",
   wallets: [{ wallet: "0xaaaa000000000000000000000000000000000002" }],
 };
 
-const mount = (address: string | undefined) =>
+const mount = () =>
   render(
-    <SeizeConnectContext.Provider
-      value={
-        {
-          address,
-          walletName: undefined,
-          walletIcon: undefined,
-          isSafeWallet: false,
-        } as never
-      }
-    >
+    <WagmiContext.Provider value={{ chains: [] } as never}>
       <ProxyTdhGrantEntry />
-    </SeizeConnectContext.Provider>
+    </WagmiContext.Provider>
   );
 
 beforeEach(() => {
   mockConnected = IDENTITY;
   mockActiveProxy = null;
   mockFetching = false;
+  mockWagmiAddress = IDENTITY.primary_wallet;
   setTestPublicEnv({
     NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
     NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example.test/",
@@ -84,37 +80,47 @@ afterEach(() => setTestPublicEnv({}));
 
 describe("ProxyTdhGrantEntry when the wallet cannot sign", () => {
   it("says why, instead of rendering nothing, when no wallet is connected", () => {
-    const { container } = mount(undefined);
+    mockWagmiAddress = undefined;
+    const { container } = mount();
     expect(container.textContent).toBe("proxyTdh.write.noWallet");
     // The old behaviour: nothing at all.
     expect(container.textContent).not.toBe("");
   });
 
   it("names the problem when the connected wallet is not one of the identity's", () => {
-    const { container } = mount("0xbbbb000000000000000000000000000000000009");
+    mockWagmiAddress = "0xbbbb000000000000000000000000000000000009";
+    const { container } = mount();
     expect(container.textContent).toBe("proxyTdh.validation.signer");
   });
 
   it("says the profile is still loading, rather than showing a dead form", () => {
     mockFetching = true;
-    const { container } = mount(IDENTITY.primary_wallet);
+    const { container } = mount();
     expect(container.textContent).toBe("proxyTdh.grant.loading");
   });
 
   it("says a proxy is active, which the network cannot write for", () => {
     mockActiveProxy = { id: "proxy-1" };
-    const { container } = mount(IDENTITY.primary_wallet);
+    const { container } = mount();
     expect(container.textContent).toBe("proxyTdh.write.switchWallet");
   });
 
   it("still offers the form when the wallet can sign", () => {
-    const { container } = mount(IDENTITY.primary_wallet);
+    const { container } = mount();
     expect(container.textContent).not.toBe("proxyTdh.write.noWallet");
+    expect(container.textContent).not.toBe("proxyTdh.validation.signer");
   });
 
-  it("renders nothing at all only when the chain feature is off", () => {
+  it("reads the wallet from wagmi, so the form gate and the signature agree", () => {
+    // This is the fix: the gate reads the same source the signature reads.
+    mockWagmiAddress = IDENTITY.primary_wallet;
+    const { container } = mount();
+    expect(container.textContent).not.toContain("noWallet");
+  });
+
+  it("shows the loading reason when the chain feature is off", () => {
     setTestPublicEnv({ NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "false" });
-    const { container } = mount(IDENTITY.primary_wallet);
+    const { container } = mount();
     expect(container.textContent).toBe("proxyTdh.grant.loading");
   });
 });

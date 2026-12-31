@@ -1,9 +1,10 @@
 "use client";
 
 import { useContext } from "react";
+import { WagmiContext } from "wagmi";
+import { getAccount } from "wagmi/actions";
 import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/authContext";
-import { SeizeConnectContext } from "@/components/auth/seizeConnectContextValue";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 
@@ -39,10 +40,15 @@ export interface ProxyTdhSigner {
  * The connected wallet when it can change the signed-in identity's proxy
  * TDH: one of that identity's wallets, with no proxy active. Null
  * otherwise, with `stop` saying why.
+ *
+ * The wallet is read from wagmi's account, the same source the signature
+ * reads (`useChainSigner`, `assertConnectedWallet`). Reading it from the
+ * connection context instead let the two disagree: a wallet that passed
+ * this gate could still fail the signature, with nothing to say why.
  */
 export function useProxyTdhSigner(): ProxyTdhSigner {
   const { connectedProfile, activeProfileProxy, fetchingProfile } = useAuth();
-  const address = useContext(SeizeConnectContext)?.address;
+  const config = useContext(WagmiContext);
   const identity = connectedProfile ?? null;
 
   if (!isChainIdentityEnabled()) {
@@ -57,7 +63,11 @@ export function useProxyTdhSigner(): ProxyTdhSigner {
   if (activeProfileProxy) {
     return { wallet: null, identity, stop: "proxy" };
   }
-  if (typeof address !== "string") {
+  if (config === null || config === undefined) {
+    return { wallet: null, identity, stop: "no-wallet" };
+  }
+  const address = getAccount(config).address;
+  if (address === undefined) {
     return { wallet: null, identity, stop: "no-wallet" };
   }
   const wallet = address.toLowerCase() as Hex;
