@@ -1,4 +1,3 @@
-import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { useCookieConsent } from "@/components/cookies/CookieConsentContext";
 import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
@@ -75,8 +74,15 @@ jest.mock("@/components/meme-calendar/meme-calendar.helpers", () => ({
   nextMintDateOnOrAfter: jest.fn(() => new Date("2024-01-01T00:00:00Z")),
 }));
 
+const wallet = {
+  isConnected: true,
+  isWalletConnectionPending: false,
+  seizeConnectOpen: false,
+  seizeConnectFresh: jest.fn<Promise<void>, []>(),
+};
+
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
-  useSeizeConnectContext: jest.fn(() => ({ isConnected: true })),
+  useSeizeConnectContext: () => wallet,
 }));
 
 jest.mock("@/components/distribution-plan-tool/common/CircleLoader", () => ({
@@ -115,11 +121,10 @@ describe("UserPageSubscriptionsTopUp", () => {
     waitSendTransaction.isError = false;
     waitSendTransaction.error = undefined;
     jest.clearAllMocks();
-    jest
-      .mocked(useSeizeConnectContext)
-      .mockReturnValue({ isConnected: true } as ReturnType<
-        typeof useSeizeConnectContext
-      >);
+    wallet.isConnected = true;
+    wallet.isWalletConnectionPending = false;
+    wallet.seizeConnectOpen = false;
+    wallet.seizeConnectFresh.mockReset().mockResolvedValue(undefined);
   });
 
   it.each([
@@ -621,15 +626,7 @@ describe("UserPageSubscriptionsTopUp", () => {
   });
 
   it("keeps the custom amount through cancellation and connection, then waits for a new tap to send", async () => {
-    const seizeConnectFresh = jest.fn().mockResolvedValue(undefined);
-    const wallet = {
-      isConnected: false,
-      seizeConnectFresh,
-      seizeConnectOpen: false,
-    };
-    jest
-      .mocked(useSeizeConnectContext)
-      .mockReturnValue(wallet as ReturnType<typeof useSeizeConnectContext>);
+    wallet.isConnected = false;
     const user = userEvent.setup();
     const { rerender } = render(<UserPageSubscriptionsTopUp />);
     const connect = () =>
@@ -643,14 +640,17 @@ describe("UserPageSubscriptionsTopUp", () => {
     expect(connect()).toHaveAccessibleDescription("Next Top up 0.13058 ETH");
     expect(screen.queryByText("Sending to")).toBeNull();
     await user.click(connect());
-    expect(seizeConnectFresh).toHaveBeenCalledTimes(1);
+    expect(wallet.seizeConnectFresh).toHaveBeenCalledTimes(1);
+    expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("textbox", { name: "Transaction error details" })
     ).toBeNull();
 
     wallet.seizeConnectOpen = true;
     rerender(<UserPageSubscriptionsTopUp />);
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Top up" })).toBeNull()
+    );
     wallet.seizeConnectOpen = false;
     rerender(<UserPageSubscriptionsTopUp />);
     expect(screen.getByRole("spinbutton")).toHaveValue(2);
@@ -659,7 +659,9 @@ describe("UserPageSubscriptionsTopUp", () => {
     await user.click(connect());
     wallet.seizeConnectOpen = true;
     rerender(<UserPageSubscriptionsTopUp />);
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Top up" })).toBeNull()
+    );
     wallet.isConnected = true;
     wallet.seizeConnectOpen = false;
     rerender(<UserPageSubscriptionsTopUp />);
@@ -683,13 +685,8 @@ describe("UserPageSubscriptionsTopUp", () => {
   });
 
   it("keeps focus and clears a previous failure when the wallet connects elsewhere", async () => {
-    const wallet = {
-      isConnected: false,
-      seizeConnectFresh: jest.fn().mockRejectedValue(new Error("unavailable")),
-    };
-    jest
-      .mocked(useSeizeConnectContext)
-      .mockReturnValue(wallet as ReturnType<typeof useSeizeConnectContext>);
+    wallet.isConnected = false;
+    wallet.seizeConnectFresh.mockRejectedValueOnce(new Error("unavailable"));
     const user = userEvent.setup();
     const { rerender } = render(<UserPageSubscriptionsTopUp />);
     await waitFor(() =>
@@ -727,18 +724,7 @@ describe("UserPageSubscriptionsTopUp", () => {
   });
 
   it("keeps the selected card after a disconnect, a pending connection and a failed wallet launch", async () => {
-    const seizeConnectFresh = jest
-      .fn()
-      .mockRejectedValueOnce(new Error("unavailable"))
-      .mockResolvedValue(undefined);
-    const wallet = {
-      isConnected: true,
-      isWalletConnectionPending: false,
-      seizeConnectFresh,
-    };
-    jest
-      .mocked(useSeizeConnectContext)
-      .mockReturnValue(wallet as ReturnType<typeof useSeizeConnectContext>);
+    wallet.seizeConnectFresh.mockRejectedValueOnce(new Error("unavailable"));
     const user = userEvent.setup();
     const { rerender } = render(<UserPageSubscriptionsTopUp />);
     await user.click(screen.getByRole("radio", { name: "1 Card" }));
@@ -757,7 +743,7 @@ describe("UserPageSubscriptionsTopUp", () => {
     );
     expect(screen.getByRole("radio", { name: "1 Card" })).toBeChecked();
     await user.click(connect);
-    expect(seizeConnectFresh).toHaveBeenCalledTimes(2);
+    expect(wallet.seizeConnectFresh).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
   });
