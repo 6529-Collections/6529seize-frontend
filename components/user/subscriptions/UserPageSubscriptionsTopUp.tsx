@@ -3,7 +3,7 @@
 import "@/i18n/namespaces/controls-feedback";
 import type { MessageLocale } from "@/i18n/locales";
 import { selectCountKey } from "@/i18n/count-key";
-import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
+import SubscriptionTopUpAction from "./SubscriptionTopUpAction";
 import {
   useCallback,
   useEffect,
@@ -12,17 +12,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Tooltip } from "react-tooltip";
 import {
   getTopUpOptionClass,
   TOP_UP_RADIO_CLASS,
 } from "./subscriptionTopUpStyles";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
-import {
-  BoltIcon,
-  ChevronDownIcon,
-  WalletIcon,
-} from "@heroicons/react/24/outline";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import CardCountOption from "./SubscriptionTopUpOption";
 import CoverageTopUpOptions from "./CoverageTopUpOptions";
 import { formatEther, parseEther } from "viem";
@@ -31,7 +26,6 @@ import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import OnchainTransactionModal, {
   type OnchainTransactionModalStatus,
 } from "@/components/common/OnchainTransactionModal";
-import Button from "@/components/utils/button/Button";
 import {
   displayedEonNumberFromIndex,
   displayedEpochNumberFromIndex,
@@ -46,15 +40,13 @@ import {
 import {
   MEMES_MINT_PRICE,
   SUBSCRIPTIONS_ADDRESS,
-  SUBSCRIPTIONS_ADDRESS_ENS,
   SUBSCRIPTIONS_CHAIN,
 } from "@/constants/constants";
 import type { ApiSubscriptionCoverage } from "@/generated/models/ApiSubscriptionCoverage";
-import { formatAddress } from "@/helpers/Helpers";
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
-import { getMessageLocale, t } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import { formatSubscriptionEth } from "./coverage/subscriptionCoverage.helpers";
 import {
   getAuthoritativeSubscriptionDeadline,
@@ -316,25 +308,10 @@ function SubscriptionTopUpForm({
   const era = displayedEraNumberFromIndex(idx);
   const eon = displayedEonNumberFromIndex(idx);
 
-  const {
-    isConnected,
-    isWalletConnectionPending,
-    seizeConnectFresh,
-    seizeConnectOpen,
-  } = useSeizeConnectContext();
-  const [walletLaunch, setWalletLaunch] = useState<
-    "idle" | "opening" | "opened" | "failed"
-  >("idle");
-
-  if (
-    (!expanded && walletLaunch !== "idle") ||
-    (walletLaunch === "failed" && (isConnected || seizeConnectOpen))
-  ) {
-    setWalletLaunch("idle");
-  }
+  const { isConnected, seizeConnectOpen } = useSeizeConnectContext();
+  const [returnFromPicker, setReturnFromPicker] = useState(false);
 
   // Keep the actions separate so a press on Connect cannot finish on Top up.
-  const nextStepId = useId();
   const actionButtonRef = useRef<HTMLButtonElement>(null);
   const amountPromptRef = useRef<HTMLParagraphElement>(null);
   const restoreActionFocus = useRef(false);
@@ -356,16 +333,6 @@ function SubscriptionTopUpForm({
       });
     };
   }, []);
-
-  async function connectWallet() {
-    setWalletLaunch("opening");
-    try {
-      await seizeConnectFresh();
-      setWalletLaunch("opened");
-    } catch {
-      setWalletLaunch("failed");
-    }
-  }
 
   const remainingMintsForSeason = getCardsRemainingUntilEndOf("szn");
   const remainingMintsForYear = getCardsRemainingUntilEndOf("year");
@@ -443,10 +410,7 @@ function SubscriptionTopUpForm({
   });
 
   function handleTopUp(submittedAt: number): void {
-    if (!isConnected) {
-      void connectWallet();
-      return;
-    }
+    if (!isConnected) return;
     setError("");
     if (
       isCoverageChoice(selectedOption) &&
@@ -550,17 +514,6 @@ function SubscriptionTopUpForm({
   ) {
     setSelectedOption(null);
   }
-  const selectedAmount = selectedTopUp?.amountEth ?? null;
-  const connecting = walletLaunch === "opening" || isWalletConnectionPending;
-  const connectKey = connecting
-    ? "appSidebar.openingAccountConnection"
-    : "appSidebar.connectWallet";
-  const submitLabel =
-    selectedAmount === null
-      ? t(locale, "subscriptions.topUp.chooseAmount")
-      : t(locale, "subscriptions.topUp.submit", {
-          amount: formatSubscriptionEth(locale, selectedAmount),
-        });
   const selectCoverageTopUp = (option: "minimum" | "recommended"): void => {
     setSelection({
       option,
@@ -706,6 +659,12 @@ function SubscriptionTopUpForm({
     </>
   );
 
+  const showForm = expanded && transactionModal.status === null;
+  if (returnFromPicker && !showForm) {
+    setReturnFromPicker(false);
+  } else if (!returnFromPicker && showForm && seizeConnectOpen) {
+    setReturnFromPicker(true);
+  }
   const walletReturnTarget =
     isConnected && selectedTopUp === null ? amountPromptRef : actionButtonRef;
   const form = (
@@ -718,106 +677,13 @@ function SubscriptionTopUpForm({
         {t(locale, "subscriptions.topUp.chooseAmount")}
       </p>
       {topUpContent}
-      <div className="tw-mt-5">
-        <DesktopWalletTransactionGate forwardable>
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            key={isConnected ? "send" : "connect"}
-            ref={actionRef}
-            loading={isConnected ? isSending : connecting}
-            disabled={isConnected && selectedTopUp === null}
-            onClick={() => handleTopUp(Date.now())}
-            aria-haspopup={isConnected ? undefined : "dialog"}
-            aria-describedby={isConnected ? undefined : nextStepId}
-            fullWidth
-            className="!tw-text-[15px] md:!tw-text-sm"
-          >
-            {isConnected ? (
-              <>
-                <BoltIcon className="tw-size-4" aria-hidden="true" />
-                {submitLabel}
-              </>
-            ) : (
-              <>
-                {!connecting && (
-                  <WalletIcon
-                    className="tw-size-4 tw-shrink-0"
-                    aria-hidden="true"
-                  />
-                )}
-                <span
-                  className="tw-min-w-0 tw-whitespace-normal [overflow-wrap:anywhere]"
-                  lang={getMessageLocale(locale, connectKey)}
-                >
-                  {t(locale, connectKey)}
-                </span>
-              </>
-            )}
-          </Button>
-        </DesktopWalletTransactionGate>
-        {!isConnected && walletLaunch === "failed" && (
-          <p
-            role="alert"
-            lang={getMessageLocale(
-              locale,
-              "home.mintSubscriptions.connectFailed"
-            )}
-            className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-red"
-          >
-            {t(locale, "home.mintSubscriptions.connectFailed")}
-          </p>
-        )}
-      </div>
-      {isConnected ? (
-        <div className="tw-mb-0 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-1 tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-500">
-          {t(locale, "subscriptions.topUp.sendingTo")}{" "}
-          <span className="tw-font-semibold tw-text-iron-300">
-            {SUBSCRIPTIONS_ADDRESS_ENS}
-          </span>
-          <button
-            type="button"
-            data-tooltip-id="subscription-address"
-            aria-describedby="subscription-address"
-            className="tw-min-h-8 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1 tw-text-meta tw-font-normal tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
-          >
-            {formatAddress(SUBSCRIPTIONS_ADDRESS)}
-          </button>
-          <Tooltip
-            id="subscription-address"
-            openEvents={{ mouseover: true, focus: true, click: true }}
-          >
-            <span className="tw-text-meta tw-font-normal">
-              {SUBSCRIPTIONS_ADDRESS}
-            </span>
-          </Tooltip>
-        </div>
-      ) : (
-        <p
-          id={nextStepId}
-          className="tw-mb-0 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2 tw-text-center tw-text-sm tw-leading-5 tw-text-iron-400 [overflow-wrap:anywhere]"
-        >
-          <span lang={getMessageLocale(locale, "common.nextStep")}>
-            {t(locale, "common.nextStep")}
-          </span>
-          <ChevronDownIcon
-            aria-hidden="true"
-            className="tw-size-3 tw-shrink-0 -tw-rotate-90 rtl:tw-rotate-90"
-          />
-          <span
-            className="tw-tabular-nums tw-text-iron-300"
-            lang={getMessageLocale(
-              locale,
-              selectedAmount === null
-                ? "subscriptions.topUp.chooseAmount"
-                : "subscriptions.topUp.submit"
-            )}
-          >
-            {submitLabel}
-          </span>
-        </p>
-      )}
+      <SubscriptionTopUpAction
+        actionRef={actionRef}
+        isConnected={isConnected}
+        isSending={isSending}
+        selectedAmount={selectedTopUp?.amountEth ?? null}
+        onSubmit={() => handleTopUp(Date.now())}
+      />
     </div>
   );
 
@@ -826,18 +692,14 @@ function SubscriptionTopUpForm({
       <MobileWrapperDialog
         id={TOP_UP_SECTION_ID}
         title={t(locale, "subscriptions.page.topUpTitle")}
-        isOpen={
-          expanded && !seizeConnectOpen && transactionModal.status === null
-        }
+        isOpen={showForm && !seizeConnectOpen}
         onClose={() => onCancel?.()}
         dismissible={Boolean(onCancel)}
         tabletModal
         tall
         fitVisualViewport
         focusTitleOnOpen
-        initialFocusRef={
-          walletLaunch === "opened" ? walletReturnTarget : undefined
-        }
+        initialFocusRef={returnFromPicker ? walletReturnTarget : undefined}
         maxWidthClass="md:tw-max-w-lg"
         headerClassName="!tw-px-5 md:!tw-px-6"
         titleClassName="!tw-text-lg !tw-font-semibold"

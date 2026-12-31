@@ -723,6 +723,36 @@ describe("UserPageSubscriptionsTopUp", () => {
     expect(screen.getByRole("radio", { name: "1 Card" })).toBeChecked();
   });
 
+  it("ignores a late wallet failure after closing and reopening the form", async () => {
+    wallet.isConnected = false;
+    let rejectLaunch: (error: Error) => void = () => {};
+    wallet.seizeConnectFresh.mockReturnValueOnce(
+      new Promise<void>((_, reject) => {
+        rejectLaunch = reject;
+      })
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(<UserPageSubscriptionsTopUp />);
+    await user.click(screen.getByRole("button", { name: "Connect Wallet" }));
+    expect(
+      screen.getByRole("button", { name: "Opening account connection" })
+    ).toBeDisabled();
+    rerender(<UserPageSubscriptionsTopUp expanded={false} />);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Top up" })).toBeNull()
+    );
+    rerender(<UserPageSubscriptionsTopUp />);
+    await act(async () => rejectLaunch(new Error("unavailable")));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Top up" })).toHaveFocus()
+    );
+    expect(
+      screen.getByRole("button", { name: "Connect Wallet" })
+    ).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
+  });
+
   it("keeps the selected card after a disconnect, a pending connection and a failed wallet launch", async () => {
     wallet.seizeConnectFresh.mockRejectedValueOnce(new Error("unavailable"));
     const user = userEvent.setup();
