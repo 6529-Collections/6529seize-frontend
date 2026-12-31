@@ -8,6 +8,7 @@ interface ParticipationDropRatingsProps {
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
   readonly isVotingClosed?: boolean | undefined;
+  readonly showUserVote?: boolean;
   readonly emphasizeCurrent?: boolean | undefined;
 }
 
@@ -19,6 +20,7 @@ export const ParticipationDropRatings: React.FC<
   winningThreshold,
   winningThresholdMinDurationMs,
   isVotingClosed = false,
+  showUserVote = true,
   emphasizeCurrent = false,
 }) => {
   return (
@@ -28,6 +30,7 @@ export const ParticipationDropRatings: React.FC<
       winningThreshold={winningThreshold}
       winningThresholdMinDurationMs={winningThresholdMinDurationMs}
       isVotingClosed={isVotingClosed}
+      showUserVote={showUserVote}
       emphasizeCurrent={emphasizeCurrent}
     />
   );

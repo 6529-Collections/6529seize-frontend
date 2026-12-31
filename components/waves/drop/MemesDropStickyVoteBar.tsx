@@ -6,12 +6,14 @@ import { WaveDropVoteSummary } from "./WaveDropVoteSummary";
 interface MemesDropStickyVoteBarProps {
   readonly drop: ExtendedDrop;
   readonly inlineVoteRef: RefObject<HTMLDivElement | null>;
+  readonly canShowVote: boolean;
   readonly onVoteClick: () => void;
 }
 
 export function MemesDropStickyVoteBar({
   drop,
   inlineVoteRef,
+  canShowVote,
   onVoteClick,
 }: MemesDropStickyVoteBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
@@ -74,9 +76,7 @@ export function MemesDropStickyVoteBar({
       >
         <WaveDropVoteSummary
           drop={drop}
-          isWinner={false}
-          isVotingEnded={false}
-          canShowVote
+          canShowVote={canShowVote}
           onVoteClick={onVoteClick}
           variant="bar"
         />

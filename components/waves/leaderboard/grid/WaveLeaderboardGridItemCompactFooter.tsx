@@ -7,7 +7,7 @@ import ApprovalStatusBadge from "@/components/waves/approval/ApprovalStatusBadge
 import WinnerDropBadge from "@/components/waves/drops/winner/WinnerDropBadge";
 import { isOfficiallyApprovedDrop } from "@/helpers/waves/approve-wave.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { getViewerVote, SavedVote } from "@/components/voting/VoteEditorAction";
+import { SavedVote } from "@/components/voting/ViewerVote";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import "@/i18n/namespaces/wave-thread";
@@ -89,7 +89,7 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
   return (
     <div
       data-testid={`wave-leaderboard-grid-item-footer-${drop.id}`}
-      className="tw-rounded-b-lg tw-bg-iron-950/50 tw-px-3 tw-pb-3 tw-pt-1"
+      className="tw-flex tw-flex-1 tw-flex-col tw-rounded-b-lg tw-bg-iron-950/50 tw-px-3 tw-pb-3 tw-pt-1"
     >
       <div className="tw-mb-1 tw-flex tw-min-w-0 tw-items-start tw-justify-between tw-gap-2">
         <div className="tw-min-w-0 tw-flex-1">
@@ -120,7 +120,7 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
         className="tw-mb-3"
         supplementFullWidth
       />
-      <div className="tw-mb-3 tw-flex tw-min-w-0 tw-items-start tw-justify-between tw-gap-3 tw-text-xs">
+      <div className="tw-mb-3 tw-flex tw-min-w-0 tw-flex-wrap tw-items-start tw-justify-between tw-gap-x-3 tw-gap-y-1 tw-text-xs">
         <div className="tw-min-w-0 tw-flex-1">
           <WaveLeaderboardGalleryItemVotes
             drop={drop}
@@ -155,24 +155,22 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
             {formatInteger(locale, drop.raters_count)}
           </span>
         </div>
-      </div>
-      <div className="tw-mt-auto tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2">
         {!canShowVotingAction && (
-          <span className="tw-text-xs">
-            <SavedVote vote={getViewerVote(drop)} final={isVotingClosed} />
-          </span>
+          <SavedVote drop={drop} className="tw-basis-full" />
         )}
-        {canShowVotingAction && (
-          <div className="tw-ms-auto tw-flex tw-min-w-0 tw-max-w-full tw-flex-none tw-items-center tw-justify-end tw-self-center max-md:tw-basis-full">
+      </div>
+      {canShowVotingAction && (
+        <div className="tw-mt-auto tw-flex tw-min-w-0 tw-items-center tw-justify-end tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2">
+          <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-none tw-items-center tw-justify-end tw-self-center max-md:tw-basis-full">
             <VotingModalButton
               drop={drop}
               variant="leaderboardVote"
               onClick={onVoteButtonClick}
-              className="tw-box-border tw-self-center max-md:tw-min-h-11 max-md:only:tw-w-full"
+              className="tw-box-border tw-self-center max-md:tw-min-h-11 max-md:tw-w-full"
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

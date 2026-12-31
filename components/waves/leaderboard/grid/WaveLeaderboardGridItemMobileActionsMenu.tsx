@@ -1,11 +1,14 @@
 "use client";
 
 import {
+  CompactVote,
   getViewerVote,
-  hasSavedVote,
   SavedVote,
   VoteEditorLabel,
-} from "@/components/voting/VoteEditorAction";
+} from "@/components/voting/ViewerVote";
+import { DropVoteState } from "@/hooks/drops/types";
+import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
+import { useWavesPausedReason } from "@/hooks/useWavesMovePhase";
 import CommonDropdownItemsMobileWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
@@ -34,7 +37,11 @@ export const WaveLeaderboardGridItemMobileActionsMenu: React.FC<
   canShowVotingAction,
   onVoteClick,
 }) => {
-  const vote = getViewerVote(drop);
+  const hasVote = getViewerVote(drop).hasVote;
+  const reasonId = React.useId();
+  const paused =
+    useDropInteractionRules(drop).voteState === DropVoteState.PAUSED;
+  const pausedReason = useWavesPausedReason("votes");
   const [isReportOpen, setIsReportOpen] = useState(false);
   const handleMobileVoteClick = useCallback(() => {
     setIsActive(false);
@@ -68,36 +75,46 @@ export const WaveLeaderboardGridItemMobileActionsMenu: React.FC<
             }}
           />
 
-          {canShowVotingAction && (
+          {canShowVotingAction && paused && pausedReason && (
+            <span className="tw-px-4 tw-text-sm tw-text-iron-400" id={reasonId}>
+              {pausedReason}
+            </span>
+          )}
+          {canShowVotingAction ? (
             <button
               type="button"
+              disabled={paused}
+              aria-describedby={paused && pausedReason ? reasonId : undefined}
               onClick={handleMobileVoteClick}
-              className="tw-flex tw-select-none tw-items-center tw-gap-x-4 tw-rounded-xl tw-border-0 tw-bg-iron-950 tw-p-4 tw-text-start tw-transition-colors tw-duration-200 active:tw-bg-iron-800"
+              className="tw-flex tw-select-none tw-items-center tw-gap-x-4 tw-rounded-xl tw-border-0 tw-bg-iron-950 tw-p-4 tw-text-start tw-transition-colors tw-duration-200 active:tw-bg-iron-800 disabled:tw-opacity-50"
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-                className="tw-h-5 tw-w-5 tw-flex-shrink-0 tw-text-iron-300"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M12 2.75L14.8379 8.50092L21.1845 9.42395L16.5923 13.8991L17.6765 20.221L12 17.2379L6.32352 20.221L7.4077 13.8991L2.8155 9.42395L9.16215 8.50092L12 2.75Z"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-base tw-font-semibold tw-text-iron-300">
-                <VoteEditorLabel vote={vote} />
-              </span>
-              {hasSavedVote(vote) && (
-                <span className="tw-ms-auto tw-min-w-0 tw-text-sm">
-                  <SavedVote vote={vote} amountOnly />
-                </span>
+              {!hasVote && (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                  className="tw-h-5 tw-w-5 tw-flex-shrink-0 tw-text-iron-300"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M12 2.75L14.8379 8.50092L21.1845 9.42395L16.5923 13.8991L17.6765 20.221L12 17.2379L6.32352 20.221L7.4077 13.8991L2.8155 9.42395L9.16215 8.50092L12 2.75Z"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               )}
+              <span className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-base tw-font-semibold tw-text-iron-300 only:tw-ms-9">
+                {hasVote ? (
+                  <CompactVote drop={drop} />
+                ) : (
+                  <VoteEditorLabel drop={drop} />
+                )}
+              </span>
             </button>
+          ) : (
+            <SavedVote drop={drop} className="tw-px-4 tw-py-2" />
           )}
         </div>
       </CommonDropdownItemsMobileWrapper>

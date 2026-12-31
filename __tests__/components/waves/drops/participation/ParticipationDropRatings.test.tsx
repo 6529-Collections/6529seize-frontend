@@ -20,7 +20,12 @@ describe("ParticipationDropRatings", () => {
   it("forwards props to container", () => {
     const drop = { id: "d1" } as any;
     render(
-      <ParticipationDropRatings drop={drop} rank={5} winningThreshold={12} />
+      <ParticipationDropRatings
+        drop={drop}
+        rank={5}
+        winningThreshold={12}
+        showUserVote={false}
+      />
     );
     expect(screen.getByTestId("container")).toBeInTheDocument();
     expect(mockContainer).toHaveBeenCalledWith({
@@ -29,6 +34,7 @@ describe("ParticipationDropRatings", () => {
       winningThreshold: 12,
       winningThresholdMinDurationMs: undefined,
       isVotingClosed: false,
+      showUserVote: false,
       emphasizeCurrent: false,
     });
   });
@@ -43,6 +49,7 @@ describe("ParticipationDropRatings", () => {
       winningThreshold: undefined,
       winningThresholdMinDurationMs: undefined,
       isVotingClosed: true,
+      showUserVote: true,
       emphasizeCurrent: false,
     });
   });

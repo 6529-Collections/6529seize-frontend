@@ -194,6 +194,25 @@ describe("ParticipationDropFooter", () => {
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("shows a disabled action on a paused submission with locked voting", () => {
+    useDropInteractionRules.mockReturnValue({
+      canShowVote: true,
+      voteState: "PAUSED",
+    });
+    render(
+      <ParticipationDropFooter
+        drop={createDrop()}
+        isVotingControlsLocked
+        voteAction={<button disabled>Vote</button>}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Vote" })).toBeDisabled();
+    expect(screen.getByTestId("ratings")).toHaveAttribute(
+      "data-is-voting-closed",
+      "false"
+    );
+  });
+
   it("locks voting actions without marking ratings closed", () => {
     render(
       <ParticipationDropFooter

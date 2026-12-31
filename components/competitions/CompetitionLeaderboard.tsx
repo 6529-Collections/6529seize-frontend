@@ -137,18 +137,28 @@ function CompetitionLeaderboardEntry({
     isVotingClosed,
     isVotingControlsLocked: !competition.permissions.vote || votesPaused,
   };
+  const isMainStage = competition.capabilities.includes(
+    ApiCompetitionCapability.MainStage
+  );
+  const part = drop.parts[0];
+  const isImageCard =
+    viewMode === "grid" &&
+    drop.parts.length === 1 &&
+    part?.media.length === 1 &&
+    part.media[0]?.mime_type.startsWith("image/") &&
+    Boolean(part.media[0].url.trim()) &&
+    !part.content?.trim();
   let card;
   if (viewMode === "list")
     card = <LeaderboardDrop {...props} wave={presentation} />;
-  else if (
-    competition.capabilities.includes(ApiCompetitionCapability.MainStage)
-  )
+  else if (isMainStage || isImageCard)
     card = (
       <WaveLeaderboardGalleryItem
         {...props}
         artFocused={viewMode === "grid_content_only"}
         activeSort={sort}
-        wave={presentation}
+        openFromTitle={!isMainStage}
+        wave={isMainStage ? presentation : undefined}
       />
     );
   else

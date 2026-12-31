@@ -6,7 +6,7 @@ import { t } from "@/i18n/messages";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
 import { MobileVotingModal, VotingModal } from "@/components/voting";
 import VotingModalButton from "@/components/voting/VotingModalButton";
-import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { useDropVoting } from "@/components/voting/useDropVoting";
 import DropMobileMenuHandler from "@/components/waves/drops/DropMobileMenuHandler";
 import { AdditionalActionPromiseBadge } from "@/components/waves/drops/AdditionalActionPromiseBadge";
 import { getRankHoverBorderClass } from "@/components/waves/drops/dropRankStyles";
@@ -17,7 +17,6 @@ import {
   hasDropFooter,
 } from "@/components/waves/drops/drop.types";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import useDropActionInteractionMode from "@/hooks/useDropActionInteractionMode";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
@@ -91,13 +90,8 @@ export default function MemeParticipationDrop({
   isVotingClosed = false,
   isVotingControlsLocked = false,
 }: MemeParticipationDropProps) {
-  const { canShowVote } = useDropInteractionRules(drop);
-  const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
-  const {
-    isOpen: isVotingModalOpen,
-    open: openVotingModal,
-    close: closeVotingModal,
-  } = useVotingModalState(isVotingActionLocked);
+  const { canShowVotingAction, isVotingOpen, openVoting, closeVoting } =
+    useDropVoting(drop, isVotingClosed, isVotingControlsLocked);
   const isActiveDrop = activeDrop?.drop.id === drop.id;
   const locale = useBrowserLocale();
   const { canUseDesktopHoverActions } = useDropActionInteractionMode();
@@ -222,22 +216,19 @@ export default function MemeParticipationDrop({
           ) : (
             content
           )}
-          <div className="tw-flex tw-flex-col tw-justify-between tw-gap-3 tw-pb-3 @[700px]:tw-flex-row @[700px]:tw-items-center @[700px]:tw-gap-y-0 @[700px]:tw-px-4">
-            <div className="tw-w-full tw-px-4 @[700px]:tw-min-w-0 @[700px]:tw-flex-1 @[700px]:tw-px-0">
-              <MemeDropVoteStats drop={drop} />
-            </div>
-
-            {canShowVote && showInteractions && !isVotingActionLocked && (
-              <div className="tw-flex tw-w-full tw-justify-center tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-px-6 tw-pt-4 @[700px]:tw-w-auto @[700px]:tw-border-none @[700px]:tw-px-0 @[700px]:tw-pt-0">
-                <div onClick={(e) => e.stopPropagation()}>
+          <div className="tw-px-4 tw-pb-3 tw-@container">
+            <MemeDropVoteStats
+              drop={drop}
+              voteAction={
+                canShowVotingAction && showInteractions ? (
                   <VotingModalButton
                     drop={drop}
                     className="!tw-text-meta"
-                    onClick={openVotingModal}
+                    onClick={openVoting}
                   />
-                </div>
-              </div>
-            )}
+                ) : null
+              }
+            />
           </div>
 
           {showInteractions && (
@@ -272,14 +263,14 @@ export default function MemeParticipationDrop({
           (isMobileScreen ? (
             <MobileVotingModal
               drop={drop}
-              isOpen={isVotingModalOpen}
-              onClose={closeVotingModal}
+              isOpen={isVotingOpen}
+              onClose={closeVoting}
             />
           ) : (
             <VotingModal
               drop={drop}
-              isOpen={isVotingModalOpen}
-              onClose={closeVotingModal}
+              isOpen={isVotingOpen}
+              onClose={closeVoting}
             />
           ))}
       </div>

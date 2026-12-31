@@ -19,7 +19,6 @@ interface MemesDropSummarySectionProps {
   readonly description: string;
   readonly artworkMimeType?: string | undefined;
   readonly isWinner: boolean;
-  readonly isVotingEnded: boolean;
   readonly canShowVote: boolean;
   readonly manualOutcomes: string[];
   readonly nicTotal: number;
@@ -36,7 +35,6 @@ export function MemesDropSummarySection({
   description,
   artworkMimeType,
   isWinner,
-  isVotingEnded,
   canShowVote,
   manualOutcomes,
   nicTotal,
@@ -68,8 +66,6 @@ export function MemesDropSummarySection({
       <WaveDropVoteSummary
         summaryRef={inlineVoteRef}
         drop={drop}
-        isWinner={isWinner}
-        isVotingEnded={isVotingEnded}
         canShowVote={canShowVote}
         onVoteClick={onVoteClick}
       />
