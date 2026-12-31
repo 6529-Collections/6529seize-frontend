@@ -14012,7 +14012,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     ).toBeVisible();
     await expect(page.getByText("12,345", { exact: true })).toBeVisible();
     await expect(page.getByText("12,346", { exact: true })).toBeVisible();
-    const posts = page.locator("[data-wave-drop-id]");
+    const posts = page.getByRole("main").locator("[data-wave-drop-id]");
     const voted = posts.filter({ hasText: "Feed entry 1" });
     const untouched = posts.filter({ hasText: "Feed entry 2" });
     await expect(
@@ -14151,7 +14151,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await expect(reopenVote).toHaveCSS("height", "40px");
       if (!testInfo.project.use.hasTouch) {
-        await expect(reopenVote.locator("..")).toHaveCSS("height", "54px");
+        await expect(
+          detail
+            .getByRole("button", { name: "Edit vote", exact: true })
+            .locator("..")
+        ).toHaveCSS("height", "54px");
       }
       await reopenVote.focus();
       await expect(reopenVote).toBeFocused();
@@ -14653,13 +14657,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         exact: true,
       });
       await expect(editVote).toBeVisible();
-      await expect(editVote.locator("[data-compact-vote]")).toHaveText(
-        "You: -25 TDH"
-      );
+      await expect(
+        editVote.getByText("You: -25 TDH", { exact: true })
+      ).toHaveText("You: -25 TDH");
       await expect(card.getByText("Your votes:", { exact: true })).toHaveCount(
         0
       );
-      await expect(card.locator("[data-compact-vote]")).toHaveCount(1);
+      await expect(
+        card.getByRole("button").locator("[data-compact-vote]")
+      ).toHaveCount(1);
       await editVote.scrollIntoViewIfNeeded();
       await expectNoHorizontalOverflow(page);
       await page.screenshot({
@@ -23064,9 +23070,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const expectSavedAmount = async (container: Locator) => {
         const label = container.getByText("Your votes:", { exact: true });
         if (currentVote) {
-          await expect(label.locator("..")).toHaveText(
-            `Your votes: ${currentVote} TDH`
-          );
+          await expect(
+            container.getByText("Your votes:", { exact: true }).locator("..")
+          ).toHaveText(`Your votes: ${currentVote} TDH`);
         } else {
           await expect(label).toHaveCount(0);
           await expect(container.getByText("25", { exact: true })).toHaveCount(
@@ -23899,14 +23905,16 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       name: "View voters and vote log for 114 voters",
     });
     await expect(savedVote).toBeVisible();
-    await expect(savedVote.locator("[data-compact-vote]")).toHaveText(
-      "You: 69 TDH"
-    );
+    await expect(
+      savedVote.getByText("You: 69 TDH", { exact: true })
+    ).toHaveText("You: 69 TDH");
     const largeButton = large.getByRole("button", {
       name: "You: 123,456,789 TDH Edit vote",
       exact: true,
     });
-    const largeAmount = largeButton.locator("[data-compact-vote]");
+    const largeAmount = largeButton.getByText("You: 123,456,789 TDH", {
+      exact: true,
+    });
     await expect(largeAmount).toHaveText("You: 123,456,789 TDH");
     await expect(entries.getByText("Your votes:", { exact: true })).toHaveCount(
       0
@@ -23965,7 +23973,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       }).toPass({ timeout: 10_000 });
       const amount = largeAmount.getByText("123,456,789", { exact: true });
       await expect(amount).toBeVisible();
-      await expect(amount.locator("..")).toHaveCSS(
+      await expect(largeAmount).toHaveCSS(
         "font-variant-numeric",
         "tabular-nums"
       );
@@ -24426,7 +24434,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           name: "You: 100 TDH Edit vote",
           exact: true,
         });
-        const saved = vote.locator("[data-compact-vote]");
+        const saved = vote.getByText("You: 100 TDH", { exact: true });
         await expect(saved).toBeVisible();
         await expect(saved).toHaveText("You: 100 TDH");
         await expect(

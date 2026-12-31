@@ -342,7 +342,7 @@ describe("OngoingParticipationDrop", () => {
     try {
       renderComp({ mobile: true, isVotingControlsLocked: true });
       await user.click(screen.getByTestId("vote-button"));
-      expect(screen.getByTestId("mobile-voting-modal")).toHaveAttribute(
+      expect(screen.getByTestId("voting-modal")).toHaveAttribute(
         "data-open",
         "false"
       );
