@@ -166,7 +166,7 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
               drop={drop}
               variant="leaderboardVote"
               onClick={onVoteButtonClick}
-              className="tw-box-border tw-self-center max-md:tw-min-h-11 max-md:only:tw-w-full"
+              className="tw-box-border tw-self-center max-md:tw-min-h-11 max-md:tw-w-full"
             />
           </div>
         </div>

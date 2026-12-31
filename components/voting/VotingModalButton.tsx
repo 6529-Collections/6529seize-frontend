@@ -62,7 +62,7 @@ export default function VotingModalButton({
       {compact ? (
         <span
           className={clsx(
-            "tw-inline-flex tw-min-w-0 tw-max-w-[calc(100%+0.875rem)] tw-shrink-0",
+            "tw-inline-flex tw-min-w-0 tw-max-w-full",
             variant !== "action" && "tw-text-sm"
           )}
         >
@@ -92,7 +92,13 @@ export default function VotingModalButton({
   }
   if (!paused || !pausedReason) return action;
   return (
-    <span className="tw-inline-flex tw-min-w-0 tw-max-w-full tw-flex-col tw-items-end tw-gap-1">
+    <span
+      className={clsx(
+        "tw-inline-flex tw-min-w-0 tw-max-w-full tw-flex-col tw-items-end tw-gap-1",
+        primary && "tw-ms-auto",
+        variant === "leaderboardVote" && "tw-w-full"
+      )}
+    >
       {action}
       <span
         id={reasonId}

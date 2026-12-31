@@ -322,7 +322,7 @@ function OngoingParticipationDropInner({
             winningThreshold={winningThreshold}
             winningThresholdMinDurationMs={winningThresholdMinDurationMs}
             isVotingClosed={isVotingClosed}
-            isVotingControlsLocked={!canShowVotingAction}
+            isVotingControlsLocked={isLocked}
           />
         )}
         {hasDropFooter(footer) && (

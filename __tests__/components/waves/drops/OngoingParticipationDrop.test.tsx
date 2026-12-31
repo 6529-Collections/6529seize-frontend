@@ -341,6 +341,8 @@ describe("OngoingParticipationDrop", () => {
     mockVoteRules.mockReturnValue({ canShowVote: true, voteState: "PAUSED" });
     try {
       renderComp({ mobile: true, isVotingControlsLocked: true });
+      expect(footerProps.isVotingControlsLocked).toBe(true);
+      expect(footerProps.isVotingClosed).toBe(false);
       await user.click(screen.getByTestId("vote-button"));
       expect(screen.getByTestId("voting-modal")).toHaveAttribute(
         "data-open",

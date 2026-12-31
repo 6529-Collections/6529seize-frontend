@@ -72,9 +72,11 @@ function LeaderboardResultBadge({
     ) : null;
   }
 
+  const rank = drop.rank ?? drop.winning_context?.place;
+  if (rank == null) return null;
   return (
     <WinnerDropBadge
-      rank={drop.rank}
+      rank={rank}
       decisionTime={drop.winning_context?.decision_time ?? null}
     />
   );

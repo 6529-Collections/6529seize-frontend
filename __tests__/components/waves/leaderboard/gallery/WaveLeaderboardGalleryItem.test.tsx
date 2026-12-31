@@ -228,6 +228,40 @@ describe("WaveLeaderboardGalleryItem", () => {
     expect(mainButton.querySelector("a, button")).toBeNull();
   });
 
+  it("opens a media-only competition card and keeps the author and vote independent", async () => {
+    const onDropClick = jest.fn();
+    render(
+      <WaveLeaderboardGalleryItem
+        drop={drop}
+        openFromTitle
+        onDropClick={onDropClick}
+      />
+    );
+    const open = screen.getByRole("button", { name: "Open Untitled drop" });
+    expect(screen.getByTestId("media").closest("[inert]")).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "View alice's profile" })
+    ).toHaveAttribute("href", "/alice");
+    await userEvent.click(
+      screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+    );
+    expect(onDropClick).not.toHaveBeenCalled();
+    open.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(onDropClick).toHaveBeenCalledWith(drop);
+  });
+
+  it("leaves unranked artwork without a placement badge", () => {
+    render(
+      <WaveLeaderboardGalleryItem
+        drop={{ ...drop, rank: null, winning_context: null }}
+        openFromTitle
+        onDropClick={jest.fn()}
+      />
+    );
+    expect(screen.queryByTestId("badge")).not.toBeInTheDocument();
+  });
+
   it("names the card-open action after the artwork", () => {
     render(
       <WaveLeaderboardGalleryItem
