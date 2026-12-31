@@ -1,7 +1,7 @@
 import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import { SavedVote } from "@/components/voting/ViewerVote";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -48,11 +48,8 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
   }
 
   const totalVote = drop.rating;
-  const userVote = drop.context_profile_context?.rating ?? 0;
-  const hasUserVoted = userVote !== 0;
   const votingLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
   const totalVoteClass = totalVote < 0 ? "tw-text-rose-400" : "tw-text-iron-50";
-  const userVoteClass = userVote < 0 ? "tw-text-rose-400" : "tw-text-iron-50";
 
   return (
     <div className="tw-mt-1 tw-inline-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2 tw-text-sm tw-leading-5">
@@ -143,21 +140,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
         <ParticipationDropVoteDetailsTrigger drop={drop} />
       </div>
 
-      {hasUserVoted && (
-        <div className="tw-flex tw-items-center tw-gap-1.5">
-          <span className="tw-whitespace-nowrap">
-            <span className="tw-font-normal tw-text-iron-400">
-              {t(locale, "waves.myVotes.yourVotes")}:{" "}
-            </span>
-            <span className={`tw-font-medium ${userVoteClass}`}>
-              <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
-                {userVote < 0 && "-"}
-                {formatVoteNumber(locale, Math.abs(userVote))} {votingLabel}
-              </ChainVoteStageDetail>
-            </span>
-          </span>
-        </div>
-      )}
+      <SavedVote drop={drop} />
     </div>
   );
 };

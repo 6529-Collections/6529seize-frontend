@@ -5,10 +5,9 @@ import WaveDropDeleteButton from "@/components/utils/button/WaveDropDeleteButton
 import { MemeCollaborationPanel } from "@/components/waves/memes/collaborations/MemeCollaborationPanel";
 import { shouldLoadMemeCollaboration } from "@/components/waves/memes/collaborations/shouldLoadMemeCollaboration";
 import VotingModal from "@/components/voting/VotingModal";
-import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { useDropVoting } from "@/components/voting/useDropVoting";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { SingleWaveDropContent } from "./SingleWaveDropContent";
 import { SingleWaveDropInfoContainer } from "./SingleWaveDropInfoContainer";
 import { SingleWaveDropInfoDetails } from "./SingleWaveDropInfoDetails";
@@ -34,17 +33,16 @@ export const SingleWaveDropInfoPanel = ({
   isVotingControlsLocked = false,
   winningThreshold,
 }: SingleWaveDropInfoPanelProps) => {
-  const { canDelete, canShowVote, isVotingEnded, isWinner } =
-    useDropInteractionRules(drop);
-  const isChatWave = drop.drop_type === ApiDropType.Chat;
-  const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
   const {
-    isOpen: isVotingOpen,
-    open: openVoting,
-    close: closeVoting,
-  } = useVotingModalState(isVotingActionLocked);
-  const canShowVotingAction = canShowVote && !isVotingActionLocked;
-  const shouldShowVotingEndedSummary = isVotingEnded || isVotingClosed;
+    canDelete,
+    isWinner,
+    canShowVotingAction,
+    isVotingOpen,
+    openVoting,
+    closeVoting,
+  } = useDropVoting(drop, isVotingClosed, isVotingControlsLocked);
+
+  const isChatWave = drop.drop_type === ApiDropType.Chat;
 
   return (
     <>
@@ -59,8 +57,6 @@ export const SingleWaveDropInfoPanel = ({
               <div className="tw-mb-6 tw-flex tw-justify-center">
                 <WaveDropVoteSummary
                   drop={drop}
-                  isWinner={isWinner}
-                  isVotingEnded={shouldShowVotingEndedSummary}
                   canShowVote={canShowVotingAction}
                   onVoteClick={openVoting}
                   winningThreshold={winningThreshold}

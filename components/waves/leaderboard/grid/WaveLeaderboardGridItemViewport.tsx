@@ -1,9 +1,11 @@
 "use client";
 
+import { SavedVote } from "@/components/voting/ViewerVote";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import { extractFirstUrl } from "@/components/home/boosted/extractStandaloneUrl";
 import VotingModalButton from "@/components/voting/VotingModalButton";
 import MarketplacePreview from "@/components/waves/MarketplacePreview";
+import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
 import { isNftMarketplaceLink } from "@/components/waves/marketplace/urlKind";
 import { ImageScale } from "@/helpers/image.helpers";
@@ -160,9 +162,7 @@ export const WaveLeaderboardGridItemViewport: React.FC<
     ? null
     : previewImageUrl;
   const showSummary = !isContentOnlyMode || !hasVisualContent;
-  const openActionLabel = hasTextContent
-    ? t(locale, "waves.leaderboard.grid.readFull")
-    : t(locale, "waves.leaderboard.grid.open");
+
   const onOpenButtonClick = useCallback<
     React.MouseEventHandler<HTMLButtonElement>
   >(
@@ -209,7 +209,7 @@ export const WaveLeaderboardGridItemViewport: React.FC<
               {summary.description}
             </p>
           )}
-          {canOpenDrop && !isContentOnlyMode && (
+          {canOpenDrop && isCompactMode && hasTextContent && (
             <button
               type="button"
               onClick={onOpenButtonClick}
@@ -218,7 +218,7 @@ export const WaveLeaderboardGridItemViewport: React.FC<
               })}
               className="tw-mt-3 tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-border-primary-400/20 tw-bg-transparent tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-primary-400 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-primary-400/50 desktop-hover:hover:tw-text-primary-300 motion-reduce:tw-transition-none"
             >
-              {openActionLabel}
+              {t(locale, "waves.leaderboard.grid.readFull")}
               <ChevronRightIcon aria-hidden="true" className="tw-size-3.5" />
             </button>
           )}
@@ -229,11 +229,21 @@ export const WaveLeaderboardGridItemViewport: React.FC<
         </h3>
       )}
 
+      {canOpenDrop && isCompactMode && !hasTextContent && (
+        <DropCardOpenButton title={displayTitle} onOpen={onOpenDrop} />
+      )}
+
       {showDesktopContentOnlyActions && (
         <div
           data-testid={`wave-leaderboard-grid-item-content-only-actions-${drop.id}`}
           className="tw-pointer-events-none tw-absolute tw-inset-x-0 tw-bottom-0 tw-z-10 tw-bg-gradient-to-t tw-from-black/90 tw-via-black/65 tw-to-transparent tw-p-2 tw-opacity-0 tw-transition-opacity tw-duration-200 group-focus-within:tw-opacity-100 desktop-hover:group-hover:tw-opacity-100 touch-only:tw-opacity-100"
         >
+          {!canShowVotingAction && (
+            <SavedVote
+              drop={drop}
+              className="tw-pointer-events-auto tw-mb-1 tw-text-end"
+            />
+          )}
           <div className="tw-pointer-events-auto tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 [&_button]:tw-min-w-11">
             {canOpenDrop && <WaveDropActionsOpen drop={drop} />}
             {canShowVotingAction && (

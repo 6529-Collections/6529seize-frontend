@@ -42,10 +42,12 @@ works from the card.
    - rater count
    - your saved vote and its unit if you have a positive or negative vote
 4. In the native app on a touchscreen, tap the card to open drop detail. In a
-   browser, use the card's media or open control. Select **Vote** for your
-   first vote. Once you vote, the blue button shows your amount, such as
-   **You: 69 TDH**. Select it to change your vote without opening the drop.
-5. Select `Load more drops` to fetch the next page.
+   browser, select the artwork to open the submission.
+5. Select **Vote** for your first vote. The button then shows your full
+   amount and unit, such as **You: 13,202 TDH**. Select the button again
+   to edit your vote. When voting closes, the button disappears and
+   **Your votes** shows your amount below the totals.
+6. Select `Load more drops` to fetch the next page.
 
 ## Common Scenarios
 

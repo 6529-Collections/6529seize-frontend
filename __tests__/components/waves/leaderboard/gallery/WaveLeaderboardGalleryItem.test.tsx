@@ -163,7 +163,10 @@ describe("WaveLeaderboardGalleryItem", () => {
       );
       const vote = screen.getByRole("button", { name: `${amount} ${action}` });
       expect(vote).toBeVisible();
-      expect(vote).toHaveTextContent(amount, { normalizeWhitespace: false });
+      expect(vote.querySelector("[data-compact-vote]")).toHaveTextContent(
+        amount,
+        { normalizeWhitespace: false }
+      );
     }
   );
 
@@ -223,6 +226,40 @@ describe("WaveLeaderboardGalleryItem", () => {
     await userEvent.keyboard(" ");
     expect(onDropClick).toHaveBeenCalledTimes(3);
     expect(mainButton.querySelector("a, button")).toBeNull();
+  });
+
+  it("opens a media-only competition card and keeps the author and vote independent", async () => {
+    const onDropClick = jest.fn();
+    render(
+      <WaveLeaderboardGalleryItem
+        drop={drop}
+        openFromTitle
+        onDropClick={onDropClick}
+      />
+    );
+    const open = screen.getByRole("button", { name: "Open Untitled drop" });
+    expect(screen.getByTestId("media").closest("[inert]")).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "View alice's profile" })
+    ).toHaveAttribute("href", "/alice");
+    await userEvent.click(
+      screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+    );
+    expect(onDropClick).not.toHaveBeenCalled();
+    open.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(onDropClick).toHaveBeenCalledWith(drop);
+  });
+
+  it("leaves unranked artwork without a placement badge", () => {
+    render(
+      <WaveLeaderboardGalleryItem
+        drop={{ ...drop, rank: null, winning_context: null }}
+        openFromTitle
+        onDropClick={jest.fn()}
+      />
+    );
+    expect(screen.queryByTestId("badge")).not.toBeInTheDocument();
   });
 
   it("names the card-open action after the artwork", () => {
@@ -606,7 +643,7 @@ describe("WaveLeaderboardGalleryItem", () => {
     ).toBeTruthy();
   });
 
-  it("shows the saved vote inside the gallery button beside the voter count", () => {
+  it("shows the saved vote once in the button beside the voter count", () => {
     render(<WaveLeaderboardGalleryItem drop={drop} onDropClick={jest.fn()} />);
 
     const trigger = screen.getByRole("button", {
@@ -628,8 +665,10 @@ describe("WaveLeaderboardGalleryItem", () => {
     expect(trigger.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(voteButton).toHaveClass("tw-box-border");
     expect(voteButton).not.toHaveClass("tw-h-8");
-    expect(voteButton).toHaveTextContent("You: 1 NIC");
-    expect(screen.queryByText("Your vote")).toBeNull();
+    expect(voteButton.querySelector("[data-compact-vote]")).toHaveTextContent(
+      "You: 1 NIC"
+    );
+    expect(screen.queryByText("Your votes:")).toBeNull();
     expect(
       trigger.compareDocumentPosition(voteButton) &
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -688,7 +727,7 @@ describe("WaveLeaderboardGalleryItem", () => {
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "false");
     expect(
       screen.queryByRole("button", {
-        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
       })
     ).toBeNull();
   });
@@ -706,7 +745,7 @@ describe("WaveLeaderboardGalleryItem", () => {
 
     expect(
       screen.queryByRole("button", {
-        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
       })
     ).toBeNull();
     expect(screen.getByTestId("votes")).toHaveAttribute(
@@ -740,7 +779,7 @@ describe("WaveLeaderboardGalleryItem", () => {
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "false");
     expect(
       screen.queryByRole("button", {
-        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
       })
     ).toBeNull();
   });
@@ -756,7 +795,7 @@ describe("WaveLeaderboardGalleryItem", () => {
 
     expect(
       screen.queryByRole("button", {
-        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+        name: /^(You: .* Edit vote|Edit vote|Vote)$/,
       })
     ).toBeNull();
   });

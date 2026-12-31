@@ -160,7 +160,11 @@ describe("ApprovalDropVoteSummary", () => {
         .getAllByText("TDH")
         .some((label) => !label.classList.contains("tw-font-mono"))
     ).toBe(true);
-    expect(screen.getByText("+100")).toHaveClass("tw-font-mono");
+    expect(screen.getByText("100").parentElement).toHaveClass(
+      "tw-font-semibold",
+      "tw-tabular-nums",
+      "tw-text-iron-100"
+    );
     expect(
       screen.getByRole("button", {
         name: "View voters and vote log for 22 voters",
@@ -241,7 +245,11 @@ describe("ApprovalDropVoteSummary", () => {
     );
 
     expect(screen.getByText("Your votes:")).toBeInTheDocument();
-    expect(screen.getByText("-4")).toHaveClass("tw-font-mono");
+    expect(screen.getByText("-4").parentElement).toHaveClass(
+      "tw-font-semibold",
+      "tw-tabular-nums",
+      "tw-text-rose-400"
+    );
     screen
       .getAllByText("Rep")
       .forEach((label) => expect(label).not.toHaveClass("tw-font-mono"));
@@ -310,7 +318,11 @@ describe("ApprovalDropVoteSummary", () => {
 
     expect(screen.getByText("70,022,534")).toBeInTheDocument();
     expect(screen.getByText("42,000,000")).toBeInTheDocument();
-    expect(screen.getByText("+1,234")).toHaveClass("tw-font-mono");
+    expect(screen.getByText("1,234").parentElement).toHaveClass(
+      "tw-font-semibold",
+      "tw-tabular-nums",
+      "tw-text-iron-100"
+    );
     expect(screen.getByText("TDH")).not.toHaveClass("tw-font-mono");
     expect(screen.queryByText("70M")).not.toBeInTheDocument();
   });

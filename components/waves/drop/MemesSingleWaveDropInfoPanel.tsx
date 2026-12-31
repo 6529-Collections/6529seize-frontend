@@ -3,7 +3,8 @@
 import { MemeCollaborationPanel } from "@/components/waves/memes/collaborations/MemeCollaborationPanel";
 import { shouldLoadMemeCollaboration } from "@/components/waves/memes/collaborations/shouldLoadMemeCollaboration";
 import { VotingModal } from "@/components/voting";
-import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { getViewerVote } from "@/components/voting/ViewerVote";
+import { useDropVoting } from "@/components/voting/useDropVoting";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getFileInfoFromUrl } from "@/helpers/file.helpers";
 import {
@@ -11,7 +12,6 @@ import {
   getDropPromoVideoUrl,
 } from "@/helpers/waves/drop.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -55,16 +55,14 @@ export const MemesSingleWaveDropInfoPanel = ({
   const isPhone = useMediaQuery("(width < 640px)");
   const inlineVoteRef = useRef<HTMLDivElement>(null);
   const isCompactLayout = useIsMobileLayoutViewport();
-  const { isWinner, canDelete, canShowVote, isVotingEnded } =
-    useDropInteractionRules(drop);
-  const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
   const {
-    isOpen: isVotingOpen,
-    open: openVoting,
-    close: closeVoting,
-  } = useVotingModalState(isVotingActionLocked);
-  const canShowVotingAction = canShowVote && !isVotingActionLocked;
-  const shouldShowVotingEndedSummary = isVotingEnded || isVotingClosed;
+    canDelete,
+    isWinner,
+    canShowVotingAction,
+    isVotingOpen,
+    openVoting,
+    closeVoting,
+  } = useDropVoting(drop, isVotingClosed, isVotingControlsLocked);
 
   const { nicTotal, repTotal, manualOutcomes } = useWaveRankReward({
     waveId: drop.wave.id,
@@ -146,7 +144,6 @@ export const MemesSingleWaveDropInfoPanel = ({
           description={description}
           artworkMimeType={artworkMedia?.mime_type}
           isWinner={isWinner}
-          isVotingEnded={shouldShowVotingEndedSummary}
           canShowVote={canShowVotingAction}
           manualOutcomes={visibleManualOutcomes}
           nicTotal={visibleNicTotal}
@@ -180,10 +177,11 @@ export const MemesSingleWaveDropInfoPanel = ({
           canDelete={canDelete}
           onClose={onClose}
         />
-        {isPhone && canShowVotingAction && (
+        {isPhone && (canShowVotingAction || getViewerVote(drop).hasVote) && (
           <MemesDropStickyVoteBar
             key={drop.id}
             drop={drop}
+            canShowVote={canShowVotingAction}
             inlineVoteRef={inlineVoteRef}
             onVoteClick={openVoting}
           />

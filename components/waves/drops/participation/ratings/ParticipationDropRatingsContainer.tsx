@@ -4,7 +4,7 @@ import { getThemeColors } from "./ParticipationDropRatingsTheme";
 import type { RatingsData } from "./types";
 import ParticipationDropRatingsTotalSection from "./ParticipationDropRatingsTotalSection";
 import ParticipationDropRatingsVoterSection from "./ParticipationDropRatingsVoterSection";
-import ParticipationDropRatingsUserSection from "./ParticipationDropRatingsUserSection";
+import { SavedVote } from "@/components/voting/ViewerVote";
 
 interface ParticipationDropRatingsContainerProps {
   readonly drop: ApiDrop;
@@ -12,6 +12,7 @@ interface ParticipationDropRatingsContainerProps {
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
   readonly isVotingClosed?: boolean | undefined;
+  readonly showUserVote?: boolean;
   readonly emphasizeCurrent?: boolean | undefined;
 }
 
@@ -21,6 +22,7 @@ export default function ParticipationDropRatingsContainer({
   winningThreshold,
   winningThresholdMinDurationMs,
   isVotingClosed = false,
+  showUserVote = true,
   emphasizeCurrent = false,
 }: ParticipationDropRatingsContainerProps) {
   const isApprovalSummary =
@@ -31,6 +33,7 @@ export default function ParticipationDropRatingsContainer({
   if (isApprovalSummary) {
     return (
       <ApprovalDropVoteSummary
+        showUserVote={showUserVote}
         drop={drop}
         winningThreshold={winningThreshold}
         winningThresholdMinDurationMs={winningThresholdMinDurationMs}
@@ -69,12 +72,7 @@ export default function ParticipationDropRatingsContainer({
           emphasizeCurrent={emphasizeCurrent}
         />
       </div>
-      <ParticipationDropRatingsUserSection
-        drop={drop}
-        rank={rank}
-        theme={theme}
-        ratingsData={ratingsData}
-      />
+      {showUserVote && <SavedVote drop={drop} />}
     </div>
   );
 }

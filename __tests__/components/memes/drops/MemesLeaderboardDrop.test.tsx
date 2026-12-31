@@ -255,7 +255,10 @@ const drop: any = {
 beforeEach(() => {
   jest.clearAllMocks();
   useDeviceInfo.mockReturnValue({ hasTouchScreen: false, isApp: false });
-  useDropInteractionRules.mockReturnValue({ canDelete: true });
+  useDropInteractionRules.mockReturnValue({
+    canDelete: true,
+    canShowVote: true,
+  });
   useLongPressInteraction.mockReturnValue({
     isActive: false,
     setIsActive: jest.fn(),
@@ -568,6 +571,20 @@ test("allows the first real mobile-menu tap after a long press", () => {
   expect(setIsActive).toHaveBeenCalledWith(false);
   expect(startDropOpen).not.toHaveBeenCalled();
   expect(onDropClick).not.toHaveBeenCalled();
+});
+
+test("keeps the saved amount but hides the action after voting closes", () => {
+  render(
+    <MemesLeaderboardDrop
+      drop={{ ...drop, context_profile_context: { rating: 13202 } }}
+      isVotingClosed
+      onDropClick={jest.fn()}
+    />
+  );
+  expect(screen.queryByTestId("vote-btn")).toBeNull();
+  expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
+    "Your votes: 13,202 CREDIT"
+  );
 });
 
 test("opens voting modal on desktop", async () => {

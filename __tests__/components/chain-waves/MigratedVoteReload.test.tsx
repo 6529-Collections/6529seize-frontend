@@ -81,6 +81,15 @@ it("keeps vote details through reload until the index catches up", async () => {
     </QueryClientProvider>
   );
 
+  const savedAmount = (value: number) => {
+    const line = screen.getByText("Your votes:").parentElement;
+    expect(line).toHaveTextContent(`Your votes: ${value} Rep`);
+    const amount = screen.getByText(String(value));
+    expect(line).toContainElement(amount);
+    expect(amount).toBeVisible();
+    return amount;
+  };
+
   // A real query response, not an optimistic setQueryData write.
   const refetch = async (amount: number) => {
     await act(async () => {
@@ -98,7 +107,10 @@ it("keeps vote details through reload until the index catches up", async () => {
       await jest.advanceTimersByTimeAsync(10);
     });
     expect(read).not.toHaveBeenCalled();
-    expect(screen.getByText("5 Rep")).toHaveAttribute("tabindex", "0");
+    expect(savedAmount(5).closest("[tabindex]")).toHaveAttribute(
+      "tabindex",
+      "0"
+    );
     expect(voteStageOf("entry-drop")?.stage).toBe("in_block");
 
     await act(async () => {
@@ -106,14 +118,17 @@ it("keeps vote details through reload until the index catches up", async () => {
     });
     expect(read).toHaveBeenCalledWith(tx);
     await refetch(3);
-    expect(screen.getByText("5 Rep")).toHaveAttribute("tabindex", "0");
+    expect(savedAmount(5).closest("[tabindex]")).toHaveAttribute(
+      "tabindex",
+      "0"
+    );
     expect(voteStageOf("entry-drop")?.stage).toBe("final");
 
     await refetch(5);
-    expect(screen.getByText("5 Rep")).not.toHaveAttribute("tabindex");
+    expect(savedAmount(5).closest("[tabindex]")).toBeNull();
     expect(voteStageOf("entry-drop")).toBeNull();
     await refetch(4);
-    expect(screen.getByText("4 Rep")).toBeVisible();
+    expect(savedAmount(4).closest("[tabindex]")).toBeNull();
   } finally {
     view.unmount();
     stop();

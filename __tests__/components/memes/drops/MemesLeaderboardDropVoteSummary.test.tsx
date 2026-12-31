@@ -23,7 +23,12 @@ jest.mock("@/hooks/useIsTouchDevice", () => ({
 
 describe("MemesLeaderboardDropVoteSummary", () => {
   const voter = {
-    profile: { id: "profile-bob", handle: "bob", primary_address: "0x123", pfp: "" },
+    profile: {
+      id: "profile-bob",
+      handle: "bob",
+      primary_address: "0x123",
+      pfp: "",
+    },
     rating: 2,
   } as any;
   it("shows positive current value and voter count text", () => {
@@ -61,8 +66,10 @@ describe("MemesLeaderboardDropVoteSummary", () => {
     } as any;
 
     render(<MemesLeaderboardDropVoteSummary drop={drop} />);
-    expect(screen.getByText("Your vote:")).toBeInTheDocument();
-    expect(screen.getByText("-3")).toBeInTheDocument();
+    expect(screen.getByText("Your votes:")).toBeInTheDocument();
+    expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
+      "Your votes: -3 pts"
+    );
   });
 
   it.each([

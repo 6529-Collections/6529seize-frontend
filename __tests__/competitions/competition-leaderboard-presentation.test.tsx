@@ -9,9 +9,10 @@ let mockDropError: { status: number } | null = null;
 let mockPages = [[{ entry_id: "entry", drop_id: "drop" }]];
 const mockDrop: {
   id: string;
+  parts: { content: string; media: { mime_type: string; url: string }[] }[];
   rank: number;
   winning_context: { place: number; decision_time: number } | null;
-} = { id: "drop", rank: 30, winning_context: null };
+} = { id: "drop", parts: [], rank: 30, winning_context: null };
 jest.mock("@/contexts/CompetitionContext", () => ({
   useCompetition: () => ({
     wave: { id: "wave" },
@@ -187,7 +188,7 @@ jest.mock(
 );
 jest.mock(
   "@/components/waves/leaderboard/grid/WaveLeaderboardGridItem",
-  () => ({ WaveLeaderboardGridItem: () => null })
+  () => ({ WaveLeaderboardGridItem: () => <div>Standard grid card</div> })
 );
 jest.mock("@/components/competitions/CompetitionLoadMore", () => ({
   CompetitionLoadMore: () => null,
@@ -208,6 +209,7 @@ beforeEach(() => {
   mockDropError = null;
   mockPages = [[{ entry_id: "entry", drop_id: "drop" }]];
   mockDrop.rank = 30;
+  mockDrop.parts = [];
   mockDrop.winning_context = null;
 });
 it("uses the existing Rank schedule, controls and cards", () => {
@@ -280,12 +282,15 @@ jest.mock(
     WaveLeaderboardGalleryItem: ({
       drop,
       wave,
+      openFromTitle,
     }: {
       drop: { rank: number };
       wave?: unknown;
+      openFromTitle?: boolean;
     }) => (
       <div>
         Displayed rank {drop.rank}
+        {openFromTitle && <span>Open from artwork or title</span>}
         {wave ? <span>Grid card can edit</span> : null}
       </div>
     ),
@@ -423,6 +428,26 @@ it("keeps an open edit form when the save moves its entry out of its row", () =>
   );
   expect(mockEditFormMounts).toBe(1);
 });
+
+it.each([
+  ["", "image/png", "Open from artwork or title"],
+  ["Read the rest", "image/png", "Standard grid card"],
+  ["", "video/mp4", "Standard grid card"],
+])(
+  "keeps the correct grid controls for %s with %s",
+  (content, mime_type, expected) => {
+    mockDrop.parts = [
+      { content, media: [{ mime_type, url: "https://example.com/art" }] },
+    ];
+    localStorage.setItem(
+      "competitionViewMode_wave_comp",
+      JSON.stringify("grid")
+    );
+    render(<CompetitionLeaderboard />);
+    expect(screen.getByText(expected)).toBeInTheDocument();
+    expect(screen.queryByText("Grid card can edit")).not.toBeInTheDocument();
+  }
+);
 
 it("gives Main Stage grid cards the wave their Edit needs", () => {
   mockCapabilities = ["MAIN_STAGE"];

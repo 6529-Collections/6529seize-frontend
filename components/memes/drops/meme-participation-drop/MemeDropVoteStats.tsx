@@ -1,4 +1,5 @@
-import type { ReactNode as UiTextNode } from "react";
+import { SavedVote } from "@/components/voting/ViewerVote";
+import type { ReactNode } from "react";
 import { tRich, t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-drop-controls";
@@ -13,27 +14,38 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 
 interface MemeDropVoteStatsProps {
   readonly drop: ExtendedDrop;
+  readonly voteAction?: ReactNode;
 }
 
-export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
+export default function MemeDropVoteStats({
+  drop,
+  voteAction,
+}: MemeDropVoteStatsProps) {
   const locale = useBrowserLocale();
 
   const current = drop.rating;
   const projected = drop.rating_prediction;
   const votingCreditType = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
-  const userContext = drop.context_profile_context;
   const isPositive = (current ?? 0) >= 0;
   const firstThreeVoters = drop.top_raters.slice(0, 3);
 
-  // Check if user has voted
-  const hasUserVoted =
-    userContext?.rating !== undefined && userContext?.rating !== 0;
-  const userVote = userContext?.rating ?? 0;
-  const isUserVoteNegative = userVote < 0;
-
-  return (
-    <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
-      <div className="tw-flex tw-items-baseline tw-gap-x-1">
+  const hasAction = Boolean(voteAction);
+  const voters = (
+    <ParticipationDropVoteDetailsTrigger
+      drop={drop}
+      visualVariant="memes"
+      expandTouchTarget={hasAction}
+    />
+  );
+  const summary = (
+    <div
+      className={
+        hasAction
+          ? "tw-col-span-2 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2 @[600px]:tw-col-span-1"
+          : "tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2"
+      }
+    >
+      <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-x-1">
         <span
           className={`tw-text-body tw-font-semibold tw-tabular-nums tw-leading-5 tw-tracking-identity ${
             isPositive ? "tw-text-iron-100" : "tw-text-rose-400"
@@ -55,34 +67,14 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
             data-wave-vote-total
             className="tw-whitespace-nowrap tw-text-label tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-ordinal tw-text-iron-500"
           >
-            {tRich<UiTextNode>(locale, "waveDropControls.wavePostTotalValue", {
+            {tRich<ReactNode>(locale, "waveDropControls.wavePostTotalValue", {
               value: votingCreditType,
             })}
           </span>
         </div>
       </div>
 
-      {/* User's vote */}
-      {hasUserVoted && (
-        <div className="tw-flex tw-items-center tw-gap-x-1.5">
-          <div className="tw-flex tw-items-baseline tw-gap-x-1">
-            <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-              {t(locale, "waveDropControls.yourVoteLabel")}
-            </span>
-            <span
-              className={`tw-text-sm tw-font-semibold ${
-                isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
-              }`}
-            >
-              {isUserVoteNegative && "-"}
-              {formatVoteNumber(locale, Math.abs(userVote))}{" "}
-              <span className="tw-font-normal tw-text-iron-400">
-                {votingCreditType}
-              </span>
-            </span>
-          </div>
-        </div>
-      )}
+      {!hasAction && <SavedVote drop={drop} />}
 
       <div className="tw-ml-auto tw-flex tw-items-center tw-gap-2">
         <div className="tw-flex tw-items-center -tw-space-x-2">
@@ -122,11 +114,18 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
             </div>
           ))}
         </div>
-        <ParticipationDropVoteDetailsTrigger
-          drop={drop}
-          visualVariant="memes"
-        />
+        {!hasAction && voters}
       </div>
+    </div>
+  );
+
+  if (!hasAction) return summary;
+
+  return (
+    <div className="tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-center tw-gap-2 @[600px]:tw-grid-cols-[minmax(0,1fr)_auto_auto] @[600px]:tw-gap-x-4">
+      {summary}
+      <div className="tw-flex">{voters}</div>
+      <div className="tw-flex tw-min-w-0 tw-justify-end">{voteAction}</div>
     </div>
   );
 }

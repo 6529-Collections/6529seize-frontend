@@ -1,9 +1,5 @@
-import {
-  getViewerVote,
-  hasSavedVote,
-  SavedVote,
-} from "@/components/voting/VoteEditorAction";
-import Button from "@/components/utils/button/Button";
+import { getViewerVote, SavedVote } from "@/components/voting/ViewerVote";
+import VotingModalButton from "@/components/voting/VotingModalButton";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { Tooltip } from "react-tooltip";
@@ -18,8 +14,6 @@ import { t } from "@/i18n/messages";
 
 interface WaveDropVoteSummaryProps {
   readonly drop: ExtendedDrop;
-  readonly isWinner: boolean;
-  readonly isVotingEnded: boolean;
   readonly canShowVote: boolean;
   readonly onVoteClick: () => void;
   readonly winningThreshold?: number | null | undefined;
@@ -29,8 +23,6 @@ interface WaveDropVoteSummaryProps {
 
 export const WaveDropVoteSummary = ({
   drop,
-  isWinner,
-  isVotingEnded,
   canShowVote,
   onVoteClick,
   winningThreshold,
@@ -38,8 +30,7 @@ export const WaveDropVoteSummary = ({
   summaryRef,
 }: WaveDropVoteSummaryProps) => {
   const locale = useBrowserLocale();
-  const vote = getViewerVote(drop);
-  const creditType = vote.credit;
+  const { credit: creditType } = getViewerVote(drop);
   // Main Stage uses title case for the English inline label. Other
   // languages determine where the credit type belongs in the phrase.
   const totalLabel =
@@ -50,8 +41,6 @@ export const WaveDropVoteSummary = ({
     formatNumber(locale, value, { maximumFractionDigits: 20 });
   const isBar = variant === "bar";
   const progressTooltipId = `drop-vote-progress-${drop.id}${isBar ? "-bar" : ""}`;
-  const showFinalVote =
-    !canShowVote && hasSavedVote(vote) && (isVotingEnded || isWinner);
   const isApproveVoteSummary =
     typeof winningThreshold === "number" &&
     Number.isFinite(winningThreshold) &&
@@ -75,64 +64,59 @@ export const WaveDropVoteSummary = ({
     >
       <div
         className={clsx(
-          "tw-[overflow-wrap:anywhere] tw-flex tw-min-w-0 tw-cursor-default tw-flex-wrap tw-items-baseline tw-gap-1.5",
+          "tw-[overflow-wrap:anywhere] tw-min-w-0 tw-cursor-default",
           !isBar && "tw-px-4"
         )}
       >
-        <span
-          data-wave-typography="preserve"
-          className="tw-text-sm tw-font-semibold tw-tabular-nums tw-text-white sm:tw-text-base"
-        >
-          {formatVotes(drop.rating)}
-        </span>
-        {drop.rating !== progressVote && (
-          <>
-            <FontAwesomeIcon
-              icon={faArrowRight}
-              className="tw-size-2.5 tw-flex-shrink-0 tw-text-iron-600"
-            />
-            <span
-              data-wave-typography="preserve"
-              className={`tw-cursor-help tw-text-sm tw-font-semibold tw-tabular-nums sm:tw-text-base ${
-                drop.rating < progressVote
-                  ? "tw-text-emerald-400"
-                  : "tw-text-rose-400"
-              }`}
-              data-tooltip-id={progressTooltipId}
-            >
-              {formatVotes(progressVote)}
-            </span>
-            <Tooltip
-              id={progressTooltipId}
-              place="top"
-              offset={8}
-              opacity={1}
-              style={TOOLTIP_STYLES}
-            >
-              {progressTooltipLabel}: {formatVotes(progressVote)}
-            </Tooltip>
-          </>
-        )}
-        <span className="tw-text-sm tw-font-normal tw-text-iron-400 sm:tw-text-base">
-          {totalLabel}
-        </span>
+        <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-1.5">
+          <span
+            data-wave-typography="preserve"
+            className="tw-text-sm tw-font-semibold tw-tabular-nums tw-text-white sm:tw-text-base"
+          >
+            {formatVotes(drop.rating)}
+          </span>
+          {drop.rating !== progressVote && (
+            <>
+              <FontAwesomeIcon
+                icon={faArrowRight}
+                className="tw-size-2.5 tw-flex-shrink-0 tw-text-iron-600"
+              />
+              <span
+                data-wave-typography="preserve"
+                className={`tw-cursor-help tw-text-sm tw-font-semibold tw-tabular-nums sm:tw-text-base ${
+                  drop.rating < progressVote
+                    ? "tw-text-emerald-400"
+                    : "tw-text-rose-400"
+                }`}
+                data-tooltip-id={progressTooltipId}
+              >
+                {formatVotes(progressVote)}
+              </span>
+              <Tooltip
+                id={progressTooltipId}
+                place="top"
+                offset={8}
+                opacity={1}
+                style={TOOLTIP_STYLES}
+              >
+                {progressTooltipLabel}: {formatVotes(progressVote)}
+              </Tooltip>
+            </>
+          )}
+          <span className="tw-text-sm tw-font-normal tw-text-iron-400 sm:tw-text-base">
+            {totalLabel}
+          </span>
+        </div>
+        <SavedVote drop={drop} />
       </div>
 
       {canShowVote && (
-        <Button
-          type="button"
+        <VotingModalButton
+          drop={drop}
           onClick={onVoteClick}
           variant="primary"
-          size="md"
           className={clsx("tw-ms-auto", isBar && "tw-min-h-11")}
-        >
-          {t(locale, "waves.myVotes.vote")}
-        </Button>
-      )}
-      {showFinalVote && (
-        <div className={clsx("tw-min-w-0 tw-text-sm", !isBar && "tw-px-4")}>
-          <SavedVote vote={vote} final />
-        </div>
+        />
       )}
     </div>
   );
