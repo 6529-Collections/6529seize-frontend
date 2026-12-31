@@ -53,7 +53,7 @@ export function ValidatorPageHeader({
       <p className="tw-mb-2 tw-text-xs tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wide tw-text-primary-300">
         {eyebrow}
       </p>
-      <h1 className="tw-m-0 tw-text-balance tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-[-0.03em] tw-text-iron-50 md:tw-text-4xl">
+      <h1 className="tw-m-0 tw-text-balance tw-break-words tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-[-0.03em] tw-text-iron-50 md:tw-text-4xl">
         {title}
       </h1>
       {children}

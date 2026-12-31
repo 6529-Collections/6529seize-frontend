@@ -1,4 +1,3 @@
-import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { useCookieConsent } from "@/components/cookies/CookieConsentContext";
 import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
@@ -75,8 +74,15 @@ jest.mock("@/components/meme-calendar/meme-calendar.helpers", () => ({
   nextMintDateOnOrAfter: jest.fn(() => new Date("2024-01-01T00:00:00Z")),
 }));
 
+const wallet = {
+  isConnected: true,
+  isWalletConnectionPending: false,
+  seizeConnectOpen: false,
+  seizeConnectFresh: jest.fn<Promise<void>, []>(),
+};
+
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
-  useSeizeConnectContext: jest.fn(() => ({ isConnected: true })),
+  useSeizeConnectContext: () => wallet,
 }));
 
 jest.mock("@/components/distribution-plan-tool/common/CircleLoader", () => ({
@@ -115,11 +121,10 @@ describe("UserPageSubscriptionsTopUp", () => {
     waitSendTransaction.isError = false;
     waitSendTransaction.error = undefined;
     jest.clearAllMocks();
-    jest
-      .mocked(useSeizeConnectContext)
-      .mockReturnValue({ isConnected: true } as ReturnType<
-        typeof useSeizeConnectContext
-      >);
+    wallet.isConnected = true;
+    wallet.isWalletConnectionPending = false;
+    wallet.seizeConnectOpen = false;
+    wallet.seizeConnectFresh.mockReset().mockResolvedValue(undefined);
   });
 
   it.each([
@@ -620,21 +625,171 @@ describe("UserPageSubscriptionsTopUp", () => {
     });
   });
 
-  it("keeps wallet validation before sending any ETH", async () => {
-    jest
-      .mocked(useSeizeConnectContext)
-      .mockReturnValue({ isConnected: false } as ReturnType<
-        typeof useSeizeConnectContext
-      >);
-    render(<UserPageSubscriptionsTopUp />);
+  it("keeps the custom amount through cancellation and connection, then waits for a new tap to send", async () => {
+    wallet.isConnected = false;
     const user = userEvent.setup();
-    await user.click(screen.getByRole("radio", { name: "1 Card" }));
+    const { rerender } = render(<UserPageSubscriptionsTopUp />);
+    const connect = () =>
+      screen.getByRole("button", { name: "Connect Wallet" });
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Top up" })).toHaveFocus()
+    );
+    expect(connect()).toBeEnabled();
+    await user.type(screen.getByRole("spinbutton"), "2");
+    expect(screen.getByRole("spinbutton")).toHaveValue(2);
+    expect(connect()).toHaveAccessibleDescription("Next Top up 0.13058 ETH");
+    expect(screen.queryByText("Sending to")).toBeNull();
+    await user.click(connect());
+    expect(wallet.seizeConnectFresh).toHaveBeenCalledTimes(1);
+    expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("textbox", { name: "Transaction error details" })
+    ).toBeNull();
+
+    wallet.seizeConnectOpen = true;
+    rerender(<UserPageSubscriptionsTopUp />);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Top up" })).toBeNull()
+    );
+    wallet.seizeConnectOpen = false;
+    rerender(<UserPageSubscriptionsTopUp />);
+    expect(screen.getByRole("spinbutton")).toHaveValue(2);
+    expect(screen.getByRole("radio", { name: "Other" })).toBeChecked();
+    await waitFor(() => expect(connect()).toHaveFocus());
+    await user.click(connect());
+    wallet.seizeConnectOpen = true;
+    rerender(<UserPageSubscriptionsTopUp />);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Top up" })).toBeNull()
+    );
+    wallet.isConnected = true;
+    wallet.seizeConnectOpen = false;
+    rerender(<UserPageSubscriptionsTopUp />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Top up 0.13058 ETH" })
+      ).toHaveFocus()
+    );
+    expect(screen.getByText("Sending to")).toBeVisible();
+    expect(screen.getByRole("spinbutton")).toHaveValue(2);
+    expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
     await user.click(
-      screen.getByRole("button", { name: "Top up 0.06529 ETH" })
+      screen.getByRole("button", { name: "Top up 0.13058 ETH" })
+    );
+    expect(sendTransaction.sendTransaction).toHaveBeenCalledTimes(1);
+    expect(sendTransaction.sendTransaction).toHaveBeenCalledWith({
+      chainId: SUBSCRIPTIONS_CHAIN.id,
+      to: SUBSCRIPTIONS_ADDRESS,
+      value: parseEther("0.13058"),
+    });
+  });
+
+  it("keeps focus and clears a previous failure when the wallet connects elsewhere", async () => {
+    wallet.isConnected = false;
+    wallet.seizeConnectFresh.mockRejectedValueOnce(new Error("unavailable"));
+    const user = userEvent.setup();
+    const { rerender } = render(<UserPageSubscriptionsTopUp />);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Top up" })).toHaveFocus()
+    );
+    screen.getByRole("button", { name: "Connect Wallet" }).focus();
+    wallet.isConnected = true;
+    rerender(<UserPageSubscriptionsTopUp />);
+    expect(
+      screen.getByText("Choose a top-up amount", { selector: "p" })
+    ).toHaveFocus();
+    wallet.isConnected = false;
+    rerender(<UserPageSubscriptionsTopUp />);
+    await user.click(screen.getByRole("radio", { name: "1 Card" }));
+    const connect = screen.getByRole("button", { name: "Connect Wallet" });
+    await user.click(connect);
+    expect(screen.getByRole("alert")).toBeVisible();
+
+    await user.pointer({ target: connect, keys: "[MouseLeft>]" });
+    expect(connect).toHaveFocus();
+    wallet.isConnected = true;
+    rerender(<UserPageSubscriptionsTopUp />);
+    const topUp = screen.getByRole("button", { name: "Top up 0.06529 ETH" });
+    expect(topUp).toHaveFocus();
+    await user.pointer({ target: topUp, keys: "[/MouseLeft]" });
+    expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
+
+    wallet.isConnected = false;
+    rerender(<UserPageSubscriptionsTopUp />);
+    expect(
+      screen.getByRole("button", { name: "Connect Wallet" })
+    ).toHaveFocus();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("radio", { name: "1 Card" })).toBeChecked();
+  });
+
+  it("ignores a late wallet failure after closing and reopening the form", async () => {
+    wallet.isConnected = false;
+    let rejectLaunch: (error: Error) => void = () => {};
+    wallet.seizeConnectFresh.mockReturnValueOnce(
+      new Promise<void>((_, reject) => {
+        rejectLaunch = reject;
+      })
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(<UserPageSubscriptionsTopUp />);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Top up" })).toHaveFocus()
+    );
+    const connect = screen.getByRole("button", { name: "Connect Wallet" });
+    connect.focus();
+    await user.keyboard("{Enter}");
+    expect(connect).toHaveAccessibleName("Opening account connection");
+    expect(connect).toHaveAttribute("aria-disabled", "true");
+    expect(connect).toHaveAttribute("aria-busy", "true");
+    expect(connect).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await user.click(connect);
+    expect(wallet.seizeConnectFresh).toHaveBeenCalledTimes(1);
+    rerender(<UserPageSubscriptionsTopUp expanded={false} />);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Top up" })).toBeNull()
+    );
+    rerender(<UserPageSubscriptionsTopUp />);
+    await act(async () => rejectLaunch(new Error("unavailable")));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Top up" })).toHaveFocus()
     );
     expect(
-      screen.getByRole("textbox", { name: "Transaction error details" })
-    ).toHaveValue("You must have an active wallet connection to top up");
+      screen.getByRole("button", { name: "Connect Wallet" })
+    ).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
+  });
+
+  it("keeps the selected card after a disconnect, a pending connection and a failed wallet launch", async () => {
+    wallet.seizeConnectFresh.mockRejectedValueOnce(new Error("unavailable"));
+    const user = userEvent.setup();
+    const { rerender } = render(<UserPageSubscriptionsTopUp />);
+    await user.click(screen.getByRole("radio", { name: "1 Card" }));
+    wallet.isConnected = false;
+    wallet.isWalletConnectionPending = true;
+    rerender(<UserPageSubscriptionsTopUp />);
+    const opening = screen.getByRole("button", {
+      name: "Opening account connection",
+    });
+    expect(opening).toHaveAttribute("aria-disabled", "true");
+    await user.click(opening);
+    expect(wallet.seizeConnectFresh).not.toHaveBeenCalled();
+    wallet.isWalletConnectionPending = false;
+    rerender(<UserPageSubscriptionsTopUp />);
+    const connect = screen.getByRole("button", { name: "Connect Wallet" });
+    connect.focus();
+    await user.keyboard("{Enter}");
+    expect(connect).toHaveFocus();
+    expect(connect).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Failed to open wallet connection. Please try again."
+    );
+    expect(screen.getByRole("radio", { name: "1 Card" })).toBeChecked();
+    await user.keyboard("{Enter}");
+    expect(wallet.seizeConnectFresh).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
   });
 
