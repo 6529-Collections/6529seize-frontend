@@ -1,10 +1,9 @@
-// How a validator works, in three steps, at the top of the guide's start
-// page: the app on a computer, one wallet signature, then the daily work it
-// does by itself.
+// Setup, the wait for activation and active validation.
 
 import type { ReactNode } from "react";
 
 import { ABOUT_CARD_CLASS_NAME } from "@/components/about/AboutLayout";
+import source from "@/i18n/messages/validatorGuide.en-US.json";
 
 import { GuideCaption, GuideMarker, GuideText } from "./ValidatorGuideText";
 
@@ -55,19 +54,19 @@ const STEPS: readonly {
   readonly text: string;
 }[] = [
   {
-    icon: COMPUTER,
-    title: "Install the app",
-    text: "On a computer that stays on all day.",
+    icon: WALLET,
+    title: source["validatorGuide.reading.diagram.setupTitle"],
+    text: source["validatorGuide.reading.diagram.setupBody"],
   },
   {
-    icon: WALLET,
-    title: "Your wallet signs",
-    text: "One free message lets the app sign for you. It moves nothing.",
+    icon: COMPUTER,
+    title: source["validatorGuide.reading.diagram.waitingTitle"],
+    text: source["validatorGuide.reading.diagram.waitingBody"],
   },
   {
     icon: DAILY,
-    title: "It runs by itself",
-    text: "Each day it works out every holder's TDH and signs the result. All day it votes on the 6529 Network.",
+    title: source["validatorGuide.reading.diagram.activeTitle"],
+    text: source["validatorGuide.reading.diagram.activeBody"],
   },
 ];
 

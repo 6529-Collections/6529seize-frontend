@@ -32,11 +32,6 @@ export const VALIDATOR_GUIDE_PATHS: readonly ValidatorGuidePath[] = [
         label: "A month",
         value: "The power to leave it on, and about 190 GB of data",
       },
-      {
-        label: "Setup",
-        value: "A few minutes, then your wallet signs",
-      },
-      { label: "You do", value: "Install an app" },
     ],
   },
   {
@@ -52,11 +47,6 @@ export const VALIDATOR_GUIDE_PATHS: readonly ValidatorGuidePath[] = [
         label: "A month",
         value: "About $1.10-3.30 of power (estimate), and about 190 GB of data",
       },
-      { label: "Setup", value: "Path A's steps, after the box's own setup" },
-      {
-        label: "You do",
-        value: "Install an app, or type commands on a Raspberry Pi",
-      },
     ],
   },
   {
@@ -70,12 +60,6 @@ export const VALIDATOR_GUIDE_PATHS: readonly ValidatorGuidePath[] = [
         label: "A month",
         value: "About $31 at AWS (November 2026), and about 33 GB of data",
       },
-      {
-        label: "Setup",
-        value:
-          "17 steps, at AWS and in a terminal. The server installs the app in a minute",
-      },
-      { label: "You do", value: "Use AWS's website, then type commands" },
     ],
   },
 ];
