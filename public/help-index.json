@@ -1525,6 +1525,45 @@
       ]
     },
     {
+      "id": "validator.setup",
+      "kind": "workflow",
+      "title": "Set up and check a 6529 validator",
+      "aliases": [
+        "validator guide",
+        "validator authorized but no votes",
+        "first validator signature",
+        "no validator rewards"
+      ],
+      "keywords": [
+        "validator",
+        "TDH",
+        "activation",
+        "votes",
+        "blocks",
+        "fake6529"
+      ],
+      "facts": [
+        "Start at /validator/guide. You can watch without TDH. A standalone wallet with positive TDH can qualify without creating an identity or buying a Meme. For an identity with signing rules and several wallets, the rules must name the wallet whose validator counts.",
+        "Check /validator/guide/authorize before signing. One free message replaces the list of validator keys and shares. The keys can sign TDH, vote and propose blocks. They cannot move NFTs or funds. Reject transactions or fees. Never share keys, recovery phrases or one-time links.",
+        "Authorized means setup is complete. Sync can take hours. Check Today for the first signing date and History for the signature. The usual signing window runs from about 00:15 to 19:00 UTC.",
+        "At 22:00 UTC the network sets the next UTC day's voting list. Check Network for the list and Chain for included votes. A listed key gets a voting slot about every four minutes. Proposals can take days.",
+        "In Balance, estimates can change. Votes can earn test money without a proposal. Settlement requires the earning key's recorded TDH signature, the end of the voting window and application of the next TDH day. Awards vest over 90 days. Check /validator/guide/check if activity is missing."
+      ],
+      "canonical_path": "/validator/guide",
+      "related_paths": [
+        "/validator/guide/authorize",
+        "/validator/guide/identity",
+        "/validator/guide/check",
+        "/validator/guide/troubleshooting"
+      ],
+      "tags": ["validator", "setup", "testnet"],
+      "source_refs": [
+        "lib/validator-page/content/guidePagesPart1.ts",
+        "lib/validator-page/content/guidePagesPart2.ts",
+        "lib/validator-page/content/guidePagesPart3.ts"
+      ]
+    },
+    {
       "id": "about.6529-apps",
       "kind": "route",
       "title": "6529 Apps",
@@ -2763,7 +2802,7 @@
         "On a profile, History shows successful 6529 Network transactions as In a block before they are final. Failed in this block means the network refused the change. If the network replaces a block, the latest REP and NIC totals and details can change. Open profiles check for changes automatically.",
         "Open History on an identity page for network transactions and the separate Activity Log. Show older transactions loads the next page. Record opens a transaction where available. The network can have gaps, including older received ratings. Failed changes did not apply. Each successful rating shows the value set at the time. For current REP, open Identity and choose Received or Given under REP.",
         "If a REP or NIC rating is still pending, check History before trying again. The same browser keeps checking after a reload when local storage is available. While it waits for a block, it holds off another change to the same rating. You can still give NIC alongside REP or use a different REP category.",
-        "On your Identity tab, look for REP left to give and NIC left to give beside the edit buttons or below Signs with on phones. Each shows how much you have left out of your TDH. Giving REP reduces only your available REP. Giving NIC reduces only your available NIC. Select the info button beside NIC to check the limit. If the site can't read your TDH or ratings yet, it shows Not known yet. The REP and NIC forms also show how much you can still give.",
+        "On your Identity tab, look for REP left to give and NIC left to give beside or below the edit buttons. On phones, look below Signs with. Each shows how much you have left out of your TDH. Giving REP reduces only your available REP. Giving NIC reduces only your available NIC. The total appears alongside the amount left only if they differ. Select the info button after both amounts to check the limit. If the site can't read your TDH or ratings yet, it shows Not known yet. The REP and NIC forms also show how much you can still give.",
         "Sign on this browser: the wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt each time. The key signs a change on its own only when its fee is at most 20 times the change's cost at the 6529 Network's lowest fees; above that it signs no change, and the page says the fee so the wallet can sign it.",
         "Adding a wallet needs both wallets: the identity's wallet signs first, and 6529.io holds that signature. Sign in to 6529.io with the new wallet on any device. Open /network/identity and sign the request. An added wallet can sign for the identity as its other wallets can, including adding or removing wallets as the 6529 Network's rules allow, so add only a wallet you control.",
         "A wallet can leave its identity, unless it is the last one. /network/identity can't remove an identity's other wallets. When the 6529 Network gives a wait, leaving shows its end date before signing: until then that wallet can't join another identity or create one. It can rejoin the same identity at any time.",
@@ -4822,7 +4861,7 @@
         "Rating controls clamp values to the drop's allowed min/max range and can be disabled when the viewer has no available credit.",
         "Completed submission cards keep their score and voter summary. The voter count opens voter details and the vote log, while voting remains closed.",
         "Rank/Approve waves expose voting controls such as vote sliders and vote summaries when the user is eligible.",
-        "Choose Edit vote on the submission, a participation drop, or a leaderboard list, grid or gallery card. In Active Submissions and participant entries, Edit vote opens the controls on the card. On Main Stage, scroll below the artwork. Choose Slider or Numeric, set the new amount and select Vote to save it. A positive or negative vote shows Edit vote while you can vote. If you have no vote or reset it to zero, the button reads Vote.",
+        "In the Memes leaderboard grid, select the blue button showing your amount, such as You: 69 TDH, to change your vote. In the Memes list, look for Your vote by the totals and choose Edit vote beside the voter count. On other leaderboard cards and participation drops, choose Edit vote beside your amount. On an open drop, choose Vote to see or change your saved amount. On Main Stage, look below the artwork. The form opens at zero for a first vote or after you reset your vote. In Active Submissions and participant entries, the voting controls are already open and show your saved amount or zero. Choose Slider or Numeric, adjust the amount and select Vote to save it.",
         "Vote dialogs, mobile sheets and submission cards share a Your vote header with compact Slider / Numeric tabs. Switching modes keeps the entered amount without saving, and the voting panel stays the same height. Select Explain vote to open the reply field. The chat icon changes to an X. Select Explain vote again to close the field and keep your draft. Full-size dialogs and sheets give Explain vote its own row, with the reply below it and Vote after the reply. On decision cards, the reply opens above Explain vote and Vote. The two controls share a row when they fit. Vote can move to the next line on narrow cards.",
         "The Vote action includes the signed amount and credit label, such as Vote +250 TDH, including when an explanation is enabled. Positive amounts use green, negative amounts use red and zero uses a neutral style. Full-size dialogs and sheets keep the action full width, including on desktop; submission-card actions remain compact within their footer row.",
         "A screen reader can announce the formatted vote amount and its unit. The slider track and handle share one Tab stop. Changing the value does not submit the vote.",
@@ -10340,9 +10379,10 @@
         "Configured claims admins, creator owner, and approved on-chain admins can use Launch completion tracking on the configured contract. The API verifies creator permissions on the relevant chain.",
         "The Auto Launch pill identifies a saved automation plan on Craft and Launch lists and detail pages. On both lists, it appears below the primary claim status.",
         "Automatic launch progress starts collapsed below On-Chain Claim. Expand it to see blockers, automation controls, and phase statuses. Authorized operators can pause or resume automation there or use Retry now after fixing a wallet funding or permission block while the safe execution window allows. Manual phase controls show their own prerequisite and completion statuses.",
-        "Launch reserves each manual airdrop before the wallet opens, even if automation is off. Other admins can still send independent batches. If the hash is missing, use Register transaction with the sending wallet. Only use I didn’t submit and Confirm and release after you close any wallet prompts and verify you never signed.",
+        "Launch reserves each manual airdrop before the wallet opens, even if automation is off. Other admins can still send independent batches. Hash recovery stays hidden while your wallet asks for approval. If approval gets stuck, close the wallet prompt and check wallet history before reloading Launch. Use Register transaction with the sending wallet if the hash is missing. Only use I didn’t submit and Confirm and release after you close any wallet prompts and verify you never signed.",
         "For a Network Museum policy claim, the Network Museum row in Phase 0 shows one copy and its saved wallet. After the drop is verified, use Save Network Museum completion if the completion record still needs saving.",
-        "If you used Speed Up or Cancel and Launch missed the replacement, use Register a replacement transaction. The batch stays reserved until Launch verifies the result. A verified cancellation or revert allows a retry.",
+        "A reserved manual airdrop shows Submitted while Launch retries registration and waits for a receipt, On-chain · verifying after a successful receipt appears, and Transaction verified after Launch verifies the batch. View Tx is available as soon as the wallet returns a hash. After repeated receipt timeouts or a provider error, Launch shows Needs review and keeps checking. Check your wallet history for a replacement. The batch stays reserved until Launch verifies the outcome.",
+        "If you used Speed Up or Cancel and Launch missed the replacement, open Transaction recovery and choose Register a replacement transaction. The batch stays reserved until Launch verifies the result. A verified cancellation or revert allows a retry.",
         "If you sent a manual transaction and Drop Forge is waiting for its hash, choose I sent the transaction, paste the hash, and select Record transaction. Choose Clear wallet hold if you closed or rejected the wallet prompt before sending.",
         "If Drop Forge captured the hash and recording failed, choose Retry recording. Choose Use a different transaction hash to correct the captured hash. If a transaction needs a category correction, open its Review transaction entry and record the same hash with the correct airdrop category.",
         "Phase 2 and Public subscriber airdrops run in separate transactions during the Phase 2 transition. New Auto Launch plans use manual Launch subscription rank and give Phase 2 the first allocation. The last eligible wallet can receive a partial allocation. Each row is marked Completed when the full group is delivered.",

@@ -2,6 +2,7 @@
 
 import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import Button from "@/components/utils/button/Button";
+import { COMPACT_ACTION_TOUCH_TARGET_CLASS } from "@/components/utils/button/compactActionButtonStyles";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -18,7 +19,7 @@ export interface ViewerVote {
   readonly dropId?: string | undefined;
 }
 
-export function getViewerVote(drop: ApiDrop): ViewerVote {
+export function getViewerVote(drop: ApiDrop) {
   const credit = drop.wave.voting_credit_type;
   return {
     amount: drop.context_profile_context?.rating ?? 0,
@@ -89,14 +90,20 @@ export function VoteEditorLabel({ vote }: { readonly vote: ViewerVote }) {
   );
 }
 
+export type VoteButtonVariant =
+  | "action"
+  | "leaderboardVote"
+  | "galleryVote"
+  | "summaryVote";
+
 interface VoteEditorActionProps {
   readonly vote: ViewerVote;
   readonly onClick: () => void;
-  readonly variant?: "action" | "leaderboardVote" | "primary";
+  readonly variant?: VoteButtonVariant;
   readonly className?: string | undefined;
   readonly disabledReason?: string | null | undefined;
   readonly children?: ReactNode;
-  readonly showAmount?: boolean;
+  readonly screenReaderAction?: string;
 }
 
 // Opening an editor must never submit a vote. VoteActionButton handles submission.
@@ -107,37 +114,53 @@ export function VoteEditorAction({
   className,
   disabledReason,
   children,
-  showAmount = true,
+  screenReaderAction,
 }: VoteEditorActionProps) {
   const editing = hasSavedVote(vote);
-  const detail = variant === "primary";
+  const summary = variant === "summaryVote";
+  const standalone = variant === "galleryVote" || summary;
+  const compactAmount =
+    variant === "galleryVote" && Math.abs(vote.amount) >= 1_000;
   const action = (
     <Button
       type="button"
-      variant={variant}
-      size={null}
+      variant={standalone ? "leaderboardVote" : variant}
+      size={summary ? "sm" : null}
       disabled={Boolean(disabledReason)}
       onClick={(event) => {
         event.stopPropagation();
         onClick();
       }}
       className={clsx(
-        "tw-min-w-0",
-        detail && editing ? "tw-max-w-[60%]" : "tw-max-w-full",
-        detail
-          ? "tw-ms-auto tw-min-h-11 tw-px-3.5 tw-py-2 tw-text-sm"
-          : "tw-min-h-9 tw-px-3 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+        "tw-min-w-0 tw-max-w-full",
+        summary
+          ? COMPACT_ACTION_TOUCH_TARGET_CLASS
+          : [
+              "tw-min-h-9 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+              variant === "galleryVote" && editing
+                ? "tw-px-1.5 @[10rem]/vote-slot:tw-px-3"
+                : "tw-px-3",
+            ],
         className
       )}
     >
       <span
         className={clsx(
-          "tw-[overflow-wrap:anywhere] tw-whitespace-normal",
-          variant === "leaderboardVote" && "tw-text-sm"
+          standalone
+            ? "tw-min-w-0 tw-truncate"
+            : "tw-[overflow-wrap:anywhere] tw-whitespace-normal",
+          compactAmount &&
+            "tw-text-xs tw-tracking-tight @[10rem]/vote-slot:tw-text-sm @[10rem]/vote-slot:tw-tracking-normal",
+          !compactAmount &&
+            (standalone || variant === "leaderboardVote") &&
+            "tw-text-sm"
         )}
       >
         {children ?? <VoteEditorLabel vote={vote} />}
       </span>
+      {screenReaderAction && (
+        <span className="tw-sr-only">{screenReaderAction}</span>
+      )}
       {disabledReason && <span className="tw-sr-only">{disabledReason}</span>}
     </Button>
   );
@@ -148,16 +171,9 @@ export function VoteEditorAction({
   ) : (
     action
   );
-  if (!editing || !showAmount) return button;
+  if (!editing || standalone || variant === "action") return button;
   return (
-    <span
-      className={clsx(
-        "tw-flex tw-min-w-0 tw-max-w-full tw-items-center tw-gap-2",
-        detail
-          ? "tw-grow tw-text-sm"
-          : "tw-flex-wrap tw-justify-between tw-text-xs max-md:tw-w-full"
-      )}
-    >
+    <span className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-text-xs max-md:tw-w-full">
       <SavedVote vote={vote} />
       {button}
     </span>

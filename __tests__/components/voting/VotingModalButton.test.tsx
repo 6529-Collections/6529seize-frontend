@@ -1,4 +1,5 @@
-import { render, fireEvent } from "@testing-library/react";
+import { act, render, fireEvent, screen } from "@testing-library/react";
+import { setVoteStages } from "@/lib/chain-waves/heldWrites";
 import VotingModalButton from "@/components/voting/VotingModalButton";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 
@@ -59,6 +60,64 @@ describe("VotingModalButton", () => {
       expect(getByRole("button", { name: "Vote" })).toBeVisible();
     }
   );
+
+  it("keeps the action separate when the summary shows the saved vote", () => {
+    useRules.mockReturnValue({ canShowVote: true });
+    const open = jest.fn();
+    const buttonFor = (rating: number) => (
+      <VotingModalButton
+        drop={{ ...drop, context_profile_context: { rating } }}
+        variant="summaryVote"
+        onClick={open}
+      />
+    );
+    const { rerender } = render(buttonFor(69));
+    expect(screen.queryByText("Your vote")).toBeNull();
+    expect(screen.queryByText(/69/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit vote" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    rerender(buttonFor(0));
+    expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
+  });
+
+  it("keeps the full vote and its network status on the gallery button", async () => {
+    useRules.mockReturnValue({ canShowVote: true });
+    const onClick = jest.fn();
+    const buttonFor = (rating: number) => (
+      <VotingModalButton
+        drop={{ ...drop, context_profile_context: { rating } }}
+        variant="galleryVote"
+        onClick={onClick}
+      />
+    );
+    const rating = -123_456_789;
+    const { rerender } = render(buttonFor(rating));
+    const button = screen.getByRole("button", {
+      name: "You: -123,456,789 TDH Edit vote",
+    });
+    fireEvent.focus(button);
+    const tooltip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
+    expect(tooltip).toHaveTextContent("Edit vote");
+    expect(tooltip).toHaveTextContent("-123,456,789 TDH");
+    expect(button).toHaveAttribute("aria-describedby", tooltip.id);
+    try {
+      act(() =>
+        setVoteStages(
+          new Map([[drop.id, { amount: rating, stage: "in_block" }]])
+        )
+      );
+      expect(tooltip).toHaveTextContent("In a block, not final yet");
+      expect(button).toHaveAccessibleDescription(/In a block, not final yet/);
+      expect(button).toHaveAccessibleName("You: -123,456,789 TDH Edit vote");
+      expect(button.querySelector("[tabindex]")).toBeNull();
+      expect(onClick).not.toHaveBeenCalled();
+    } finally {
+      act(() => setVoteStages(new Map()));
+    }
+    rerender(buttonFor(0));
+    expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
 
   it("renders custom label content when provided", () => {
     useRules.mockReturnValue({ canShowVote: true });
