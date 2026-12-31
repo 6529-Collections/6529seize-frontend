@@ -1,6 +1,6 @@
-import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { createMockDrop } from "@/__tests__/utils/editDropTestUtils";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { render, screen } from "@testing-library/react";
-import React from "react";
 import ParticipationDropRatingsContainer from "@/components/waves/drops/participation/ratings/ParticipationDropRatingsContainer";
 import { getThemeColors } from "@/components/waves/drops/participation/ratings/ParticipationDropRatingsTheme";
 
@@ -65,13 +65,20 @@ describe("ParticipationDropRatingsContainer", () => {
 
   it("shows a saved vote by the totals and removes the line at zero", () => {
     const card = (rating: number) => {
-      const drop = {
-        id: "drop",
-        top_raters: [],
+      const drop = createMockDrop({
         rating: 10,
-        wave: { voting_credit_type: "TDH" },
-        context_profile_context: { rating },
-      } as ApiDrop;
+        context_profile_context: {
+          rating,
+          min_rating: -100,
+          max_rating: 100,
+          reaction: null,
+          boosted: false,
+          bookmarked: false,
+          curatable: false,
+          curated: false,
+        },
+      });
+      drop.wave.voting_credit_type = ApiWaveCreditType.Tdh;
       return <ParticipationDropRatingsContainer drop={drop} />;
     };
     const { rerender } = render(card(5));

@@ -73,7 +73,7 @@ function LeaderboardResultBadge({
   }
 
   const rank = drop.rank ?? drop.winning_context?.place;
-  if (rank == null) return null;
+  if (rank === undefined) return null;
   return (
     <WinnerDropBadge
       rank={rank}
