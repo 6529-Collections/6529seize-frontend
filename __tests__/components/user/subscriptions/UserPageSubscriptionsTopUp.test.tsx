@@ -620,21 +620,84 @@ describe("UserPageSubscriptionsTopUp", () => {
     });
   });
 
-  it("keeps wallet validation before sending any ETH", async () => {
+  it("keeps the custom amount through cancellation and connection, then waits for a new tap to send", async () => {
+    const seizeConnectFresh = jest.fn().mockResolvedValue(undefined);
+    const wallet = {
+      isConnected: false,
+      seizeConnectFresh,
+      seizeConnectOpen: false,
+    };
     jest
       .mocked(useSeizeConnectContext)
-      .mockReturnValue({ isConnected: false } as ReturnType<
-        typeof useSeizeConnectContext
-      >);
-    render(<UserPageSubscriptionsTopUp />);
+      .mockReturnValue(wallet as ReturnType<typeof useSeizeConnectContext>);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("radio", { name: "1 Card" }));
-    await user.click(
-      screen.getByRole("button", { name: "Top up 0.06529 ETH" })
-    );
+    const { rerender } = render(<UserPageSubscriptionsTopUp />);
+    const connect = () =>
+      screen.getByRole("button", { name: "Connect Wallet" });
+    expect(connect()).toBeEnabled();
+    await user.type(screen.getByRole("spinbutton"), "2");
+    await user.click(connect());
+    expect(seizeConnectFresh).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByRole("textbox", { name: "Transaction error details" })
-    ).toHaveValue("You must have an active wallet connection to top up");
+      screen.queryByRole("textbox", { name: "Transaction error details" })
+    ).toBeNull();
+
+    wallet.seizeConnectOpen = true;
+    rerender(<UserPageSubscriptionsTopUp />);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    wallet.seizeConnectOpen = false;
+    rerender(<UserPageSubscriptionsTopUp />);
+    expect(screen.getByRole("spinbutton")).toHaveValue(2);
+    expect(screen.getByRole("radio", { name: "Other" })).toBeChecked();
+    await user.click(connect());
+    wallet.isConnected = true;
+    rerender(<UserPageSubscriptionsTopUp />);
+    expect(screen.getByRole("spinbutton")).toHaveValue(2);
+    expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole("button", { name: "Top up 0.13058 ETH" })
+    );
+    expect(sendTransaction.sendTransaction).toHaveBeenCalledTimes(1);
+    expect(sendTransaction.sendTransaction).toHaveBeenCalledWith({
+      chainId: SUBSCRIPTIONS_CHAIN.id,
+      to: SUBSCRIPTIONS_ADDRESS,
+      value: parseEther("0.13058"),
+    });
+  });
+
+  it("keeps the selected card after a disconnect, a pending connection and a failed wallet launch", async () => {
+    const seizeConnectFresh = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("unavailable"))
+      .mockResolvedValue(undefined);
+    const wallet = {
+      isConnected: true,
+      isWalletConnectionPending: false,
+      seizeConnectFresh,
+    };
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue(wallet as ReturnType<typeof useSeizeConnectContext>);
+    const user = userEvent.setup();
+    const { rerender } = render(<UserPageSubscriptionsTopUp />);
+    await user.click(screen.getByRole("radio", { name: "1 Card" }));
+    wallet.isConnected = false;
+    wallet.isWalletConnectionPending = true;
+    rerender(<UserPageSubscriptionsTopUp />);
+    expect(
+      screen.getByRole("button", { name: "Opening account connection" })
+    ).toBeDisabled();
+    wallet.isWalletConnectionPending = false;
+    rerender(<UserPageSubscriptionsTopUp />);
+    const connect = screen.getByRole("button", { name: "Connect Wallet" });
+    await user.click(connect);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Failed to open wallet connection. Please try again."
+    );
+    expect(screen.getByRole("radio", { name: "1 Card" })).toBeChecked();
+    await user.click(connect);
+    expect(seizeConnectFresh).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
   });
 
