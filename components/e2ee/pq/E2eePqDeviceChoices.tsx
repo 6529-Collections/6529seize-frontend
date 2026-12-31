@@ -3,6 +3,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee";
 import type { E2eeDeviceInfo } from "@/lib/e2ee/types";
 import { formatE2eeDate } from "../e2eeFormat";
 import { formatPqPlatform } from "./e2eePqFormat";

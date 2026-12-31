@@ -5,7 +5,11 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { t } from "@/i18n/messages";
 import type { ApiIdentity } from "../../../generated/models/ApiIdentity";
-import CreateDirectMessage from "./CreateDirectMessage";
+import dynamic from "next/dynamic";
+
+// The legacy modal shares a module with the encrypted composer. Keep that
+// dependency out of the initial Wave page when the dialog is closed.
+const CreateDirectMessage = dynamic(() => import("./CreateDirectMessage"));
 
 interface CreateDirectMessageModalProps {
   readonly isOpen: boolean;
