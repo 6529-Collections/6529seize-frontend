@@ -33,7 +33,7 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
 1. Inspect phase and component rows.
 2. Export baseline results (`JSON` / `CSV` / `Manifold`) for normal rows. On narrow screens, use the **Exports** menu.
 3. If you are a subscriptions admin and EMMA asks for a token ID, confirm it.
-4. Check **Artist Airdrops**. Upload the artist list if needed. For Epoch 1, also check **Team Airdrops**. For the Network Museum policy, EMMA fills the Museum row during preparation.
+4. Check **Artist Airdrops**. Upload the artist list if needed. For Epoch 1, also check **Team Airdrops**. For the Network Museum policy, EMMA fills the Museum row when you first prepare the distribution.
 5. Under **Prepare distribution**, choose a preparation mode for the confirmed token.
    - **Prepare manually** opens the phase controls. Use the blue download icon for Phase 0, Phase 1 and Phase 2 in order, then use it for Public. Click `Finalize Distribution`. You can still select **Process and Finalize** before the first manual write succeeds. A red × beside `Finalize Distribution` indicates that finalization is still needed. A green check shows it is complete.
    - **Process and Finalize** starts a background job. The preparation row shows the current step out of five, and refreshing restores progress. If EMMA couldn’t load processing status, use **Retry status check**. If authorization expires before input capture, click `Sign in to resume`. The blue **Download lists** icon appears in each phase and Public row once the job completes with matching phase inputs. The preparation row shows **Completed** with **Lists ready to download** as secondary text. The information button next to **Prepare distribution** explains both methods and the effects of resetting.
@@ -46,7 +46,7 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
   - require admin wallet + confirmed token ID.
   - non-`Public` phase downloads: `airdrops`, `airdrops_unconsolidated`, `allowlists`.
   - `Public` phase downloads: `airdrops` only.
-- `Reset Subscriptions` clears subscriber work for the confirmed token and restores both preparation choices. Artist and team allocations stay in place. If a background step is still running, retry the reset once the step finishes.
+- `Reset Subscriptions` clears subscriber work for the confirmed token and restores both preparation choices. EMMA keeps artist and team allocations. It clears the Network Museum allocation so the next preparation can restore it. If a background step is still running, retry the reset once the step finishes.
 - `Artist Airdrops` and `Team Airdrops`:
   - each row has icons for **View** (eye), **Upload**, and **Download CSV**. In the phone apps the download icon reads **Save or share** and opens the share panel. Android app versions that can save to the phone keep **Download CSV**, which saves the file to Downloads, and add **Share**.
   - the row shows wallet and token counts from the current distribution overview.
@@ -58,7 +58,8 @@ Use `Review` in `/emma/plans/{planId}` to export plan results. If your wallet is
   - **View** shows the wallet and token totals and a table with full wallet addresses. Longer lists scroll beneath a fixed table header.
   - CSV download is disabled when the current phase count is zero.
 - For **Airdrop Policy: Network Museum**, the **Network Museum** row replaces **Team Airdrops**. EMMA assigns one copy to the 6529 Network Museum Safe at `0x844fe526aEB99Af8A1C14064b9a3c326d4902607` when you first prepare the distribution, manually or in the background. Check that address before publishing or launching. The final distribution and airdrop CSV include this copy.
-- If the saved Museum address differs, stop and check the claim and transaction history. Before launch, **Reset Subscriptions** clears the Museum allocation. Prepare again to restore the same Safe. EMMA blocks the reset once an operator reserves or records a Museum transfer.
+- If the address saved for the claim differs from the Safe above, stop and check the transaction history. Before launch, use **Reset Subscriptions** and prepare again only if no Museum transfer is pending or recorded.
+- EMMA blocks a reset while a Museum batch is reserved or a transfer is on record. In [Launch](../drop-forge/feature-launch-claims-list-and-detail.md#common-scenarios), the sending operator can use **I didn’t submit** and **Confirm and release** after checking that the wallet sent nothing. If the wallet sent the transaction, use **Register transaction** with its hash. If the outcome is uncertain, keep the reservation.
 - If an Epoch 1 claim shows a Network Museum allocation, EMMA blocks Team airdrop uploads and publishing until the allocation mismatch is resolved.
 - `Distribution Photos`:
   - accepts `jpeg`, `jpg`, `png`, `gif`, `webp`.
