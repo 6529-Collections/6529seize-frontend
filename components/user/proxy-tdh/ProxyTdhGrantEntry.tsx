@@ -10,7 +10,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
-import { isHandle } from "@/lib/chain/codec/rules";
+import { isKnownHandle } from "@/lib/chain/codec/rules";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { profileGrantText } from "@/lib/chain-ptdh/words";
 import type { ProfileRecipient } from "./grantFormChecks";
@@ -61,7 +61,7 @@ export default function ProxyTdhGrantEntry({
   readonly recipient?: ProfileRecipient;
 }) {
   const { wallet, identity } = useProxyTdhSigner();
-  if (!wallet || (recipient && !isHandle(recipient.handle.toLowerCase())))
+  if (!wallet || (recipient && !isKnownHandle(recipient.handle.toLowerCase())))
     return null;
   return (
     <SignedInEntry

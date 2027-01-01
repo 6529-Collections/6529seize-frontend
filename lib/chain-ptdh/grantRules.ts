@@ -1,7 +1,7 @@
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { Hex } from "viem";
 import { GRANT_SCOPE_FLAG, type GrantScope } from "@/lib/chain/codec/ops";
-import { normalizeHandle } from "@/lib/chain-identity/identityOps";
+import { isKnownHandle } from "@/lib/chain/codec/rules";
 import type { PtdhGrant, PtdhHolder, PtdhScope } from "./gateway";
 import { PTDH_END_DAYS } from "./ops";
 
@@ -367,8 +367,10 @@ export function recipientOf(
   if (/^0x[0-9a-fA-F]{40}$/.test(typed)) {
     return { kind: "wallet", wallet: lower(typed) as Hex };
   }
-  const handle = normalizeHandle(typed.replace(/^@/, ""));
-  return handle === null ? { kind: "invalid" } : { kind: "handle", handle };
+  const candidate = lower(typed.replace(/^@/, ""));
+  return isKnownHandle(candidate)
+    ? { kind: "handle", handle: candidate }
+    : { kind: "invalid" };
 }
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;

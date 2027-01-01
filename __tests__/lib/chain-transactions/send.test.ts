@@ -219,7 +219,12 @@ describe("1 and 6: the amount", () => {
 describe("2: to a handle", () => {
   it("reads a handle with or without its @", () => {
     expect(handleOf("@NorthLight")).toBe("northlight");
+    expect(handleOf("T-riverboat")).toBe("t-riverboat");
+    expect(handleOf("@T-1234567890123")).toBe("t-1234567890123");
     expect(handleOf("ab")).toBeNull();
+    expect(handleOf("t-1234567")).toBeNull();
+    expect(handleOf("t-12345678901234")).toBeNull();
+    expect(handleOf("x-riverboat")).toBeNull();
     expect(handleOf("way_too_long_handle")).toBeNull();
   });
 

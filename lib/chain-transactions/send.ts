@@ -2,6 +2,7 @@ import { getAddress, type Hex } from "viem";
 
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import { addressWord } from "@/lib/chain-identity/state";
+import { isKnownHandle } from "@/lib/chain/codec/rules";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 
@@ -97,10 +98,10 @@ export function parseAmount(text: string): ParsedAmount {
     : { units };
 }
 
-/** A handle as typed: an @ in front is fine; 3 to 15 of a-z, 0-9 and _. */
+/** A handle as typed: an @ in front is fine; 3-15 of a-z, 0-9, _ or Rule 21 t- handle. */
 export function handleOf(text: string): string | null {
   const value = lower(text.trim().replace(/^@/, ""));
-  return /^[a-z0-9_]{3,15}$/.test(value) ? value : null;
+  return isKnownHandle(value) ? value : null;
 }
 
 /** Whether a mixed-case address has its EIP-55 checksum right. */

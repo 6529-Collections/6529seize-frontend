@@ -58,7 +58,7 @@ import {
   type VoteSetBody,
   type WaveCreateBody,
 } from "@/lib/chain/codec/ops";
-import { ASSET_6529_ID, checkBodyRules, isHandle, isPhase1Cid, isRepCategoryName } from "@/lib/chain/codec/rules";
+import { ASSET_6529_ID, checkBodyRules, isHandle, isKnownHandle, isPhase1Cid, isRepCategoryName, isTestnetHandle } from "@/lib/chain/codec/rules";
 import {
   LEADING_MARK_NAMES,
   MARKED_CATEGORY_SHAPES,
@@ -711,6 +711,15 @@ describe("P40 schema rules", () => {
   it("checks closed alphabets and CIDs (P40 §5.2-§5.3)", () => {
     expect(isHandle("example1")).toBe(true);
     expect(isHandle("Ex")).toBe(false);
+    expect(isHandle("t-riverboat")).toBe(false);
+    expect(isTestnetHandle("t-riverboat")).toBe(true);
+    expect(isTestnetHandle("t-1234567890123")).toBe(true);
+    expect(isTestnetHandle("t-1234567")).toBe(false);
+    expect(isTestnetHandle("t-12345678901234")).toBe(false);
+    expect(isTestnetHandle("x-riverboat")).toBe(false);
+    expect(isKnownHandle("example1")).toBe(true);
+    expect(isKnownHandle("t-riverboat")).toBe(true);
+    expect(isKnownHandle("x-riverboat")).toBe(false);
     expect(isRepCategoryName("Example Category")).toBe(true);
     expect(isRepCategoryName("two  spaces")).toBe(true);
     expect(isRepCategoryName(" lead")).toBe(false);

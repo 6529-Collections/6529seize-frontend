@@ -3,6 +3,7 @@ import {
   dateOfDay,
   endRangeOf,
   parseTdhAmount,
+  recipientOf,
   grantRoom,
   scopeOfKind,
   tooManyOf,
@@ -65,4 +66,20 @@ test("whole amounts never pass through a floating point number", () => {
   expect(parseTdhAmount("18446744073709551616")).toEqual({ problem: "most" });
   for (const text of ["1e6", "12,34", "5.9", "-1"])
     expect(parseTdhAmount(text)).toEqual({ problem: "format" });
+});
+test("recipientOf accepts regular and Rule 21 T- handles", () => {
+  expect(recipientOf("@riverboat")).toEqual({
+    kind: "handle",
+    handle: "riverboat",
+  });
+  expect(recipientOf("T-riverboat")).toEqual({
+    kind: "handle",
+    handle: "t-riverboat",
+  });
+  expect(recipientOf("@T-1234567890123")).toEqual({
+    kind: "handle",
+    handle: "t-1234567890123",
+  });
+  expect(recipientOf("t-1234567")).toEqual({ kind: "invalid" });
+  expect(recipientOf("x-riverboat")).toEqual({ kind: "invalid" });
 });

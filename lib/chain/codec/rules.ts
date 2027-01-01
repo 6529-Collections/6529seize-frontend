@@ -119,6 +119,16 @@ export function isHandle(value: string): boolean {
   return /^[a-z0-9_]{3,15}$/.test(value);
 }
 
+/** Rule 21 testnet handle: `t-` plus 8-13 bytes of `[a-z0-9_]`, already lowercased. */
+export function isTestnetHandle(value: string): boolean {
+  return /^t-[a-z0-9_]{8,13}$/.test(value);
+}
+
+/** Any handle an identity may carry: standard handle or Rule 21 `t-` handle. */
+export function isKnownHandle(value: string): boolean {
+  return isHandle(value) || isTestnetHandle(value);
+}
+
 function isCategoryChar(char: string): boolean {
   return /^[A-Za-z0-9&'.\-_,!?()]$/.test(char);
 }

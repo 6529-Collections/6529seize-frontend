@@ -192,6 +192,13 @@ it("keeps only public fields in the server snapshot", async () => {
     handle: "private",
   });
   await expect(readCompletedIdentity("Alice")).resolves.toEqual(first);
+  await expect(readCompletedIdentity("T-riverboat")).resolves.toEqual(first);
+  await expect(readCompletedIdentity("T-short")).rejects.toThrow(
+    "Invalid identity"
+  );
+  await expect(readCompletedIdentity("x-riverboat")).rejects.toThrow(
+    "Invalid identity"
+  );
 });
 
 it("withdraws the preview when only site visibility changes", async () => {

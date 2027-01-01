@@ -17,7 +17,7 @@ export async function readCompletedIdentity(
   const segment = toProfileIdentitySegment(user);
   if (
     !segment ||
-    !/^(?:[a-z0-9_]{3,15}|0x(?!0{40}$)[a-f0-9]{40}|0x(?!0{64}$)[a-f0-9]{64})$/.test(
+    !/^(?:[a-z0-9_]{3,15}|t-[a-z0-9_]{8,13}|0x(?!0{40}$)[a-f0-9]{40}|0x(?!0{64}$)[a-f0-9]{64})$/.test(
       segment
     )
   )
