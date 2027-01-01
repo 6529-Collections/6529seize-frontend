@@ -5,6 +5,7 @@ import type { MintingClaim } from "@/generated/models/MintingClaim";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
+import "@/i18n/namespaces/validator-files";
 import { claimFiles, checkPublication } from "./claim-readback";
 
 const labels = {
