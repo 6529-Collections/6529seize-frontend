@@ -6,8 +6,6 @@ import { isAddress, type Hex } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import {
   ANY_COLLECTION,
-  AIRDROPS_USE_CASE,
-  MEMES_COLLECTION,
   DELEGATION_USE_CASES,
   PRIMARY_ADDRESS_USE_CASE,
   SUB_DELEGATION_USE_CASE,
@@ -41,6 +39,7 @@ import {
   draftOperation,
 } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
+import MemeDelivery from "./MemeDelivery";
 import ChainActionStatus from "./ChainActionStatus";
 import {
   ChainRuleVersionContext,
@@ -81,19 +80,13 @@ const collectionName = (address: string): string | null =>
 const dateWords = (locale: SupportedLocale, date: string) =>
   formatUtcDate(locale, Date.parse(`${date}T00:00:00Z`));
 
-function useDelegationForm(
-  memesAirdrop: boolean,
-  principalId: string | null,
-  identityWallets: Hex[]
-) {
+function useDelegationForm(principalId: string | null, identityWallets: Hex[]) {
   const [scope, setScope] = useState<Scope>("identity");
   const [collection, setCollection] = useState(
-    memesAirdrop
-      ? MEMES_COLLECTION.contract
-      : (SUPPORTED_COLLECTIONS[0]?.contract ?? "")
+    SUPPORTED_COLLECTIONS[0]?.contract ?? ""
   );
-  const [chosenUseCase, setUseCase] = useState(
-    memesAirdrop ? AIRDROPS_USE_CASE.use_case : (USE_CASES[0]?.use_case ?? 1)
+  const [chosenUseCase, setChosenUseCase] = useState(
+    USE_CASES[0]?.use_case ?? 1
   );
   const [delegate, setDelegate] = useState("");
   // The primary address may have no end; every other use case lasts a
@@ -137,7 +130,7 @@ function useDelegationForm(
     scope,
     setScope,
     setCollection,
-    setUseCase,
+    setChosenUseCase,
     delegate,
     setDelegate,
     never,
@@ -168,10 +161,81 @@ function useDelegationForm(
 export default function ChainDelegations({
   memesAirdrop = false,
 }: Readonly<{ memesAirdrop?: boolean }>) {
-  const locale = useBrowserLocale();
   // Links such as /safe-collecting#chain-delegations can arrive before this
   // lazily loaded panel mounts, so it scrolls to itself once it is here.
   useScrollToHashOnMount("chain-delegations");
+  return memesAirdrop ? <DeliverySection /> : <DelegationCenter />;
+}
+
+function useDelegationIdentity(wallet: Hex | undefined) {
+  return useQuery({
+    queryKey: [QueryKey.CHAIN_DELEGATIONS, "identity", wallet?.toLowerCase()],
+    queryFn: ({ signal }) =>
+      chainGateway.getIdentityByWallet(wallet as Hex, signal),
+    enabled: !!wallet,
+  });
+}
+
+function DeliverySection() {
+  const locale = useBrowserLocale();
+  const { address } = useAccount();
+  const wallet = address;
+  const ruleVersion = useChainRuleVersionQuery(!!wallet);
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: [QueryKey.CHAIN_DELEGATIONS] });
+
+  const identity = useDelegationIdentity(wallet);
+
+  const account = identity.data;
+  let content;
+  if (!wallet) {
+    content = <p>{t(locale, "chainIdentity.delivery.connect")}</p>;
+  } else if (identity.isPending) {
+    content = <output>{t(locale, "chainIdentity.loading")}</output>;
+  } else if (
+    identity.isError ||
+    !account?.wallets.some((w) => w.toLowerCase() === wallet.toLowerCase())
+  ) {
+    content = (
+      <>
+        <p role="alert">
+          {t(
+            locale,
+            identity.isError
+              ? "chainIdentity.readError"
+              : "chainIdentity.delivery.connect"
+          )}
+        </p>
+        <Button variant="secondary" size="sm" onClick={refresh}>
+          {t(locale, "chainIdentity.retry")}
+        </Button>
+      </>
+    );
+  } else {
+    content = (
+      <MemeDelivery
+        key={wallet + account.principalId}
+        wallet={wallet}
+        identity={account}
+      />
+    );
+  }
+  return (
+    <ChainRuleVersionContext value={ruleVersion}>
+      <ChainSection
+        id="chain-delegations"
+        heading={t(locale, "chainIdentity.delivery.heading")}
+        body={t(locale, "chainIdentity.delivery.body")}
+      >
+        {content}
+      </ChainSection>
+    </ChainRuleVersionContext>
+  );
+}
+
+function DelegationCenter() {
+  const locale = useBrowserLocale();
   const config = useConfig();
   const { address } = useAccount();
   const wallet = address;
@@ -180,12 +244,7 @@ export default function ChainDelegations({
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [QueryKey.CHAIN_DELEGATIONS] });
 
-  const identity = useQuery({
-    queryKey: [QueryKey.CHAIN_DELEGATIONS, "identity", wallet?.toLowerCase()],
-    queryFn: ({ signal }) =>
-      chainGateway.getIdentityByWallet(wallet as Hex, signal),
-    enabled: !!wallet,
-  });
+  const identity = useDelegationIdentity(wallet);
   const records = useQuery({
     queryKey: [QueryKey.CHAIN_DELEGATIONS, "of-wallet", wallet?.toLowerCase()],
     queryFn: ({ signal }) =>
@@ -205,7 +264,7 @@ export default function ChainDelegations({
     scope,
     setScope,
     setCollection,
-    setUseCase,
+    setChosenUseCase,
     delegate,
     setDelegate,
     never,
@@ -225,7 +284,7 @@ export default function ChainDelegations({
     termOk,
     formOk,
     useIdentity,
-  } = useDelegationForm(memesAirdrop, principalId, identityWallets);
+  } = useDelegationForm(principalId, identityWallets);
   // Each move of a followed change re-reads the delegations.
   const followed = { onMove: () => void refresh(), wallet };
   const setAction = useChainAction(() => {
@@ -488,7 +547,7 @@ export default function ChainDelegations({
             value={useCase}
             onChange={(event) => {
               const next = Number(event.target.value);
-              setUseCase(next);
+              setChosenUseCase(next);
               if (next === NO_TERM_USE_CASE) {
                 setScope("identity");
                 if (
