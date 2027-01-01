@@ -3,7 +3,7 @@ import { useSearchParams } from "next/navigation";
 import { deliveryProfile } from "@/lib/chain-identity/deliveryProfile";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { isAddress, zeroAddress, type Hex } from "viem";
 import { useConfig } from "wagmi";
 import {
@@ -68,13 +68,25 @@ function Address({
   );
 }
 
-export default function MemeDelivery({
-  wallet,
-  identity,
-}: {
+interface DeliveryProps {
   readonly wallet: Hex;
   readonly identity: ChainIdentity;
-}) {
+}
+
+export default function MemeDelivery(props: DeliveryProps) {
+  const locale = useBrowserLocale();
+  return (
+    <Suspense
+      fallback={
+        <p role="status">{t(locale, "chainIdentity.delivery.loading")}</p>
+      }
+    >
+      <ProfileDelivery {...props} />
+    </Suspense>
+  );
+}
+
+function ProfileDelivery({ wallet, identity }: DeliveryProps) {
   const locale = useBrowserLocale();
   const targets = useSearchParams().getAll("delivery_for");
   if (
@@ -95,13 +107,7 @@ export default function MemeDelivery({
   );
 }
 
-function DeliveryForm({
-  wallet,
-  identity,
-}: {
-  readonly wallet: Hex;
-  readonly identity: ChainIdentity;
-}) {
+function DeliveryForm({ wallet, identity }: DeliveryProps) {
   const locale = useBrowserLocale();
   const config = useConfig();
   const client = useQueryClient();
@@ -144,7 +150,7 @@ function DeliveryForm({
     refetchOnWindowFocus: "always",
     refetchInterval: (query) =>
       final &&
-      query.state.data?.airdrop_address?.address?.toLowerCase() !==
+      (query.state.data?.airdrop_address?.address ?? "").toLowerCase() !==
         address?.toLowerCase()
         ? 15000
         : false,
