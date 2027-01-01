@@ -39,7 +39,7 @@ const MOBILE_PROJECT = "web-mobile-chromium";
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
 const DESKTOP_VIEWPORT = { width: 1440, height: 1000 } as const;
 const EVIDENCE_SCREENSHOT_TIMEOUT_MS = 15_000;
-// A 4Ã—3 opaque PNG, so the lazy-image check needs no Museum asset on disk.
+// A 4×3 opaque PNG, so the lazy-image check needs no Museum asset on disk.
 const LAZY_FIXTURE_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR42mNocFCAIwacHADRZwqBjaeolwAAAABJRU5ErkJggg==",
   "base64"
@@ -547,7 +547,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     await expectMuseumHeading(page, work.title);
     await expect(page).toHaveTitle(
       new RegExp(
-        `^${escapeRegExp(work.title)}, ${escapeRegExp(work.artist)}.* Â· ${escapeRegExp(MUSEUM_NAME)}$`,
+        `^${escapeRegExp(work.title)}, ${escapeRegExp(work.artist)}.* · ${escapeRegExp(MUSEUM_NAME)}$`,
         "u"
       )
     );
@@ -1257,7 +1257,7 @@ test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly"
         );
       } else {
         await expect(page).toHaveTitle(
-          new RegExp(`. Â· ${escapeRegExp(MUSEUM_NAME)}$`, "u")
+          new RegExp(`. · ${escapeRegExp(MUSEUM_NAME)}$`, "u")
         );
       }
       await expectMuseumColophon(page);
