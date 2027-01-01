@@ -421,6 +421,7 @@
   "chainIdentity.delivery.loading": "Checking your delivery address…",
   "chainIdentity.delivery.empty": "No delivery address on file",
   "chainIdentity.delivery.error": "We couldn’t check your delivery address. Try again before signing.",
+  "chainIdentity.delivery.unverified": "The 6529 Network confirmed your change. We couldn’t check your delivery address. Check again before the next cutoff.",
   "chainIdentity.delivery.receive": "Send my cards to",
   "chainIdentity.delivery.invalid": "Enter a valid Ethereum address. The zero address cannot receive cards.",
   "chainIdentity.delivery.hint": "Enter the full Ethereum address, including 0x. You can use a hardware wallet without connecting it.",

@@ -434,7 +434,11 @@ describe("Meme deliveries", () => {
     const input = screen.getByLabelText("Send my cards to");
     fireEvent.change(input, { target: { value: "0xa" } });
     expect(input).toHaveAttribute("aria-invalid", "false");
+    const announcement = input.nextElementSibling;
+    expect(announcement).toHaveAttribute("aria-live", "polite");
+    expect(announcement).toBeEmptyDOMElement();
     fireEvent.blur(input);
+    expect(announcement).toHaveTextContent(/Enter a valid Ethereum address/);
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(/Enter a valid Ethereum address/);
     fireEvent.change(input, { target: { value: DELEGATE } });
@@ -516,6 +520,9 @@ describe("Meme deliveries", () => {
       /Your subscription still shows a different address/
     );
     expect(screen.queryByText(/Future cards go/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Change delivery address" })
+    ).toBeEnabled();
     read.mockResolvedValue(active(DELEGATE));
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     const success = await screen.findByText(/Future cards go/);
@@ -527,6 +534,30 @@ describe("Meme deliveries", () => {
     await screen.findByText(DELEGATE, { selector: "bdi" });
     expect(screen.getByText(DELEGATE, { selector: "bdi" })).toBeInTheDocument();
     expect(draftOperation).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the collector start over without repeating a paid change if the final address check fails", async () => {
+    const input = await start();
+    fireEvent.change(input, { target: { value: DELEGATE } });
+    fireEvent.click(screen.getByRole("button", { name: "Review change" }));
+    const sign = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    read.mockRejectedValue(new Error("offline"));
+    fireEvent.click(sign);
+    await screen.findByText(/confirmed your change. We couldn’t check/);
+    expect(screen.queryByText(/Future cards go/)).toBeNull();
+    read.mockResolvedValue(active(OWN));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change delivery address" })
+    );
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("");
+    await screen.findByText(OWN);
+    expect(
+      screen.getByRole("button", { name: "Review change" })
+    ).toBeDisabled();
+    expect(submitAndAwait).toHaveBeenCalledTimes(1);
   });
 
   it("does not prepare a change for a different finalized profile", async () => {

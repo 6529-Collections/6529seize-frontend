@@ -131,6 +131,7 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
     action.state.kind === "done" ||
     action.state.kind === "unkept" ||
     action.state.kind === "unfollowed";
+  const receiveInput = useRef<HTMLTextAreaElement>(null);
   const reviewButton = useRef<HTMLButtonElement>(null);
   const actionPanel = useRef<HTMLDivElement>(null);
   const statusPanel = useRef<HTMLDivElement>(null);
@@ -138,7 +139,9 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
   useLayoutEffect(() => {
     if (returnToReview.current && !locked) {
       returnToReview.current = false;
-      if (reviewButton.current?.disabled) {
+      if (input === "") {
+        receiveInput.current?.focus();
+      } else if (reviewButton.current?.disabled) {
         statusPanel.current?.focus();
       } else {
         reviewButton.current?.focus();
@@ -146,9 +149,12 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
     } else if (final && document.activeElement === actionPanel.current) {
       statusPanel.current?.focus();
     }
-  }, [locked, final]);
+  }, [locked, final, input]);
 
   function editAgain() {
+    // Starting over after a confirmed change should not offer the same
+    // paid request again. Cancelling a review keeps the draft editable.
+    if (final) setInput("");
     returnToReview.current = true;
     action.cancel();
   }
@@ -229,7 +235,16 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
         aria-live="polite"
         className="tw-rounded-lg focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
       >
-        {delivery.isError && <p>{t(locale, "chainIdentity.delivery.error")}</p>}
+        {delivery.isError && (
+          <p>
+            {t(
+              locale,
+              final
+                ? "chainIdentity.delivery.unverified"
+                : "chainIdentity.delivery.error"
+            )}
+          </p>
+        )}
         {delivery.isPending && (
           <p>{t(locale, "chainIdentity.delivery.loading")}</p>
         )}
@@ -268,6 +283,7 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
           {t(locale, "chainIdentity.delivery.receive")}
         </label>
         <textarea
+          ref={receiveInput}
           rows={2}
           id="memes-receive"
           dir="ltr"
@@ -290,14 +306,16 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
               : "memes-address-help"
           }
         />
-        {invalid && (
-          <p
-            id="memes-address-error"
-            className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-error"
-          >
-            {t(locale, "chainIdentity.delivery.invalid")}
-          </p>
-        )}
+        <div aria-live="polite">
+          {invalid && (
+            <p
+              id="memes-address-error"
+              className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-error"
+            >
+              {t(locale, "chainIdentity.delivery.invalid")}
+            </p>
+          )}
+        </div>
         <p id="memes-address-help" className={CHAIN_HINT_CLASS}>
           {t(
             locale,
@@ -353,7 +371,7 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
         tabIndex={-1}
         className="tw-rounded-lg focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
       >
-        {final && delivery.isSuccess && matches && (
+        {final && (
           <Button variant="secondary" size="md" onClick={editAgain}>
             {t(locale, "subscriptions.airdrop.change")}
           </Button>
