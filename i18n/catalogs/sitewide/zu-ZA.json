@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Ayikwazanga ukufakazela. Xhuma kabusha i-wallet yakho bese uzama futhi.",
   "auth.signIn.saveProfileFailed": "Ayikwazanga ukugcina le phrofayela exhunyiwe. Sicela uzame futhi.",
   "auth.signIn.serviceUnavailable": "Ayikwazanga ukufinyelela isevisi yokufakazela. Sicela uzame futhi.",
-  "auth.signIn.signatureFailed": "Iphutha ekuceleni ukufakazela. Qinisekisa ukuthi i-wallet yakho ivuliwe futhi ixhunyiwe, bese uzama futhi. Uma kusengaphumeleli, phuma ku-6529 bese ungena futhi.",
+  "auth.signIn.signatureFailed": "Asiyitholanga isiginesha evela ku-wallet yakho. Xhuma kabusha i-wallet yakho bese uzama ukungena ngemvume futhi.",
   "auth.signIn.verifyResponseFailed": "Ayikwazanga ukuqinisekisa impendulo yokufakazela. Sicela uzame futhi.",
   "auth.signIn.walletCanceled": "Ukufakazela kukhanseliwe ku-wallet yakho.",
   "auth.signModal.authLead": "Sayina umlayezo ukuqinisekisa ukuthi leli kheli ngeyakho.",

@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Non se puido autenticar. Volve conectar a túa carteira e téntao de novo.",
   "auth.signIn.saveProfileFailed": "Non se puido gardar este perfil conectado. Téntao de novo.",
   "auth.signIn.serviceUnavailable": "Non se puido contactar co servizo de autenticación. Téntao de novo.",
-  "auth.signIn.signatureFailed": "Erro ao solicitar a autenticación. Asegúrate de que a túa carteira está desbloqueada e conectada; téntao de novo. Se aínda falla, pecha a sesión en 6529 e volve iniciar sesión.",
+  "auth.signIn.signatureFailed": "Non recibimos a sinatura da túa carteira. Volve conectala e tenta iniciar sesión de novo.",
   "auth.signIn.verifyResponseFailed": "Non se puido verificar a resposta de autenticación. Téntao de novo.",
   "auth.signIn.walletCanceled": "A autenticación cancelouse na túa carteira.",
   "auth.signModal.authLead": "Asina unha mensaxe para confirmar que este enderezo é teu.",

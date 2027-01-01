@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Ora bisa ngesahake. Sambungake maneh dompetmu banjur coba maneh.",
   "auth.signIn.saveProfileFailed": "Ora bisa nyimpen profil sing disambungake iki. Coba manèh.",
   "auth.signIn.serviceUnavailable": "Ora bisa nggayuh layanan otentikasi. Coba manèh.",
-  "auth.signIn.signatureFailed": "Kesalahan nalika njaluk otentikasi. Priksa manawa dompetmu wis ora dikunci lan wis disambungake, banjur coba maneh. Yen isih gagal, metu saka 6529 banjur mlebu maneh.",
+  "auth.signIn.signatureFailed": "Kita durung nampa tandha tangan saka dompetmu. Sambungake maneh dompetmu banjur coba mlebu maneh.",
   "auth.signIn.verifyResponseFailed": "Ora bisa ngesahake tanggapan otentikasi. Coba manèh.",
   "auth.signIn.walletCanceled": "Otentikasi dibatalake ing dompetmu.",
   "auth.signModal.authLead": "Tandatangani pesen kanggo ngonfirmasi manawa alamat iki duwekmu.",

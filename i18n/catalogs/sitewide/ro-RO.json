@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Autentificarea nu a reușit. Reconectează-ți portofelul și încearcă din nou.",
   "auth.signIn.saveProfileFailed": "Nu s-a putut salva acest profil conectat. Încearcă din nou.",
   "auth.signIn.serviceUnavailable": "Nu s-a putut contacta serviciul de autentificare. Încearcă din nou.",
-  "auth.signIn.signatureFailed": "Eroare la solicitarea autentificării. Asigură-te că portofelul este deblocat și conectat, apoi încearcă din nou. Dacă tot nu funcționează, deconectează-te din 6529 și autentifică-te din nou.",
+  "auth.signIn.signatureFailed": "Nu am primit semnătura din portofelul tău. Reconectează portofelul și încearcă din nou să te autentifici.",
   "auth.signIn.verifyResponseFailed": "Nu s-a putut verifica răspunsul de autentificare. Încearcă din nou.",
   "auth.signIn.walletCanceled": "Autentificarea a fost anulată în portofel.",
   "auth.signModal.authLead": "Semnează un mesaj pentru a confirma că această adresă este a ta.",

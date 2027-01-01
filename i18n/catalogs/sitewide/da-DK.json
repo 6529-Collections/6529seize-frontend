@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Kunne ikke autentificere. Genopret forbindelsen til din wallet, og prøv igen.",
   "auth.signIn.saveProfileFailed": "Kunne ikke gemme denne tilknyttede profil. Prøv igen.",
   "auth.signIn.serviceUnavailable": "Kunne ikke nå autentificeringstjenesten. Prøv igen.",
-  "auth.signIn.signatureFailed": "Fejl ved anmodning om autentificering. Sørg for, at din wallet er låst op og tilsluttet, og prøv igen. Hvis det stadig fejler, skal du logge ud af 6529 og logge ind igen.",
+  "auth.signIn.signatureFailed": "Vi modtog ikke signaturen fra din wallet. Tilslut din wallet igen, og prøv at logge ind på ny.",
   "auth.signIn.verifyResponseFailed": "Kunne ikke bekræfte autentificeringssvaret. Prøv igen.",
   "auth.signIn.walletCanceled": "Autentificeringen blev annulleret i din wallet.",
   "auth.signModal.authLead": "Signér en besked for at bekræfte, at denne adresse tilhører dig.",

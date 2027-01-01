@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Todennus epäonnistui. Yhdistä lompakkosi uudelleen ja yritä uudelleen.",
   "auth.signIn.saveProfileFailed": "Tätä yhdistettyä profiilia ei voitu tallentaa. Yritä uudelleen.",
   "auth.signIn.serviceUnavailable": "Todennuspalveluun ei saatu yhteyttä. Yritä uudelleen.",
-  "auth.signIn.signatureFailed": "Virhe todennusta pyydettäessä. Varmista, että lompakkosi on avattu ja yhdistetty, ja yritä sitten uudelleen. Jos se epäonnistuu edelleen, kirjaudu ulos 6529:stä ja kirjaudu takaisin sisään.",
+  "auth.signIn.signatureFailed": "Emme saaneet allekirjoitusta lompakostasi. Yhdistä lompakko uudelleen ja yritä kirjautua sisään.",
   "auth.signIn.verifyResponseFailed": "Todennusvastausta ei voitu vahvistaa. Yritä uudelleen.",
   "auth.signIn.walletCanceled": "Todennus peruutettiin lompakossasi.",
   "auth.signModal.authLead": "Allekirjoita viesti vahvistaaksesi, että tämä osoite on sinun.",

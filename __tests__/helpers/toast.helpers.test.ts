@@ -7,6 +7,34 @@ import {
 import { t } from "@/i18n/messages";
 
 describe("toast.helpers", () => {
+  it.each([
+    t("en-US", "home.nowMinting.status.unavailable"),
+    "Error uploading file.",
+    "Error updating profile.",
+    "Error requesting authentication. Please try again.",
+  ])(
+    "keeps a complete error label without a second retry prompt: %s",
+    (message) => {
+      expect(getFriendlyToastContent({ message, type: "error" })).toEqual({
+        title: message,
+      });
+    }
+  );
+
+  it("keeps retry guidance localized for English error labels in other locales", () => {
+    expect(
+      getFriendlyToastContent({
+        message: "Error uploading file.",
+        type: "error",
+        locale: "fr-FR",
+      })
+    ).toEqual({
+      title: t("fr-FR", "interface.feedback.incomplete"),
+      description: t("fr-FR", "common.pleaseTryAgain"),
+      details: "Error uploading file.",
+    });
+  });
+
   it("normalizes sentence casing and punctuation", () => {
     expect(normalizeToastText("Saved")).toBe("Saved.");
     expect(normalizeToastText("Saved!")).toBe("Saved.");

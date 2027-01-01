@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Ezin izan da autentifikatu. Konektatu berriro zure zorroa eta saiatu berriro.",
   "auth.signIn.saveProfileFailed": "Ezin izan da konektatutako profil hau gorde. Saiatu berriro.",
   "auth.signIn.serviceUnavailable": "Ezin izan da autentifikazio-zerbitzura iritsi. Saiatu berriro.",
-  "auth.signIn.signatureFailed": "Errorea autentifikazioa eskatzean. Ziurtatu zure zorroa desblokeatuta eta konektatuta dagoela, eta saiatu berriro. Oraindik huts egiten badu, amaitu 6529ko saioa eta hasi berriro.",
+  "auth.signIn.signatureFailed": "Ez dugu zure zorroaren sinadura jaso. Konektatu zorroa berriro eta saiatu berriz saioa hasten.",
   "auth.signIn.verifyResponseFailed": "Ezin izan da autentifikazioaren erantzuna egiaztatu. Saiatu berriro.",
   "auth.signIn.walletCanceled": "Autentifikazioa bertan behera utzi da zure zorroan.",
   "auth.signModal.authLead": "Sinatu mezu bat helbide hau zurea dela berresteko.",

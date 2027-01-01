@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "No s'ha pogut autenticar. Torna a connectar la cartera i torna-ho a provar.",
   "auth.signIn.saveProfileFailed": "No s'ha pogut desar aquest perfil connectat. Torna-ho a provar.",
   "auth.signIn.serviceUnavailable": "No s'ha pogut contactar amb el servei d'autenticació. Torna-ho a provar.",
-  "auth.signIn.signatureFailed": "Error en sol·licitar l'autenticació. Assegura't que la cartera estigui desbloquejada i connectada, i torna-ho a provar. Si continua fallant, tanca la sessió de 6529 i torna a iniciar-la.",
+  "auth.signIn.signatureFailed": "No hem rebut la signatura de la cartera. Torna a connectar la cartera i prova de tornar a iniciar la sessió.",
   "auth.signIn.verifyResponseFailed": "No s'ha pogut verificar la resposta d'autenticació. Torna-ho a provar.",
   "auth.signIn.walletCanceled": "L'autenticació s'ha cancel·lat a la cartera.",
   "auth.signModal.authLead": "Signa un missatge per confirmar que aquesta adreça és teva.",

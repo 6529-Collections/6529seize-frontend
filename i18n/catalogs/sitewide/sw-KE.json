@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Imeshindikana kuthibitisha. Unganisha tena pochi yako na ujaribu tena.",
   "auth.signIn.saveProfileFailed": "Imeshindikana kuhifadhi wasifu huu uliounganishwa. Tafadhali jaribu tena.",
   "auth.signIn.serviceUnavailable": "Imeshindikana kufikia huduma ya uthibitishaji. Tafadhali jaribu tena.",
-  "auth.signIn.signatureFailed": "Hitilafu wakati wa kuomba uthibitishaji. Hakikisha pochi yako imefunguliwa na imeunganishwa, kisha ujaribu tena. Ikiendelea kushindikana, toka kwenye 6529 na uingie tena.",
+  "auth.signIn.signatureFailed": "Hatukupokea sahihi kutoka kwenye pochi yako. Unganisha pochi tena na ujaribu kuingia tena.",
   "auth.signIn.verifyResponseFailed": "Imeshindikana kuthibitisha jibu la uthibitishaji. Tafadhali jaribu tena.",
   "auth.signIn.walletCanceled": "Uthibitishaji ulighairiwa kwenye pochi yako.",
   "auth.signModal.authLead": "Saini ujumbe ili kuthibitisha kuwa anwani hii ni yako.",

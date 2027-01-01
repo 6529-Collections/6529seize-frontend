@@ -475,7 +475,7 @@ const signInWithChallenge = async ({
   if (!clientSignature.signature) {
     if (!clientSignature.failureToastShown) {
       setToast({
-        message: t(getBrowserLocale(), "auth.signIn.signatureFailed"),
+        title: t(getBrowserLocale(), "auth.signIn.signatureFailed"),
         type: "error",
       });
     }

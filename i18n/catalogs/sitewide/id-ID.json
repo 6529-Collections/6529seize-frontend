@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Tidak dapat mengautentikasi. Hubungkan kembali dompet Anda dan coba lagi.",
   "auth.signIn.saveProfileFailed": "Tidak dapat menyimpan profil yang terhubung ini. Silakan coba lagi.",
   "auth.signIn.serviceUnavailable": "Tidak dapat menjangkau layanan autentikasi. Silakan coba lagi.",
-  "auth.signIn.signatureFailed": "Kesalahan saat meminta autentikasi. Pastikan dompet Anda tidak terkunci dan terhubung, lalu coba lagi. Jika masih gagal, keluar dari 6529 lalu masuk kembali.",
+  "auth.signIn.signatureFailed": "Kami tidak menerima tanda tangan dari dompet Anda. Hubungkan kembali dompet Anda dan coba masuk lagi.",
   "auth.signIn.verifyResponseFailed": "Tidak dapat memverifikasi respons autentikasi. Silakan coba lagi.",
   "auth.signIn.walletCanceled": "Autentikasi dibatalkan di dompet Anda.",
   "auth.signModal.authLead": "Tandatangani pesan untuk mengonfirmasi bahwa alamat ini milik Anda.",

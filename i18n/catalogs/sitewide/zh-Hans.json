@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "无法验证身份。请重新连接钱包并重试。",
   "auth.signIn.saveProfileFailed": "无法保存这个已连接的个人资料。请重试。",
   "auth.signIn.serviceUnavailable": "无法连接到身份验证服务。请重试。",
-  "auth.signIn.signatureFailed": "请求身份验证时出错。请确保钱包已解锁并连接，然后重试。如果仍然失败，请退出 6529 并重新登录。",
+  "auth.signIn.signatureFailed": "我们没有收到你的钱包签名。请重新连接钱包，然后再次尝试登录。",
   "auth.signIn.verifyResponseFailed": "无法确认身份验证服务的响应。请重试。",
   "auth.signIn.walletCanceled": "身份验证已在钱包中取消。",
   "auth.signModal.authLead": "签署消息以确认此地址归你所有。",

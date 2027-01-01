@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Autentifikasiya etmək mümkün olmadı. Cüzdanınızı yenidən qoşun və yenidən cəhd edin.",
   "auth.signIn.saveProfileFailed": "Bu qoşulmuş profili saxlamaq mümkün olmadı. Yenidən cəhd edin.",
   "auth.signIn.serviceUnavailable": "Autentifikasiya xidmətinə çatmaq mümkün olmadı. Yenidən cəhd edin.",
-  "auth.signIn.signatureFailed": "Autentifikasiya sorğusunda xəta. Cüzdanınızın kilidinin açıldığından və qoşulduğundan əmin olun, sonra yenidən cəhd edin. Yenə də alınmasa, 6529-dan çıxın və yenidən daxil olun.",
+  "auth.signIn.signatureFailed": "Cüzdanınızın imzasını almadıq. Cüzdanınızı yenidən qoşun və bir daha daxil olmağa çalışın.",
   "auth.signIn.verifyResponseFailed": "Autentifikasiya cavabını yoxlamaq mümkün olmadı. Yenidən cəhd edin.",
   "auth.signIn.walletCanceled": "Autentifikasiya cüzdanınızda ləğv edildi.",
   "auth.signModal.authLead": "Bu ünvanın sizə aid olduğunu təsdiqləmək üçün mesaj imzalayın.",

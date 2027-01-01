@@ -374,12 +374,12 @@ export const getFriendlyToastContent = ({
     };
   }
 
-  const errorAction = getActionAfterPrefix(message, "Error ");
-  if (errorAction) {
-    return {
-      title: toCouldntTitle(errorAction, locale),
-      description: t(locale, RETRY_MESSAGE_KEY),
-    };
+  // "Error uploading a file" is a complete label, not an infinitive.
+  if (
+    (locale === DEFAULT_LOCALE || locale === "en-GB") &&
+    getActionAfterPrefix(message, "Error ")
+  ) {
+    return { title: normalized };
   }
 
   const failedAction = getActionAfterPrefix(message, "Failed to ");

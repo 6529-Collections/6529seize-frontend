@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Nie udało się uwierzytelnić. Połącz ponownie swój portfel i spróbuj ponownie.",
   "auth.signIn.saveProfileFailed": "Nie udało się zapisać tego połączonego profilu. Spróbuj ponownie.",
   "auth.signIn.serviceUnavailable": "Nie udało się połączyć z usługą uwierzytelniania, aby rozpocząć logowanie. Spróbuj ponownie.",
-  "auth.signIn.signatureFailed": "Błąd podczas żądania uwierzytelnienia. Upewnij się, że portfel jest odblokowany i połączony, a następnie spróbuj ponownie. Jeśli nadal się nie uda, wyloguj się z 6529 i zaloguj ponownie.",
+  "auth.signIn.signatureFailed": "Nie otrzymaliśmy podpisu z Twojego portfela. Połącz portfel ponownie i spróbuj jeszcze raz się zalogować.",
   "auth.signIn.verifyResponseFailed": "Nie udało się zweryfikować odpowiedzi uwierzytelniania. Spróbuj ponownie.",
   "auth.signIn.walletCanceled": "Uwierzytelnianie zostało anulowane w Twoim portfelu.",
   "auth.signModal.authLead": "Podpisz wiadomość, aby potwierdzić, że ten adres należy do Ciebie.",

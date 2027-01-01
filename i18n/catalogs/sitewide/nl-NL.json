@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Kon niet authenticeren. Verbind je wallet opnieuw en probeer het opnieuw.",
   "auth.signIn.saveProfileFailed": "Kon dit verbonden profiel niet lokaal opslaan. Probeer het opnieuw.",
   "auth.signIn.serviceUnavailable": "Kon de authenticatieservice niet bereiken. Probeer het opnieuw.",
-  "auth.signIn.signatureFailed": "Fout bij het aanvragen van authenticatie. Zorg dat je wallet ontgrendeld en verbonden is en probeer het opnieuw. Als het nog steeds mislukt, log dan uit bij 6529 en log opnieuw in.",
+  "auth.signIn.signatureFailed": "We hebben geen handtekening van je wallet ontvangen. Verbind je wallet opnieuw en probeer nogmaals in te loggen.",
   "auth.signIn.verifyResponseFailed": "Kon het authenticatieantwoord niet verifiëren. Probeer het opnieuw.",
   "auth.signIn.walletCanceled": "Authenticatie is geannuleerd in je wallet.",
   "auth.signModal.authLead": "Onderteken een bericht om te bevestigen dat dit adres van jou is.",

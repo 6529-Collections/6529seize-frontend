@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Autentifikatsiya qilib bo‘lmadi. Hamyoningizni qayta ulang va qayta urinib ko‘ring.",
   "auth.signIn.saveProfileFailed": "Bu ulangan profilni saqlab bo‘lmadi. Qayta urinib ko‘ring.",
   "auth.signIn.serviceUnavailable": "Autentifikatsiya xizmatiga ulanib bo‘lmadi. Qayta urinib ko‘ring.",
-  "auth.signIn.signatureFailed": "Autentifikatsiya so‘rovida xatolik yuz berdi. Hamyoningiz qulfdan chiqarilgan va ulanganligiga ishonch hosil qiling, so‘ng qayta urinib ko‘ring. Agar baribir ishlamasa, 6529 dan chiqib, qayta kiring.",
+  "auth.signIn.signatureFailed": "Hamyoningizdan imzo kelmadi. Hamyonni qayta ulang va tizimga yana kirib ko‘ring.",
   "auth.signIn.verifyResponseFailed": "Autentifikatsiya javobini tekshirib bo‘lmadi. Qayta urinib ko‘ring.",
   "auth.signIn.walletCanceled": "Autentifikatsiya sizning hamyoningizda bekor qilindi.",
   "auth.signModal.authLead": "Ushbu manzil sizniki ekanini tasdiqlash uchun xabarni imzolang.",

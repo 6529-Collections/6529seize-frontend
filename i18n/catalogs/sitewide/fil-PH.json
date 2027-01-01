@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Hindi ma-authenticate. Ikonekta muli ang iyong wallet at subukan muli.",
   "auth.signIn.saveProfileFailed": "Hindi ma-save ang nakakonektang profile na ito. Pakisubukan muli.",
   "auth.signIn.serviceUnavailable": "Hindi maabot ang authentication service. Pakisubukan muli.",
-  "auth.signIn.signatureFailed": "May error sa paghingi ng authentication. Tiyaking naka-unlock at nakakonekta ang iyong wallet, pagkatapos ay subukan muli. Kung nabigo pa rin, mag-log out sa 6529 at mag-log in muli.",
+  "auth.signIn.signatureFailed": "Hindi namin natanggap ang lagda mula sa wallet mo. Ikonekta ulit ang wallet at subukang mag-sign in muli.",
   "auth.signIn.verifyResponseFailed": "Hindi ma-verify ang authentication response. Pakisubukan muli.",
   "auth.signIn.walletCanceled": "Kinansela ang pag-authenticate sa iyong wallet.",
   "auth.signModal.authLead": "Mag-sign ng mensahe para kumpirmahin na sa iyo ang address na ito.",

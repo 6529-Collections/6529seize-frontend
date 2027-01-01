@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Autentimine ei õnnestunud. Ühenda rahakott uuesti ja proovi uuesti.",
   "auth.signIn.saveProfileFailed": "Seda ühendatud profiili ei õnnestunud lokaalselt salvestada. Proovi uuesti.",
   "auth.signIn.serviceUnavailable": "Autentimisteenuseni ei õnnestunud jõuda. Proovi uuesti.",
-  "auth.signIn.signatureFailed": "Autentimistaotluse saatmisel tekkis tõrge. Veendu, et sinu rahakott on lukustamata ja ühendatud, ning proovi uuesti. Kui see ikka ebaõnnestub, logi 6529-st välja ja logi uuesti sisse.",
+  "auth.signIn.signatureFailed": "Me ei saanud sinu rahakotist allkirja. Ühenda rahakott uuesti ja proovi veel kord sisse logida.",
   "auth.signIn.verifyResponseFailed": "Autentimisvastust ei õnnestunud kinnitada. Proovi uuesti.",
   "auth.signIn.walletCanceled": "Autentimine tühistati sinu rahakotis.",
   "auth.signModal.authLead": "Allkirjasta sõnum, et kinnitada, et see aadress kuulub sulle.",

@@ -122,7 +122,7 @@
   "auth.signIn.serviceUnavailable": "Couldn't reach the authentication service. Please try again.",
   "auth.signIn.profileLimit": "You've reached the connected profile limit.",
   "auth.signIn.saveProfileFailed": "Couldn't save this connected profile. Please try again.",
-  "auth.signIn.signatureFailed": "Error requesting authentication. Make sure your wallet is unlocked and connected, then try again. If it still fails, log out of 6529 and log back in.",
+  "auth.signIn.signatureFailed": "We didn’t receive your wallet signature. Reconnect your wallet and try signing in again.",
   "auth.signIn.invalidAddress": "Enter a valid wallet address.",
   "auth.signIn.reconnectWallet": "Couldn't authenticate. Reconnect your wallet and try again.",
   "auth.signIn.reconnectProfile": "Reconnect the wallet for this profile and try again.",
