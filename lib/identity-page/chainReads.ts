@@ -48,14 +48,16 @@ export interface ChainIdentityRead extends ChainIdentity {
  */
 export async function readChainIdentityOf(
   wallets: readonly string[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  at: "head" | "finalized" = "head"
 ): Promise<ChainIdentityRead | null> {
   for (const wallet of wallets) {
-    const answer = await chainGateway.getIdentityByWalletFinalized(
-      lower(wallet) as Hex,
-      signal
-    );
-    const found = answer?.data as ChainIdentityRead | undefined;
+    const address = lower(wallet) as Hex;
+    const found =
+      at === "finalized"
+        ? (await chainGateway.getIdentityByWalletFinalized(address, signal))
+            ?.data
+        : await chainGateway.getIdentityByWallet(address, signal);
     if (found) {
       return found;
     }

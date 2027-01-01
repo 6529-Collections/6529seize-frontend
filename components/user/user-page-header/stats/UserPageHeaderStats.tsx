@@ -147,7 +147,7 @@ export default function UserPageHeaderStats({
   const raters = useRaters(routeHandle);
   const outlet = useRef<HTMLDivElement>(null);
   const ready = useHasHydrated();
-  const identity = useChainIdentityOf(profile);
+  const identity = useChainIdentityOf(profile, "finalized");
   const observation = chainObservation(ready ? identity.data?.level : null);
   const delayed = useDelayedTdh(observation?.day, identity.refetch);
   const tdhDay = observation

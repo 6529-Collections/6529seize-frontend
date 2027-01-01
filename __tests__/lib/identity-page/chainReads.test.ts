@@ -19,6 +19,7 @@ import fixture from "../../../tests/support/identityPageFixture.json";
 jest.mock("@/lib/chain-identity/gateway", () => ({
   chainGatewayGet: jest.fn(),
   chainGateway: {
+    getIdentityByWallet: jest.fn(),
     getIdentityByWalletFinalized: jest.fn(),
     getState: jest.fn(),
     getStateAtHead: jest.fn(),
@@ -27,7 +28,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 }));
 
 const get = jest.mocked(chainGatewayGet);
-const byWallet = jest.mocked(chainGateway.getIdentityByWalletFinalized);
+const byWallet = jest.mocked(chainGateway.getIdentityByWallet);
 const getState = jest.mocked(chainGateway.getState);
 jest.mock("@/lib/chain-identity/operation", () => ({
   expectedNetworkId: () => fixture.networkId,
@@ -119,10 +120,8 @@ beforeEach(() => {
     async (path: string) => (gatewayAnswer(path) ?? null) as never
   );
   byWallet.mockImplementation(
-    async (wallet) => {
-      const data = gatewayAnswer(`/v1/identities/by-wallet/${wallet}`);
-      return data ? ({ data } as never) : null;
-    }
+    async (wallet) =>
+      (gatewayAnswer(`/v1/identities/by-wallet/${wallet}`) ?? null) as never
   );
   getState.mockImplementation(
     async (key) => gatewayAnswer(`/v1/state/${key}`) as never
@@ -142,6 +141,27 @@ const identityOf = async (wallet: string) =>
   (await readChainIdentityOf([wallet])) as ChainIdentityRead;
 
 describe("the identity page's chain reads", () => {
+  it("keeps finalized TDH reads separate from head reads, even for a missing wallet", async () => {
+    const finalized = jest.mocked(chainGateway.getIdentityByWalletFinalized);
+    finalized.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      data: { principalId: north.principalId } as never,
+      read: { height: 42 },
+    });
+    const signal = new AbortController().signal;
+    const found = await readChainIdentityOf(
+      [north.madeWallet, north.primary],
+      signal,
+      "finalized"
+    );
+    expect(found?.principalId).toBe(north.principalId);
+    expect(finalized).toHaveBeenNthCalledWith(
+      2,
+      north.primary.toLowerCase(),
+      signal
+    );
+    expect(byWallet).not.toHaveBeenCalled();
+  });
+
   it("finds the identity by its wallets, in order, and null for none", async () => {
     const found = await readChainIdentityOf([
       "0x0000000000000000000000000000000000000001",

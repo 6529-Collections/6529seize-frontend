@@ -33,19 +33,28 @@ export const readsChain = (): boolean => getChainGatewayUrl() !== null;
  * for a 6529.io identity's wallets: the page's own read, so a reader of it
  * elsewhere shares its answer.
  */
-export function chainIdentityOfQuery(wallets: readonly string[]) {
+export function chainIdentityOfQuery(
+  wallets: readonly string[],
+  at: "head" | "finalized" = "head"
+) {
+  // Account routing follows the head. Keep the finalized TDH read in a
+  // separate cache entry so a recent join cannot replace either result.
+  const kind = at === "head" ? "identity" : "finalized-identity";
   return {
-    queryKey: [...KEY, "identity", wallets.join(",")],
+    queryKey: [...KEY, kind, wallets.join(",")],
     queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
-      readChainIdentityOf(wallets, signal),
+      readChainIdentityOf(wallets, signal, at),
     enabled: readsChain() && wallets.length > 0,
     staleTime: STALE_MS,
   };
 }
 
 /** The 6529.io identity's identity on the 6529 chain; null when it has none. */
-export function useChainIdentityOf(profile: ApiIdentity) {
-  return useQuery(chainIdentityOfQuery(walletsOf(profile)));
+export function useChainIdentityOf(
+  profile: ApiIdentity,
+  at: "head" | "finalized" = "head"
+) {
+  return useQuery(chainIdentityOfQuery(walletsOf(profile), at));
 }
 
 /**
