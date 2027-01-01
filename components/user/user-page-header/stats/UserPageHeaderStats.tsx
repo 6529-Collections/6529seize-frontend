@@ -64,14 +64,24 @@ function useDelayedTdh(
   const [today, setToday] = useState(() => Math.floor(Date.now() / DAY_MS));
   useEffect(() => {
     if (day === undefined) return;
+    let retryMinutes = 1;
+    let timer: number | undefined;
     const tick = () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
       const current = Math.floor(Date.now() / DAY_MS);
       setToday(current);
-      if (day < current) refresh();
+      const late = day < current;
+      if (late) refresh();
+      timer = window.setTimeout(tick, retryMinutes * 60_000);
+      if (late) retryMinutes = Math.min(5, retryMinutes * 2);
     };
-    if (day < Math.floor(Date.now() / DAY_MS)) refresh();
-    const timer = window.setInterval(tick, 60_000);
-    return () => window.clearInterval(timer);
+    tick();
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      document.removeEventListener("visibilitychange", tick);
+      window.clearTimeout(timer);
+    };
   }, [day]);
   return day !== undefined && day < today;
 }
@@ -148,7 +158,14 @@ export default function UserPageHeaderStats({
   const outlet = useRef<HTMLDivElement>(null);
   const ready = useHasHydrated();
   const identity = useChainIdentityOf(profile, "finalized");
-  const observation = chainObservation(ready ? identity.data?.level : null);
+  // A wallet can move to another identity while this profile stays open.
+  const sameIdentity =
+    !profile.chain_id ||
+    profile.chain_id.toLowerCase() ===
+      identity.data?.principalId?.toLowerCase();
+  const observation = chainObservation(
+    ready && sameIdentity ? identity.data?.level : null
+  );
   const delayed = useDelayedTdh(observation?.day, identity.refetch);
   const tdhDay = observation
     ? weekdayDate(locale, observation.day * DAY_MS, false)
@@ -198,17 +215,16 @@ export default function UserPageHeaderStats({
           tdhDay={tdhDay}
           tdhDayNames={tdhDayNames}
         />
-        {delayed && observation && (
-          <p
-            role="status"
-            className="tw-mb-0 tw-mt-2 tw-text-xs tw-text-iron-400"
-          >
-            {t(locale, "user.collected.filters.sort.tdh")} ·{" "}
-            {t(locale, "subscriptions.coverage.summary.lastUpdated", {
-              time: weekdayDate(locale, observation.day * DAY_MS),
-            })}
-          </p>
-        )}
+        <div role="status" aria-atomic="true">
+          {delayed && observation && (
+            <p className="tw-mb-0 tw-mt-2 tw-text-xs tw-text-iron-400">
+              {t(locale, "user.collected.filters.sort.tdh")} ·{" "}
+              {t(locale, "subscriptions.coverage.summary.lastUpdated", {
+                time: weekdayDate(locale, observation.day * DAY_MS),
+              })}
+            </p>
+          )}
+        </div>
         <UserPageFollowersModal
           profileId={profile.id}
           isOpen={isFollowersModalOpen}

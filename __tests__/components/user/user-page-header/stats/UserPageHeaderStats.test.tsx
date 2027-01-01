@@ -21,7 +21,7 @@ const refreshDay = jest.fn();
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   useChainIdentityOf: () => ({
     refetch: refreshDay,
-    data: chainLevel ? { level: chainLevel } : null,
+    data: chainLevel ? { level: chainLevel, principalId: "0x01" } : null,
   }),
   readsChain: () => chainRead,
   walletsOf: (profile: { wallets?: { wallet: string }[] }) =>
@@ -138,6 +138,49 @@ describe("UserPageHeaderStats", () => {
     }
   );
 
+  it("ignores the new owner's TDH after a wallet changes profiles", () => {
+    chainLevel = { level: 7, tdh: "999", tdhDay: 20797 };
+    renderStats(
+      <UserPageHeaderStats
+        profile={{ id: "p1", chain_id: "0x02", tdh: 17 } as any}
+        handleOrWallet="northlight"
+        followersCount={null}
+      />
+    );
+    expect(statsRowProps.tdh).toBe(17);
+    expect(statsRowProps.tdhDay).toBeNull();
+  });
+
+  it("pauses when hidden and backs off while the day is late", () => {
+    jest.useFakeTimers({ now: 20798 * 86400000 });
+    refreshDay.mockClear();
+    const hidden = jest.spyOn(document, "hidden", "get").mockReturnValue(true);
+    try {
+      chainLevel = { level: 7, tdh: "0", tdhDay: 20797 };
+      const { unmount } = renderStats(
+        <UserPageHeaderStats
+          profile={{ id: "p1", chain_id: "0x01", tdh: 0 } as any}
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      act(() => {
+        jest.advanceTimersByTime(300_000);
+      });
+      expect(refreshDay).not.toHaveBeenCalled();
+      hidden.mockReturnValue(false);
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+        jest.advanceTimersByTime(120_000);
+      });
+      expect(refreshDay).toHaveBeenCalledTimes(2);
+      unmount();
+    } finally {
+      hidden.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it("immediately refreshes a delayed day without cancelling an active fetch", () => {
     jest.useFakeTimers({ now: 20798 * 86400000 });
     refreshDay.mockClear();
@@ -185,7 +228,7 @@ describe("UserPageHeaderStats", () => {
         <QueryClientProvider client={client}>{view()}</QueryClientProvider>
       );
       const { queryByRole, rerender, unmount } = render(wrap());
-      expect(queryByRole("status")).toBeNull();
+      expect(queryByRole("status")).toBeEmptyDOMElement();
       act(() => {
         jest.advanceTimersByTime(60000);
       });
@@ -195,7 +238,7 @@ describe("UserPageHeaderStats", () => {
       expect(refreshDay).toHaveBeenCalledTimes(1);
       chainLevel = { level: 7, tdh: "0", tdhDay: 20798 };
       rerender(wrap());
-      expect(queryByRole("status")).toBeNull();
+      expect(queryByRole("status")).toBeEmptyDOMElement();
       unmount();
       client.clear();
     } finally {

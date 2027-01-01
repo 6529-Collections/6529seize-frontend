@@ -40,9 +40,6 @@ function DownloadCard({ href, title, icon }: DownloadCardProps) {
   );
 }
 
-// Plain <a> links that open in a new tab, like the other Open Data file
-// links: each one redirects to a CSV on the media host, so next/link would
-// have no page to prefetch.
 export default function CommunityDownloads() {
   const locale = useBrowserLocale();
   const { hideNftPurchasing: hideSubscriptions } = useNftPurchasingVisibility();

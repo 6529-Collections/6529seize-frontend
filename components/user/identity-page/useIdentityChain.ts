@@ -29,9 +29,9 @@ export { primaryWalletOf, walletsOf };
 export const readsChain = (): boolean => getChainGatewayUrl() !== null;
 
 /**
- * The read of the identity on the 6529 chain that an identity page shows
- * for a 6529.io identity's wallets: the page's own read, so a reader of it
- * elsewhere shares its answer.
+ * Readers share the answer for the same wallets and read mode. The header
+ * checks TDH and level together at finality. Identity tools and navigation
+ * follow the head so a new wallet binding takes effect there immediately.
  */
 export function chainIdentityOfQuery(
   wallets: readonly string[],
