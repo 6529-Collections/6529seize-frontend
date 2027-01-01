@@ -173,7 +173,7 @@ describe("getGroupCriteriaSummary", () => {
     });
   });
 
-  it("uses the embedded grant collection name for saved groups", () => {
+  it("hides the archived grant and collection name", () => {
     const grantId = "f03ed989-0fe2-46db-89c1-8ab8b89efb01";
     const summary = getGroupCriteriaSummary({
       locale: "en-US",
@@ -212,8 +212,8 @@ describe("getGroupCriteriaSummary", () => {
 
     expect(summary).toEqual({
       status: "available",
-      text: "xTDH grant NextGen 6529",
-      parts: ["xTDH grant NextGen 6529"],
+      text: "Inactive rule",
+      parts: ["Inactive rule"],
     });
     expect(summary.text).not.toContain(grantId);
   });

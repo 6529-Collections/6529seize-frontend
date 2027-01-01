@@ -558,12 +558,14 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.gallery.assets.moveUp": "Nach oben verschieben",
   "profileCms.builder.gallery.assets.owner": "Besitzer: {owner}",
   "profileCms.builder.gallery.assets.title": "Werke",
-  "profileCms.builder.gallery.assets.unfeature": "Hervorhebung des Werks entfernen",
+  "profileCms.builder.gallery.assets.unfeature":
+    "Hervorhebung des Werks entfernen",
   "profileCms.builder.gallery.assets.unhide": "Anzeigen",
   "profileCms.builder.gallery.collections.count": "{count} sichtbare Werke",
   "profileCms.builder.gallery.collections.feature": "Sammlung hervorheben",
   "profileCms.builder.gallery.collections.title": "Hervorgehobene Sammlungen",
-  "profileCms.builder.gallery.collections.unfeature": "Hervorhebung der Sammlung entfernen",
+  "profileCms.builder.gallery.collections.unfeature":
+    "Hervorhebung der Sammlung entfernen",
   "profileCms.builder.gallery.review.description":
     "Überprüfe den eingefrorenen Wallet-Snapshot, bevor du das generierte Galerie-Paket speicherst.",
   "profileCms.builder.gallery.review.empty":
@@ -966,8 +968,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.inlineIdentities.sources.retry": RETRY_LABEL,
   "waves.create.groups.members.currentCount.one": "{count} Benutzer",
   "waves.create.groups.members.currentCount.other": "{count} Benutzer",
-  "waves.create.groups.members.countLoading":
-    "Mitgliederzahl wird ermittelt…",
+  "waves.create.groups.members.countLoading": "Mitgliederzahl wird ermittelt…",
   "waves.create.groups.members.countUnavailable":
     "Mitgliederzahl nicht verfügbar",
   "waves.create.groups.members.view": "Mitglieder anzeigen",
@@ -997,8 +998,6 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.members.openProfile":
     "Profil von {identity} in einem neuen Tab öffnen",
   "waves.create.groups.members.criteria.metric.tdh": "TDH",
-  "waves.create.groups.members.criteria.metric.xtdh": "xTDH",
-  "waves.create.groups.members.criteria.metric.tdhAndXtdh": "TDH + xTDH",
   "waves.create.groups.members.criteria.metric.rep": "REP",
   "waves.create.groups.members.criteria.metric.nic": "NIC",
   "waves.create.groups.members.criteria.metric.level": "Level",
@@ -1041,14 +1040,6 @@ export const DE_DE_MESSAGES = {
     "{count} ausdrücklich ausgeschlossener Benutzer",
   "waves.create.groups.members.criteria.excluded.other":
     "{count} ausdrücklich ausgeschlossene Benutzer",
-  "waves.create.groups.members.criteria.grant": "xTDH-Zuschuss {grantId}",
-  "waves.create.groups.members.criteria.grant.collection":
-    "xTDH-Zuschuss für {collectionName}",
-  "waves.create.groups.members.criteria.grant.selected":
-    "Ausgewählter xTDH-Zuschuss",
-  "waves.create.groups.xtdhGrant.change": "Zuschuss ändern",
-  "waves.create.groups.xtdhGrant.cancelChange": "Änderung abbrechen",
-  "waves.create.groups.xtdhGrant.remove": "Zuschuss entfernen",
   "waves.create.groups.validation.checking": "Gruppenzugriff wird geprüft…",
   "waves.create.groups.validation.unavailableTitle":
     "Der Gruppenzugriff konnte nicht geprüft werden.",
@@ -1087,7 +1078,8 @@ export const DE_DE_MESSAGES = {
     "Diese Richtlinien konnten nicht gespeichert werden.",
   "waves.create.rules.guidelinesSaveErrorDescription":
     "Versuche es noch einmal.",
-  "waves.create.voting.rankAdvancedSummary": "Limits und Funktionsweise der Abstimmung",
+  "waves.create.voting.rankAdvancedSummary":
+    "Limits und Funktionsweise der Abstimmung",
   "waves.create.voting.approveAdvancedSummary":
     "Limits, Funktionsweise und Zeitplan der Abstimmung",
   "waves.create.outcomes.rankAdvancedSummary": "Sichtbarkeit der Belohnungen",
@@ -1317,13 +1309,16 @@ export const DE_DE_MESSAGES = {
   "theMemes.card.metric.editionSize": "Editionsgröße: {value}",
   "theMemes.card.metric.collectors": "Sammler: {value}",
   "theMemes.card.metric.unique": "Verschiedene Sammler: {value}",
-  "theMemes.card.metric.uniqueExMuseum": "Verschiedene Sammler (ohne Museum): {value}",
+  "theMemes.card.metric.uniqueExMuseum":
+    "Verschiedene Sammler (ohne Museum): {value}",
   "theMemes.card.metric.floorPrice": "Mindestpreis: {value}",
   "theMemes.card.metric.floorPriceUnavailable": "Mindestpreis: nicht verfügbar",
   "theMemes.card.metric.highestOffer": "Höchstes Angebot: {value}",
-  "theMemes.card.metric.highestOfferUnavailable": "Höchstes Angebot: nicht verfügbar",
+  "theMemes.card.metric.highestOfferUnavailable":
+    "Höchstes Angebot: nicht verfügbar",
   "theMemes.card.metric.marketCap": "Marktkapitalisierung: {value}",
-  "theMemes.card.metric.marketCapUnavailable": "Marktkapitalisierung: nicht verfügbar",
+  "theMemes.card.metric.marketCapUnavailable":
+    "Marktkapitalisierung: nicht verfügbar",
   "theMemes.card.metric.volume": "Volumen ({volumeType}): {value}",
   "theMemes.sort.age": "Alter",
   "theMemes.sort.editionSize": "Editionsgröße",

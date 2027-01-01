@@ -15,7 +15,6 @@ import type {
 } from "@/helpers/groups/group-criteria-summary";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/wave-create";
-import { t } from "@/i18n/messages";
 
 export type CreateWaveInlineGroupPanel =
   | "actions"
@@ -343,30 +342,18 @@ export const getInlineGroupConfiguredRules = (
 export const getInlineGroupDraftSummaryDetails = ({
   draft,
   identityCount,
-  beneficiaryGrantCollectionName,
   identityLabels,
   locale = DEFAULT_LOCALE,
 }: {
   readonly draft: ApiCreateGroup;
   readonly identityCount: number;
-  readonly beneficiaryGrantCollectionName?: string | null | undefined;
   readonly identityLabels?: GroupCriteriaIdentityLabels | undefined;
   readonly locale?: SupportedLocale | undefined;
 }): GroupCriteriaSummary => {
-  const normalizedCollectionName = beneficiaryGrantCollectionName?.trim() ?? "";
-  let grantCriterionOverride: string | undefined;
-  if (hasGrantRule(draft)) {
-    grantCriterionOverride = normalizedCollectionName
-      ? t(locale, "waves.create.groups.members.criteria.grant.collection", {
-          collectionName: normalizedCollectionName,
-        })
-      : t(locale, "waves.create.groups.members.criteria.grant.selected");
-  }
   return getGroupCriteriaSummary({
     group: draft.group,
     locale,
     includedCountOverride: identityCount,
-    grantCriterionOverride,
     identityLabels,
   });
 };

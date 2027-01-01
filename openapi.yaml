@@ -33194,9 +33194,7 @@ paths:
       deprecated: true
       security: []
       description: >-
-        xTDH is disabled and the global xTDH stats are no longer served. Every
-        request is refused with 423 and code XTDH_DISABLED. The xTDH stats of
-        one identity are still served by GET /xtdh/stats/{identity}.
+        This endpoint no longer serves data.
       responses:
         "423":
           description: xTDH is disabled (code XTDH_DISABLED).
@@ -33208,12 +33206,9 @@ paths:
     get:
       tags:
         - xTDH
-      summary: Get identities xTDH stats
+      summary: Retired endpoint
       operationId: getIdentitiesXTdhStats
       deprecated: true
-      description: >-
-        Deprecated. xTDH is retired and nothing recalculates it, so this read
-        serves the identity's xTDH stats as they stood at the last run.
       parameters:
         - name: identity
           in: path
@@ -33222,117 +33217,26 @@ paths:
             type: string
           description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: This endpoint no longer serves data.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhStats"
-        "404":
-          description: Not found
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/grants:
     get:
       tags:
         - xTDH
-      summary: Get xTDH grants
+      summary: Retired endpoint
       operationId: getXTdhGrants
       deprecated: true
-      description: >-
-        Deprecated. xTDH is retired and grants can no longer be created or
-        changed, so this read serves the grants as they stood at retirement.
-      parameters:
-        - name: grantor
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: target_contract
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: target_collection_name
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: target_chain
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: valid_from_gt
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-        - name: valid_from_lt
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-        - name: valid_to_gt
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-        - name: valid_to_lt
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-        - name: status
-          in: query
-          required: false
-          description: One or more (comma separated) statuses you are interested in
-          schema:
-            type: string
-        - name: sort_direction
-          in: query
-          required: false
-          schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
-        - name: sort
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - created_at
-              - valid_from
-              - valid_to
-              - rate
-            default: created_at
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            default: 1
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 2000
-            default: 100
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: This endpoint no longer serves data.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGrantsPage"
-        "400":
-          description: Invalid request
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
     post:
       tags:
         - xTDH
@@ -33343,8 +33247,7 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be created. Every request is
         refused with 423 and code XTDH_DISABLED, before authentication or body
-        validation. The xTDH reads still served keep the last figures and
-        grants.
+        validation.
       requestBody:
         required: false
         content:
@@ -33362,12 +33265,9 @@ paths:
     get:
       tags:
         - xTDH
-      summary: Get xTDH grant
+      summary: Retired endpoint
       operationId: getXTdhGrant
       deprecated: true
-      description: >-
-        Deprecated. xTDH is retired and grants can no longer be created or
-        changed, so this read serves the grant as it stood at retirement.
       parameters:
         - name: id
           in: path
@@ -33375,14 +33275,12 @@ paths:
           schema:
             type: string
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: This endpoint no longer serves data.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGrant"
-        "404":
-          description: Not Found
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
     post:
       tags:
         - xTDH
@@ -33393,8 +33291,7 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be changed or stopped. Every
         request is refused with 423 and code XTDH_DISABLED, before
-        authentication or body validation. The xTDH reads still served keep
-        the last figures and grants.
+        authentication or body validation.
       parameters:
         - name: id
           in: path
@@ -33425,8 +33322,7 @@ paths:
       description: >-
         xTDH is disabled and a grant's tokens are no longer served. Every
         request is refused with 423 and code XTDH_DISABLED, before
-        authentication. The grant itself is still served by GET
-        /xtdh/grants/{id}.
+        authentication.
       parameters:
         - name: id
           in: path
@@ -33444,140 +33340,30 @@ paths:
     get:
       tags:
         - xTDH
-      summary: Get info about xTDH collections
+      summary: Retired endpoint
       operationId: getInfoAboutXTdhCollections
       deprecated: true
-      description: >-
-        Deprecated. xTDH is retired and nothing recalculates it, so this read
-        serves each collection's xTDH as it stood at the last run.
-      parameters:
-        - name: identity
-          in: query
-          description: >-
-            Filter by receiving identity. Also takes the chain id (0x + 64 hex
-            digits) of the identity.
-          required: false
-          schema:
-            type: string
-        - name: collection_name
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 0
-        - name: page_size
-          in: query
-          description: Default is 20
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 100
-        - name: sort
-          in: query
-          description: xtdh when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - xtdh
-              - xtdh_rate
-        - name: order
-          in: query
-          description: desc when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: This endpoint no longer serves data.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhCollectionsPage"
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/tokens:
     get:
       tags:
         - xTDH
-      summary: Get info about xTDH tokens
+      summary: Retired endpoint
       operationId: getInfoAboutXTdhTokens
       deprecated: true
-      description: >-
-        Deprecated. xTDH is retired and nothing recalculates it, so this read
-        serves each token's xTDH as it stood at the last run.
-      parameters:
-        - name: identity
-          in: query
-          description: >-
-            Filter by receiving identity. Also takes the chain id (0x + 64 hex
-            digits) of the identity.
-          required: false
-          schema:
-            type: string
-        - name: contract
-          in: query
-          description: Filter by receiving contract
-          required: false
-          schema:
-            type: string
-        - name: token
-          in: query
-          description: Filter by token. Needs to be paired with contract to work
-          required: false
-          schema:
-            type: number
-            format: int64
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 0
-        - name: page_size
-          in: query
-          description: Default is 20
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 100
-        - name: sort
-          in: query
-          description: xtdh when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - xtdh
-              - xtdh_rate
-        - name: order
-          in: query
-          description: desc when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: This endpoint no longer serves data.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhTokensPage"
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/tokens/{contract}/{token}/contributors:
     get:
       tags:

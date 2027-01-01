@@ -27,23 +27,18 @@ const retiredDropGets = new Set([
   "/drops/{dropId}/boosts",
 ]);
 
-// The four xTDH reads that backend #3050 retired. They stay in the contract,
-// deprecated, and document only the 423 XTDH_DISABLED that the routes answer.
+// Legacy routes document only the 423 refusal. No route serves the archive.
 const disabledXTdhGets = new Set([
   "/xtdh/stats",
   "/xtdh/grants/{id}/tokens",
   "/xtdh/tokens/{contract}/{token}/contributors",
   "/xtdh/grantees",
-]);
-
-// The xTDH reads still served: deprecated, with their Phase 0 contract intact.
-const servedXTdhGets = [
   "/xtdh/stats/{identity}",
   "/xtdh/grants",
   "/xtdh/grants/{id}",
   "/xtdh/collections",
   "/xtdh/tokens",
-];
+]);
 
 function pathParameterNames(operation: JsonObject): string[] {
   return ((operation["parameters"] ?? []) as JsonObject[])
@@ -142,7 +137,7 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
     ) as JsonObject;
     const baselinePaths = baseline["paths"];
     const currentPaths = (current["paths"] ?? {}) as JsonObject;
-    const routes = [...disabledXTdhGets, ...servedXTdhGets];
+    const routes = [...disabledXTdhGets];
     for (const route of routes) {
       expect(baselinePaths[route]?.get).toBeDefined();
       expect(currentPaths[route]?.get?.deprecated).toBe(true);
@@ -152,9 +147,6 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
       .map(([route]) => route)
       .sort((a, b) => a.localeCompare(b));
     expect(allXTdhGets).toEqual([...routes].sort((a, b) => a.localeCompare(b)));
-    for (const route of servedXTdhGets) {
-      expect(currentPaths[route]?.get?.responses?.["200"]).toBeDefined();
-    }
   });
 
   it("preserves the old wave/drop discriminators and generated field maps", () => {

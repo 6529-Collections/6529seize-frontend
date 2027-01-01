@@ -75,11 +75,7 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
         <GroupCreateTDH tdh={tdh} setTDH={setTDH} />
       </NetworkGroupContext.Provider>
     );
-    expect(
-      getByText(
-        "This saved limit counts TDH and xTDH. Switching to TDH alone may change who qualifies."
-      )
-    ).toBeInTheDocument();
+    expect(getByText("Count TDH alone")).toBeInTheDocument();
     expect(setTDH).not.toHaveBeenCalled();
     fireEvent.click(getByRole("button", { name: "Count TDH alone" }));
     expect(setTDH).toHaveBeenCalledWith({

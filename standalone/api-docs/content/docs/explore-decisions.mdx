@@ -31,9 +31,7 @@ curl -fsS "https://api.6529.io/api/v2/waves/active-votes?page_size=3" \
 {"name":"QUORUM","id":"53b8003b-b5e5-4230-a643-7c1c5506908c","voting_ends_at":1830308340000,"next_decision_at":5778209140000,"active_submission_count":6}
 ```
 
-- It lists the waves whose votes spend `TDH`, `TDH_PLUS_XTDH` or
-  `CARD_SET_TDH`. Waves that vote with other credit, such as REP, are left
-  out.
+- It lists waves that use TDH or card-specific TDH for votes. It excludes waves that use other credit, such as REP.
 - The Memes - Main Stage comes first. The waves with entries in the running
   come next, then the rest. Within each group, the wave with the most REP
   comes first.

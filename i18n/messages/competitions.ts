@@ -19,9 +19,6 @@ export const COMPETITION_MESSAGES = {
   "competitions.credit.TDH": "TDH",
   "competitions.credit.REP": "Rep",
   "competitions.credit.CIC": "NIC",
-  // xTDH is retired: these waves count the voter's TDH alone.
-  "competitions.credit.XTDH": "TDH",
-  "competitions.credit.TDH_PLUS_XTDH": "TDH",
   "competitions.credit.CARD_SET_TDH": "Card set TDH",
   "competitions.scope.WAVE": "Across this decision",
   "competitions.scope.DROP": "Per entry",

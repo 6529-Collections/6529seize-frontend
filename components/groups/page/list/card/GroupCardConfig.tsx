@@ -14,7 +14,7 @@ export default function GroupCardConfig({
 }) {
   const locale = useBrowserLocale();
   const configLabel: Record<GroupDescriptionType, string> = {
-    [GroupDescriptionType.TDH]: "Tdh",
+    [GroupDescriptionType.TDH]: "TDH",
     [GroupDescriptionType.REP]: "Rep",
     [GroupDescriptionType.NIC]: "NIC",
     [GroupDescriptionType.LEVEL]: t(
@@ -23,7 +23,10 @@ export default function GroupCardConfig({
     ),
     [GroupDescriptionType.OWNS_NFTS]: t(locale, "groupCriteria.card.ownsNfts"),
     [GroupDescriptionType.WALLETS]: t(locale, "groupCriteria.card.manual"),
-    [GroupDescriptionType.XTDH_GRANT]: t(locale, "groupCriteria.card.grant"),
+    [GroupDescriptionType.XTDH_GRANT]: t(
+      locale,
+      "network.groupFilter.inactiveRule"
+    ),
   };
   const activeValueClasses = quiet
     ? "tw-font-medium tw-text-iron-200"

@@ -464,47 +464,29 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     );
   });
 
-  test("keeps Network cards free of xTDH and page counts below artwork", async ({
+  test("opens saved Network links in the regular Collected view without reading the archive", async ({
     page,
   }) => {
+    const archiveRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.includes("/xtdh/"))
+        archiveRequests.push(request.url());
+    });
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoReady(page, `/${PROFILE_HANDLE}/collected?collection=network`);
-    const networkCards = page.getByRole("list", {
-      name: "Collected network cards",
-    });
-    const networkCount = page.getByText(/^Page 1 of \d+$/, { exact: true });
-    await expect(networkCards).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    await expect(networkCount).toBeVisible();
-    await expect(networkCards.getByRole("listitem").first()).toBeVisible();
-    // The Collected tab no longer shows xTDH values on Network cards.
-    await expect(networkCards.getByText(/xTDH/)).toHaveCount(0);
-
-    for (const width of [320, 390, 768, 1280]) {
-      await page.setViewportSize({ width, height: 844 });
-      await expect(networkCount).toHaveCSS("white-space", "nowrap");
-      const layout = await networkCount.evaluate((node) => {
-        const count = node.getBoundingClientRect();
-        const grid = document
-          .querySelector('ul[aria-label="Collected network cards"]')!
-          .getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        return {
-          countTop: count.top,
-          gridBottom: grid.bottom,
-          alignedLeft: Math.abs(count.left - grid.left),
-          lines: new Set(
-            Array.from(range.getClientRects()).map((rect) => rect.y)
-          ).size,
-        };
-      });
-      expect(layout.countTop).toBeGreaterThanOrEqual(layout.gridBottom);
-      expect(layout.alignedLeft).toBeLessThanOrEqual(1);
-      expect(layout.lines).toBe(1);
-      await expectNoHorizontalOverflow(page);
-    }
+    await expect(
+      page.getByRole("button", {
+        name: "Collection: All Collections",
+        exact: true,
+      })
+    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      page.getByRole("list", { name: "Collected network cards" })
+    ).toHaveCount(0);
+    await expect(page.getByRole("main")).not.toContainText(/xtdh/i);
+    expect(archiveRequests).toEqual([]);
+    await expectNoHorizontalOverflow(page);
   });
-
   test("recovers empty Collected filters and restores them with browser Back", async ({
     page,
   }) => {
@@ -811,9 +793,9 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     }
     await page.setViewportSize({ width: 390, height: 844 });
     const filters = page.getByRole("button", {
-      name: /^(View|Collection|Sort By|Seized|Season|Address):/,
+      name: /^(Collection|Sort By|Seized|Season|Address):/,
     });
-    await expect(filters).toHaveCount(6);
+    await expect(filters).toHaveCount(5);
     if (
       await page.evaluate(
         () => matchMedia("(hover: hover) and (pointer: fine)").matches
@@ -878,35 +860,7 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
       (url) => url.searchParams.get("sort-direction") === "asc"
     );
     await expect(sort).toHaveAttribute("aria-expanded", "false");
-    const view = page.getByRole("button", {
-      name: "View: Native",
-      exact: true,
-    });
-    await view.press("Enter");
-    await page.getByRole("menuitem", { name: "Network", exact: true }).click();
-    await expectUrlState(
-      page,
-      (url) => url.searchParams.get("collection") === "network"
-    );
-    const networkView = page.getByRole("button", {
-      name: "View: Network",
-      exact: true,
-    });
-    await expect(networkView).toHaveAttribute("aria-expanded", "false");
-    // The Network view has no sort since xTDH sorting was removed.
-    await expect(page.getByRole("button", { name: /^Sort By:/ })).toHaveCount(
-      0
-    );
-    await expectNoHorizontalOverflow(page);
-    await networkView.press("Enter");
-    await page.getByRole("menuitem", { name: "Native", exact: true }).click();
-    await expect(view).toHaveAttribute("aria-expanded", "false");
-    await expect(
-      page.getByRole("button", {
-        name: "Collection: All Collections",
-        exact: true,
-      })
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^View:/ })).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
 
     const viewTabs = page.getByRole("tablist", { name: "View", exact: true });
@@ -916,36 +870,16 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     });
     for (const width of [1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
-      // Resizing the shorter visitor page can leave the pointer over a tab.
       await page.mouse.move(0, 0);
-      await expect(viewTabs).toBeVisible();
+      await expect(viewTabs).toHaveCount(0);
       await expect(sortTabs).toBeVisible();
-      await expect(viewTabs.getByRole("tab")).toHaveCount(2);
       await expect(sortTabs.getByRole("tab")).toHaveCount(3);
-      for (const group of [viewTabs, sortTabs]) {
-        for (const tab of await group.getByRole("tab").all()) {
-          await expect(tab).toHaveCSS("font-size", "12px");
-          await expect(tab).toHaveCSS("height", "32px");
-        }
+      for (const tab of await sortTabs.getByRole("tab").all()) {
+        await expect(tab).toHaveCSS("font-size", "12px");
+        await expect(tab).toHaveCSS("height", "32px");
       }
-      await expect(
-        viewTabs.getByRole("tab", { name: "Network", exact: true })
-      ).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await expectNoHorizontalOverflow(page);
     }
-    await viewTabs.getByRole("tab", { name: "Native", exact: true }).focus();
-    await viewTabs
-      .getByRole("tab", { name: "Native", exact: true })
-      .press("ArrowRight");
-    await expectUrlState(
-      page,
-      (url) => url.searchParams.get("collection") === "network"
-    );
-    await expect(sortTabs).toHaveCount(0);
-    await viewTabs
-      .getByRole("tab", { name: "Network", exact: true })
-      .press("ArrowLeft");
-    await expectUrlState(page, (url) => !url.searchParams.has("collection"));
     const rank = sortTabs.getByRole("tab", { name: "Rank", exact: true });
     await rank.click();
     await expect(rank).toHaveAttribute("aria-selected", "true");

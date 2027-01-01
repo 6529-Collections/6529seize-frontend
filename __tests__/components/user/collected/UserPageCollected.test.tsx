@@ -99,24 +99,6 @@ jest.mock("@/components/user/collected/cards/UserPageCollectedCards", () => ({
   default: (props: any) => mockUserPageCollectedCards(props),
 }));
 
-const mockUserPageCollectedNetworkCards = jest.fn((props: any) => (
-  <div
-    data-testid="network-cards"
-    data-cards-count={props.cards.length}
-    data-locale={props.locale}
-  >
-    <ul aria-label="Collected network cards" tabIndex={-1} />
-  </div>
-));
-
-jest.mock(
-  "@/components/user/collected/cards/UserPageCollectedNetworkCards",
-  () => ({
-    __esModule: true,
-    default: (props: any) => mockUserPageCollectedNetworkCards(props),
-  })
-);
-
 jest.mock(
   "@/components/user/collected/UserPageCollectedFirstLoading",
   () =>
@@ -258,12 +240,7 @@ describe("UserPageCollected", () => {
             <UserPageCollected profile={mockProfile} />
           </TransferProvider>
         );
-      const list = screen.getByRole("list", {
-        name: network ? "Collected network cards" : "Collected cards",
-      });
-      const cardsMock = network
-        ? mockUserPageCollectedNetworkCards
-        : mockUserPageCollectedCards;
+      const cardsMock = mockUserPageCollectedCards;
       expect(scroll).not.toHaveBeenCalled();
       await act(async () => {
         await cardsMock.mock.lastCall?.[0].setPage(2);
@@ -283,9 +260,7 @@ describe("UserPageCollected", () => {
       };
       rerender();
       expect(scroll).toHaveBeenCalledTimes(1);
-      expect(
-        network ? list : screen.getByRole("link", { name: "Artwork" })
-      ).toHaveFocus();
+      expect(screen.getByRole("link", { name: "Artwork" })).toHaveFocus();
       expect(scroll).toHaveBeenCalledWith({ block: "start" });
       query = new URLSearchParams(
         network ? "collection=network" : "collection=memes"
@@ -321,11 +296,10 @@ describe("UserPageCollected", () => {
         })
       );
       const query = getLastPushParams();
-      expect(query.get("collection")).toBe(network ? "network" : null);
+      expect(query.get("collection")).toBe(null);
       for (const key of ["address", "subcollection", "szn", "seized", "page"])
         expect(query.has(key)).toBe(false);
-      // Network has no sort options, so its canonical URL drops sort params.
-      expect(query.get("sort-direction")).toBe(network ? null : "asc");
+      expect(query.get("sort-direction")).toBe("asc");
       expect(query.get("details")).toBe("open");
       expect(query.get("activity")).toBe("distributions");
       expect(query.get("distribution-page")).toBe("2");
@@ -821,18 +795,15 @@ describe("UserPageCollected", () => {
     });
   });
 
-  it("loads network tokens without a sort", () => {
-    mockSearchParams.get.mockImplementation((key: string) => {
-      if (key === "collection") return "network";
-      return null;
-    });
-    mockSearchParams.toString.mockReturnValue("collection=network");
-
+  it("opens a legacy collection link without requesting retired tokens", () => {
+    useSearchParamsMock.mockReturnValue(
+      new URLSearchParams("collection=network&subcollection=0xabc")
+    );
     renderWithTransferProvider(<UserPageCollected profile={mockProfile} />);
-
-    expect(useQueryMock).toHaveBeenCalledWith(
+    expect(mockUserPageCollectedCards).toHaveBeenCalled();
+    expect(useQueryMock).not.toHaveBeenCalledWith(
       expect.objectContaining({
-        queryKey: ["XTDH_TOKENS", "testuser", 1, 24, null],
+        queryKey: expect.arrayContaining(["XTDH_TOKENS"]),
       })
     );
   });
@@ -851,37 +822,9 @@ describe("UserPageCollected", () => {
     await user.click(screen.getByTestId("filters-set-szn"));
 
     const params = getLastPushParams();
-    expect(params.get("collection")).toBe("network");
+    expect(params.get("collection")).toBeNull();
     expect(params.get("sort-by")).toBeNull();
-    expect(params.get("sort-direction")).toBeNull();
-  });
-
-  it("passes normalized locale search params to network cards", () => {
-    mockSearchParams.get.mockImplementation((key: string) => {
-      if (key === "collection") return "network";
-      if (key === "locale") return "DE-de";
-      return null;
-    });
-    mockSearchParams.toString.mockReturnValue(
-      "collection=network&locale=DE-de"
-    );
-
-    renderWithTransferProvider(<UserPageCollected profile={mockProfile} />);
-
-    expect(screen.getByTestId("network-cards")).toHaveAttribute(
-      "data-locale",
-      "de-DE"
-    );
-    expect(screen.getByTestId("stats-summary")).toHaveAttribute(
-      "data-locale",
-      "de-DE"
-    );
-    expect(mockUserPageCollectedNetworkCards).toHaveBeenCalledWith(
-      expect.objectContaining({ locale: "de-DE" })
-    );
-    expect(mockUserPageCollectedStats).toHaveBeenCalledWith(
-      expect.objectContaining({ locale: "de-DE" })
-    );
+    expect(params.get("sort-direction")).toBe("asc");
   });
 
   it("passes normalized locale search params to regular cards", () => {

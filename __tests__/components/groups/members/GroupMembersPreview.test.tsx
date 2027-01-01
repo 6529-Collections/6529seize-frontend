@@ -131,7 +131,7 @@ describe("group member preview", () => {
 
     expect(await screen.findByText("21 users")).toBeInTheDocument();
     const criteria = screen.getByText(
-      "TDH + xTDH at least 10, 4 explicitly included users, and 1 explicitly excluded user"
+      "TDH at least 10, 4 explicitly included users, and 1 explicitly excluded user"
     );
     expect(criteria).toHaveAttribute("aria-live", "polite");
     await user.click(screen.getByRole("button", { name: "View members" }));
@@ -157,15 +157,11 @@ describe("group member preview", () => {
   it("shows complete criteria as tags while preserving the member preview action", async () => {
     const user = userEvent.setup();
     const onOpen = jest.fn();
-    const criteria = [
-      "TDH + xTDH at least 1,000",
-      "xTDH grant for Art, Light and Life",
-    ];
+    const criteria = ["TDH at least 1,000", "Inactive rule"];
     const target = {
       kind: "draft" as const,
       group: draftGroup,
-      summary:
-        "TDH + xTDH at least 1,000 and xTDH grant for Art, Light and Life",
+      summary: "TDH at least 1,000 and Inactive rule",
     };
     renderWithQueryClient(
       <GroupMembersPreviewTrigger
@@ -206,7 +202,7 @@ describe("group member preview", () => {
     expect(countButton).toHaveTextContent("21 users");
     expect(
       screen.getByText(
-        "TDH + xTDH at least 10, 4 explicitly included users, and 1 explicitly excluded user"
+        "TDH at least 10, 4 explicitly included users, and 1 explicitly excluded user"
       )
     ).toBeInTheDocument();
     expect(screen.queryByText("View members")).not.toBeInTheDocument();
@@ -297,9 +293,9 @@ describe("group member preview", () => {
   });
 
   it.each([
-    [ApiGroupTdhInclusionStrategy.Both, "TDH + xTDH", "125"],
+    [ApiGroupTdhInclusionStrategy.Both, "TDH", "100"],
     [ApiGroupTdhInclusionStrategy.Tdh, "TDH", "100"],
-    [ApiGroupTdhInclusionStrategy.Xtdh, "xTDH", "25"],
+    [ApiGroupTdhInclusionStrategy.Xtdh, "TDH", "100"],
   ])(
     "shows each member's TDH figure the group filters on (%s)",
     async (strategy, label, value) => {
@@ -330,7 +326,7 @@ describe("group member preview", () => {
     }
   );
 
-  it("falls back to TDH + xTDH when a saved group's criteria can't be read", async () => {
+  it("falls back to TDH when a saved group's criteria can't be read", async () => {
     renderWithQueryClient(
       <GroupMembersPreviewDialog
         target={{
@@ -344,14 +340,12 @@ describe("group member preview", () => {
     const list = await screen.findByRole("list", {
       name: "Current group members",
     });
-    expect(
-      within(list).getByText("TDH + xTDH", { exact: true })
-    ).toBeInTheDocument();
+    expect(within(list).getByText("TDH", { exact: true })).toBeInTheDocument();
   });
 
   it.each([
     [ApiGroupTdhInclusionStrategy.Tdh, "TDH", "100"],
-    [ApiGroupTdhInclusionStrategy.Xtdh, "xTDH", "25"],
+    [ApiGroupTdhInclusionStrategy.Xtdh, "TDH", "100"],
   ])(
     "shows a draft group's TDH figure from its own filter (%s)",
     async (strategy, label, value) => {

@@ -25,7 +25,6 @@ import {
   CREATE_WAVE_INLINE_GROUP_MORE_RULES,
   CreateWaveInlineGroupRuleType,
   getInlineGroupConfiguredRules,
-  hasRetiredGroupRule,
 } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-create";
@@ -39,7 +38,8 @@ const RULE_LABELS: Record<CreateWaveInlineGroupRuleType, MessageKey> = {
   [CreateWaveInlineGroupRuleType.NFTS]: "network.groupFilter.nfts",
   [CreateWaveInlineGroupRuleType.COLLECTIONS]:
     "network.groupFilter.collections",
-  [CreateWaveInlineGroupRuleType.XTDH_GRANT]: "network.groupFilter.xtdhGrant",
+  [CreateWaveInlineGroupRuleType.XTDH_GRANT]:
+    "network.groupFilter.inactiveRule",
 };
 
 export type GroupCriteriaView = CreateWaveInlineGroupRuleType | "identities";
@@ -257,12 +257,12 @@ export default function GroupCriteriaEditor({
         Boolean(mobileActions) && (
           <div className="tw-mb-3 tw-flex tw-justify-end">{mobileActions}</div>
         )}
-      {hasRetiredGroupRule(draft) && (
+      {draft.group.is_beneficiary_of_grant_id && (
         <p
           role="status"
           className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300"
         >
-          {t(locale, "network.groupFilter.retiredRules")}
+          {t(locale, "network.groupFilter.inactiveHint")}
         </p>
       )}
       <fieldset disabled={disabled} className={fieldsClassName}>
