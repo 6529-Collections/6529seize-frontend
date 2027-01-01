@@ -7,13 +7,13 @@ const BASE_COMPLETED_STEPS: Readonly<
 > = {
   loggedOut: [],
   inProgress: ["wallet"],
-  loggedIn: ["wallet", "profile", "waves"],
+  loggedIn: ["wallet", "profile"],
 };
 
 const CURRENT_STEP: Readonly<Record<JoinPageState, TimelineStepId | null>> = {
   loggedOut: "wallet",
   inProgress: "profile",
-  loggedIn: null,
+  loggedIn: "waves",
 };
 
 export const buildJoinJourneyProgress = (
@@ -24,13 +24,18 @@ export const buildJoinJourneyProgress = (
   const completedSteps = new Set(BASE_COMPLETED_STEPS[pageState]);
   if (pageState === "loggedIn") {
     if (facts.hasParticipated) {
+      completedSteps.add("waves");
       completedSteps.add("message");
     }
     if (facts.hasCollected && !hideNftPurchasing) {
       completedSteps.add("collect");
     }
   }
-  const currentStepId = CURRENT_STEP[pageState];
+  const baseCurrent = CURRENT_STEP[pageState];
+  const currentStepId =
+    baseCurrent !== null && !completedSteps.has(baseCurrent)
+      ? baseCurrent
+      : null;
   const total = TIMELINE_ORDER.filter(
     (id) => !hideNftPurchasing || id !== "collect"
   ).length;
