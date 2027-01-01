@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Impossibile autenticare. Riconnetti il wallet e riprova.",
   "auth.signIn.saveProfileFailed": "Impossibile salvare questo profilo connesso. Riprova.",
   "auth.signIn.serviceUnavailable": "Impossibile raggiungere il servizio di autenticazione per avviare l’accesso. Riprova.",
-  "auth.signIn.signatureFailed": "Errore durante la richiesta di autenticazione. Assicurati che il wallet sia sbloccato e connesso, poi riprova. Se continua a non funzionare, esci da 6529 e accedi di nuovo.",
+  "auth.signIn.signatureFailed": "Non abbiamo ricevuto la firma del tuo wallet. Ricollega il wallet e prova di nuovo ad accedere.",
   "auth.signIn.verifyResponseFailed": "Impossibile verificare la risposta di autenticazione. Riprova.",
   "auth.signIn.walletCanceled": "L’autenticazione è stata annullata nel wallet.",
   "auth.signModal.authLead": "Firma un messaggio per confermare che questo indirizzo è tuo.",

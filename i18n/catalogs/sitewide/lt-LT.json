@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Autentifikuoti nepavyko. Iš naujo prijunkite piniginę ir bandykite dar kartą.",
   "auth.signIn.saveProfileFailed": "Nepavyko išsaugoti šio prijungto profilio. Bandykite dar kartą.",
   "auth.signIn.serviceUnavailable": "Nepavyko susisiekti su autentifikavimo paslauga. Bandykite dar kartą.",
-  "auth.signIn.signatureFailed": "Nepavyko pateikti autentifikavimo prašymo. Įsitikinkite, kad piniginė atrakinta ir prijungta, tada bandykite dar kartą. Jei vis tiek nepavyksta, atsijunkite nuo 6529 ir vėl prisijunkite.",
+  "auth.signIn.signatureFailed": "Negavome parašo iš jūsų piniginės. Iš naujo prijunkite piniginę ir bandykite prisijungti dar kartą.",
   "auth.signIn.verifyResponseFailed": "Nepavyko patikrinti autentifikavimo atsakymo. Bandykite dar kartą.",
   "auth.signIn.walletCanceled": "Autentifikavimas atšauktas jūsų piniginėje.",
   "auth.signModal.authLead": "Pasirašykite pranešimą, kad patvirtintumėte, jog šis adresas priklauso jums.",

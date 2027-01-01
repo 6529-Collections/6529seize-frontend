@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Kunne ikke autentisere. Koble til lommeboken på nytt og prøv igjen.",
   "auth.signIn.saveProfileFailed": "Kunne ikke lagre denne tilkoblede profilen. Prøv igjen.",
   "auth.signIn.serviceUnavailable": "Kunne ikke nå autentiseringstjenesten. Prøv igjen.",
-  "auth.signIn.signatureFailed": "Feil ved forespørsel om autentisering. Kontroller at lommeboken din er låst opp og tilkoblet, og prøv deretter igjen. Hvis det fortsatt feiler, logger du ut av 6529 og logger inn igjen.",
+  "auth.signIn.signatureFailed": "Vi mottok ikke signaturen fra lommeboken din. Koble til lommeboken på nytt og prøv å logge inn igjen.",
   "auth.signIn.verifyResponseFailed": "Kunne ikke verifisere autentiseringssvaret. Prøv igjen.",
   "auth.signIn.walletCanceled": "Autentiseringen ble avbrutt i lommeboken din.",
   "auth.signModal.authLead": "Signer en melding for å bekrefte at denne adressen er din.",

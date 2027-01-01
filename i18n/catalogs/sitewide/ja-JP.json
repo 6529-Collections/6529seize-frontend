@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "認証できませんでした。ウォレットを再接続して、もう一度お試しください。",
   "auth.signIn.saveProfileFailed": "接続したプロフィールを保存できませんでした。もう一度お試しください。",
   "auth.signIn.serviceUnavailable": "認証サービスに接続できませんでした。もう一度お試しください。",
-  "auth.signIn.signatureFailed": "認証のリクエスト中にエラーが発生しました。ウォレットのロックが解除され、接続されていることを確認して、もう一度お試しください。問題が続く場合は、6529からログアウトして再度ログインしてください。",
+  "auth.signIn.signatureFailed": "ウォレットから署名を受け取れませんでした。ウォレットを再接続して、もう一度サインインしてください。",
   "auth.signIn.verifyResponseFailed": "認証の応答を確認できませんでした。もう一度お試しください。",
   "auth.signIn.walletCanceled": "ウォレットで認証がキャンセルされました。",
   "auth.signModal.authLead": "このアドレスがあなたのものであることを確認するため、メッセージに署名してください。",

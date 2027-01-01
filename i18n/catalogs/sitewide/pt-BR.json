@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Não foi possível autenticar. Reconecte sua carteira e tente novamente.",
   "auth.signIn.saveProfileFailed": "Não foi possível salvar este perfil conectado. Tente novamente.",
   "auth.signIn.serviceUnavailable": "Não foi possível acessar o serviço de autenticação. Tente novamente.",
-  "auth.signIn.signatureFailed": "Erro ao solicitar a autenticação. Verifique se a sua carteira está desbloqueada e conectada e tente novamente. Se o problema persistir, saia da 6529 e entre novamente.",
+  "auth.signIn.signatureFailed": "Não recebemos a assinatura da sua carteira. Reconecte a carteira e tente entrar novamente.",
   "auth.signIn.verifyResponseFailed": "Não foi possível verificar a resposta de autenticação. Tente novamente.",
   "auth.signIn.walletCanceled": "A autenticação foi cancelada na sua carteira.",
   "auth.signModal.authLead": "Assine uma mensagem para confirmar que este endereço é seu.",

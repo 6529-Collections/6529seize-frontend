@@ -169,7 +169,7 @@ describe("sign-in challenge checks on the website", () => {
     await expect(signIn(attempt)).resolves.toEqual({ success: false });
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
-      message: AUTH_SIGNATURE_FAILED_MESSAGE,
+      title: AUTH_SIGNATURE_FAILED_MESSAGE,
     });
     getSignature.mockResolvedValueOnce({
       signature: "",

@@ -2527,7 +2527,7 @@
   "auth.signIn.reconnectWallet": "L’authentification a échoué. Reconnectez votre portefeuille et réessayez.",
   "auth.signIn.saveProfileFailed": "Impossible d’enregistrer ce profil connecté. Réessayez.",
   "auth.signIn.serviceUnavailable": "Impossible de joindre le service d’authentification. Réessayez.",
-  "auth.signIn.signatureFailed": "La demande d’authentification a échoué. Vérifiez que votre portefeuille est déverrouillé et connecté, puis réessayez. Si le problème persiste, déconnectez-vous de 6529, puis reconnectez-vous.",
+  "auth.signIn.signatureFailed": "Nous n’avons pas reçu la signature de votre portefeuille. Reconnectez votre portefeuille et réessayez de vous connecter à votre compte.",
   "auth.signIn.verifyResponseFailed": "Impossible de vérifier la réponse d’authentification. Réessayez.",
   "auth.signIn.walletCanceled": "L’authentification a été annulée dans votre portefeuille.",
   "auth.signModal.authLead": "Signez un message pour confirmer que cette adresse vous appartient.",

@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Nepodarilo sa overiť. Znova pripojte peňaženku a skúste to znova.",
   "auth.signIn.saveProfileFailed": "Tento pripojený profil sa nepodarilo uložiť. Skúste to znova.",
   "auth.signIn.serviceUnavailable": "Služba overenia je nedostupná. Skúste to znova.",
-  "auth.signIn.signatureFailed": "Chyba pri žiadosti o overenie. Uistite sa, že je vaša peňaženka odomknutá a pripojená, a potom to skúste znova. Ak to stále zlyháva, odhláste sa z 6529 a znova sa prihláste.",
+  "auth.signIn.signatureFailed": "Nedostali sme podpis z vašej peňaženky. Znova ju pripojte a skúste sa prihlásiť.",
   "auth.signIn.verifyResponseFailed": "Odpoveď overenia sa nepodarilo overiť. Skúste to znova.",
   "auth.signIn.walletCanceled": "Overenie bolo vo vašej peňaženke zrušené.",
   "auth.signModal.authLead": "Podpíšte správu na potvrdenie, že táto adresa patrí vám.",

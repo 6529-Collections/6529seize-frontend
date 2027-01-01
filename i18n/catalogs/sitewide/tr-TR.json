@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Kimlik doğrulanamadı. Cüzdanınızı yeniden bağlayın ve tekrar deneyin.",
   "auth.signIn.saveProfileFailed": "Bu bağlı profil kaydedilemedi. Tekrar deneyin.",
   "auth.signIn.serviceUnavailable": "Kimlik doğrulama hizmetine ulaşılamadı. Tekrar deneyin.",
-  "auth.signIn.signatureFailed": "Kimlik doğrulama istenirken bir hata oluştu. Cüzdanınızın kilidinin açık olduğundan ve bağlantısının etkin olduğundan emin olun, ardından tekrar deneyin. Sorun devam ederse 6529’dan çıkış yapıp tekrar giriş yapın.",
+  "auth.signIn.signatureFailed": "Cüzdanınızdan imza alamadık. Cüzdanınızı yeniden bağlayıp tekrar oturum açmayı deneyin.",
   "auth.signIn.verifyResponseFailed": "Kimlik doğrulama yanıtı doğrulanamadı. Tekrar deneyin.",
   "auth.signIn.walletCanceled": "Kimlik doğrulama cüzdanınızda iptal edildi.",
   "auth.signModal.authLead": "Bu adresin sana ait olduğunu onaylamak için bir mesaj imzala.",

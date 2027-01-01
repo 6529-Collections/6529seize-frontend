@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Kon nie verifieer nie. Herverbind jou beursie en probeer weer.",
   "auth.signIn.saveProfileFailed": "Kon nie hierdie gekoppelde profiel lokaal stoor nie. Probeer asseblief weer.",
   "auth.signIn.serviceUnavailable": "Kon nie die verifikasiediens bereik nie. Probeer asseblief weer.",
-  "auth.signIn.signatureFailed": "Fout met die versoek vir verifikasie. Maak seker jou beursie is ontgrendel en gekoppel, en probeer dan weer. As dit steeds misluk, meld af by 6529 en meld weer aan.",
+  "auth.signIn.signatureFailed": "Ons het nie jou beursie se handtekening ontvang nie. Koppel jou beursie weer en probeer weer aanmeld.",
   "auth.signIn.verifyResponseFailed": "Kon nie die verifikasierespons verifieer nie. Probeer asseblief weer.",
   "auth.signIn.walletCanceled": "Verifikasie is in jou beursie gekanselleer.",
   "auth.signModal.authLead": "Teken ’n boodskap om te bevestig dat hierdie adres joune is.",

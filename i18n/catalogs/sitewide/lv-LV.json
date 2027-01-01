@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Neizdevās autentificēt. Atkārtoti pievienojiet maku un mēģiniet vēlreiz.",
   "auth.signIn.saveProfileFailed": "Neizdevās saglabāt šo pievienoto profilu. Lūdzu, mēģiniet vēlreiz.",
   "auth.signIn.serviceUnavailable": "Neizdevās sasniegt autentifikācijas pakalpojumu. Lūdzu, mēģiniet vēlreiz.",
-  "auth.signIn.signatureFailed": "Kļūda, pieprasot autentifikāciju. Pārliecinieties, ka jūsu maks ir atbloķēts un pievienots, pēc tam mēģiniet vēlreiz. Ja tas joprojām neizdodas, izrakstieties no 6529 un piesakieties vēlreiz.",
+  "auth.signIn.signatureFailed": "Mēs nesaņēmām parakstu no jūsu maka. Pievienojiet maku no jauna un mēģiniet vēlreiz pieteikties.",
   "auth.signIn.verifyResponseFailed": "Neizdevās pārbaudīt autentifikācijas atbildi. Lūdzu, mēģiniet vēlreiz.",
   "auth.signIn.walletCanceled": "Autentifikācija tika atcelta jūsu makā.",
   "auth.signModal.authLead": "Parakstiet ziņojumu, lai apstiprinātu, ka šī adrese pieder jums.",

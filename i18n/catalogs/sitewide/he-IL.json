@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "לא ניתן לאמת. יש לחבר מחדש את הארנק ולנסות שוב.",
   "auth.signIn.saveProfileFailed": "לא ניתן לשמור את הפרופיל המחובר הזה. יש לנסות שוב.",
   "auth.signIn.serviceUnavailable": "לא ניתן להגיע לשירות האימות. יש לנסות שוב.",
-  "auth.signIn.signatureFailed": "שגיאה בבקשת אימות. יש לוודא שהארנק פתוח ומחובר ולנסות שוב. אם זה עדיין נכשל, יש לצאת מ-6529 ולהיכנס שוב.",
+  "auth.signIn.signatureFailed": "לא קיבלנו את החתימה מהארנק שלך. יש לחבר את הארנק מחדש ולנסות להיכנס שוב.",
   "auth.signIn.verifyResponseFailed": "לא ניתן לאמת את תגובת האימות. יש לנסות שוב.",
   "auth.signIn.walletCanceled": "האימות בוטל בארנק.",
   "auth.signModal.authLead": "יש לחתום על הודעה כדי לאשר שהכתובת הזו שלך.",

@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Methu â dilysu. Ailgysylltwch eich waled a rhowch gynnig arall arni.",
   "auth.signIn.saveProfileFailed": "Methu â chadw'r proffil cysylltiedig hwn yn lleol. Rhowch gynnig arall arni.",
   "auth.signIn.serviceUnavailable": "Methu â chyrraedd y gwasanaeth dilysu. Rhowch gynnig arall arni.",
-  "auth.signIn.signatureFailed": "Gwall wrth ofyn am ddilysu. Gwnewch yn siŵr bod eich waled wedi'i datgloi a'i chysylltu, yna rhowch gynnig arall arni. Os bydd yn methu o hyd, allgofnodwch o 6529 a mewngofnodwch eto.",
+  "auth.signIn.signatureFailed": "Ni chawsom lofnod eich waled. Ailgysylltwch eich waled a cheisiwch fewngofnodi eto.",
   "auth.signIn.verifyResponseFailed": "Methu â dilysu'r ymateb dilysu. Rhowch gynnig arall arni.",
   "auth.signIn.walletCanceled": "Cafodd y dilysu ei ganslo yn eich waled.",
   "auth.signModal.authLead": "Llofnodwch neges i gadarnhau mai eich cyfeiriad chi yw hwn.",

@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Nuk u autentikua dot. Rilidhni portofolin tuaj dhe provoni përsëri.",
   "auth.signIn.saveProfileFailed": "S’u ruajt dot ky profil i lidhur. Ju lutemi provoni përsëri.",
   "auth.signIn.serviceUnavailable": "S’u arrit dot shërbimi i autentikimit. Ju lutemi provoni përsëri.",
-  "auth.signIn.signatureFailed": "Gabim gjatë kërkesës për autentikim. Sigurohuni që portofoli juaj është i shkyçur dhe i lidhur, pastaj provoni përsëri. Nëse dështon sërish, dilni nga 6529 dhe hyni përsëri.",
+  "auth.signIn.signatureFailed": "Nuk e morëm nënshkrimin nga portofoli yt. Rilidhe portofolin dhe provo të hysh përsëri.",
   "auth.signIn.verifyResponseFailed": "S’u verifikua dot përgjigjja e autentikimit. Ju lutemi provoni përsëri.",
   "auth.signIn.walletCanceled": "Autentikimi u anulua në portofolin tuaj.",
   "auth.signModal.authLead": "Nënshkruani një mesazh për të konfirmuar që kjo adresë është e juaja.",

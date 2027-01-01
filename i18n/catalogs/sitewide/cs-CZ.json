@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Nepodařilo se ověřit. Znovu připojte peněženku a zkuste to znovu.",
   "auth.signIn.saveProfileFailed": "Tento připojený profil se nepodařilo uložit. Zkuste to prosím znovu.",
   "auth.signIn.serviceUnavailable": "Nepodařilo se spojit s ověřovací službou. Zkuste to prosím znovu.",
-  "auth.signIn.signatureFailed": "Chyba při žádosti o ověření. Ujistěte se, že je vaše peněženka odemčená a připojená, a poté to zkuste znovu. Pokud to stále selhává, odhlaste se z 6529 a znovu se přihlaste.",
+  "auth.signIn.signatureFailed": "Nedostali jsme podpis z vaší peněženky. Znovu ji připojte a zkuste se přihlásit.",
   "auth.signIn.verifyResponseFailed": "Odpověď ověřování se nepodařilo ověřit. Zkuste to prosím znovu.",
   "auth.signIn.walletCanceled": "Ověření bylo zrušeno ve vaší peněžence.",
   "auth.signModal.authLead": "Podepište zprávu a potvrďte, že tato adresa patří vám.",

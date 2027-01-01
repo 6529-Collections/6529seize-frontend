@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Tidak dapat mengesahkan identiti. Sambung semula dompet anda dan cuba lagi.",
   "auth.signIn.saveProfileFailed": "Tidak dapat menyimpan profil bersambung ini. Sila cuba lagi.",
   "auth.signIn.serviceUnavailable": "Tidak dapat menghubungi perkhidmatan pengesahan. Sila cuba lagi.",
-  "auth.signIn.signatureFailed": "Ralat semasa meminta pengesahan. Pastikan dompet anda telah dibuka kuncinya dan disambungkan, kemudian cuba lagi. Jika masih gagal, log keluar daripada 6529 dan log masuk semula.",
+  "auth.signIn.signatureFailed": "Kami tidak menerima tandatangan daripada dompet anda. Sambungkan semula dompet anda dan cuba log masuk sekali lagi.",
   "auth.signIn.verifyResponseFailed": "Tidak dapat mengesahkan respons pengesahan. Sila cuba lagi.",
   "auth.signIn.walletCanceled": "Pengesahan telah dibatalkan dalam dompet anda.",
   "auth.signModal.authLead": "Tandatangani mesej untuk mengesahkan bahawa alamat ini milik anda.",

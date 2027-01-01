@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Kunde inte autentisera. Återanslut din plånbok och försök igen.",
   "auth.signIn.saveProfileFailed": "Kunde inte spara den här anslutna profilen lokalt efter inloggningen. Försök igen.",
   "auth.signIn.serviceUnavailable": "Kunde inte nå autentiseringstjänsten. Försök igen.",
-  "auth.signIn.signatureFailed": "Fel vid begäran om autentisering. Se till att din plånbok är upplåst och ansluten och försök sedan igen. Om det fortfarande misslyckas, logga ut från 6529 och logga in igen.",
+  "auth.signIn.signatureFailed": "Vi fick ingen signatur från din plånbok. Anslut plånboken igen och försök logga in på nytt.",
   "auth.signIn.verifyResponseFailed": "Kunde inte verifiera autentiseringssvaret. Försök igen.",
   "auth.signIn.walletCanceled": "Autentiseringen avbröts i din plånbok.",
   "auth.signModal.authLead": "Signera ett meddelande för att bekräfta att den här adressen är din.",

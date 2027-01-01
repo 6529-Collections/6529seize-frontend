@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Ma stajniex nawtentikaw. Erġa' qabbad il-wallet tiegħek u erġa' pprova.",
   "auth.signIn.saveProfileFailed": "Ma stajniex insalvaw dan il-profil konness. Jekk jogħġbok erġa' pprova.",
   "auth.signIn.serviceUnavailable": "Ma stajniex nilħqu s-servizz tal-awtentikazzjoni. Jekk jogħġbok erġa' pprova.",
-  "auth.signIn.signatureFailed": "Żball fit-talba tal-awtentikazzjoni. Kun żgur li l-wallet tiegħek huwa miftuħ u konness, imbagħad erġa' pprova. Jekk xorta ma jaħdimx, oħroġ minn 6529 u erġa' idħol.",
+  "auth.signIn.signatureFailed": "Ma rċevejniex il-firma mill-kartiera tiegħek. Erġa’ qabbad il-kartiera u erġa’ pprova idħol.",
   "auth.signIn.verifyResponseFailed": "Ma stajniex nivverifikaw ir-risposta tal-awtentikazzjoni. Jekk jogħġbok erġa' pprova.",
   "auth.signIn.walletCanceled": "L-awtentikazzjoni ġiet ikkanċellata fil-wallet tiegħek.",
   "auth.signModal.authLead": "Iffirma messaġġ biex tikkonferma li dan l-indirizz huwa tiegħek.",

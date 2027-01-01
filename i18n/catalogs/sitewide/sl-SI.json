@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Ni bilo mogoče preveriti pristnosti. Znova povežite denarnico in poskusite znova.",
   "auth.signIn.saveProfileFailed": "Tega povezanega profila ni bilo mogoče shraniti. Poskusite znova.",
   "auth.signIn.serviceUnavailable": "Ni bilo mogoče vzpostaviti povezave s storitvijo za preverjanje pristnosti. Poskusite znova.",
-  "auth.signIn.signatureFailed": "Napaka pri zahtevi za preverjanje pristnosti. Prepričajte se, da je denarnica odklenjena in povezana, nato poskusite znova. Če še vedno ne uspe, se odjavite iz 6529 in se nato znova prijavite.",
+  "auth.signIn.signatureFailed": "Iz vaše denarnice nismo prejeli podpisa. Znova povežite denarnico in se poskusite prijaviti.",
   "auth.signIn.verifyResponseFailed": "Odgovora za preverjanje pristnosti ni bilo mogoče preveriti. Poskusite znova.",
   "auth.signIn.walletCanceled": "Preverjanje pristnosti je bilo preklicano v vaši denarnici.",
   "auth.signModal.authLead": "Podpišite sporočilo, da potrdite, da je ta naslov vaš.",

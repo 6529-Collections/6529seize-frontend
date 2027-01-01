@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Autentifikacija nije uspjela. Ponovno povežite novčanik i pokušajte ponovno.",
   "auth.signIn.saveProfileFailed": "Nije moguće spremiti ovaj povezani profil. Pokušajte ponovno.",
   "auth.signIn.serviceUnavailable": "Nije moguće doći do usluge autentifikacije. Pokušajte ponovno.",
-  "auth.signIn.signatureFailed": "Pogreška pri zahtjevu za autentifikaciju. Provjerite je li vaš novčanik otključan i povezan, zatim pokušajte ponovno. Ako i dalje ne uspije, odjavite se iz 6529 i ponovno se prijavite.",
+  "auth.signIn.signatureFailed": "Nismo primili potpis iz vašeg novčanika. Ponovno povežite novčanik i pokušajte se prijaviti.",
   "auth.signIn.verifyResponseFailed": "Nije moguće provjeriti odgovor autentifikacije. Pokušajte ponovno.",
   "auth.signIn.walletCanceled": "Autentifikacija je otkazana u vašem novčaniku.",
   "auth.signModal.authLead": "Potpišite poruku kako biste potvrdili da je ova adresa vaša.",

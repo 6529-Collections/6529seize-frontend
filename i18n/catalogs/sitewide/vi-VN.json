@@ -2534,7 +2534,7 @@
   "auth.signIn.reconnectWallet": "Không thể xác thực. Hãy kết nối lại ví và thử lại.",
   "auth.signIn.saveProfileFailed": "Không thể lưu hồ sơ đã kết nối này. Vui lòng thử lại.",
   "auth.signIn.serviceUnavailable": "Không thể kết nối tới dịch vụ xác thực. Vui lòng thử lại.",
-  "auth.signIn.signatureFailed": "Lỗi yêu cầu xác thực. Hãy đảm bảo ví của bạn đã được mở khóa và kết nối, rồi thử lại. Nếu vẫn thất bại, hãy đăng xuất khỏi 6529 rồi đăng nhập lại.",
+  "auth.signIn.signatureFailed": "Chúng tôi chưa nhận được chữ ký từ ví của bạn. Hãy kết nối lại ví và thử đăng nhập lần nữa.",
   "auth.signIn.verifyResponseFailed": "Không thể xác minh phản hồi xác thực. Vui lòng thử lại.",
   "auth.signIn.walletCanceled": "Xác thực đã bị hủy trong ví của bạn.",
   "auth.signModal.authLead": "Ký một thông điệp để xác nhận rằng địa chỉ này thuộc về bạn.",
