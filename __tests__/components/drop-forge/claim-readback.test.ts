@@ -28,7 +28,12 @@ const confirmed = {
   block_indep_hash: "block",
   number_of_confirmations: 1,
 };
-function check(index: number, body: string, status: unknown = confirmed) {
+function check(
+  index: number,
+  body: string,
+  status: unknown = confirmed,
+  card: MintingClaim = claim
+) {
   const fetch = jest
     .spyOn(globalThis, "fetch")
     .mockImplementation(async (input) =>
@@ -37,8 +42,8 @@ function check(index: number, body: string, status: unknown = confirmed) {
         : new Response(body)
     );
   return checkPublication(
-    claimFiles(claim)[index]!,
-    claim,
+    claimFiles(card)[index]!,
+    card,
     new AbortController().signal
   ).finally(() => fetch.mockRestore());
 }
@@ -86,9 +91,34 @@ it("never requests a non-transaction location", async () => {
       claim,
       new AbortController().signal
     );
-    expect(result.verified).toBe(false);
+    expect(result.verified).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   } finally {
     fetch.mockRestore();
   }
+});
+
+it("reports unavailable for unknown size and still checks animation identity", async () => {
+  const animation = "v".repeat(43);
+  const film = { ...claim, animation_location: animation };
+  expect(await check(2, "", confirmed, film)).toEqual({
+    block: 123,
+    downloaded: null,
+    verified: null,
+  });
+  expect(
+    (await check(0, JSON.stringify(metadata), confirmed, film)).verified
+  ).toBe(false);
+  const doc = {
+    ...metadata,
+    animation_url: "https://arweave.net/" + animation,
+  };
+  expect((await check(0, JSON.stringify(doc), confirmed, film)).verified).toBe(
+    true
+  );
+  const huge = {
+    ...film,
+    image_details: { ...film.image_details!, bytes: 250000001 },
+  };
+  expect((await check(1, art, confirmed, huge)).verified).toBeNull();
 });

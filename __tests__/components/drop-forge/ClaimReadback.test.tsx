@@ -18,6 +18,7 @@ const claim = {
   claim_id: 595,
   contract: "collection",
   name: "Artwork",
+  image_details: { bytes: 3 },
   image_location: "i".repeat(43),
   metadata_location: "m".repeat(43),
 } as MintingClaim;
@@ -37,7 +38,7 @@ it("shows a confirmed header separately from a failed download and rechecks with
   expect(await screen.findByText("123")).toBeInTheDocument();
   expect(screen.getAllByText("No")).toHaveLength(2);
   expect(screen.getByText("Pending")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check files" }));
   await waitFor(() => expect(check).toHaveBeenCalledTimes(4));
   await waitFor(() => expect(screen.getAllByText("Pending")).toHaveLength(2));
   expect(screen.queryByText("No")).toBeNull();
@@ -55,6 +56,6 @@ it("clears a prior result for a different card and waits for a click before larg
   rerender(ui(client, next));
   expect(screen.queryByText("123")).toBeNull();
   expect(check).toHaveBeenCalledTimes(2);
-  fireEvent.click(screen.getByRole("button", { name: "Download" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check files" }));
   await waitFor(() => expect(check).toHaveBeenCalledTimes(4));
 });

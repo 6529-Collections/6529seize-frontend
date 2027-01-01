@@ -19,12 +19,12 @@ export function claimFiles(claim: MintingClaim) {
       bytes: claim.image_details?.bytes,
     },
   ];
-  if (animation && "sha256" in animation) {
+  if (claim.animation_location || animation) {
     files.push({
       kind: "animation",
       id: claim.animation_location ?? "",
-      hash: animation.sha256,
-      bytes: animation.bytes,
+      hash: animation && "sha256" in animation ? animation.sha256 : undefined,
+      bytes: animation && "bytes" in animation ? animation.bytes : undefined,
     });
   }
   return files;
@@ -49,7 +49,7 @@ async function read(url: string, limit: number, signal: AbortSignal) {
     throw new Error("Unavailable");
   }
   const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
+  const buffer = new Uint8Array(limit);
   let size = 0;
   try {
     for (;;) {
@@ -57,19 +57,13 @@ async function read(url: string, limit: number, signal: AbortSignal) {
       if (done) break;
       size += value.byteLength;
       if (size > limit) throw new Error("File exceeds limit");
-      chunks.push(value);
+      buffer.set(value, size - value.byteLength);
     }
   } finally {
     await reader.cancel();
   }
   if (!size) throw new Error("Empty response");
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return bytes;
+  return buffer.subarray(0, size);
 }
 
 async function blockNumber(
@@ -105,11 +99,28 @@ async function blockNumber(
   return null;
 }
 
+function locationUrl(id: string) {
+  return /^[\w-]{43}$/.test(id) ? "https://arweave.net/" + id : id;
+}
+
 function matchesClaim(bytes: Uint8Array, claim: MintingClaim) {
   const data: unknown = JSON.parse(new TextDecoder().decode(bytes));
-  if (data === null || typeof data !== "object" || !claim.image_location)
+  if (
+    data === null ||
+    typeof data !== "object" ||
+    !claim.image_location ||
+    !claim.name
+  )
     return false;
-  const image = "https://arweave.net/" + claim.image_location;
+  const image = locationUrl(claim.image_location);
+  const animation = claim.animation_location
+    ? locationUrl(claim.animation_location)
+    : undefined;
+  if (
+    ("animation_url" in data ? data.animation_url : undefined) !== animation ||
+    ("animation" in data && data.animation !== animation)
+  )
+    return false;
   return (
     "name" in data &&
     data.name === claim.name.trim() &&
@@ -137,21 +148,26 @@ async function checkBytes(
   signal: AbortSignal
 ) {
   let downloaded = false;
+  const limit = file.kind === "metadata" ? 750000 : file.bytes;
+  if (
+    limit === undefined ||
+    !Number.isSafeInteger(limit) ||
+    limit <= 0 ||
+    limit > 250000000
+  )
+    return { downloaded: null, verified: null };
   try {
-    const limit =
-      file.kind === "metadata" ? 750000 : Math.min(file.bytes ?? 0, 250000000);
-    if (!Number.isSafeInteger(limit) || limit <= 0)
-      throw new Error("Missing size");
     const bytes = await read("https://arweave.net/" + file.id, limit, signal);
     downloaded = true;
     if (file.kind === "metadata")
       return { downloaded, verified: matchesClaim(bytes, claim) };
+    if (!file.hash || typeof crypto.subtle === "undefined")
+      return { downloaded, verified: null };
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const hash = bytesToHex(new Uint8Array(digest)).slice(2);
     return {
       downloaded,
-      verified:
-        bytes.length === file.bytes && hash === file.hash?.toLowerCase(),
+      verified: bytes.length === file.bytes && hash === file.hash.toLowerCase(),
     };
   } catch {
     return { downloaded, verified: false };
@@ -164,11 +180,23 @@ export async function checkPublication(
   signal: AbortSignal
 ) {
   if (!/^[\w-]{43}$/.test(file.id))
-    return { block: null, downloaded: false, verified: false };
-  const timeout = AbortSignal.any([signal, AbortSignal.timeout(90000)]);
-  const [block, result] = await Promise.all([
-    blockNumber(file.id, timeout),
-    checkBytes(file, claim, timeout),
-  ]);
-  return { block, ...result };
+    return { block: null, downloaded: null, verified: null };
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal.aborted) abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const duration = (file.bytes ?? 0) > 5000000 ? 300000 : 30000;
+  const timer = setTimeout(abort, duration);
+  try {
+    const [block, result] = await Promise.all([
+      blockNumber(file.id, controller.signal),
+      checkBytes(file, claim, controller.signal),
+    ]);
+    if (controller.signal.aborted)
+      return { block, downloaded: null, verified: null };
+    return { block, ...result };
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+  }
 }
