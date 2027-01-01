@@ -1784,7 +1784,7 @@
         "The 6529 FAQ lives at /about/faq.",
         "6529 and 6529.io refer to the same product ecosystem in user questions.",
         "6529 is a peer-to-peer protocol for network organizations: decentralized, permissionless, and global, so anyone can fund, build, and coordinate network-scaled organizations or public goods.",
-        "In product terms, 6529 is not only an NFT collection site; it is a coordination system built around wallet identity, profiles, The Memes, Meme Lab, Gradients, NextGen, Waves, voting, groups, delegation, REP/CIC reputation, TDH/xTDH network metrics, open data, minting/claims infrastructure, and help tooling such as @help6529.",
+        "In product terms, 6529 is not only an NFT collection site; it is a coordination system built around wallet identity, profiles, The Memes, Meme Lab, Gradients, NextGen, Waves, voting, groups, delegation, REP/CIC reputation, TDH network metrics, open data, minting/claims infrastructure, and help tooling such as @help6529.",
         "The long-term goal is nation-scale positive impact.",
         "The core idea is to extend what Bitcoin and Ethereum proved for money and code into human coordination itself, so communities can organize, allocate attention, vote, build, and distribute work permissionlessly.",
         "Use the FAQ when users ask broad getting-started questions or ask where general 6529 product explanations live."
@@ -2468,7 +2468,7 @@
       ],
       "facts": [
         "Profile pages are opened from a real handle or wallet-like route target; use Network, Waves, groups, or a known handle to open the exact profile.",
-        "The profile header shows when the identity joined 6529.io. Open Network history for the onchain identity creation date and the date shown under Validator on record since, when available. Select the wallet or validator count in the header to open the Wallets or Validators tab. The links sit beside Network history. The percentages above the bar show each share of the total TDH + Rep score. The length of the filled part shows progress to the next level. The mint and purple sections show TDH and Rep in the same proportions as the full score. Tap, hover over or focus the bar to see both amounts, their percentages and the total. Negative Rep reduces the score. When the score has no valid split, the progress bar uses one neutral color and has no percentages or breakdown. TDH, Rep and NIC appear together below the profile details. On narrow phones, TDH and Rep sit above NIC and Followers. Wider phones can fit all five figures in one row. From 768 to 1099 pixels wide, TDH, Rep, NIC and Followers share a row. On your profile, Following sits under Followers. The level and chart appear in a panel below the figures. From 1100 pixels wide, the level and chart sit beside the profile details. The latest gain appears under TDH with its date when available. Rep and NIC each show their own rater count. Below the bar, the percentage complete sits beside the points needed for the next level. On screens narrower than 768 pixels, tap Compare levels at the bottom of the card or the level number to open the chart in a sheet. The sheet shows the selected level and the total needed to reach it above the chart. A Level 134 profile opens the sheet at Level 135. Open Points per level to compare nearby steps and read the rules for level thresholds. How levels work opens separately. If you have an xTDH record, its download appears above the tabs. When both notices appear, Anything that needs you comes first. Drag across the chart or use the slider, plus and minus buttons or a nearby row to select a step. The white number above the selected column shows its value. The figures and highlighted row follow your selection. Back to Level selects the profile’s current level and keeps the chart view you chose. The button disappears at that level. Close returns to the profile. Tap, hover over or focus the underlined percentage complete to see how many points you have earned toward the next level. Per level shows the cost of each step. Total shows the current score for the highlighted level and thresholds for other levels. At 768 pixels and wider, the chart appears in the header. Reset chart restores the next step in Per level. Select Compare levels above the chart to start at the profile’s current level. Select the step below the chart to start at that step. Choose a level with the slider, the plus and minus buttons or a row. Each row in Points per level shows the points needed for one step. Longer bars mean the step costs more. Mint marks the step from the profile’s current level to the next. A grey background marks the selected row. Level thresholds shows the total needed for the selected level, the increase from the previous level and how far the profile’s score is above or below the threshold. A check mark means the profile reached that level. For the next level, the filled part of the bar shows progress. From 768 pixels wide, the list and rules stay visible in the comparison. The scale stays hidden when the figures disagree or the next threshold cannot be calculated exactly.",
+        "The profile header shows when the identity joined 6529.io. Open Network history for the onchain identity creation date and the date shown under Validator on record since, when available. Select the wallet or validator count in the header to open the Wallets or Validators tab. The links sit beside Network history. The percentages above the bar show each share of the total TDH + Rep score. The length of the filled part shows progress to the next level. The mint and purple sections show TDH and Rep in the same proportions as the full score. Tap, hover over or focus the bar to see both amounts, their percentages and the total. Negative Rep reduces the score. When the score has no valid split, the progress bar uses one neutral color and has no percentages or breakdown. TDH, Rep and NIC appear together below the profile details. On narrow phones, TDH and Rep sit above NIC and Followers. Wider phones can fit all five figures in one row. From 768 to 1099 pixels wide, TDH, Rep, NIC and Followers share a row. On your profile, Following sits under Followers. The level and chart appear in a panel below the figures. From 1100 pixels wide, the level and chart sit beside the profile details. The latest gain appears under TDH with its date when available. Rep and NIC each show their own rater count. Below the bar, the percentage complete sits beside the points needed for the next level. On screens narrower than 768 pixels, tap Compare levels at the bottom of the card or the level number to open the chart in a sheet. The sheet shows the selected level and the total needed to reach it above the chart. A Level 134 profile opens the sheet at Level 135. Open Points per level to compare nearby steps and read the rules for level thresholds. How levels work opens separately. Drag across the chart or use the slider, plus and minus buttons or a nearby row to select a step. The white number above the selected column shows its value. The figures and highlighted row follow your selection. Back to Level selects the profile’s current level and keeps the chart view you chose. The button disappears at that level. Close returns to the profile. Tap, hover over or focus the underlined percentage complete to see how many points you have earned toward the next level. Per level shows the cost of each step. Total shows the current score for the highlighted level and thresholds for other levels. At 768 pixels and wider, the chart appears in the header. Reset chart restores the next step in Per level. Select Compare levels above the chart to start at the profile’s current level. Select the step below the chart to start at that step. Choose a level with the slider, the plus and minus buttons or a row. Each row in Points per level shows the points needed for one step. Longer bars mean the step costs more. Mint marks the step from the profile’s current level to the next. A grey background marks the selected row. Level thresholds shows the total needed for the selected level, the increase from the previous level and how far the profile’s score is above or below the threshold. A check mark means the profile reached that level. For the next level, the filled part of the bar shows progress. From 768 pixels wide, the list and rules stay visible in the comparison. The scale stays hidden when the figures disagree or the next threshold cannot be calculated exactly.",
         "Profile pages organize Identity, Curation, Collected, Subscriptions, Proxy, and Brain surfaces through tabs.",
         "In the mobile app, the standard app header stays above the profile banner with Search, Share page, and its usual Back or account-menu control. There is no separate profile Back overlay. The profile More button sits immediately to the right of Follow or Following on desktop, mobile web, and in the app.",
         "On mobile web and in the app, the profile's Direct Message and More icon buttons share the same 36px appearance and larger touch targets.",
@@ -2477,9 +2477,10 @@
         "Earlier profile statements are links and other details saved in the original profile editor. Updating a signed link on the 6529 Network leaves the earlier entry unchanged. Both sections show icons for supported platforms. If a link appears in both, select Show to see the earlier copy.",
         "After the move to the 6529 Network, use Edit your details on the Identity tab. The header editor stays hidden. Where site editing remains open, owners can select Edit beside Preferences on desktop to edit Profile cover, Profile picture, Profile name, Classification and About statement together. The compact dark editor places name and classification alongside each other when space allows; classification options overlay the content without moving About. Image upload controls retain their upload icon. Where site editing is open on smaller screens, select Edit profile below the banner. Choose a field to edit it or Back to return.",
         "Press Escape in the Classification options to return to Classification without closing the editor. If the profile name check fails, choose Retry. Your draft stays in the editor. The desktop profile editor loads when you choose Edit. If it fails to open, choose Edit again. To add or change an About statement, use the profile editor (Edit profile > About on smaller layouts). Clear the About editor and save to remove it. The header displays only saved About text, with See more and See less for long text on mobile. Visitors, signed-out users, and active proxies never see profile edit controls.",
-        "On the web and Android, the Subscriptions button shows your status or next action beside your profile picture. On smaller screens and when space is tight on desktop, the status sits under the title. Long text can move the button to its own row. When you see Covered, select any part of the button to open the subscription overview. Plan a top up, Running low · Top up and Action required · Top up all open Top up. On desktop, hover over the button or focus it with the keyboard to preview coverage details. On smaller screens, the gear beside your picture opens Preferences. If you have an xTDH record, choose Download my xTDH record above the tabs.",
+        "On the web and Android, the Subscriptions button shows your status or next action beside your profile picture. On smaller screens and when space is tight on desktop, the status sits under the title. Long text can move the button to its own row. When you see Covered, select any part of the button to open the subscription overview. Plan a top up, Running low · Top up and Action required · Top up all open Top up. On desktop, hover over the button or focus it with the keyboard to preview coverage details. On smaller screens, the gear beside your picture opens Preferences.",
         "Editable profile surfaces require the connected profile owner. On a fresh profile load, owner, relationship, and moderation actions wait for the browser to restore the signed-in session while the public profile summary stays available.",
-        "Profile editing, profile-header Preferences, and owner subscription coverage are hidden while an active profile proxy is in use."
+        "Profile editing, profile-header Preferences, and owner subscription coverage are hidden while an active profile proxy is in use.",
+        "The profile shows TDH from 6529chain. If the daily update is late, the date below TDH tells you which day the amount covers. The page checks again while the tab is visible. If the delay continues, checks slow to once every five minutes."
       ],
       "canonical_path": "/network",
       "related_paths": ["/network"],
@@ -2513,7 +2514,6 @@
       ],
       "facts": [
         "An identity's page has tabs such as Identity, Curation, Collected, Subscriptions, Proxy and Brain.",
-        "The identity page has no xTDH tab. An old /{user}/xtdh link redirects to /{user}.",
         "The default Identity tab opens at /{user}; legacy /{user}/identity redirects there.",
         "Selecting a profile tab immediately highlights it and hides the previous content. The loading placeholder appears only if the switch takes longer than 100 ms; ready content appears immediately. The header and banner remain in place, vertical scroll is preserved within the destination's available height, and the latest tab selection wins. Leaving Collected exits transfer mode and clears transfer selections.",
         "Profile tab links retain address and locale; other tab-specific filters do not carry between main profile tabs.",
@@ -2839,35 +2839,6 @@
         "components/user/identity-page/IdentityHistory.tsx",
         "lib/chain-identity/identityOps.ts",
         "lib/chain-identity/identityPageTarget.ts"
-      ]
-    },
-    {
-      "id": "profiles.xtdh-record",
-      "kind": "business_rule",
-      "title": "Download your xTDH record",
-      "aliases": [
-        "download my xTDH",
-        "xTDH CSV",
-        "xTDH export",
-        "xTDH retired",
-        "keep my xTDH grants",
-        "xTDH record"
-      ],
-      "keywords": ["xTDH", "grant", "CSV", "download", "export", "identity"],
-      "facts": [
-        "xTDH is retired. On your own identity page, a notice above the tabs says so and has a Download my xTDH record button.",
-        "The notice shows only when you are signed in on your own identity page, not acting as another identity's proxy, and you have xTDH activity or made a grant, even if all totals are zero.",
-        "The button saves a CSV named xtdh-record-{handle or wallet}-{date}.csv. It has your xTDH totals (balance, generated, given, received), every grant you made with its status, rate, token count and dates, and each token you hold that has xTDH or an xTDH rate.",
-        "Grants you received are not listed one by one. They count in the received total and in each token's xTDH.",
-        "On the web the browser saves the file; in the 6529 app the share sheet opens. If the file can't be made, a message says so and nothing is saved."
-      ],
-      "canonical_path": "/{user}",
-      "related_paths": ["/{user}"],
-      "tags": ["profiles", "xtdh"],
-      "source_refs": [
-        "ops/docs/profiles/feature-xtdh-record-download.md",
-        "components/xtdh/record/XtdhRecordNotice.tsx",
-        "components/xtdh/record/xtdhRecord.ts"
       ]
     },
     {
@@ -3621,37 +3592,6 @@
       "canonical_path": "/network/tdh",
       "related_paths": ["/network"],
       "tags": ["network", "xtdh", "glossary"],
-      "source_refs": ["config/nextConfig.ts"]
-    },
-    {
-      "id": "network.xtdh-allocations",
-      "kind": "route",
-      "title": "xTDH Allocations Dashboard (removed)",
-      "aliases": [
-        "xtdh allocations",
-        "xtdh allocations dashboard",
-        "xtdh dashboard",
-        "xtdh network overview",
-        "xTDH grant allocations"
-      ],
-      "keywords": [
-        "xtdh",
-        "allocations",
-        "dashboard",
-        "grants",
-        "collections",
-        "tokens",
-        "contributors",
-        "network",
-        "removed"
-      ],
-      "facts": [
-        "The xTDH Allocations Dashboard at /xtdh was removed. No page on the site shows live network-wide xTDH allocations.",
-        "Old /xtdh links redirect permanently to /network/tdh, the TDH page."
-      ],
-      "canonical_path": "/network/tdh",
-      "related_paths": ["/network"],
-      "tags": ["network", "xtdh"],
       "source_refs": ["config/nextConfig.ts"]
     },
     {
@@ -7844,7 +7784,7 @@
         "On mobile, both Overview and both Memes Breakdown By Season sections in Details start closed; tap their titles to open the tables. Desktop starts with these sections open.",
         "Wallet Activity, Distributions, and TDH History use compact pills below 768px and segmented tabs on wider screens. Labels stay on one line and scroll horizontally when needed. The selected tab stays visible, including when opened from a deep link.",
         "Details table text stays on one line; tables scroll horizontally when their columns do not fit, including Boost Breakdown. The first label column of wide holdings and activity overview tables stays visible while scrolling.",
-        "Native view covers The Memes, Gradients, NextGen, and Meme Lab holdings; Network view covers xTDH token holdings by contract.",
+        "Native view covers The Memes, Gradients, NextGen, and Meme Lab holdings; Network view covers token holdings by contract.",
         "When filters return no artwork, Clear filters returns to page 1 with all addresses and collections in the current Native or Network view, preserving sorting and Details selections. Empty filtered results do not prove that the profile has no holdings.",
         "In the native app, The Memes, Gradients, NextGen, and Meme Lab tokens opened from a profile's Collected tab use the app-header Back chevron to restore the same profile filters, page, and opened card while retaining the detail page's collection link; mobile web shows an in-page return action, desktop uses browser Back, and direct token visits do not show a false return action, while NextGen can separately offer the current owner's holdings when available.",
         "Use collection route records for collection-level browsing and profile collected for a user's holdings."

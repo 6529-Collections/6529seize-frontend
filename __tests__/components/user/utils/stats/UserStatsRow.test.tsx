@@ -276,11 +276,11 @@ describe("UserStatsRow", () => {
       />
     );
 
-    for (const value of ["1,234", "56", "7", "8", "9"]) {
+    for (const value of ["1,234", "7", "8", "9"]) {
       expect(screen.getByText(value)).toHaveClass("value");
     }
 
-    for (const label of ["TDH", "xTDH", "NIC", "Rep", "Followers"]) {
+    for (const label of ["TDH", "NIC", "Rep", "Followers"]) {
       expect(screen.getByText(label)).toHaveClass("label");
     }
 
@@ -291,8 +291,8 @@ describe("UserStatsRow", () => {
         name: "View bob's collected TDH: 1,234, +794",
       })
     ).toHaveAttribute("href", "/bob/collected");
-    // xTDH has no section on the identity page, so its figure is text.
-    expect(screen.getByText("xTDH").closest("a")).toBeNull();
+    expect(screen.queryByText("xTDH")).toBeNull();
+    expect(screen.queryByText("56")).toBeNull();
     expect(screen.queryByRole("link", { name: /xTDH/ })).toBeNull();
     expect(
       screen.getByRole("link", { name: "View bob's NIC: 7" })
@@ -329,8 +329,7 @@ describe("UserStatsRow", () => {
         name: "View bob's collected TDH: 1,234, +5",
       })
     ).toBeInTheDocument();
-    expect(screen.getByText("+2")).toHaveClass("rate");
-    expect(screen.getByText("+2").closest("a")).toBeNull();
+    expect(screen.queryByText("+2")).toBeNull();
     expect(screen.getByText("Follower")).toHaveClass("label");
     expect(
       screen.getByRole("button", {
