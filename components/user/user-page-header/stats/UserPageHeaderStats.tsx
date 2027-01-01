@@ -203,7 +203,7 @@ export default function UserPageHeaderStats({
             role="status"
             className="tw-mb-0 tw-mt-2 tw-text-xs tw-text-iron-400"
           >
-            TDH ·{" "}
+            {t(locale, "user.collected.filters.sort.tdh")} ·{" "}
             {t(locale, "subscriptions.coverage.summary.lastUpdated", {
               time: weekdayDate(locale, observation.day * DAY_MS),
             })}
