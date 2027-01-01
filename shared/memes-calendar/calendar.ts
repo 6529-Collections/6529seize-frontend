@@ -127,7 +127,16 @@ export function prevMintDateOnOrBefore(d: Date): Date {
   return x;
 }
 
+export function usesUtcMintSchedule(day: Date): boolean {
+  return day.getTime() >= Date.UTC(2027, 0, 1);
+}
+
 export function mintStartInstantUtcForMintDay(utcDay: Date): Date {
+  if (usesUtcMintSchedule(utcDay)) {
+    const start = startOfUtcDay(utcDay);
+    start.setUTCHours(15, 40);
+    return start;
+  }
   return wallTimeToUtcInstantInZone(
     utcDay,
     MINT_EUROPE_HOUR,
@@ -136,6 +145,11 @@ export function mintStartInstantUtcForMintDay(utcDay: Date): Date {
 }
 
 export function mintEndInstantUtcForMintDay(utcDay: Date): Date {
+  if (usesUtcMintSchedule(utcDay)) {
+    const end = mintStartInstantUtcForMintDay(utcDay);
+    end.setUTCDate(end.getUTCDate() + 1);
+    return end;
+  }
   const nextDay = new Date(
     Date.UTC(
       utcDay.getUTCFullYear(),

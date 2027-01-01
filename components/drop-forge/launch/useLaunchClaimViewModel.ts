@@ -1,3 +1,4 @@
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useMemo } from "react";
 import { isAddress, parseEther } from "viem";
@@ -107,9 +108,15 @@ export function useLaunchClaimViewModel({
     0,
     Number(manifoldClaim?.remaining ?? 0)
   );
+  const separatePublic =
+    claim?.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum;
   const subscriptionAirdropSectionConfigs = useMemo(() => {
-    return getSubscriptionAirdropSectionConfigs(selectedPhase, locale);
-  }, [locale, selectedPhase]);
+    return getSubscriptionAirdropSectionConfigs(
+      selectedPhase,
+      locale,
+      separatePublic
+    );
+  }, [locale, selectedPhase, separatePublic]);
   const subscriptionAirdropSections = useMemo(
     () =>
       subscriptionAirdropSectionConfigs.map((section) => {
@@ -118,7 +125,7 @@ export function useLaunchClaimViewModel({
         const mergedEntries = mergeAirdropsByWallet(rawEntries);
         const summary = summarizeAirdrops(mergedEntries);
         const capped = buildSubscriptionAirdropSelection(
-          mergedEntries,
+          separatePublic ? (rawEntries ?? []) : mergedEntries,
           remainingEditionsForSubscriptions
         );
 
@@ -136,6 +143,7 @@ export function useLaunchClaimViewModel({
       }),
     [
       subscriptionAirdropSectionConfigs,
+      separatePublic,
       subscriptionAirdropsByPhase,
       subscriptionAirdropsLoadingByPhase,
       subscriptionAirdropsErrorByPhase,

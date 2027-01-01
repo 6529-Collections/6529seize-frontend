@@ -1,4 +1,6 @@
+import { getSubscriptionAirdropSectionConfigs } from "@/components/drop-forge/launch/launch-claim-derived-state";
 import {
+  buildSubscriptionAirdropSelection,
   clampResearchTargetEditionSize,
   findBestMatchingLaunchActionName,
   getAutoSelectedLaunchPhase,
@@ -8,6 +10,31 @@ import {
 } from "@/components/drop-forge/launch/drop-forge-launch-claim-page-client.helpers";
 import type { ClaimPrimaryStatus } from "@/components/drop-forge/drop-forge-status.helpers";
 import { ManifoldClaimStatus } from "@/hooks/useManifoldClaim";
+
+it("shows each subscriber queue at its own transition and retains the old grouped view for historical claims", () => {
+  const sections = (phase: "phase2" | "publicphase", separate: boolean) =>
+    getSubscriptionAirdropSectionConfigs(phase, "en-US", separate).map(
+      (r) => r.phaseKey
+    );
+  expect(sections("phase2", true)).toEqual(["phase2"]);
+  expect(sections("publicphase", true)).toEqual(["publicphase"]);
+  expect(sections("phase2", false)).toEqual(["phase2", "publicphase"]);
+  expect(sections("publicphase", false)).toEqual([]);
+});
+it("caps in subscription order before combining wallets", () => {
+  const a = { wallet: "0xa", amount: 1 },
+    b = { wallet: "0xb", amount: 2 };
+  const queue = [a, b, { wallet: "0xA", amount: 2 }];
+  expect(buildSubscriptionAirdropSelection(queue, 2)).toEqual({
+    selected: [a, { ...b, amount: 1 }],
+    selectedTotal: 2,
+  });
+  expect(buildSubscriptionAirdropSelection(queue, 4)).toEqual({
+    selected: [{ ...a, amount: 2 }, b],
+    selectedTotal: 4,
+  });
+  expect(queue[0]?.amount).toBe(1);
+});
 
 type AutoSelectedLaunchPhaseArgs = Parameters<
   typeof getAutoSelectedLaunchPhase

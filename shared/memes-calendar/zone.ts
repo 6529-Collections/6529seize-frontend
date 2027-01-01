@@ -1,4 +1,4 @@
-// Mint wall-clock times (17:40 start, 17:00 window end, phase boundaries) are
+// Historical mint wall-clock times (17:40 start, 17:00 window end, phase boundaries) are
 // defined in this IANA time zone.
 export const MINT_TIME_ZONE = 'Europe/Athens';
 

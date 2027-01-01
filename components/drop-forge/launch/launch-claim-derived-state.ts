@@ -96,7 +96,8 @@ export function getClaimPresentationState({
 
 export function getSubscriptionAirdropSectionConfigs(
   selectedPhase: "" | LaunchPhaseKey,
-  locale: SupportedLocale = DEFAULT_LOCALE
+  locale: SupportedLocale = DEFAULT_LOCALE,
+  separatePublic = false
 ): Array<{ phaseKey: LaunchPhaseKey; title: string }> {
   if (selectedPhase === "phase0") {
     return [
@@ -116,18 +117,18 @@ export function getSubscriptionAirdropSectionConfigs(
     ];
   }
 
+  const publicQueue = {
+    phaseKey: "publicphase" as const,
+    title: t(locale, "dropForge.feedback.publicSubscriptions"),
+  };
   if (selectedPhase === "phase2") {
-    return [
-      {
-        phaseKey: "phase2",
-        title: t(locale, "dropForge.feedback.phase2Subscriptions"),
-      },
-      {
-        phaseKey: "publicphase",
-        title: t(locale, "dropForge.feedback.publicSubscriptions"),
-      },
-    ];
+    const phase2 = {
+      phaseKey: "phase2" as const,
+      title: t(locale, "dropForge.feedback.phase2Subscriptions"),
+    };
+    return separatePublic ? [phase2] : [phase2, publicQueue];
   }
+  if (selectedPhase === "publicphase" && separatePublic) return [publicQueue];
 
   return [];
 }

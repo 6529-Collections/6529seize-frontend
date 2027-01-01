@@ -31,7 +31,7 @@ describe("shared calendar queries", () => {
     ["2026-10-26", "15"],
     ["2027-01-01", "15"],
     ["2028-02-28", "15"],
-  ])("uses Athens wall times and exact boundaries on %s", (day, hour) => {
+  ])("uses exact start and close boundaries on %s", (day, hour) => {
     const start = new Date(`${day}T${hour}:40:00Z`);
     const before = new Date(start.getTime() - 1);
     const next = getNextMintTimelineDetails(before);
@@ -48,7 +48,7 @@ describe("shared calendar queries", () => {
     const closingDay = new Date(`${day}T00:00:00Z`);
     closingDay.setUTCDate(closingDay.getUTCDate() + 1);
     const close = new Date(
-      `${closingDay.toISOString().slice(0, 10)}T${hour}:00:00Z`
+      `${closingDay.toISOString().slice(0, 10)}T${hour}:${day >= "2027-01-01" ? "40" : "00"}:00Z`
     );
     expect(next.mintEndUtc.toISOString()).toBe(close.toISOString());
     expect(
@@ -142,10 +142,10 @@ describe("shared calendar queries", () => {
   });
 
   it.each([2026, 2027, 2028, 2029, 2030])(
-    "keeps every mint and phase on the right Athens date throughout %i",
+    "keeps every mint and phase on the correct calendar date throughout %i",
     (year) => {
       const format = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Europe/Athens",
+        timeZone: year >= 2027 ? "UTC" : "Europe/Athens",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -174,25 +174,32 @@ describe("shared calendar queries", () => {
             year: String(closingDay.getUTCFullYear()),
             month: String(closingDay.getUTCMonth() + 1).padStart(2, "0"),
             day: String(closingDay.getUTCDate()).padStart(2, "0"),
-            hour: "17",
-            minute: "00",
+            hour: year >= 2027 ? "15" : "17",
+            minute: year >= 2027 ? "40" : "00",
           });
-          ["17:40", "18:30", "19:00", "19:20"].forEach((time, index) => {
+          (year >= 2027
+            ? ["15:40", "16:30", "17:00", "17:30"]
+            : ["17:40", "18:30", "19:00", "19:20"]
+          ).forEach((time, index) => {
             const phase = wall(schedule.phases[index]!.start);
             expect(`${phase["hour"]}:${phase["minute"]}`).toBe(time);
-            expect(phase["day"]).toBe(String(day.getUTCDate()).padStart(2, "0"));
+            expect(phase["day"]).toBe(
+              String(day.getUTCDate()).padStart(2, "0")
+            );
             const end = wall(schedule.phases[index]!.end);
             expect(`${end["hour"]}:${end["minute"]}`).toBe(
-              ["18:20", "18:50", "19:20", "17:00"][index]
+              (year >= 2027
+                ? ["16:20", "16:50", "17:20", "15:40"]
+                : ["18:20", "18:50", "19:20", "17:00"])[index]
             );
           });
           expect(wall(schedule.previewAt)).toMatchObject({
-            hour: "17",
-            minute: "15",
+            hour: year >= 2027 ? "15" : "17",
+            minute: year >= 2027 ? "55" : "15",
           });
           expect(wall(schedule.postMintAt)).toMatchObject({
-            hour: "18",
-            minute: "00",
+            hour: year >= 2027 ? "16" : "18",
+            minute: year >= 2027 ? "40" : "00",
           });
         }
         day.setUTCDate(day.getUTCDate() + 1);

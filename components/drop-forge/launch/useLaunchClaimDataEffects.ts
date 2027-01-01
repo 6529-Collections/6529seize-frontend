@@ -572,7 +572,14 @@ export function useLaunchClaimDataEffects({
       }
     };
 
-    if (selectedPhase === "phase0" || selectedPhase === "phase1") {
+    const separatePublic =
+      claim?.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum;
+    if (
+      selectedPhase === "phase0" ||
+      selectedPhase === "phase1" ||
+      (separatePublic &&
+        (selectedPhase === "phase2" || selectedPhase === "publicphase"))
+    ) {
       maybeFetch(
         selectedPhase,
         selectedPhaseHasSubscriptionAirdrops,
@@ -597,6 +604,7 @@ export function useLaunchClaimDataEffects({
     hasWallet,
     canAccessLaunchPage,
     selectedPhase,
+    claim?.airdrop_policy,
     selectedPhaseHasSubscriptionAirdrops,
     selectedPhaseSubscriptionAirdropsLoading,
     publicPhaseHasSubscriptionAirdrops,
