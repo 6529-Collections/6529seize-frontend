@@ -2,6 +2,7 @@ import {
   useIdentityMovePhase,
   useChainIdentityActive,
 } from "@/hooks/useIdentityMovePhase";
+import { deliveryProfile } from "@/lib/chain-identity/deliveryProfile";
 import { AIRDROPS_USE_CASE } from "@/components/delegation/delegation-constants";
 import DotLoader from "@/components/dotLoader/DotLoader";
 import { formatAddress } from "@/helpers/Helpers";
@@ -27,6 +28,7 @@ export interface AirdropAddressResult {
 export default function UserPageSubscriptionsAirdropAddress(
   props: Readonly<{
     show_edit: boolean;
+    profileKey?: string;
     layout?: "row" | "inline";
     airdrop?: AirdropAddressResult | undefined;
     fetching?: boolean | undefined;
@@ -42,8 +44,11 @@ export default function UserPageSubscriptionsAirdropAddress(
   const presets = `collection=${MEMES_CONTRACT}&use_case=${AIRDROPS_USE_CASE.use_case}`;
   const canEdit =
     props.show_edit && (network || phase === "notice" || phase === "none");
+  const target = props.profileKey
+    ? "&delivery_for=" + deliveryProfile(props.profileKey)
+    : "";
   const editHref = network
-    ? `/safe-collecting?${presets}#chain-delegations`
+    ? `/safe-collecting?${presets}${target}#chain-delegations`
     : `/safe-collecting/register-delegation?${presets}`;
   const inline = props.layout === "inline";
   const layoutClasses = inline

@@ -527,6 +527,7 @@ describe("UserPageSubscriptions", () => {
         });
         expect(mockCommonApiFetch).toHaveBeenCalledWith({
           endpoint: "subscriptions/consolidation/test-key/airdrop-address",
+          cache: "no-store",
           signal: expect.any(AbortSignal),
         });
         expect(mockCommonApiFetch).not.toHaveBeenCalledWith(

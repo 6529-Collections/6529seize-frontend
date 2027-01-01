@@ -136,6 +136,7 @@ export default function UserPageSubscriptions(
     setFetchError("airdrop", false);
     commonApiFetch<AirdropAddressResult>({
       endpoint: `subscriptions/consolidation/${profileKey}/airdrop-address`,
+      cache: "no-store",
       signal,
     })
       .then((data) => {

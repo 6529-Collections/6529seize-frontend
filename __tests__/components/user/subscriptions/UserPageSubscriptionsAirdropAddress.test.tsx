@@ -28,7 +28,7 @@ describe("UserPageSubscriptionsAirdropAddress", () => {
     render(<UserPageSubscriptionsAirdropAddress show_edit airdrop={airdrop} />);
     expect(screen.getByText("0x123")).toBeInTheDocument();
     expect(screen.getByText(/alice\.eth/)).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: /Change airdrop address/i });
+    const link = screen.getByRole("link", { name: /Change delivery address/i });
     expect(link).toHaveAttribute(
       "href",
       `/safe-collecting/register-delegation?collection=${MEMES_CONTRACT}&use_case=${AIRDROPS_USE_CASE.use_case}`
@@ -49,6 +49,33 @@ describe("UserPageSubscriptionsAirdropAddress", () => {
     );
     expect(screen.getByRole("link")).toHaveAttribute("href", href);
   });
+  it("ties an owner edit to the profile without putting wallets or a destination in the link", () => {
+    mockPhase = "moved";
+    mockEnabled = true;
+    const first = "0x" + "3".repeat(40);
+    const second = "0x" + "4".repeat(40);
+    const { rerender } = render(
+      <UserPageSubscriptionsAirdropAddress
+        profileKey={first + "-" + second}
+        show_edit
+        airdrop={airdrop}
+      />
+    );
+    const href = () => screen.getByRole("link").getAttribute("href")!;
+    const before = href();
+    expect(before).toMatch(/&delivery_for=0x[0-9a-f]{64}#chain-delegations$/);
+    expect(before).not.toContain(first);
+    expect(before).not.toContain(second);
+    expect(before).not.toContain(airdrop.airdrop_address.address);
+    rerender(
+      <UserPageSubscriptionsAirdropAddress
+        profileKey={second + "-" + first}
+        show_edit
+      />
+    );
+    expect(href()).toBe(before);
+  });
+
   it.each(["moved", "frozen"])(
     "does not send collectors to Ethereum when network edits are unavailable during %s",
     (phase) => {
@@ -67,7 +94,7 @@ describe("UserPageSubscriptionsAirdropAddress", () => {
       />
     );
     expect(
-      screen.queryByRole("link", { name: /Change airdrop address/i })
+      screen.queryByRole("link", { name: /Change delivery address/i })
     ).toBeNull();
   });
 
