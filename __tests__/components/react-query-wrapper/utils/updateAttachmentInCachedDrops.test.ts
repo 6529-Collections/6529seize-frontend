@@ -5,6 +5,7 @@ import {
   updateAttachmentInCachedDrops,
   updateDropInCachedDrops,
 } from "@/components/react-query-wrapper/utils/updateAttachmentInCachedDrops";
+import type { ApiAttachment } from "@/generated/models/ApiAttachment";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiAttachmentStatus } from "@/generated/models/ApiAttachmentStatus";
 import {
@@ -24,6 +25,21 @@ const createQueryClient = () =>
   });
 
 describe("cached drop websocket updates", () => {
+  it("keeps unrelated feeds stale and silent on drop and attachment updates", () => {
+    const client = createQueryClient();
+    const key = [QueryKey.DROPS, { waveId: "other" }];
+    client.setQueryData(key, { pages: [[{ id: "other" }]] }, { updatedAt: 1 });
+    const notify = jest.fn();
+    const unsubscribe = client.getQueryCache().subscribe(notify);
+    updateDropInCachedDrops(client, { id: "missing" } as ApiDrop);
+    updateAttachmentInCachedDrops(client, {
+      attachment_id: "missing",
+    } as ApiAttachment);
+    unsubscribe();
+    expect(notify).not.toHaveBeenCalled();
+    expect(client.getQueryState(key)?.dataUpdatedAt).toBe(1);
+  });
+
   it("replaces cached drops by id and preserves stable rendering keys", () => {
     const queryClient = createQueryClient();
     const queryKey = [QueryKey.DROPS, { waveId: "wave-1" }];

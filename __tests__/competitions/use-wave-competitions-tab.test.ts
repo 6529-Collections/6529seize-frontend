@@ -1,3 +1,4 @@
+import { recordWaveCompetitionPresence } from "@/helpers/waves/wave-competition-presence";
 import { renderHook } from "@testing-library/react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
@@ -149,6 +150,79 @@ function configureSingleCompetition() {
     data: { pages: [{ data: [{ id: "sole" }], has_more: false }] },
   });
 }
+
+it("waits for a known empty wave and counts active phases on refresh", () => {
+  configureSingleCompetition();
+  const emptyWave = { ...wave, id: "empty" };
+  recordWaveCompetitionPresence(emptyWave.id, false);
+  const list = useCompetitionList as jest.Mock;
+  list.mockReturnValue({ isPending: true });
+  const { result, rerender } = renderHook(() =>
+    useWaveCompetitionsTab(emptyWave)
+  );
+  expect(list).toHaveBeenLastCalledWith("empty", "active", false, 30_000);
+  expect(result.current.activeCount).toBeUndefined();
+
+  const fetchNextPage = jest.fn();
+  const phases: string[] = [];
+  list.mockImplementation((_id, filter) =>
+    filter === "all"
+      ? {
+          isSuccess: true,
+          data: {
+            pages: [
+              {
+                has_more: false,
+                data: phases.map((computed_phase, id) => ({
+                  id,
+                  computed_phase,
+                })),
+              },
+            ],
+          },
+        }
+      : { hasNextPage: true, fetchNextPage }
+  );
+  rerender();
+  expect(result.current.activeCount).toBe(0);
+  phases.push(
+    "UPCOMING",
+    "PARTICIPATION_OPEN",
+    "VOTING_OPEN",
+    "DECIDING",
+    "COMPLETED",
+    "ARCHIVED",
+    "DRAFT",
+    "CANCELLED"
+  );
+  rerender();
+  expect(result.current.activeCount).toBe(4);
+  expect(list).toHaveBeenLastCalledWith("empty", "active", false, 30_000);
+  expect(fetchNextPage).not.toHaveBeenCalled();
+});
+
+it.each([
+  { isSuccess: true, data: { pages: [{ has_more: true, data: [] }] } },
+  { isSuccess: false, isError: true },
+])("falls back to the filtered list on an incomplete or failed read", (all) => {
+  configureSingleCompetition();
+  (useCompetitionList as jest.Mock).mockImplementation((_id, filter) =>
+    filter === "all"
+      ? all
+      : {
+          isSuccess: true,
+          data: { pages: [{ data: [{ id: "active" }] }] },
+        }
+  );
+  const { result } = renderHook(() => useWaveCompetitionsTab(wave));
+  expect(useCompetitionList).toHaveBeenLastCalledWith(
+    "wave",
+    "active",
+    true,
+    30_000
+  );
+  expect(result.current.activeCount).toBe(1);
+});
 
 it("continues reading default context when a wave gains a competition", () => {
   configureSingleCompetition();

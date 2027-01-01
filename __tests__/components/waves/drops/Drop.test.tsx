@@ -1,8 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { recordWaveCompetitionPresence } from "@/helpers/waves/wave-competition-presence";
+import { useCompetitionDrop } from "@/hooks/competitions/useCompetitionDrop";
+import { act, render, screen } from "@testing-library/react";
 import Drop, { DropLocation } from "@/components/waves/drops/Drop";
 import { ApiDropModerationStatus } from "@/generated/models/ApiDropModerationStatus";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import React from "react";
+
+jest.mock("@/hooks/competitions/useCompetitionDrop", () => ({
+  useCompetitionDrop: jest.fn((drop) => drop),
+}));
 
 let participationProps: any;
 let winnerProps: any;
@@ -43,6 +49,45 @@ beforeEach(() => {
   participationProps = undefined;
   winnerProps = undefined;
   waveProps = undefined;
+});
+
+it("keeps the chat row mounted while competition observers turn on and off", () => {
+  const wave = { id: "new-competition" };
+  const observer = jest.mocked(useCompetitionDrop);
+  observer.mockClear();
+  const row = (fields = {}) => (
+    <Drop
+      drop={{ ...base, wave, ...fields }}
+      previousDrop={null}
+      nextDrop={null}
+      showWaveInfo={false}
+      activeDrop={null}
+      location={DropLocation.WAVE}
+      dropViewDropId={null}
+      onReply={jest.fn()}
+      onReplyClick={jest.fn()}
+      onQuoteClick={jest.fn()}
+      showReplyAndQuote={false}
+    />
+  );
+  const view = render(row());
+  const original = screen.getByTestId("wave");
+  expect(observer).toHaveBeenCalled();
+  act(() => recordWaveCompetitionPresence(wave.id, false));
+  observer.mockClear();
+  view.rerender(row());
+  expect(observer).not.toHaveBeenCalled();
+  expect(screen.getByTestId("wave")).toBe(original);
+  view.rerender(row({ competition_entry: { entry_id: "entry" } }));
+  expect(observer).toHaveBeenCalled();
+  view.rerender(row());
+  observer.mockClear();
+  act(() => recordWaveCompetitionPresence(wave.id, true));
+  expect(observer).toHaveBeenCalled();
+  expect(screen.getByTestId("wave")).toBe(original);
+  observer.mockClear();
+  view.rerender(row({ competition_entry: null }));
+  expect(observer).not.toHaveBeenCalled();
 });
 
 it("renders chat drop", () => {
