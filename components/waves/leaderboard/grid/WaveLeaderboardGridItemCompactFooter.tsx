@@ -7,7 +7,7 @@ import ApprovalStatusBadge from "@/components/waves/approval/ApprovalStatusBadge
 import WinnerDropBadge from "@/components/waves/drops/winner/WinnerDropBadge";
 import { isOfficiallyApprovedDrop } from "@/helpers/waves/approve-wave.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { SavedVote } from "@/components/voting/ViewerVote";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import "@/i18n/namespaces/wave-thread";
@@ -28,16 +28,6 @@ interface WaveLeaderboardGridItemCompactFooterProps {
   readonly canShowVotingAction: boolean;
   readonly onVoteButtonClick: () => void;
 }
-
-const getVoteStyle = (userVote: number): string => {
-  if (userVote < 0) {
-    return "tw-text-rose-400";
-  }
-  if (userVote === 0) {
-    return "tw-text-iron-400";
-  }
-  return "tw-text-iron-300";
-};
 
 function GridItemRankBadge({
   drop,
@@ -87,16 +77,6 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
   const locale = useBrowserLocale();
   const author = drop.author;
   const authorHandle = author.handle ?? null;
-  const userVote = drop.context_profile_context?.rating ?? 0;
-  const hasUserVoted = drop.context_profile_context?.rating !== undefined;
-  const isNegativeVote = userVote < 0;
-  const voteStyle = getVoteStyle(userVote);
-  const votingCreditType = drop.wave.voting_credit_type;
-  const votingCreditLabels = WAVE_VOTING_LABELS as Partial<
-    Record<typeof votingCreditType, string>
-  >;
-  const votingCreditLabel =
-    votingCreditLabels[votingCreditType] ?? votingCreditType;
   const voterCountLabel = t(
     locale,
     selectCountKey(locale, drop.raters_count, {
@@ -109,7 +89,7 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
   return (
     <div
       data-testid={`wave-leaderboard-grid-item-footer-${drop.id}`}
-      className="tw-rounded-b-lg tw-bg-iron-950/50 tw-px-3 tw-pb-3 tw-pt-1"
+      className="tw-flex tw-flex-1 tw-flex-col tw-rounded-b-lg tw-bg-iron-950/50 tw-px-3 tw-pb-3 tw-pt-1"
     >
       <div className="tw-mb-1 tw-flex tw-min-w-0 tw-items-start tw-justify-between tw-gap-2">
         <div className="tw-min-w-0 tw-flex-1">
@@ -140,7 +120,7 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
         className="tw-mb-3"
         supplementFullWidth
       />
-      <div className="tw-mb-3 tw-flex tw-min-w-0 tw-items-start tw-justify-between tw-gap-3 tw-text-xs">
+      <div className="tw-mb-3 tw-flex tw-min-w-0 tw-flex-wrap tw-items-start tw-justify-between tw-gap-x-3 tw-gap-y-1 tw-text-xs">
         <div className="tw-min-w-0 tw-flex-1">
           <WaveLeaderboardGalleryItemVotes
             drop={drop}
@@ -175,29 +155,22 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
             {formatInteger(locale, drop.raters_count)}
           </span>
         </div>
-      </div>
-      <div className="tw-mt-auto tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2">
-        {hasUserVoted && (
-          <span className="tw-text-[11px] tw-text-iron-500">
-            {t(locale, "waves.leaderboard.grid.you")}:{" "}
-            <span className={`tw-font-mono ${voteStyle}`}>
-              {isNegativeVote && "-"}
-              {formatInteger(locale, Math.abs(userVote))}
-            </span>{" "}
-            <span className={voteStyle}>{votingCreditLabel}</span>
-          </span>
+        {!canShowVotingAction && (
+          <SavedVote drop={drop} className="tw-basis-full" />
         )}
-        {canShowVotingAction && (
-          <div className="tw-ml-auto tw-flex tw-min-w-0 tw-flex-none tw-items-center tw-justify-end tw-self-center max-md:tw-basis-full">
+      </div>
+      {canShowVotingAction && (
+        <div className="tw-mt-auto tw-flex tw-min-w-0 tw-items-center tw-justify-end tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2">
+          <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-none tw-items-center tw-justify-end tw-self-center max-md:tw-basis-full">
             <VotingModalButton
               drop={drop}
               variant="leaderboardVote"
               onClick={onVoteButtonClick}
-              className="max-md:[&>span]:tw-[overflow-wrap:anywhere] tw-box-border tw-min-w-0 tw-max-w-full tw-self-center max-md:tw-h-auto max-md:tw-min-h-11 max-md:tw-w-full max-md:[&>span]:tw-whitespace-normal"
+              className="tw-box-border tw-self-center max-md:tw-min-h-11 max-md:tw-w-full"
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

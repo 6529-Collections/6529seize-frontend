@@ -33,7 +33,6 @@ const renderSummary = (drop: ExtendedDrop) =>
       title="Artwork"
       description="Description"
       isWinner={true}
-      isVotingEnded={true}
       canShowVote={false}
       manualOutcomes={["Minted on The Memes"]}
       nicTotal={0}
@@ -51,7 +50,6 @@ describe("MemesDropSummarySection", () => {
         title="Photographic artwork"
         description={description}
         isWinner={false}
-        isVotingEnded={false}
         canShowVote={false}
         manualOutcomes={[]}
         nicTotal={0}

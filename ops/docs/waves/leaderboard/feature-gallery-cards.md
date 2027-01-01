@@ -40,11 +40,14 @@ works from the card.
    - current vote total
    - projected vote total only when current and projected values are both numeric and different
    - rater count
-   - optional `Your votes` with wave credit label when viewer rating context exists
+   - your saved vote and its unit if you have a positive or negative vote
 4. In the native app on a touchscreen, tap the card to open drop detail. In a
-   browser, use the card's media or open control. Select `Vote` separately when
-   the action is available.
-5. Select `Load more drops` to fetch the next page.
+   browser, select the artwork to open the submission.
+5. Select **Vote** for your first vote. The button then shows your full
+   amount and unit, such as **You: 13,202 TDH**. Select the button again
+   to edit your vote. When voting closes, the button disappears and
+   **Your votes** shows your amount below the totals.
+6. Select `Load more drops` to fetch the next page.
 
 ## Common Scenarios
 
@@ -79,7 +82,7 @@ works from the card.
 - If projected vote equals current vote, projected vote indicator is hidden.
 - Gallery can show `No drops to show` even when list view has entries, if none of
   the current results include media.
-- `Vote` is hidden when voting UI is not available for the current viewer/drop state.
+- If you can’t vote on a drop, the card hides the voting button.
 
 ## Failure and Recovery
 

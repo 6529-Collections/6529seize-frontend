@@ -598,18 +598,18 @@ export function mergeAirdropsByWallet(
 }
 
 export function buildSubscriptionAirdropSelection(
-  mergedEntries: PhaseAirdrop[],
+  rankedEntries: PhaseAirdrop[],
   remainingEditions: number
 ): { selected: PhaseAirdrop[]; selectedTotal: number } {
   const remaining = Math.max(0, Math.trunc(remainingEditions));
-  if (remaining <= 0 || mergedEntries.length === 0) {
+  if (remaining <= 0 || rankedEntries.length === 0) {
     return { selected: [], selectedTotal: 0 };
   }
 
   let remainingToAllocate = remaining;
   const selected: PhaseAirdrop[] = [];
 
-  for (const entry of mergedEntries) {
+  for (const entry of rankedEntries) {
     if (remainingToAllocate <= 0) break;
     const amount = normalizeAirdropAmount(entry.amount);
     if (amount <= 0) continue;
@@ -622,7 +622,10 @@ export function buildSubscriptionAirdropSelection(
     remainingToAllocate -= allocated;
   }
 
-  return { selected, selectedTotal: remaining - remainingToAllocate };
+  return {
+    selected: mergeAirdropsByWallet(selected),
+    selectedTotal: remaining - remainingToAllocate,
+  };
 }
 
 export function formatLocalDateTime(date: Date): string {

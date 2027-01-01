@@ -25,8 +25,12 @@ jest.mock("@/hooks/isMobileScreen", () => ({
   __esModule: true,
   default: () => false,
 }));
+const mockVoteRules = jest.fn(() => ({
+  canShowVote: true,
+  voteState: "CAN_VOTE",
+}));
 jest.mock("@/hooks/drops/useDropInteractionRules", () => ({
-  useDropInteractionRules: () => ({ canShowVote: true }),
+  useDropInteractionRules: () => mockVoteRules(),
 }));
 jest.mock("@/components/voting", () => ({
   VotingModal: ({ isOpen }: any) => (
@@ -330,6 +334,28 @@ describe("OngoingParticipationDrop", () => {
     expect(
       (mobileMenuProps as { readonly showVoting?: boolean }).showVoting
     ).toBe(false);
+  });
+
+  it("keeps the paused action visible but locks the modal and mobile menu", async () => {
+    const user = userEvent.setup();
+    mockVoteRules.mockReturnValue({ canShowVote: true, voteState: "PAUSED" });
+    try {
+      renderComp({ mobile: true, isVotingControlsLocked: true });
+      expect(footerProps.isVotingControlsLocked).toBe(true);
+      expect(footerProps.isVotingClosed).toBe(false);
+      await user.click(screen.getByTestId("vote-button"));
+      expect(screen.getByTestId("voting-modal")).toHaveAttribute(
+        "data-open",
+        "false"
+      );
+      await user.click(screen.getByTestId("content"));
+      expect(mobileMenuProps.showVoting).toBe(false);
+    } finally {
+      mockVoteRules.mockReturnValue({
+        canShowVote: true,
+        voteState: "CAN_VOTE",
+      });
+    }
   });
 
   it("locks vote actions without marking ratings closed", async () => {

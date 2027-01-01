@@ -527,6 +527,7 @@ describe("UserPageSubscriptions", () => {
         });
         expect(mockCommonApiFetch).toHaveBeenCalledWith({
           endpoint: "subscriptions/consolidation/test-key/airdrop-address",
+          cache: "no-store",
           signal: expect.any(AbortSignal),
         });
         expect(mockCommonApiFetch).not.toHaveBeenCalledWith(
@@ -852,7 +853,13 @@ describe("UserPageSubscriptions", () => {
     it("should ignore a superseded profile request that settles after the current one", async () => {
       const oldUpcoming: { reject?: (error: Error) => void } = {};
       const page = { count: 1, page: 1, next: false, data: [{ id: 1 }] };
-      mockCommonApiFetch.mockImplementation(async ({ endpoint }) => {
+      let deliverySignal: AbortSignal | undefined | null;
+      mockCommonApiFetch.mockImplementation(async ({ endpoint, signal }) => {
+        if (
+          endpoint === "subscriptions/consolidation/test-key/airdrop-address"
+        ) {
+          deliverySignal = signal;
+        }
         if (endpoint.includes("upcoming-memes/test-key")) {
           // Settles only after the newer profile's request and ignores the
           // abort, so the stale failure still reaches the component.
@@ -885,6 +892,7 @@ describe("UserPageSubscriptions", () => {
         );
       });
 
+      expect(deliverySignal?.aborted).toBe(true);
       await act(async () => {
         oldUpcoming.reject?.(new Error("Old profile request failed"));
       });

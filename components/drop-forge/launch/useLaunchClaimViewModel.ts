@@ -31,7 +31,7 @@ import {
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
 import { useDropForgeMintingConfig } from "@/components/drop-forge/drop-forge-config";
 import { useDropForgeLaunch } from "@/hooks/useDropForgeLaunch";
-import { launchCalendarPhases } from "./launch-calendar";
+import { hasPublicQueue, launchCalendarPhases } from "./launch-calendar";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 
 interface UseLaunchClaimViewModelParams {
@@ -107,9 +107,14 @@ export function useLaunchClaimViewModel({
     0,
     Number(manifoldClaim?.remaining ?? 0)
   );
+  const separatePublic = hasPublicQueue(claimId);
   const subscriptionAirdropSectionConfigs = useMemo(() => {
-    return getSubscriptionAirdropSectionConfigs(selectedPhase, locale);
-  }, [locale, selectedPhase]);
+    return getSubscriptionAirdropSectionConfigs(
+      selectedPhase,
+      locale,
+      separatePublic
+    );
+  }, [locale, selectedPhase, separatePublic]);
   const subscriptionAirdropSections = useMemo(
     () =>
       subscriptionAirdropSectionConfigs.map((section) => {
@@ -118,7 +123,7 @@ export function useLaunchClaimViewModel({
         const mergedEntries = mergeAirdropsByWallet(rawEntries);
         const summary = summarizeAirdrops(mergedEntries);
         const capped = buildSubscriptionAirdropSelection(
-          mergedEntries,
+          separatePublic ? (rawEntries ?? []) : mergedEntries,
           remainingEditionsForSubscriptions
         );
 
@@ -136,6 +141,7 @@ export function useLaunchClaimViewModel({
       }),
     [
       subscriptionAirdropSectionConfigs,
+      separatePublic,
       subscriptionAirdropsByPhase,
       subscriptionAirdropsLoadingByPhase,
       subscriptionAirdropsErrorByPhase,

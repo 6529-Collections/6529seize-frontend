@@ -1,5 +1,6 @@
 "use client";
 
+import { SavedVote } from "@/components/voting/ViewerVote";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import {
@@ -128,9 +129,6 @@ export default function ApprovalDropVoteSummary({
     kind: approvalStatus.kind,
     subtle,
   });
-  const userVote = drop.context_profile_context?.rating ?? 0;
-  const hasUserVoted = userVote !== 0;
-  const userVoteClass = userVote < 0 ? "tw-text-rose-400" : "tw-text-iron-50";
   const votingLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
   const totalVoteClass = current < 0 ? "tw-text-rose-400" : "tw-text-iron-50";
 
@@ -286,21 +284,7 @@ export default function ApprovalDropVoteSummary({
           </div>
         )}
 
-        {showUserVote && hasUserVoted && (
-          <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1.5">
-            <span className="tw-min-w-0">
-              <span className="tw-font-normal tw-text-iron-400">
-                {t(locale, "waves.myVotes.yourVotes")}:{" "}
-              </span>
-              <span
-                className={`tw-whitespace-nowrap tw-font-mono tw-font-medium ${userVoteClass}`}
-              >
-                {formatVoteNumber(locale, userVote, "exceptZero")}
-              </span>{" "}
-              <span className={userVoteClass}>{votingLabel}</span>
-            </span>
-          </div>
-        )}
+        {showUserVote && <SavedVote drop={drop} />}
       </div>
     );
   }
@@ -340,19 +324,7 @@ export default function ApprovalDropVoteSummary({
         </div>
       )}
 
-      {showUserVote && hasUserVoted && (
-        <div className="tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-leading-5">
-          <span className="tw-whitespace-nowrap">
-            <span className="tw-font-normal tw-text-iron-400">
-              {t(locale, "waves.myVotes.yourVotes")}:{" "}
-            </span>
-            <span className={`tw-font-mono tw-font-medium ${userVoteClass}`}>
-              {formatVoteNumber(locale, userVote, "exceptZero")}
-            </span>{" "}
-            <span className={userVoteClass}>{votingLabel}</span>
-          </span>
-        </div>
-      )}
+      {showUserVote && <SavedVote drop={drop} />}
     </div>
   );
 }

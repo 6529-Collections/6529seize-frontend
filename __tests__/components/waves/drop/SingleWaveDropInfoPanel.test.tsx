@@ -60,6 +60,11 @@ jest.mock("@/hooks/drops/useDropInteractionRules", () => ({
   useDropInteractionRules: (drop: any) => mockUseDropInteractionRules(drop),
 }));
 
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useWavesMovePhase"),
+  useWavesPausedReason: () => "Paused for the move to the 6529 Network.",
+}));
+
 const baseDrop: any = {
   id: "drop-1",
   author: { id: "A" },
@@ -157,9 +162,14 @@ describe("SingleWaveDropInfoPanel", () => {
     expect(screen.queryByTestId("collaboration-panel")).not.toBeInTheDocument();
   });
 
-  it("shows Vote and opens the modal when voting is unlocked", () => {
-    render(<SingleWaveDropInfoPanel drop={baseDrop} />);
+  it("opens Vote when the viewer has no vote", () => {
+    render(
+      <SingleWaveDropInfoPanel
+        drop={{ ...baseDrop, context_profile_context: { rating: 0 } }}
+      />
+    );
 
+    expect(screen.queryByText("Your votes:")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Vote" }));
 
     expect(screen.getByTestId("voting-modal")).toHaveAttribute(
@@ -168,25 +178,54 @@ describe("SingleWaveDropInfoPanel", () => {
     );
   });
 
+  it.each([
+    [5, "5"],
+    [-1234, "-1,234"],
+    [123456789, "123,456,789"],
+  ] as const)(
+    "shows vote %i under the total until reset",
+    (rating, formatted) => {
+      const { rerender } = render(
+        <SingleWaveDropInfoPanel
+          drop={{ ...baseDrop, context_profile_context: { rating } }}
+        />
+      );
+      expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
+        `Your votes: ${formatted} Rep`
+      );
+      expect(screen.getByRole("button", { name: "Edit vote" })).toBeVisible();
+
+      rerender(
+        <SingleWaveDropInfoPanel
+          drop={{ ...baseDrop, context_profile_context: { rating: 0 } }}
+        />
+      );
+      expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
+      expect(screen.queryByText("Your votes:")).not.toBeInTheDocument();
+    }
+  );
+
   it("hides Vote and keeps the modal closed when voting is locked", () => {
     render(
       <SingleWaveDropInfoPanel drop={baseDrop} isVotingControlsLocked={true} />
     );
 
     expect(
-      screen.queryByRole("button", { name: "Vote" })
+      screen.queryByRole("button", { name: /vote/i })
     ).not.toBeInTheDocument();
     expect(screen.getByTestId("voting-modal")).toHaveAttribute(
       "data-open",
       "false"
     );
-    expect(screen.queryByText("Your votes:")).not.toBeInTheDocument();
+    expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
+      "5 Rep"
+    );
   });
 
   it("closes an open modal when voting becomes locked", () => {
     const { rerender } = render(<SingleWaveDropInfoPanel drop={baseDrop} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Vote" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit vote" }));
     expect(screen.getByTestId("voting-modal")).toHaveAttribute(
       "data-open",
       "true"
@@ -202,11 +241,40 @@ describe("SingleWaveDropInfoPanel", () => {
     );
   });
 
+  it.each([true, false])(
+    "explains a pause with the wave lock set to %s",
+    (locked) => {
+      mockUseDropInteractionRules.mockReturnValue({
+        canShowVote: true,
+        voteState: "PAUSED",
+      });
+      render(
+        <SingleWaveDropInfoPanel
+          drop={baseDrop}
+          isVotingControlsLocked={locked}
+        />
+      );
+      const button = screen.getByRole("button", {
+        name: "Edit vote",
+      });
+      expect(button).toBeDisabled();
+      expect(screen.getByText(/Paused for the move/)).toBeVisible();
+      expect(button).toHaveAccessibleDescription(
+        "Paused for the move to the 6529 Network."
+      );
+      fireEvent.click(button);
+      expect(screen.getByTestId("voting-modal")).toHaveAttribute(
+        "data-open",
+        "false"
+      );
+    }
+  );
+
   it("treats a closed approval wave as voting ended for the summary", () => {
     render(<SingleWaveDropInfoPanel drop={baseDrop} isVotingClosed={true} />);
 
     expect(
-      screen.queryByRole("button", { name: "Vote" })
+      screen.queryByRole("button", { name: /vote/i })
     ).not.toBeInTheDocument();
     expect(screen.getByText("Your votes:")).toBeInTheDocument();
   });

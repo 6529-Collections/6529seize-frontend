@@ -1,3 +1,4 @@
+import { SavedVote } from "@/components/voting/ViewerVote";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import DropLargestVote from "@/components/waves/drop/DropLargestVote";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
@@ -6,7 +7,7 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import "@/i18n/namespaces/wave-thread";
-import { t, tRich } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
@@ -21,22 +22,16 @@ const MemesLeaderboardDropVoteSummary: React.FC<
   MemesLeaderboardDropVoteSummaryProps
 > = ({ drop, voteButton }) => {
   const locale = useBrowserLocale();
+  const hasVoteButton = Boolean(voteButton);
   const current = drop.rating;
   const projected = drop.rating_prediction;
   const creditType = drop.wave.voting_credit_type;
   const topVoters = drop.top_raters.slice(0, 3);
-  const userContext = drop.context_profile_context;
   const isPositive = current >= 0;
-
-  // Check if user has voted
-  const hasUserVoted =
-    userContext?.rating !== undefined && userContext?.rating !== 0;
-  const userVote = userContext?.rating ?? 0;
 
   return (
     <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-items-center tw-gap-x-4 tw-gap-y-1 @[700px]:tw-grid-cols-[minmax(0,1fr)_auto]">
-      {/* Left side: Vote counts + User vote (on large) */}
-      <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-2 tw-text-sm">
+      <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-x-2 tw-gap-y-1 tw-text-sm">
         <span
           data-wave-typography="preserve"
           className={`tw-text-body tw-font-semibold tw-tabular-nums tw-leading-5 tw-tracking-identity ${
@@ -66,22 +61,16 @@ const MemesLeaderboardDropVoteSummary: React.FC<
             {t(locale, "waves.leaderboard.voteSummary.total", { creditType })}
           </span>
         </div>
-        {/* User vote badge - hidden on small containers */}
-        {hasUserVoted && (
-          <span className="tw-ml-3 tw-hidden tw-border-b-0 tw-border-l tw-border-r-0 tw-border-t-0 tw-border-solid tw-border-white/10 tw-pl-3 tw-font-mono tw-text-xs tw-text-iron-500 @[500px]:tw-inline">
-            {tRich(locale, "waves.leaderboard.voteSummary.yourVote", {
-              vote: (
-                <span key="user-vote" className="tw-font-bold tw-text-white">
-                  {formatInteger(locale, userVote)}
-                </span>
-              ),
-            })}
-          </span>
+        {!hasVoteButton && (
+          <SavedVote
+            drop={drop}
+            className="tw-border-0 tw-border-solid tw-border-white/10 @[500px]:tw-ms-3 @[500px]:tw-border-s @[500px]:tw-ps-3"
+          />
         )}
       </div>
 
       {/* Keep voters and voting centered together, above the secondary summary. */}
-      <div className="tw-flex tw-items-center tw-justify-between tw-gap-4 @[700px]:tw-justify-end">
+      <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-4 @[700px]:tw-justify-end">
         <div className="tw-flex tw-items-center tw-gap-2">
           {topVoters.length > 0 && (
             <div className="tw-flex tw-items-center -tw-space-x-2">

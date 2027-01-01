@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { t } from "@/i18n/messages";
+import ProfileLevelScale from "../ProfileLevelScale";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
@@ -33,20 +35,55 @@ import {
 
 const DAY_MS = 86_400_000;
 
-/**
- * The chain's last counted TDH day, as "Thu 10 Dec", from the identity's
- * level. Only while 6529.io's TDH is the chain's figure for that day, so
- * the day named is the day of the figure shown; null otherwise, before
- * the page has hydrated, or without a chain identity.
- */
-function useTdhDay(profile: ApiIdentity, locale: MessageLocale): string | null {
-  const ready = useHasHydrated();
-  const identity = useChainIdentityOf(profile);
-  const level = identity.data?.level;
+/** The day and the amount are a single observation. A real zero is valid. */
+function chainObservation(
+  level: { readonly tdh?: string; readonly tdhDay?: number } | null | undefined
+) {
   const day = level?.tdhDay;
-  if (!ready || typeof day !== "number") return null;
-  if (level?.tdh !== String(profile.tdh)) return null;
-  return weekdayDate(locale, day * DAY_MS, false);
+  if (
+    day === undefined ||
+    !Number.isSafeInteger(day) ||
+    day < 1 ||
+    day > 100_000_000 ||
+    !level?.tdh ||
+    !/^\d+$/.test(level.tdh)
+  )
+    return null;
+  const amount = Number(level.tdh);
+  return Number.isSafeInteger(amount) ? { day, amount } : null;
+}
+
+function useDelayedTdh(
+  day: number | undefined,
+  refetch: (options: { cancelRefetch: false }) => unknown
+) {
+  // Reuse an in-flight query. New function identities must not restart the timer.
+  const refresh = useEffectEvent(() => {
+    void refetch({ cancelRefetch: false });
+  });
+  const [today, setToday] = useState(() => Math.floor(Date.now() / DAY_MS));
+  useEffect(() => {
+    if (day === undefined) return;
+    let retryMinutes = 1;
+    let timer: number | undefined;
+    const tick = () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      const current = Math.floor(Date.now() / DAY_MS);
+      setToday(current);
+      const late = day < current;
+      if (late) refresh();
+      timer = window.setTimeout(tick, retryMinutes * 60_000);
+      if (late) retryMinutes = Math.min(5, retryMinutes * 2);
+    };
+    tick();
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      document.removeEventListener("visibilitychange", tick);
+      window.clearTimeout(timer);
+    };
+  }, [day]);
+  return day !== undefined && day < today;
 }
 
 /**
@@ -56,10 +93,9 @@ function useTdhDay(profile: ApiIdentity, locale: MessageLocale): string | null {
  * when the chain names none, so the row never moves.
  */
 function useTdhDayNames(
-  profile: ApiIdentity,
+  asks: boolean,
   locale: MessageLocale
 ): WeekdayDateNames | undefined {
-  const asks = readsChain() && walletsOf(profile).length > 0;
   return useMemo(
     () => (asks ? weekdayDateNames(locale) : undefined),
     [asks, locale]
@@ -108,7 +144,9 @@ export default function UserPageHeaderStats({
   profile,
   handleOrWallet,
   followersCount,
+  compact = false,
 }: {
+  readonly compact?: boolean;
   readonly profile: ApiIdentity;
   readonly handleOrWallet: string;
   readonly followersCount: number | null;
@@ -117,37 +155,95 @@ export default function UserPageHeaderStats({
   const [isFollowersModalOpen, setIsFollowersModalOpen] = useState(false);
   const routeHandle = sanitizeRouteSegment(handleOrWallet);
   const raters = useRaters(routeHandle);
-  const tdhDay = useTdhDay(profile, locale);
-  const tdhDayNames = useTdhDayNames(profile, locale);
+  const outlet = useRef<HTMLDivElement>(null);
+  const ready = useHasHydrated();
+  const identity = useChainIdentityOf(profile, "finalized");
+  // A wallet can move to another identity while this profile stays open.
+  const observed =
+    ready &&
+    (!profile.chain_id ||
+      profile.chain_id.toLowerCase() ===
+        identity.data?.principalId.toLowerCase())
+      ? (identity.data ?? null)
+      : null;
+  const observation = chainObservation(observed?.level);
+  const delayed = useDelayedTdh(observation?.day, identity.refetch);
+  const tdhDay = observation
+    ? weekdayDate(locale, observation.day * DAY_MS, false)
+    : null;
+  const readsIdentity = readsChain() && walletsOf(profile).length > 0;
+  const tdhDayNames = useTdhDayNames(readsIdentity, locale);
 
-  if (!routeHandle) {
-    return null;
-  }
+  const level = (
+    <ProfileLevelScale
+      key={profile.id ?? handleOrWallet}
+      profile={profile}
+      observed={readsIdentity ? observed : null}
+      outlet={outlet}
+      summary={compact ? { handle: routeHandle } : undefined}
+    />
+  );
+  if (!routeHandle) return level;
 
-  return (
-    <div className="tw-w-full">
-      <UserStatsRow
-        profileHeader
-        locale={locale}
-        handle={routeHandle}
-        tdh={profile.tdh}
-        tdh_rate={profile.tdh_rate}
-        rep={profile.rep}
-        cic={profile.cic}
-        followersCount={followersCount}
-        followingStat={<UserPageFollowing profileId={profile.id} />}
-        onFollowersClick={() => setIsFollowersModalOpen(true)}
-        size={UserStatsRowSize.MEDIUM}
-        rateClassName="tw-text-meta tw-leading-4"
-        raters={raters}
-        tdhDay={tdhDay}
-        tdhDayNames={tdhDayNames}
-      />
-      <UserPageFollowersModal
-        profileId={profile.id}
-        isOpen={isFollowersModalOpen}
-        onClose={() => setIsFollowersModalOpen(false)}
-      />
+  const stats = (
+    <div
+      data-profile-stats={compact ? "" : "split"}
+      className={
+        compact
+          ? "tw-mt-4 tw-min-w-0 tw-@container"
+          : "tw-col-start-1 tw-mt-[34px] tw-min-w-0 tw-self-start"
+      }
+    >
+      <div className="tw-w-full">
+        <UserStatsRow
+          profileHeader
+          summary={compact}
+          locale={locale}
+          handle={routeHandle}
+          tdh={observation?.amount ?? profile.tdh}
+          tdh_rate={
+            observation && observation.amount !== profile.tdh
+              ? 0
+              : profile.tdh_rate
+          }
+          rep={profile.rep}
+          cic={profile.cic}
+          followersCount={followersCount}
+          followingStat={<UserPageFollowing profileId={profile.id} />}
+          onFollowersClick={() => setIsFollowersModalOpen(true)}
+          size={UserStatsRowSize.MEDIUM}
+          raters={raters}
+          tdhDay={tdhDay}
+          tdhDayNames={tdhDayNames}
+        />
+        <div role="status" aria-atomic="true">
+          {delayed && observation && (
+            <p className="tw-mb-0 tw-mt-2 tw-text-xs tw-text-iron-400">
+              {t(locale, "user.collected.filters.sort.tdh")} ·{" "}
+              {t(locale, "subscriptions.coverage.summary.lastUpdated", {
+                time: weekdayDate(locale, observation.day * DAY_MS),
+              })}
+            </p>
+          )}
+        </div>
+        <UserPageFollowersModal
+          profileId={profile.id}
+          isOpen={isFollowersModalOpen}
+          onClose={() => setIsFollowersModalOpen(false)}
+        />
+      </div>
     </div>
+  );
+  return (
+    <>
+      {stats}
+      {level}
+      {!compact && (
+        <div
+          className="tw-col-span-full tw-min-w-0 empty:tw-hidden"
+          ref={outlet}
+        />
+      )}
+    </>
   );
 }

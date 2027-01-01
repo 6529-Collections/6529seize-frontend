@@ -151,7 +151,7 @@ function readHeader(
   nowMs: number | null
 ): NetworkHeader {
   const header = struct(value, HEADER_FIELDS);
-  uint(header["ruleVersion"], 32);
+  const ruleVersion = uint(header["ruleVersion"], 32);
   const principal = word(header["principal"]);
   const keyId = word(header["keyId"]);
   const walletWord = `0x${"00".repeat(12)}${wallet.slice(2).toLowerCase()}`;
@@ -182,6 +182,7 @@ function readHeader(
         notBefore <= BigInt(nowMs) + MAX_START_AHEAD_MS));
   if (!ok) return fail();
   return {
+    ruleVersion,
     principal: principalZero ? null : principal,
     nonceLane,
     maxFee,
@@ -213,7 +214,7 @@ function readBody(
     case "IdentityCreate":
       return identityCreate(body);
     case "HandleClaim":
-      return handleClaim(body);
+      return handleClaim(body, header.ruleVersion);
     case "ProfileReplace":
       return profileReplace(body);
     case "RatingSet":

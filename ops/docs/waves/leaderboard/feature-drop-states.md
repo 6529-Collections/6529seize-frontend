@@ -42,8 +42,15 @@ This page covers:
 - On phones, a Main Stage submission shows the title, artist and submission details,
   vote totals, then the description below the artwork. Use **Read more** to
   expand descriptions longer than five lines or **Show less** to collapse them.
-- When the inline **Vote** button is available, scrolling its card above the
-  header brings up the same **Vote** action and full totals at the bottom.
+- Select **Vote** to open the form. After you vote, the button shows your
+  full amount and unit, such as **You: 13,202 TDH**. Select the amount
+  to edit it. Resetting to zero brings back **Vote**.
+- When you open a submission, **Your votes** appears below the total.
+  Select **Edit vote** to change your vote.
+- When voting closes, you can still see your saved amount by the totals.
+  The vote button disappears.
+- On a phone, scroll past the vote totals on a Main Stage submission to
+  see the same totals, saved amount and action at the bottom of the screen.
   Scroll back to the inline card to hide the bottom bar.
 - Completed submission cards retain their score and voter summary. Select the
   voter count to inspect voters or the vote log; voting remains closed.

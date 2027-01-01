@@ -507,8 +507,6 @@
     "__tests__/components/waves/drops/participation/ParticipationDropHeader.test.tsx": 1,
     "__tests__/components/waves/drops/participation/ParticipationDropMetadata.test.tsx": 1,
     "__tests__/components/waves/drops/participation/ParticipationDropRatings.test.tsx": 2,
-    "__tests__/components/waves/drops/participation/ratings/ParticipationDropRatingsContainer.test.tsx": 1,
-    "__tests__/components/waves/drops/participation/ratings/ParticipationDropRatingsUserSection.test.tsx": 3,
     "__tests__/components/waves/drops/participation/ratings/ParticipationDropRatingsVoterSection.test.tsx": 1,
     "__tests__/components/waves/drops/participation/ratings/tooltips/VoteBreakdownTooltip.test.tsx": 3,
     "__tests__/components/waves/drops/poll/WaveDropPoll.test.tsx": 1,

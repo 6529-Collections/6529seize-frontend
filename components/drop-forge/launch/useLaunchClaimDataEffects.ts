@@ -1,3 +1,5 @@
+import { hasPublicQueue } from "@/components/drop-forge/launch/launch-calendar";
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -453,7 +455,7 @@ export function useLaunchClaimDataEffects({
 
   useEffect(() => {
     if (!hasWallet || !canAccessLaunchPage) return;
-    if (selectedPhase !== "phase0") return;
+    if (selectedPhase !== "phase0" || claim?.claim_id !== claimId) return;
     if (artistAirdrops !== null && teamAirdrops !== null) return;
 
     let cancelled = false;
@@ -462,7 +464,9 @@ export function useLaunchClaimDataEffects({
 
     Promise.all([
       getDistributionAirdropsArtist(MEMES_CONTRACT, claimId),
-      getDistributionAirdropsTeam(MEMES_CONTRACT, claimId),
+      claim.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum
+        ? Promise.resolve([])
+        : getDistributionAirdropsTeam(MEMES_CONTRACT, claimId),
     ])
       .then(([artist, team]) => {
         if (cancelled) return;
@@ -487,6 +491,8 @@ export function useLaunchClaimDataEffects({
     hasWallet,
     canAccessLaunchPage,
     selectedPhase,
+    claim?.claim_id,
+    claim?.airdrop_policy,
     artistAirdrops,
     teamAirdrops,
     claimId,
@@ -567,7 +573,13 @@ export function useLaunchClaimDataEffects({
       }
     };
 
-    if (selectedPhase === "phase0" || selectedPhase === "phase1") {
+    const separatePublic = hasPublicQueue(claimId);
+    if (
+      selectedPhase === "phase0" ||
+      selectedPhase === "phase1" ||
+      (separatePublic &&
+        (selectedPhase === "phase2" || selectedPhase === "publicphase"))
+    ) {
       maybeFetch(
         selectedPhase,
         selectedPhaseHasSubscriptionAirdrops,
@@ -592,6 +604,7 @@ export function useLaunchClaimDataEffects({
     hasWallet,
     canAccessLaunchPage,
     selectedPhase,
+    claimId,
     selectedPhaseHasSubscriptionAirdrops,
     selectedPhaseSubscriptionAirdropsLoading,
     publicPhaseHasSubscriptionAirdrops,

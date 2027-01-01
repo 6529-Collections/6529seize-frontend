@@ -48,6 +48,7 @@
   "dropForge.feedback.notLoaded": "Claim details are not loaded yet.",
   "dropForge.feedback.missingEdition": "Enter a valid edition size.",
   "dropForge.feedback.missingMetadata": "Add a metadata location before continuing.",
+  "dropForge.feedback.selectAirdropPhase": "Select an airdrop phase before sending.",
   "dropForge.feedback.missingPhase": "Phase configuration was not found.",
   "dropForge.feedback.invalidDates": "Enter valid local start and end dates.",
   "dropForge.feedback.dateOrder": "Set the phase end after the phase start.",

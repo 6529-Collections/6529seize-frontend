@@ -8,6 +8,7 @@ import DropListItemContentMedia from "@/components/drops/view/item/content/media
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import CommonDropdownItemsMobileWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper";
 import { MobileVotingModal, VotingModal } from "@/components/voting";
+import { useDropVoting } from "@/components/voting/useDropVoting";
 import VotingModalButton from "@/components/voting/VotingModalButton";
 import { DropLocation } from "@/components/waves/drops/Drop";
 import { AdditionalActionPromiseBadge } from "@/components/waves/drops/AdditionalActionPromiseBadge";
@@ -24,7 +25,6 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { ImageScale } from "@/helpers/image.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { getDropPreviewImageUrl } from "@/helpers/waves/drop.helpers";
-import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useLongPressInteraction from "@/hooks/useLongPressInteraction";
@@ -47,6 +47,8 @@ import MemesLeaderboardDropVoteSummary from "./MemesLeaderboardDropVoteSummary";
 interface MemesLeaderboardDropProps {
   readonly drop: ExtendedDrop;
   readonly onDropClick: (drop: ExtendedDrop) => void;
+  readonly isVotingClosed?: boolean | undefined;
+  readonly isVotingControlsLocked?: boolean | undefined;
   readonly onVoteClick?: ((drop: ExtendedDrop) => void) | undefined;
   readonly wave?: ApiWave | undefined;
   readonly location?: DropLocation | undefined;
@@ -67,14 +69,21 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
   drop,
   onDropClick,
   onVoteClick,
+  isVotingClosed = false,
+  isVotingControlsLocked = false,
   wave,
   location = DropLocation.WAVE,
   onSourceDropDeleted,
 }) => {
   const isMobileScreen = useIsMobileScreen();
   const isTabletOrSmaller = useMediaQuery("(max-width: 1023px)");
-  const { canDelete } = useDropInteractionRules(drop);
-  const [isVotingModalOpen, setIsVotingModalOpen] = useState<boolean>(false);
+  const {
+    canDelete,
+    canShowVotingAction,
+    isVotingOpen,
+    openVoting,
+    closeVoting,
+  } = useDropVoting(drop, isVotingClosed, isVotingControlsLocked);
   const [isResubmitModalOpen, setIsResubmitModalOpen] =
     useState<boolean>(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
@@ -342,17 +351,19 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
                   <MemesLeaderboardDropVoteSummary
                     drop={drop}
                     voteButton={
-                      <VotingModalButton
-                        drop={drop}
-                        variant="leaderboardVote"
-                        onClick={() => {
-                          if (onVoteClick) {
-                            onVoteClick(drop);
-                            return;
-                          }
-                          setIsVotingModalOpen(true);
-                        }}
-                      />
+                      canShowVotingAction && (
+                        <VotingModalButton
+                          drop={drop}
+                          variant="summaryVote"
+                          onClick={() => {
+                            if (onVoteClick) {
+                              onVoteClick(drop);
+                              return;
+                            }
+                            openVoting();
+                          }}
+                        />
+                      )
                     }
                   />
                 </div>
@@ -363,14 +374,14 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
               (isMobileScreen ? (
                 <MobileVotingModal
                   drop={drop}
-                  isOpen={isVotingModalOpen}
-                  onClose={() => setIsVotingModalOpen(false)}
+                  isOpen={isVotingOpen}
+                  onClose={closeVoting}
                 />
               ) : (
                 <VotingModal
                   drop={drop}
-                  isOpen={isVotingModalOpen}
-                  onClose={() => setIsVotingModalOpen(false)}
+                  isOpen={isVotingOpen}
+                  onClose={closeVoting}
                 />
               ))}
           </MemesLeaderboardDropCard>

@@ -5,7 +5,7 @@ import ContentModerationDropActions from "@/components/content-moderation/Conten
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
 import { VotingModal } from "@/components/voting";
 import VotingModalButton from "@/components/voting/VotingModalButton";
-import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { useDropVoting } from "@/components/voting/useDropVoting";
 import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
 import { isDropCardSurfaceClick } from "@/components/waves/drops/isDropCardSurfaceClick";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
@@ -19,7 +19,6 @@ import {
   type DropContentPresentation,
 } from "@/components/waves/drops/dropContentPresentation";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useLongPressInteraction from "@/hooks/useLongPressInteraction";
@@ -60,14 +59,13 @@ export const DefaultWaveLeaderboardDrop: React.FC<
   mediaContainerHeightClassName,
   contentPresentation = "default",
 }) => {
-  const { canShowVote, canDelete } = useDropInteractionRules(drop);
-  const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
-  const canShowVotingAction = canShowVote && !isVotingActionLocked;
   const {
-    isOpen: isVoteModalOpen,
-    open: openVoteModal,
-    close: closeVoteModal,
-  } = useVotingModalState(isVotingActionLocked);
+    canDelete,
+    canShowVotingAction,
+    isVotingOpen,
+    openVoting,
+    closeVoting,
+  } = useDropVoting(drop, isVotingClosed, isVotingControlsLocked);
   const { hasTouchScreen } = useDeviceInfo();
   const isMobileScreen = useIsMobileScreen();
   const [isReportOpen, setIsReportOpen] = React.useState(false);
@@ -138,7 +136,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
       onVoteClick(drop);
       return;
     }
-    openVoteModal();
+    openVoting();
   };
 
   const openDrop = React.useCallback(() => {
@@ -206,7 +204,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
             <div
               className={`tw-flex tw-justify-between tw-gap-x-2 ${
                 isProposalCard
-                  ? "tw-relative tw-ml-[-3.25rem] tw-mt-1 tw-w-[calc(100%+3.25rem)] tw-flex-row tw-items-center tw-pl-[3.25rem] tw-pt-3"
+                  ? "tw-relative tw-ml-[-3.25rem] tw-mt-1 tw-w-[calc(100%+3.25rem)] tw-flex-row tw-flex-wrap tw-items-center tw-pl-[3.25rem] tw-pt-3"
                   : "tw-mt-3 tw-w-full tw-flex-col tw-space-y-3 @[700px]:tw-flex-row @[700px]:tw-items-center @[700px]:tw-space-y-0"
               }`}
             >
@@ -222,6 +220,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
                 }`}
               >
                 <WaveLeaderboardDropRaters
+                  showUserVote={!canShowVotingAction}
                   drop={drop}
                   winningThreshold={winningThreshold}
                   winningThresholdMinDurationMs={winningThresholdMinDurationMs}
@@ -232,7 +231,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
               <div
                 className={`tw-flex tw-items-center tw-justify-end tw-gap-1.5 ${
                   isProposalCard
-                    ? "tw-ml-auto tw-w-auto tw-flex-shrink-0"
+                    ? "tw-ms-auto tw-w-auto tw-max-w-full tw-flex-shrink-0"
                     : "tw-w-full tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-4 @[700px]:tw-ml-auto @[700px]:tw-w-auto @[700px]:tw-border-t-0 @[700px]:tw-pt-0"
                 }`}
                 onClick={(e) => e.stopPropagation()}
@@ -255,8 +254,8 @@ export const DefaultWaveLeaderboardDrop: React.FC<
       {!onVoteClick && (
         <VotingModal
           drop={drop}
-          isOpen={isVoteModalOpen}
-          onClose={closeVoteModal}
+          isOpen={isVotingOpen}
+          onClose={closeVoting}
           preferMobile={isMobileScreen}
         />
       )}

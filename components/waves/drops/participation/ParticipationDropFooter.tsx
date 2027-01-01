@@ -1,7 +1,9 @@
 "use client";
 
+import { getViewerVote } from "@/components/voting/ViewerVote";
 import MemeDropVoteStats from "@/components/memes/drops/meme-participation-drop/MemeDropVoteStats";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
+import { DropVoteState } from "@/hooks/drops/types";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { Children, type ReactNode } from "react";
 import WaveDropReactions from "../WaveDropReactions";
@@ -36,10 +38,16 @@ export default function ParticipationDropFooter({
   isVotingClosed = false,
   isVotingControlsLocked = false,
 }: ParticipationDropFooterProps) {
-  const { canShowVote } = useDropInteractionRules(drop);
-  const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
-  const canShowVoting = canShowVote && !isVotingActionLocked;
-  const hasRatings = drop.raters_count > 0 || Boolean(drop.competition_id);
+  const { canShowVote, voteState } = useDropInteractionRules(drop);
+  // A paused button still carries the saved amount and the reason it is disabled.
+  const canShowVoting =
+    canShowVote &&
+    !isVotingClosed &&
+    (!isVotingControlsLocked || voteState === DropVoteState.PAUSED);
+  const hasRatings =
+    drop.raters_count > 0 ||
+    Boolean(drop.competition_id) ||
+    getViewerVote(drop).hasVote;
   const hasWinningThreshold =
     typeof winningThreshold === "number" && winningThreshold > 0;
   const shouldShowRatings = hasRatings || hasWinningThreshold;
@@ -74,10 +82,16 @@ export default function ParticipationDropFooter({
       "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-3";
   }
 
+  const actionWithVoters =
+    Boolean(drop.competition_id) && shouldShowVoteFooter && hasVoteAction;
   const ratings = drop.competition_id ? (
-    <MemeDropVoteStats drop={drop} />
+    <MemeDropVoteStats
+      drop={drop}
+      voteAction={actionWithVoters ? normalizedVoteAction : null}
+    />
   ) : (
     <ParticipationDropRatings
+      showUserVote={!shouldShowVoteFooter || !hasVoteAction}
       drop={drop}
       rank={drop.rank}
       winningThreshold={winningThreshold}
@@ -130,7 +144,7 @@ export default function ParticipationDropFooter({
               </div>
             )}
 
-            {hasVoteAction && (
+            {hasVoteAction && !actionWithVoters && (
               <div
                 className={
                   useInlineVotingLayout

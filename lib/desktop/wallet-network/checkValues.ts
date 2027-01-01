@@ -184,6 +184,7 @@ export interface BodyResult {
 }
 
 export interface NetworkHeader {
+  readonly ruleVersion: bigint;
   /** The identity the change is for; null for principal zero. */
   readonly principal: Hex | null;
   readonly nonceLane: bigint;

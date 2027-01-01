@@ -46,7 +46,7 @@ describe('MemeDropVoteStats', () => {
   it('renders totals and user vote', () => {
     render(<MemeDropVoteStats drop={drop} />);
     expect(screen.getByText('10')).toBeInTheDocument();
-    expect(screen.getByText('Your vote:')).toBeInTheDocument();
+    expect(screen.getByText('Your votes:')).toBeInTheDocument();
     expect(screen.getByRole('img')).toHaveAttribute('src', 'img');
     expect(
       screen.getByRole("button", {

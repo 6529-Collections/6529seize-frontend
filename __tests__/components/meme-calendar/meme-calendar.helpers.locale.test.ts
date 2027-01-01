@@ -14,9 +14,9 @@ jest.mock("@/services/api/memes-minting-claims-api", () => ({
 }));
 
 /**
- * Mint wall-clock times are defined in Europe/Athens (EET = UTC+2 in winter,
- * EEST = UTC+3 in summer): the mint opens at 17:40 and the public phase ends
- * at 17:00 the next day. The conversion to UTC instants must not depend on the
+ * Before 2027, mints opened at 17:40 Athens and closed at 17:00 the next
+ * day. From 2027, they open at 15:40 UTC and last 24 hours.
+ * The schedule in either period must be independent of the
  * browser's default locale, which controls digit shape and separators such as
  * "17.40" (fi-FI, da-DK, id-ID) or Arabic-Indic digits (ar-EG, fa-IR).
  */
@@ -101,8 +101,8 @@ const DAY_CASES: readonly DayCase[] = [
   { label: "mid winter", day: [2027, 0, 4], athensOffsetHours: EET },
 ];
 
-// Mint window end = 17:00 Athens on the day after the mint day, so the offset
-// that matters is the one in force on that following day.
+// Historical mints close at 17:00 Athens on the following day. From 2027
+// every window closes at 15:40 UTC, even across a daylight saving change.
 const END_CASES: ReadonlyArray<{
   readonly label: string;
   readonly day: DayCase["day"];
@@ -136,22 +136,22 @@ const END_CASES: ReadonlyArray<{
   {
     label: "Sat 2027-03-13 (US DST starts overnight)",
     day: [2027, 2, 13],
-    endUtc: "2027-03-14T15:00:00.000Z",
+    endUtc: "2027-03-14T15:40:00.000Z",
   },
   {
     label: "Fri 2027-03-26",
     day: [2027, 2, 26],
-    endUtc: "2027-03-27T15:00:00.000Z",
+    endUtc: "2027-03-27T15:40:00.000Z",
   },
   {
     label: "Sat 2027-03-27 (DST starts overnight)",
     day: [2027, 2, 27],
-    endUtc: "2027-03-28T14:00:00.000Z",
+    endUtc: "2027-03-28T15:40:00.000Z",
   },
   {
     label: "Sun 2027-03-28",
     day: [2027, 2, 28],
-    endUtc: "2027-03-29T14:00:00.000Z",
+    endUtc: "2027-03-29T15:40:00.000Z",
   },
   {
     label: "Sat 2026-03-28 (EU DST starts overnight)",
@@ -542,16 +542,16 @@ describe("meme calendar zone conversion is independent of the browser locale", (
     });
 
     it.each(DAY_CASES)(
-      "starts the mint at 17:40 Athens on $label",
+      "keeps the scheduled opening on $label",
       ({ day, athensOffsetHours }) => {
         expect(mintStartInstantUtcForMintDay(utcDay(day)).toISOString()).toBe(
-          utc(day, 17 - athensOffsetHours, 40)
+          utc(day, day[0] >= 2027 ? 15 : 17 - athensOffsetHours, 40)
         );
       }
     );
 
     it.each(END_CASES)(
-      "ends the window at 17:00 Athens the day after $label",
+      "closes at the scheduled time the day after $label",
       ({ day, endUtc }) => {
         expect(mintEndInstantUtcForMintDay(utcDay(day)).toISOString()).toBe(
           endUtc

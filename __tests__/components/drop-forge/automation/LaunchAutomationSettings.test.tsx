@@ -199,10 +199,26 @@ it("converts summer mint schedules and includes the date when a local time cross
     "Asia/Nicosia"
   );
   const tokyo = getLaunchHelpClock("en-US", schedule.mintStart, "Asia/Tokyo");
+  expect(schedule.rows[3].mint).toBeNull();
   expect(utc.time(schedule.rows[0].watch)).toBe("14:20");
   expect(cyprus.time(schedule.rows[0].watch)).toBe("17:20");
   expect(tokyo.time(schedule.rows[3].watch)).toBe("01:22 · Jul 7, 2026");
 });
+
+it.each(["2027-01-01", "2027-07-02"])(
+  "shows the Public transition, opening and readiness check separately on %s",
+  (day) => {
+    const schedule = getLaunchAutomationHelpSchedule(
+      new Date(day + "T12:00:00Z")
+    );
+    expect(schedule.rows[3]).toEqual({
+      id: "public",
+      firstAttempt: new Date(day + "T17:20:00Z"),
+      mint: new Date(day + "T17:30:00Z"),
+      watch: new Date(day + "T17:32:00Z"),
+    });
+  }
+);
 
 it("starts collapsed, then shows the settings and operational wallet", async () => {
   show(false);

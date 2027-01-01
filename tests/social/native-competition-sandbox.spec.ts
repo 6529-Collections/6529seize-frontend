@@ -12751,6 +12751,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       };
       await mode.scrollIntoViewIfNeeded();
       await expectCompactCenteredTabs();
+      await expect(dialog.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        "0 TDH"
+      );
       if (testInfo.project.use.hasTouch) {
         for (const button of [
           mode.getByRole("button", { name: "Slider", exact: true }),
@@ -13249,13 +13253,29 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         }
         expect(sandbox.requests).toHaveLength(1);
       }
-      if (app && testInfo.project.use.hasTouch) {
-        if (popup === "artist submissions") {
-          await dialog
-            .getByRole("tab", { name: "Active Submissions", exact: true })
-            .click();
-        }
+      if (
+        popup === "artist submissions" &&
+        (app || testInfo.project.use.hasTouch)
+      ) {
+        await dialog
+          .getByRole("tab", { name: "Active Submissions", exact: true })
+          .click();
+        const savedSlider = dialog.getByRole("slider");
+        await expect(savedSlider).toBeVisible();
+        await expect(savedSlider).toHaveAttribute("aria-valuetext", "-25 TDH");
+        await expect(dialog.getByText("-25", { exact: true })).toBeVisible();
+        await expect(explain).toBeVisible();
+        await expect(
+          dialog.getByRole("button", { name: "Edit vote" })
+        ).toHaveCount(0);
+        await savedSlider.focus();
+        await expect(savedSlider).toBeFocused();
         await numeric.click();
+        await expect(input).toHaveValue("-25");
+        expect(sandbox.requests).toHaveLength(1);
+      }
+      if (app && testInfo.project.use.hasTouch) {
+        if (popup === "participant entries") await numeric.click();
         await explain.check();
         await rationale.fill("A native preview reply draft");
         if (android) {
@@ -13924,7 +13944,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         content: `Feed entry ${index + 1}`,
         drop_type: "CHAT",
         submission_context: {
-          voting: { current_calculated_vote: 12345 + index },
+          voting: {
+            current_calculated_vote: 12345 + index,
+            context_profile_context: { current: index ? 0 : -123456789 },
+          },
         },
       })
     );
@@ -13989,6 +14012,22 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     ).toBeVisible();
     await expect(page.getByText("12,345", { exact: true })).toBeVisible();
     await expect(page.getByText("12,346", { exact: true })).toBeVisible();
+    const posts = page.getByRole("main").locator("[data-wave-drop-id]");
+    const voted = posts.filter({ hasText: "Feed entry 1" });
+    const untouched = posts.filter({ hasText: "Feed entry 2" });
+    await expect(
+      voted.getByRole("button", {
+        name: "You: -123,456,789 TDH Edit vote",
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(voted.getByText("Your votes:", { exact: true })).toHaveCount(
+      0
+    );
+    await expect(
+      untouched.getByRole("button", { name: "Vote", exact: true })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
     expect(batches.length).toBeGreaterThan(0);
     // Each batch must cover both rows. A profile change or a polling refresh
     // can trigger another batch while the loaded page is settling.
@@ -14102,7 +14141,29 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(dialog).toHaveCount(0);
       expect(sandbox.requests).toHaveLength(1);
       expect(sandbox.requests[0]?.body).toMatchObject({ value: -25 });
-      await detail.getByRole("button", { name: "Vote", exact: true }).click();
+      const saved = detail
+        .getByText("Your votes:", { exact: true })
+        .locator("..");
+      await expect(saved).toHaveText("Your votes: -25 TDH");
+      const reopenVote = detail.getByRole("button", {
+        name: "Edit vote",
+        exact: true,
+      });
+      await expect(reopenVote).toHaveCSS("height", "40px");
+      if (!testInfo.project.use.hasTouch) {
+        await expect(
+          detail
+            .getByRole("button", { name: "Edit vote", exact: true })
+            .locator("..")
+        ).toHaveCSS("height", "54px");
+      }
+      await reopenVote.focus();
+      await expect(reopenVote).toBeFocused();
+      await page.screenshot({
+        path: testInfo.outputPath("saved-vote.png"),
+        animations: "disabled",
+      });
+      await reopenVote.press("Enter");
       await dialog
         .getByRole("button", { name: "Numeric", exact: true })
         .click();
@@ -14577,6 +14638,51 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await hideKeyboard();
     });
   }
+
+  test("opens the saved vote from both list and grid without voting again", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page);
+    sandbox.setVote("alpha", -25);
+    if (testInfo.project.use.hasTouch)
+      await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${ROOT}/alpha`);
+    const card = page
+      .getByRole("main")
+      .locator('[data-competition-entry="entry-alpha"]');
+    for (const view of ["List view", "Grid view"]) {
+      await page.getByRole("tab", { name: view, exact: true }).click();
+      const editVote = card.getByRole("button", {
+        name: "You: -25 TDH Edit vote",
+        exact: true,
+      });
+      await expect(editVote).toBeVisible();
+      await expect(
+        editVote.getByText("You: -25 TDH", { exact: true })
+      ).toHaveText("You: -25 TDH");
+      await expect(card.getByText("Your votes:", { exact: true })).toHaveCount(
+        0
+      );
+      await expect(
+        card.getByRole("button").locator("[data-compact-vote]")
+      ).toHaveCount(1);
+      await editVote.scrollIntoViewIfNeeded();
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: testInfo.outputPath(view.split(" ")[0] + "-edit-vote.png"),
+      });
+      await editVote.click();
+      const dialog = page.getByRole("dialog", {
+        name: "Vote for this artwork",
+      });
+      await expect(
+        dialog.getByRole("button", { name: "Vote -25 TDH", exact: true })
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+    expect(sandbox.requests).toHaveLength(0);
+  });
 
   test("reuses competition entry context when voting from list and grid cards", async ({
     page,
@@ -22860,6 +22966,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         MEMES_WAVE
       );
       sandbox.onlyCompetition("alpha");
+      const currentVote = surface === "web" ? 0 : 25;
+      sandbox.setVote("alpha", currentVote);
       await sandbox.legacyPrimary("alpha");
       const response = await page.request.get(
         `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
@@ -22915,7 +23023,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               can_vote: true,
               min: 0,
               max: 1000,
-              current: 0,
+              current: currentVote,
             },
           },
         },
@@ -22946,8 +23054,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         .first();
       const inlineCard = overlay.getByTestId("main-stage-inline-vote");
       const inlineTotal = inlineCard.getByText("TDH Total", { exact: true });
+      const action = currentVote ? "Edit vote" : "Vote";
       const inlineVote = inlineCard.getByRole("button", {
-        name: "Vote",
+        name: action,
         exact: true,
       });
       const body = overlay.getByText(description, { exact: false });
@@ -22957,6 +23066,21 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await expect(body).toBeVisible();
       await expect(inlineVote).toBeVisible();
+      await expect(inlineVote).toHaveCSS("height", "40px");
+      const expectSavedAmount = async (container: Locator) => {
+        const label = container.getByText("Your votes:", { exact: true });
+        if (currentVote) {
+          await expect(
+            container.getByText("Your votes:", { exact: true }).locator("..")
+          ).toHaveText(`Your votes: ${currentVote} TDH`);
+        } else {
+          await expect(label).toHaveCount(0);
+          await expect(container.getByText("25", { exact: true })).toHaveCount(
+            0
+          );
+        }
+      };
+      await expectSavedAmount(inlineCard);
       await expect(inlineVote).toHaveCSS(
         "background-color",
         "rgb(236, 236, 238)"
@@ -23029,7 +23153,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
 
       const stickyVote = sticky.getByRole("button", {
-        name: "Vote",
+        name: action,
         exact: true,
       });
       const scrollToBottom = () =>
@@ -23040,6 +23164,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(stickyVote).toBeHidden();
       await scrollToBottom();
       await expect(stickyVote).toBeInViewport();
+      await expect(stickyVote).toHaveCSS("height", "44px");
+      await sticky.screenshot({
+        path: testInfo.outputPath("sticky-vote.png"),
+        style: "nextjs-portal { visibility: hidden; }",
+        scale: "css",
+      });
+      await expectSavedAmount(sticky);
       await expect(sticky).toContainText("1,234,567,890");
       await expect(sticky).toContainText("2,345,678,901");
       await expect(sticky).toContainText("TDH Total");
@@ -23091,6 +23222,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         name: "Vote for this artwork",
       });
       await expect(voteHeading).toBeVisible();
+      await expect(voteSheet.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        `${currentVote} TDH`
+      );
       await voteSheet
         .getByRole("button", { name: "Close", exact: true })
         .click();
@@ -23102,8 +23237,38 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(stickyVote).toBeHidden();
       await inlineVote.tap();
       await expect(voteHeading).toBeVisible();
+      await expect(voteSheet.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        `${currentVote} TDH`
+      );
       expect(sandbox.requests).toEqual([]);
       await expectNoHorizontalOverflow(page);
+      if (surface === "android") {
+        await voteSheet
+          .getByRole("button", { name: "Close", exact: true })
+          .tap();
+        await page.setViewportSize({ width: 320, height: 780 });
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "languages", {
+            configurable: true,
+            value: ["de-DE"],
+          });
+          globalThis.dispatchEvent(new Event("languagechange"));
+        });
+        const germanVote = page
+          .getByTestId("main-stage-inline-vote")
+          .getByRole("button", { name: "Stimme ändern", exact: true });
+        await expect(germanVote).toBeVisible();
+        await expect(page.getByTestId("main-stage-inline-vote")).toContainText(
+          "Deine Stimmen: 25 TDH"
+        );
+        await germanVote.scrollIntoViewIfNeeded();
+        await expectNoHorizontalOverflow(page);
+        await page.screenshot({
+          path: testInfo.outputPath("vote-de.png"),
+          animations: "disabled",
+        });
+      }
     });
   }
 
@@ -23666,20 +23831,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
     sandbox.onlyCompetition("alpha");
     await sandbox.legacyPrimary("alpha");
+    sandbox.setVote("alpha", 69);
     const response = await page.request.get(
       `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
     );
     const fixture = await response.json();
     fixture.wave.id = MEMES_WAVE;
     const items = [
-      { title: "Short", current: 369, projected: 1690 },
+      { title: "Short", current: 369, projected: 1690, saved: 69 },
       {
         title:
           "A deliberately long artwork title that remains readable on every line of the grid card",
         current: 9_876_543_210_987,
         projected: 8_765_432_109_876,
+        saved: 123_456_789,
       },
-      { title: "Zero votes", current: 0, projected: 0 },
+      { title: "Zero votes", current: 0, projected: 0, saved: 0 },
+      { title: "Saved vote", current: 10, projected: 10, saved: 1 },
     ];
     await installArtworkCompetitionResources(
       page,
@@ -23688,7 +23856,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       () =>
         items.map((item, index) => ({
           ...fixture.drops[0],
-          id: `00000000-0000-4000-8000-${String(9700 + index).padStart(12, "0")}`,
+          id:
+            index === 0
+              ? entryDropId("alpha")
+              : `00000000-0000-4000-8000-${String(9700 + index).padStart(12, "0")}`,
           title: item.title,
           drop_type: "SUBMISSION",
           submission_context: {
@@ -23699,13 +23870,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               total_votes_given: item.current,
               current_calculated_vote: item.current,
               predicted_final_vote: item.projected,
-              voters_count: 1,
+              voters_count: item.saved ? 114 : 1,
               place: index + 1,
               context_profile_context: {
                 can_vote: true,
                 min: 0,
-                max: 1000,
-                current: 0,
+                max: 200_000_000,
+                current: item.saved,
               },
             },
           },
@@ -23726,7 +23897,29 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
     await expect(small).toBeVisible({ timeout: 30_000 });
     await expect(large).toBeVisible();
-    const widths = mobile ? [360, 390] : [1680, 1100];
+    const savedVote = small.getByRole("button", {
+      name: "You: 69 TDH Edit vote",
+      exact: true,
+    });
+    const voters = small.getByRole("button", {
+      name: "View voters and vote log for 114 voters",
+    });
+    await expect(savedVote).toBeVisible();
+    await expect(
+      savedVote.getByText("You: 69 TDH", { exact: true })
+    ).toHaveText("You: 69 TDH");
+    const largeButton = large.getByRole("button", {
+      name: "You: 123,456,789 TDH Edit vote",
+      exact: true,
+    });
+    const largeAmount = largeButton.getByText("You: 123,456,789 TDH", {
+      exact: true,
+    });
+    await expect(largeAmount).toHaveText("You: 123,456,789 TDH");
+    await expect(entries.getByText("Your votes:", { exact: true })).toHaveCount(
+      0
+    );
+    const widths = mobile ? [360, 390] : [1680, 1240, 1100];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await expect(async () => {
@@ -23741,17 +23934,67 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               entry.firstElementChild!.getBoundingClientRect();
             return { y, height };
           }),
-          small
-            .getByRole("button", { name: "Vote", exact: true })
-            .boundingBox(),
-          large
-            .getByRole("button", { name: "Vote", exact: true })
-            .boundingBox(),
+          savedVote.boundingBox(),
+          largeButton.boundingBox(),
         ]);
         expect(smallCard?.y).toBeCloseTo(largeCard!.y, 0);
         expect(smallCard?.height).toBeCloseTo(largeCard!.height, 0);
         expect(smallVote?.y).toBeCloseTo(largeVote!.y, 0);
+        expect(largeVote?.height).toBe(mobile ? 44 : 36);
+        const zero = entries.filter({ hasText: "Zero votes" });
+        const zeroButton = zero.getByRole("button", {
+          name: "Vote",
+          exact: true,
+        });
+        await expect(
+          zero.getByText("Your votes:", { exact: true })
+        ).toHaveCount(0);
+        const zeroBox = (await zero.boundingBox())!;
+        const neighbor =
+          Math.abs(zeroBox.y - smallCard.y) < 1
+            ? small
+            : entries.filter({ hasText: "Saved vote" });
+        const neighborBox = (await neighbor.boundingBox())!;
+        expect(zeroBox.y).toBeCloseTo(neighborBox.y, 0);
+        expect((await zeroButton.boundingBox())!.y).toBeCloseTo(
+          (await neighbor
+            .getByRole("button", { name: /^You: .* TDH Edit vote$/ })
+            .boundingBox())!.y,
+          0
+        );
+        if (!mobile) {
+          const voterBox = (await voters.boundingBox())!;
+          expect(voterBox.x + voterBox.width).toBeLessThanOrEqual(smallVote!.x);
+          expect(voterBox.y + voterBox.height / 2).toBeCloseTo(
+            smallVote!.y + smallVote!.height / 2,
+            0
+          );
+        }
       }).toPass({ timeout: 10_000 });
+      const amount = largeAmount.getByText("123,456,789", { exact: true });
+      await expect(amount).toBeVisible();
+      await expect(largeAmount).toHaveCSS(
+        "font-variant-numeric",
+        "tabular-nums"
+      );
+      expect(
+        await amount.evaluate((number) => number.getClientRects().length)
+      ).toBe(1);
+      expect(
+        await largeAmount.evaluate(
+          (line) => line.scrollWidth <= line.clientWidth
+        )
+      ).toBe(true);
+      const amountBox = (await largeAmount.boundingBox())!;
+      const buttonBox = (await largeButton.boundingBox())!;
+      expect(amountBox.y).toBeGreaterThanOrEqual(buttonBox.y);
+      expect(amountBox.y + amountBox.height).toBeLessThanOrEqual(
+        buttonBox.y + buttonBox.height
+      );
+      expect(amountBox.x).toBeGreaterThanOrEqual(buttonBox.x);
+      expect(amountBox.x + amountBox.width).toBeLessThanOrEqual(
+        buttonBox.x + buttonBox.width
+      );
       const current = small.getByText("369", { exact: true });
       const projected = small.getByText("1,690", { exact: true });
       const [currentBox, projectedBox] = await Promise.all([
@@ -23778,6 +24021,19 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
     await expect(
       entries.filter({ hasText: "Zero votes" }).getByText("0", { exact: true })
+    ).toBeVisible();
+    await expect(
+      entries
+        .filter({ hasText: "Zero votes" })
+        .getByRole("button", { name: "Vote", exact: true })
+    ).toBeVisible();
+    await savedVote.focus();
+    await expect(savedVote).toBeFocused();
+    await savedVote.press("Enter");
+    await expect(
+      page
+        .getByRole("dialog", { name: "Vote for this artwork" })
+        .getByRole("button", { name: "Vote +69 TDH", exact: true })
     ).toBeVisible();
     expect(sandbox.requests).toEqual([]);
   });
@@ -24129,7 +24385,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const modes = page.getByRole("tablist", {
         name: "Leaderboard view modes",
       });
-      const expectArtwork = async () => {
+      const expectArtwork = async (view: "grid" | "list") => {
         await expect(
           page.getByRole("list", { name: "Leaderboard drops" })
         ).toBeVisible();
@@ -24175,19 +24431,56 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await expect(control).toHaveCSS("font-weight", originalWeight);
         }
         const vote = waveView.getByRole("button", {
-          name: /^(Vote|You:.*TDH)$/,
+          name: "You: 100 TDH Edit vote",
+          exact: true,
         });
+        const saved = vote.getByText("You: 100 TDH", { exact: true });
+        await expect(saved).toBeVisible();
+        await expect(saved).toHaveText("You: 100 TDH");
+        await expect(
+          waveView.getByText("Your votes:", { exact: true })
+        ).toHaveCount(0);
+        await expect(saved).toHaveCSS("font-weight", "600");
         await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
-        await expect(vote.getByText(/^(Vote|You:.*TDH)$/)).toHaveCSS(
-          "font-size",
-          "14px"
-        );
+        await expect(saved).toHaveCSS("font-size", "14px");
         await expect(vote).toHaveCSS("font-weight", "600");
         const voters = waveView.getByRole("button", {
           name: "View voters and vote log for 1 voter",
         });
         const voterLabel = voters.getByText(/^1 voter$/);
         await expect(voterLabel).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
+        if (view === "list") {
+          expect(
+            await saved.evaluate((line) => line.clientHeight)
+          ).toBeLessThanOrEqual(16);
+          const [totalBox, savedBox, votersBox, buttonBox] = await Promise.all([
+            totalLabel.boundingBox(),
+            saved.boundingBox(),
+            voters.boundingBox(),
+            vote.boundingBox(),
+          ]);
+          expect(savedBox!.x).toBeGreaterThan(totalBox!.x + totalBox!.width);
+          expect(savedBox!.y + savedBox!.height / 2).toBeCloseTo(
+            buttonBox!.y + buttonBox!.height / 2,
+            0
+          );
+          expect(buttonBox!.x).toBeGreaterThan(votersBox!.x + votersBox!.width);
+          expect(buttonBox!.y).toBeLessThan(votersBox!.y + votersBox!.height);
+          expect(buttonBox!.height).toBe(36);
+          if (testInfo.project.use.hasTouch) {
+            await vote.scrollIntoViewIfNeeded();
+            expect(
+              await vote.evaluate((button) => {
+                const box = button.getBoundingClientRect();
+                const x = box.left + box.width / 2;
+                const y = box.top + box.height / 2;
+                return [-21, 21].every((offset) =>
+                  button.contains(document.elementFromPoint(x, y + offset))
+                );
+              })
+            ).toBe(true);
+          }
+        }
         if (!testInfo.project.use.hasTouch) {
           await voters.hover();
           await expect(voterLabel).toHaveCSS("color", "rgb(206, 207, 212)");
@@ -24218,7 +24511,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         ).toBe(true);
       };
       await modes.getByRole("tab", { name: "Grid view", exact: true }).click();
-      await expectArtwork();
+      await expectArtwork("grid");
       const image = page
         .getByRole("img", { name: "Media content", exact: true })
         .first();
@@ -24234,17 +24527,17 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         page,
         testInfo.project.name === "web-mobile-chromium"
       );
-      await expectArtwork();
+      await expectArtwork("grid");
       await modes.getByRole("tab", { name: "List view", exact: true }).click();
-      await expectArtwork();
+      await expectArtwork("list");
       await modes.getByRole("tab", { name: "Grid view", exact: true }).click();
-      await expectArtwork();
+      await expectArtwork("grid");
       await page.reload();
       await expect(selectedSort).toBeVisible();
       if (testInfo.project.name === "web-desktop-chromium") {
         await expect(selectedSort).toHaveAttribute("aria-selected", "true");
       }
-      await expectArtwork();
+      await expectArtwork("grid");
       expect(sorts).toContain("rating");
       expect(sorts).toContain("submitted_at");
       expect(sandbox.requests).toEqual([]);
@@ -24257,6 +24550,42 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         path: screenshotPath,
         contentType: "image/png",
       });
+      if (testInfo.project.use.hasTouch && surface === "web") {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "languages", {
+            configurable: true,
+            value: ["fr-FR"],
+          });
+          globalThis.dispatchEvent(new Event("languagechange"));
+        });
+        const expectFullLabel = async () => {
+          const label = page
+            .getByRole("button", {
+              name: "Vous : 100 TDH Modifier le vote",
+              exact: true,
+            })
+            .locator("[data-compact-vote]");
+          await expect(label).toBeVisible();
+          await expect(label).toHaveText("Vous : 100 TDH");
+          expect(
+            await label.evaluate((node) => {
+              const line = Number.parseFloat(getComputedStyle(node).lineHeight);
+              return (
+                Number.isFinite(line) &&
+                node.clientHeight <= line &&
+                node.scrollWidth <= node.clientWidth
+              );
+            })
+          ).toBe(true);
+          await expectNoHorizontalOverflow(page);
+        };
+        await expectFullLabel();
+        await page
+          .getByRole("tab", { name: "Vue en liste", exact: true })
+          .click();
+        await expectFullLabel();
+      }
     });
   }
 

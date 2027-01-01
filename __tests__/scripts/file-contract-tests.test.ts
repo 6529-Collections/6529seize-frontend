@@ -21,6 +21,8 @@ const PUBLIC_PATHS = "__tests__/lib/proxy/publicPaths.test.ts";
 const SERVER_CLIENTS = "__tests__/lib/ethereum/serverPublicClient.test.ts";
 const TRANSLATIONS = "__tests__/i18n/translationPin.test.ts";
 const NAMESPACES = "__tests__/i18n/messageNamespaces.test.ts";
+const IDENTITY_WORDS =
+  "__tests__/components/user/identity-page/identityPageWords.test.ts";
 const PAGE_CACHE = "__tests__/ops/cloudfrontPageCacheContract.test.ts";
 const BROWSER_CI = "__tests__/scripts/collect-browser-ci.test.ts";
 const DEVICE_RUNNER = "__tests__/scripts/device-farm-runner.test.ts";
@@ -40,6 +42,9 @@ describe("filesystem contract selection", () => {
     ["components/example/Translated.tsx", NAMESPACES],
     ["i18n/messages/emma.en-US.json", NAMESPACES],
     ["i18n/namespaces/emma.ts", NAMESPACES],
+    ["i18n/messages/chainIdentity.en-US.json", IDENTITY_WORDS],
+    ["i18n/messages/identityPage.en-US.json", IDENTITY_WORDS],
+    ["components/user/identity-page/CompletedIdentityView.tsx", IDENTITY_WORDS],
     ["config/nextConfig.ts", NAMESPACES],
     ["public/desktop-app-icons/next.png", PUBLIC_PATHS],
     ["public/photo.png", PUBLIC_PATHS],

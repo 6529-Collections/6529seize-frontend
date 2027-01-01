@@ -391,6 +391,60 @@ describe("SingleWaveDropVoteContent", () => {
     );
   });
 
+  it("shows a saved inline vote immediately without submitting it", () => {
+    const drop = createMockDrop();
+    drop.wave.authenticated_user_eligible_to_vote = true;
+    render(
+      <SingleWaveDropVoteContent
+        drop={drop}
+        size={SingleWaveDropVoteSize.MINI}
+        onVoteSuccess={mockOnVoteSuccess}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Edit vote" })).toBeNull();
+    expect(screen.getByTestId("numeric-input")).toHaveValue("50");
+    expect(screen.getByTestId("current-rating")).toHaveTextContent("50");
+    fireEvent.click(screen.getByRole("button", { name: "Slider" }));
+    expect(screen.getByTestId("slider-value")).toHaveTextContent("50");
+    expect(screen.getByTestId("vote-submit")).toBeInTheDocument();
+    expect(mockOnVoteSuccess).not.toHaveBeenCalled();
+  });
+
+  it("keeps the inline input focused after a saved vote resets and changes again", () => {
+    const renderVote = (rating: number) => {
+      const drop = createMockDrop({
+        context_profile_context: {
+          rating,
+          min_rating: 0,
+          max_rating: 100,
+          reaction: null,
+          boosted: false,
+          bookmarked: false,
+          curatable: false,
+          curated: false,
+        },
+      });
+      drop.wave.authenticated_user_eligible_to_vote = true;
+      return (
+        <SingleWaveDropVoteContent
+          drop={drop}
+          size={SingleWaveDropVoteSize.MINI}
+          onVoteSuccess={mockOnVoteSuccess}
+        />
+      );
+    };
+    const { rerender } = render(renderVote(50));
+    const input = screen.getByTestId("numeric-input");
+    expect(input).toHaveValue("50");
+    input.focus();
+    rerender(renderVote(0));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("0");
+    rerender(renderVote(25));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("25");
+  });
+
   it("initializes with current vote value from drop context", () => {
     const drop = createMockDrop({
       context_profile_context: {

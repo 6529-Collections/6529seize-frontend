@@ -18,13 +18,17 @@ You can vote in a wave (`/waves/{waveId}`), in messages
 
 ## Entry Points
 
-- Select `Vote` on a leaderboard card, below a participation drop or in the
-  vote summary on a single drop. `Vote for this artwork` opens in a dialog
-  or a bottom sheet on a phone.
-- Open an artist’s active submissions or a participant’s decision entries
-  to vote directly on a card.
+- Select **Vote** to open **Vote for this artwork**. On a phone, the
+  form opens at the bottom of the screen.
+- On a leaderboard or chat card, select your saved vote, such as
+  **You: 13,202 TDH**, to change it.
+- When you open a submission, look for **Your votes** under the total.
+  Select **Edit vote** to change the amount.
+- In an artist’s active submissions or a participant’s decision entries,
+  vote directly on the card. The controls show your saved amount or zero
+  for a first vote.
 
-## User Journey
+## Set your vote
 
 1. Beside `Your vote`, choose `Slider` or `Numeric`.
 2. Drag the handle, type a whole number or use the arrows beside the number.

@@ -52,7 +52,6 @@ import { GLOBAL_ERROR_MESSAGES } from "@/i18n/messages/global-error";
 import { MAPPING_TOOL_MESSAGES } from "@/i18n/messages/mapping-tools";
 import { ARTWORK_DOCUMENTATION_INTEGRATION_MESSAGES } from "@/i18n/messages/artwork-documentation-integration";
 import { COLLECT_SHARED_MESSAGES } from "@/i18n/messages/collect-shared";
-import { DROP_FORGE_ADMIN_MESSAGES } from "@/i18n/messages/drop-forge-admins";
 import {
   namespaceMessages,
   objectMessages,
@@ -1290,7 +1289,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...artworkShareMessages,
   ...pageShareMessages,
   ...COLLECT_SHARED_MESSAGES,
-  ...DROP_FORGE_ADMIN_MESSAGES,
   ...appWalletRecoveryFilesMessages,
   "nftActivity.loading": "Loading NFT activity…",
   "nftActivity.error": "Could not load NFT activity.",
@@ -2319,10 +2317,10 @@ export const EN_US_ROOT_MESSAGES = {
     "Balance after redemption: {balance}",
   "subscriptions.history.fromWallet": "from: {address}",
   "subscriptions.page.retry": "Retry",
-  "subscriptions.airdrop.title": "Airdrop Address",
-  "subscriptions.airdrop.change": "Change airdrop address",
-  "subscriptions.airdrop.empty": "No airdrop address found",
-  "subscriptions.airdrop.set": "Set airdrop address",
+  "subscriptions.airdrop.title": "Delivery address",
+  "subscriptions.airdrop.change": "Change delivery address",
+  "subscriptions.airdrop.empty": "No delivery address on file",
+  "subscriptions.airdrop.set": "Set delivery address",
   "subscriptions.details.title": "Details",
   "subscriptions.details.status": "Status",
   "subscriptions.details.drops": "Drops funded",

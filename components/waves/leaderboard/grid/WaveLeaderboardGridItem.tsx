@@ -1,10 +1,9 @@
 "use client";
 
-import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { useDropVoting } from "@/components/voting/useDropVoting";
 import { WaveLeaderboardIdentity } from "@/components/waves/leaderboard/identity/WaveLeaderboardIdentity";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useLongPressInteraction from "@/hooks/useLongPressInteraction";
@@ -51,14 +50,8 @@ export const WaveLeaderboardGridItem: React.FC<
     hasTouchScreen,
     preventDefault: false,
   });
-  const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
-  const {
-    isOpen: isVoteModalOpen,
-    open: openVoteModal,
-    close: closeVoteModal,
-  } = useVotingModalState(isVotingActionLocked);
-  const { canShowVote } = useDropInteractionRules(drop);
-  const canShowVotingAction = canShowVote && !isVotingActionLocked;
+  const { canShowVotingAction, isVotingOpen, openVoting, closeVoting } =
+    useDropVoting(drop, isVotingClosed, isVotingControlsLocked);
   const canCopyLink = !drop.id.startsWith("temp-");
   const hasDesktopContentOnlyActions = canOpenDrop || canShowVotingAction;
   const hasMobileContentOnlyActions =
@@ -73,8 +66,8 @@ export const WaveLeaderboardGridItem: React.FC<
       onVoteClick(drop);
       return;
     }
-    openVoteModal();
-  }, [drop, onVoteClick, openVoteModal]);
+    openVoting();
+  }, [drop, onVoteClick, openVoting]);
 
   const openDrop = useCallback(() => {
     startDropOpen({
@@ -90,7 +83,7 @@ export const WaveLeaderboardGridItem: React.FC<
     <article
       aria-labelledby={titleId}
       data-testid={`wave-leaderboard-grid-item-${drop.id}`}
-      className="tw-group tw-flex tw-min-w-0 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-0 tw-transition desktop-hover:hover:tw-border-iron-700"
+      className="tw-group tw-flex tw-h-full tw-min-w-0 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-0 tw-transition desktop-hover:hover:tw-border-iron-700"
       {...(showMobileContentOnlyActions ? touchHandlers : {})}
     >
       <WaveLeaderboardGridItemViewport
@@ -130,9 +123,9 @@ export const WaveLeaderboardGridItem: React.FC<
       {!onVoteClick && (isCompactMode || isContentOnlyMode) && (
         <WaveLeaderboardGridItemVotingModal
           drop={drop}
-          isOpen={isVoteModalOpen}
+          isOpen={isVotingOpen}
           isMobileScreen={isMobileScreen}
-          onClose={closeVoteModal}
+          onClose={closeVoting}
         />
       )}
 

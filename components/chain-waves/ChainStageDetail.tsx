@@ -52,6 +52,11 @@ export function ChainVoteStageDetail({
   readonly amount: number;
   readonly children: ReactNode;
 }) {
+  const detail = useChainVoteStageDetail(dropId, amount);
+  return <ChainStageDetail detail={detail}>{children}</ChainStageDetail>;
+}
+
+export function useChainVoteStageDetail(dropId: string, amount: number) {
   const locale = useBrowserLocale();
   const followed = useSyncExternalStore<VoteStageOf | null>(
     subscribeVoteStages,
@@ -60,14 +65,11 @@ export function ChainVoteStageDetail({
   );
   const stage =
     followed !== null && followed.amount === amount ? followed.stage : null;
-  let detail: string | null = null;
-  if (stage !== null) {
-    const words = inBlockWords(locale);
-    detail = {
-      in_block: words.detailInBlock,
-      waiting: words.waiting,
-      final: words.detailFinal,
-    }[stage];
-  }
-  return <ChainStageDetail detail={detail}>{children}</ChainStageDetail>;
+  if (stage === null) return null;
+  const words = inBlockWords(locale);
+  return {
+    in_block: words.detailInBlock,
+    waiting: words.waiting,
+    final: words.detailFinal,
+  }[stage];
 }
