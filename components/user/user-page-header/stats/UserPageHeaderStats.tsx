@@ -159,13 +159,14 @@ export default function UserPageHeaderStats({
   const ready = useHasHydrated();
   const identity = useChainIdentityOf(profile, "finalized");
   // A wallet can move to another identity while this profile stays open.
-  const sameIdentity =
-    !profile.chain_id ||
-    profile.chain_id.toLowerCase() ===
-      identity.data?.principalId?.toLowerCase();
-  const observation = chainObservation(
-    ready && sameIdentity ? identity.data?.level : null
-  );
+  const observed =
+    ready &&
+    (!profile.chain_id ||
+      profile.chain_id.toLowerCase() ===
+        identity.data?.principalId.toLowerCase())
+      ? (identity.data ?? null)
+      : null;
+  const observation = chainObservation(observed?.level);
   const delayed = useDelayedTdh(observation?.day, identity.refetch);
   const tdhDay = observation
     ? weekdayDate(locale, observation.day * DAY_MS, false)
@@ -177,7 +178,7 @@ export default function UserPageHeaderStats({
     <ProfileLevelScale
       key={profile.id ?? handleOrWallet}
       profile={profile}
-      observed={ready && readsIdentity ? (identity.data ?? null) : null}
+      observed={readsIdentity ? observed : null}
       outlet={outlet}
       summary={compact ? { handle: routeHandle } : undefined}
     />

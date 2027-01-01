@@ -46,6 +46,18 @@ function renderStats(ui: ReactElement) {
   );
 }
 
+let observedLevel: unknown;
+jest.mock("@/components/user/user-page-header/ProfileLevelScale", () => ({
+  __esModule: true,
+  default: (props: { observed: unknown }) => {
+    const Scale = jest.requireActual(
+      "@/components/user/user-page-header/ProfileLevelScale"
+    ).default;
+    observedLevel = props.observed;
+    return <Scale {...props} />;
+  },
+}));
+
 let statsRowProps: any = null;
 let followersModalProps: any = null;
 
@@ -142,11 +154,19 @@ describe("UserPageHeaderStats", () => {
     chainLevel = { level: 7, tdh: "999", tdhDay: 20797 };
     renderStats(
       <UserPageHeaderStats
-        profile={{ id: "p1", chain_id: "0x02", tdh: 17 } as any}
+        profile={
+          {
+            id: "p1",
+            chain_id: "0x02",
+            wallets: [{ wallet: "0xa1" }],
+            tdh: 17,
+          } as any
+        }
         handleOrWallet="northlight"
         followersCount={null}
       />
     );
+    expect(observedLevel).toBeNull();
     expect(statsRowProps.tdh).toBe(17);
     expect(statsRowProps.tdhDay).toBeNull();
   });

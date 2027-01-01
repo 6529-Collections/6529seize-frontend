@@ -2480,7 +2480,7 @@
         "On the web and Android, the Subscriptions button shows your status or next action beside your profile picture. On smaller screens and when space is tight on desktop, the status sits under the title. Long text can move the button to its own row. When you see Covered, select any part of the button to open the subscription overview. Plan a top up, Running low · Top up and Action required · Top up all open Top up. On desktop, hover over the button or focus it with the keyboard to preview coverage details. On smaller screens, the gear beside your picture opens Preferences.",
         "Editable profile surfaces require the connected profile owner. On a fresh profile load, owner, relationship, and moderation actions wait for the browser to restore the signed-in session while the public profile summary stays available.",
         "Profile editing, profile-header Preferences, and owner subscription coverage are hidden while an active profile proxy is in use.",
-        "The profile shows TDH from 6529chain. If the daily update is late, the date below TDH tells you which day the amount covers. The page checks again every minute."
+        "The profile shows TDH from 6529chain. If the daily update is late, the date below TDH tells you which day the amount covers. The page checks again while the tab is visible. If the delay continues, checks slow to once every five minutes."
       ],
       "canonical_path": "/network",
       "related_paths": ["/network"],
