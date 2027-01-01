@@ -38,9 +38,12 @@ it("shows a confirmed header separately from a failed download and rechecks with
   expect(await screen.findByText("123")).toBeInTheDocument();
   expect(screen.getAllByText("No")).toHaveLength(2);
   expect(screen.getByText("Pending")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Readiness check failed"
+  );
   fireEvent.click(screen.getByRole("button", { name: "Check files" }));
   await waitFor(() => expect(check).toHaveBeenCalledTimes(4));
-  await waitFor(() => expect(screen.getAllByText("Pending")).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByText("Pending")).toHaveLength(3));
   expect(screen.queryByText("No")).toBeNull();
 });
 it("clears a prior result for a different card and waits for a click before large downloads", async () => {

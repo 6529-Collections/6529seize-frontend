@@ -122,3 +122,36 @@ it("reports unavailable for unknown size and still checks animation identity", a
   };
   expect((await check(1, art, confirmed, huge)).verified).toBeNull();
 });
+
+it("preserves a completed metadata mismatch when only the block lookup times out", async () => {
+  jest.useFakeTimers();
+  const fetch = jest
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (input, options) =>
+      String(input).endsWith("/status")
+        ? new Promise<Response>((_, reject) => {
+            options?.signal?.addEventListener(
+              "abort",
+              () => reject(new Error("timeout")),
+              { once: true }
+            );
+          })
+        : new Response("{}")
+    );
+  try {
+    const result = checkPublication(
+      claimFiles(claim)[0]!,
+      claim,
+      new AbortController().signal
+    );
+    await jest.advanceTimersByTimeAsync(30001);
+    await expect(result).resolves.toEqual({
+      block: null,
+      downloaded: true,
+      verified: false,
+    });
+  } finally {
+    jest.useRealTimers();
+    fetch.mockRestore();
+  }
+});
