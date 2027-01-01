@@ -56,5 +56,9 @@
   "dropForge.craft.onChainClaim": "On-Chain Claim",
   "dropForge.craft.uninitializedClaim": "On-Chain Claim - Not Initialized",
   "dropForge.craft.refreshingClaim": "Refreshing on-chain claim",
-  "dropForge.craft.unavailableClaim": "On-chain claim data is not available."
+  "dropForge.craft.unavailableClaim": "On-chain claim data is not available.",
+  "dropForge.craft.checkFiles": "Check files",
+  "dropForge.craft.arweaveBlock": "Arweave block",
+  "dropForge.craft.downloaded": "Downloaded",
+  "dropForge.craft.matchesCard": "Matches card"
 }
