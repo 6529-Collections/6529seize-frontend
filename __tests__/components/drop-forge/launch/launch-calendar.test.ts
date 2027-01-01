@@ -1,7 +1,15 @@
-import { launchCalendarPhases } from "@/components/drop-forge/launch/launch-calendar";
+import {
+  launchCalendarPhases,
+  hasPublicQueue,
+} from "@/components/drop-forge/launch/launch-calendar";
 import { buildMemesPhases } from "@/hooks/useManifoldClaim";
 import { Time } from "@/helpers/time";
 import type { ApiDropForgePhase } from "@/generated/models/ApiDropForgePhase";
+it("separates Public subscriptions from Epoch 2 even before loading claim metadata", () => {
+  expect(hasPublicQueue(594)).toBe(false);
+  expect(hasPublicQueue(595)).toBe(true);
+  expect(hasPublicQueue(0)).toBe(false);
+});
 const day = new Date("2026-10-26T15:40:00Z");
 const windows = buildMemesPhases(Time.millis(day.getTime()));
 const saved: ApiDropForgePhase[] = windows.map((p) => ({

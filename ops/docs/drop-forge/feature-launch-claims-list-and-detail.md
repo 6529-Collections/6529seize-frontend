@@ -156,7 +156,7 @@ Initialize the claim and deliver the opening allocations before Phase 0. For eac
 ## Failure and Recovery
 
 - Queue or claim-detail fetch failures show inline errors and keep the user on the current launch route.
-- If tracked-action toggles fail to load or update, the page stays usable; retry once launch authorization and API access are available again. On-chain-only permissions are checked fresh by the mainnet API; RPC failure returns 503 rather than retaining stale access. Launch tracking uses the backend-configured chain, including Sepolia.
+- If tracked-action toggles fail to load or update, the page stays usable; retry once launch authorization and API access are available again. The mainnet API checks on-chain permissions on each request. It returns 503 if the RPC fails. Launch tracking uses the backend-configured chain, including Sepolia.
 - If on-chain roots or phase-airdrop data fail to load, their error messages stay visible above the rest of the launch content.
 - Failed write operations leave the claim open so the user can adjust values and retry the same action.
 - If the research target edition size is too high, the page resets it to the active cap and shows a toast with the allowed maximum.
@@ -205,7 +205,7 @@ A successful cancellation or reverted action leaves allocations outstanding. **R
 
 ## Automatic phase groups
 
-The automatic timeline groups opening initialization, artist/team and Phase 0 airdrops together, then each phase update with its subscriber airdrops. Public configuration, metadata updates and post-mint Research have separate groups. Every action checks its own readiness: matching on-chain configuration and confirmed manual deliveries show **Skipped — already completed on-chain**. A failed funding, permission or initialization check shows the error on that action and retries automatically while its execution window remains open. An earlier failed or expired action does not stop later groups from checking readiness. Outstanding deliveries remain visible and are never assumed complete.
+The automatic timeline groups opening initialization, artist/team and Phase 0 airdrops together, then each phase update with its subscriber airdrops. Public configuration, metadata updates and post-mint Research have separate groups. Every action checks its own readiness: matching on-chain configuration and confirmed manual deliveries show `Skipped — already completed on-chain`. A failed funding, permission or initialization check shows the error on that action and retries automatically while its execution window remains open. An earlier failed or expired action does not stop later groups from checking readiness. Outstanding deliveries remain visible and are never assumed complete.
 
 New Auto Launch plans airdrop subscriptions in the same wallet order as manual Launch. Phase 2 subscriptions are delivered first during the Phase 2 transition. Public subscriptions use the cards left after Phase 2 closes, in separate transactions. **Partially fulfilled** shows how many requested cards went unfilled. **Skipped · sold out** appears on phase configurations and subscriber batches skipped after a confirmed sellout. The Completed toggles still track full delivery for each subscription group.
 

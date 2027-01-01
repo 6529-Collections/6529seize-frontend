@@ -1,4 +1,3 @@
-import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useMemo } from "react";
 import { isAddress, parseEther } from "viem";
@@ -32,7 +31,7 @@ import {
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
 import { useDropForgeMintingConfig } from "@/components/drop-forge/drop-forge-config";
 import { useDropForgeLaunch } from "@/hooks/useDropForgeLaunch";
-import { launchCalendarPhases } from "./launch-calendar";
+import { hasPublicQueue, launchCalendarPhases } from "./launch-calendar";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 
 interface UseLaunchClaimViewModelParams {
@@ -108,8 +107,7 @@ export function useLaunchClaimViewModel({
     0,
     Number(manifoldClaim?.remaining ?? 0)
   );
-  const separatePublic =
-    claim?.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum;
+  const separatePublic = hasPublicQueue(claimId);
   const subscriptionAirdropSectionConfigs = useMemo(() => {
     return getSubscriptionAirdropSectionConfigs(
       selectedPhase,

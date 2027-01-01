@@ -140,7 +140,7 @@ A failed subscription-group move rolls back that group's changes, preventing a p
 - A failed coverage refresh keeps the last known forecast. Its status becomes grey Last known coverage, with Last updated followed by the calculation's full UTC date/time and May be out of date. Owners retain Refresh coverage. The stale snapshot does not trigger an urgent mint-day or expired-deadline warning; Top up stays quiet.
 - If coverage cannot be calculated or fetched, the page states that settings have not changed and owners can retry. It does not guess a funded-through date or top-up deadline.
 - If a next intended drop is unfunded but no authoritative cutoff is available, Next unfunded shows the Meme and full mint date. That date is not presented as a top-up deadline, and no extra sentence about a missing deadline is shown.
-- When no airdrop address is available, the page shows `No airdrop address found`; owners can use `Set airdrop address` to open the existing delegation registration flow.
+- When no airdrop address is available, the page shows `No airdrop address found`; choose `Set airdrop address` to open Safe Collecting. After the move to the 6529 Network, the form selects The Memes and Airdrops. Verify the scope, destination and expiry before confirming. Changes on Ethereum no longer control this address. An edit cannot redirect a frozen order.
 - Auth rejection stops updates; no write call is submitted.
 - Failed settings or upcoming-drop updates keep current values and show an error toast.
 - Failed subscription-count updates reset the selector to the previous value.
