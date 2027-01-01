@@ -402,7 +402,7 @@ describe("Meme deliveries", () => {
     mockSearchParams.set("delivery_for", deliveryProfile(WALLET));
     withWallets();
     render(<ChainDelegations memesAirdrop />);
-    await screen.findByText(/belongs to a different profile/);
+    await screen.findByText(/belongs to a different identity/);
     expect(screen.queryByLabelText("Send my cards to")).toBeNull();
     expect(read).not.toHaveBeenCalled();
   });
@@ -410,7 +410,7 @@ describe("Meme deliveries", () => {
   it("rejects repeated profile parameters before reading any address", async () => {
     mockSearchParams.append("delivery_for", deliveryProfile(WALLET));
     render(<ChainDelegations memesAirdrop />);
-    await screen.findByText(/belongs to a different profile/);
+    await screen.findByText(/belongs to a different identity/);
     expect(read).not.toHaveBeenCalled();
   });
 
@@ -565,7 +565,7 @@ describe("Meme deliveries", () => {
     gateway["getIdentityByWalletFinalized"]!.mockResolvedValue(null);
     fireEvent.change(input, { target: { value: DELEGATE } });
     fireEvent.click(screen.getByRole("button", { name: "Review change" }));
-    await screen.findByText(/wallet and profile records/);
+    await screen.findByText(/wallet and identity records/);
     expect(draftOperation).not.toHaveBeenCalled();
   });
 
