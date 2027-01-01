@@ -6,6 +6,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/validator-files";
+import "@/i18n/namespaces/provenance-explorer";
 import { claimFiles, checkPublication } from "./claim-readback";
 
 const labels = {
@@ -39,7 +40,8 @@ export default function ClaimReadback({
     enabled: files.every(
       (file) =>
         file.kind === "metadata" ||
-        (file.bytes !== undefined && file.bytes > 0 && file.bytes <= 5000000)
+        file.bytes === undefined ||
+        file.bytes <= 5000000
     ),
     retry: false,
     refetchOnWindowFocus: false,
@@ -48,7 +50,11 @@ export default function ClaimReadback({
   });
   const waiting = t(
     locale,
-    isFetching ? "common.loading" : "dropForge.actionPending"
+    isFetching
+      ? "common.loading"
+      : isError
+        ? "common.unavailable"
+        : "provenance.explorer.check.status.notChecked"
   );
   const blockLabel = (block: number | "pending" | null) => {
     if (block === "pending") return t(locale, "dropForge.actionPending");
@@ -76,11 +82,15 @@ export default function ClaimReadback({
           {t(locale, "dropForge.craft.statusLabel")}
         </h3>
         <span role="status" className="tw-sr-only">
-          {isFetching ? t(locale, "common.loading") : null}
+          {isFetching
+            ? t(locale, "common.loading")
+            : data && !isError
+              ? t(locale, "dropForge.actionDone")
+              : null}
         </span>
         <button
           type="button"
-          className="tw-rounded tw-border-0 tw-bg-iron-700 tw-px-3 tw-py-2 tw-text-sm tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+          className="tw-rounded tw-border-0 tw-bg-iron-700 tw-px-3 tw-py-2 tw-text-sm tw-text-white aria-disabled:tw-opacity-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
           aria-disabled={isFetching}
           onClick={() => {
             if (!isFetching) void refetch();

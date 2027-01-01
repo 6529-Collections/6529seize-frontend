@@ -56,6 +56,21 @@ it("clears a prior result for a different card and waits for a click before larg
   rerender(ui(client, next));
   expect(screen.queryByText("123")).toBeNull();
   expect(check).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText("Pending")).toBeNull();
+  expect(screen.getAllByText("Not checked")).toHaveLength(6);
   fireEvent.click(screen.getByRole("button", { name: "Check files" }));
   await waitFor(() => expect(check).toHaveBeenCalledTimes(4));
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Completed")
+  );
+});
+it("checks metadata even with an unsized animation and never calls an error a pending block", async () => {
+  check.mockRejectedValueOnce(new Error("read failed"));
+  render(
+    ui(new QueryClient(), { ...claim, animation_location: "a".repeat(43) })
+  );
+  await screen.findByRole("alert");
+  expect(check.mock.calls[0]?.[0].kind).toBe("metadata");
+  expect(screen.queryByText("Pending")).toBeNull();
+  expect(screen.getAllByText("Unavailable")).toHaveLength(9);
 });
