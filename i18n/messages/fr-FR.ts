@@ -36,6 +36,10 @@ const LOADING_LABEL = "Chargement…";
 
 export const FR_FR_MESSAGES = {
   ...sitewideMessages,
+  "desktop.update.checking": "Vérification",
+  "desktop.update.checkFailedRetry":
+    "Sélectionnez « {action} » pour réessayer.",
+  "desktop.update.updating": "Mise à jour en cours",
   "desktop.home.playArtwork": "Lire l’œuvre",
   "desktop.home.stopArtwork": "Arrêter l’œuvre",
   "rep.categories.validation.unavailable":

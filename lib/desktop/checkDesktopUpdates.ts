@@ -4,10 +4,18 @@ export type DesktopUpdateCheckResult = "current" | "available" | "failed";
 
 // The Desktop host allows up to two minutes for release-feed requests.
 const UPDATE_CHECK_TIMEOUT_MS = 125_000;
+const UPDATE_CHECK_MIN_VISIBLE_MS = 350;
 const pendingChecks = new WeakMap<
   DesktopUpdater,
   Promise<DesktopUpdateCheckResult>
 >();
+
+/** Give fast replies time to render the checking status before the result. */
+export function waitForUpdateCheckFeedback(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, UPDATE_CHECK_MIN_VISIBLE_MS);
+  });
+}
 
 /** Startup and manual checks share one request because replies are broadcast. */
 export function checkDesktopUpdates(

@@ -32,6 +32,14 @@
   display: flex;
 }
 
+.strip > .utilityStart {
+  margin-inline-start: auto;
+}
+
+.strip:dir(rtl) {
+  direction: ltr;
+}
+
 /* Dimmed while the window is inactive, still 6:1 on black. */
 :root[data-desktop-focused="false"] .strip {
   color: #8f8f8f;
@@ -89,6 +97,13 @@
   /* Match the controls' offset within the centered flex strip. */
   margin-top: 4px;
   white-space: nowrap;
+  color: #a4a4ab;
+}
+
+@media (max-width: 430px) {
+  .strip .versionInDialog {
+    display: none;
+  }
 }
 
 /* The host can draw the version before first paint: it sets

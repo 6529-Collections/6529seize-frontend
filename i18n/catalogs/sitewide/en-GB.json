@@ -102,6 +102,7 @@
   "competitions.completedVote": "Your vote is {value} in the latest completed block. The editor uses your finalised vote of {finalized}.",
   "competitions.voteListFinalized": "Showing finalised votes.",
   "controlsFeedback.attachment.processing": "Finalising...",
+  "desktop.update.lastAttempt": "Last attempt {time}.",
   "desktopPage.check.signed.macos": "Mac: the app is signed with an Apple Developer ID and notarised by Apple.",
   "desktopPage.download.facts.signedValue": "{publisher} on Windows; Apple Developer ID, notarised, on Mac",
   "desktopPage.download.facts.signedValueWithLinux": "{publisher} on Windows; Apple Developer ID, notarised, on Mac; none on Linux",

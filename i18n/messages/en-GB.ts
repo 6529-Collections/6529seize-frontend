@@ -32,6 +32,9 @@ function ukCountMessages(messages: Readonly<Record<string, string>>) {
 
 export const EN_GB_MESSAGES = {
   ...sitewideMessages,
+  "desktop.update.checking": "Checking",
+  "desktop.update.checkFailedRetry": "Select “{action}” to retry.",
+  "desktop.update.updating": "Updating",
   "desktop.home.playArtwork": "Play artwork",
   "desktop.home.stopArtwork": "Stop artwork",
   "waves.drops.searchModal.result.emoji": "Emoji {shortcode}",

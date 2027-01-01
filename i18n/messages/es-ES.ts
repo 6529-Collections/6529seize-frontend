@@ -38,6 +38,10 @@ export const ES_ES_MESSAGES = {
   ...sitewideMessages,
   ...profileCmsMessages,
   ...wavesMessages,
+  "desktop.update.checking": "Comprobando",
+  "desktop.update.checkFailedRetry":
+    "Selecciona «{action}» para volver a intentarlo.",
+  "desktop.update.updating": "Actualizando",
   "desktop.home.playArtwork": "Reproducir obra",
   "desktop.home.stopArtwork": "Detener obra",
   "rep.categories.validation.unavailable":

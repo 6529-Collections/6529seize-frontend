@@ -3,6 +3,8 @@ import {
   __resetDesktopAutoUpdateForTests,
   checkDesktopUpdateNow,
   getDesktopAutoUpdate,
+  getLastDesktopManualCheck,
+  recordDesktopManualCheck,
   restartDesktopToUpdate,
   setDesktopUpdateSettings,
   startDesktopUpdate,
@@ -180,6 +182,39 @@ describe("desktopUpdateState", () => {
       "Please wait a moment and try again."
     );
     stop();
+  });
+
+  it("retains a failed attempt through matching host events only", async () => {
+    const { emit } = install({ supportsInAppUpdates: true });
+    const stop = subscribeDesktopAutoUpdate(() => undefined);
+    await flush();
+    try {
+      const snapshot = getDesktopAutoUpdate();
+      if (snapshot.support !== "supported" || snapshot.state === null) {
+        throw new Error("Missing host state");
+      }
+      const completedAt = U1.checkedAt * 1000 + 500;
+      recordDesktopManualCheck(
+        { completedAt, result: "failed", state: snapshot.state },
+        snapshot.state
+      );
+      emit({ ...U1, auto: false });
+      expect(getLastDesktopManualCheck()?.completedAt).toBe(completedAt);
+
+      const failure = { ...U1, id: "U3", state: "couldnt_check" };
+      emit(failure);
+      expect(getLastDesktopManualCheck()).toMatchObject({
+        completedAt,
+        state: { id: "U3" },
+      });
+
+      emit(U1);
+      expect(getLastDesktopManualCheck()).toBeNull();
+      emit(failure);
+      expect(getLastDesktopManualCheck()).toBeNull();
+    } finally {
+      stop();
+    }
   });
 
   it("does not apply a settings answer that arrives after the monitor stopped", async () => {
