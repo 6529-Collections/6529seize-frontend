@@ -1,3 +1,4 @@
+import { hasPublicQueue } from "@/components/drop-forge/launch/launch-calendar";
 import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -572,7 +573,13 @@ export function useLaunchClaimDataEffects({
       }
     };
 
-    if (selectedPhase === "phase0" || selectedPhase === "phase1") {
+    const separatePublic = hasPublicQueue(claimId);
+    if (
+      selectedPhase === "phase0" ||
+      selectedPhase === "phase1" ||
+      (separatePublic &&
+        (selectedPhase === "phase2" || selectedPhase === "publicphase"))
+    ) {
       maybeFetch(
         selectedPhase,
         selectedPhaseHasSubscriptionAirdrops,
@@ -597,6 +604,7 @@ export function useLaunchClaimDataEffects({
     hasWallet,
     canAccessLaunchPage,
     selectedPhase,
+    claimId,
     selectedPhaseHasSubscriptionAirdrops,
     selectedPhaseSubscriptionAirdropsLoading,
     publicPhaseHasSubscriptionAirdrops,

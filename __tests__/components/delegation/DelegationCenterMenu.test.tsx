@@ -1,3 +1,4 @@
+import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DelegationToastState } from "@/components/delegation/DelegationToast";
 import { DelegationCenterSection } from "@/types/enums";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
@@ -113,6 +114,19 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/delegation",
 }));
 
+jest.mock(
+  "@/components/chain-identity/ChainDelegations",
+  () =>
+    function MockDelegations({
+      memesAirdrop,
+    }: {
+      readonly memesAirdrop: boolean;
+    }) {
+      return (
+        <span>{memesAirdrop ? "Memes airdrop form" : "General form"}</span>
+      );
+    }
+);
 let mockNetwork = false;
 jest.mock("@/hooks/useIdentityMovePhase", () => ({
   ...jest.requireActual("@/hooks/useIdentityMovePhase"),
@@ -580,6 +594,16 @@ describe("DelegationCenterMenu on the 6529 Network", () => {
     mockNetwork = true;
   });
 
+  it("opens the requested airdrop form and clears the preset on a general link", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    const { rerender } = render(
+      <Menu {...props} collection_query={MEMES_CONTRACT} use_case_query={3} />
+    );
+    expect(await screen.findByText("Memes airdrop form")).toBeInTheDocument();
+    rerender(<Menu {...props} />);
+    expect(await screen.findByText("General form")).toBeInTheDocument();
+  });
   afterEach(() => {
     mockNetwork = false;
     mockShowMoveNotice = false;

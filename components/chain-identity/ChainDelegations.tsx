@@ -6,6 +6,8 @@ import { isAddress, type Hex } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import {
   ANY_COLLECTION,
+  AIRDROPS_USE_CASE,
+  MEMES_COLLECTION,
   DELEGATION_USE_CASES,
   PRIMARY_ADDRESS_USE_CASE,
   SUB_DELEGATION_USE_CASE,
@@ -79,42 +81,20 @@ const collectionName = (address: string): string | null =>
 const dateWords = (locale: SupportedLocale, date: string) =>
   formatUtcDate(locale, Date.parse(`${date}T00:00:00Z`));
 
-/**
- * The Delegation Center on the 6529 Network: DELEGATION_SET and
- * DELEGATION_REVOKE with NFTDelegation's collections and use cases, for the
- * connected wallet alone or for its whole identity.
- */
-export default function ChainDelegations() {
-  const locale = useBrowserLocale();
-  // Links such as /safe-collecting#chain-delegations can arrive before this
-  // lazily loaded panel mounts, so it scrolls to itself once it is here.
-  useScrollToHashOnMount("chain-delegations");
-  const config = useConfig();
-  const { address } = useAccount();
-  const wallet = address;
-  const ruleVersion = useChainRuleVersionQuery(!!wallet);
-  const queryClient = useQueryClient();
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: [QueryKey.CHAIN_DELEGATIONS] });
-
-  const identity = useQuery({
-    queryKey: [QueryKey.CHAIN_DELEGATIONS, "identity", wallet?.toLowerCase()],
-    queryFn: ({ signal }) =>
-      chainGateway.getIdentityByWallet(wallet as Hex, signal),
-    enabled: !!wallet,
-  });
-  const records = useQuery({
-    queryKey: [QueryKey.CHAIN_DELEGATIONS, "of-wallet", wallet?.toLowerCase()],
-    queryFn: ({ signal }) =>
-      chainGateway.getDelegationsOfWallet(wallet as Hex, signal),
-    enabled: !!wallet,
-  });
-
+function useDelegationForm(
+  memesAirdrop: boolean,
+  principalId: string | null,
+  identityWallets: Hex[]
+) {
   const [scope, setScope] = useState<Scope>("identity");
   const [collection, setCollection] = useState(
-    SUPPORTED_COLLECTIONS[0]?.contract ?? ""
+    memesAirdrop
+      ? MEMES_COLLECTION.contract
+      : (SUPPORTED_COLLECTIONS[0]?.contract ?? "")
   );
-  const [chosenUseCase, setUseCase] = useState(USE_CASES[0]?.use_case ?? 1);
+  const [chosenUseCase, setUseCase] = useState(
+    memesAirdrop ? AIRDROPS_USE_CASE.use_case : (USE_CASES[0]?.use_case ?? 1)
+  );
   const [delegate, setDelegate] = useState("");
   // The primary address may have no end; every other use case lasts a
   // term, 366 days at most (delegationTerm.ts), and starts at a year.
@@ -123,23 +103,7 @@ export default function ChainDelegations() {
   const nowMs = useChainClock();
   const [allTokens, setAllTokens] = useState(true);
   const [tokenId, setTokenId] = useState("");
-  // Each move of a followed change re-reads the delegations.
-  const followed = { onMove: () => void refresh(), wallet };
-  const setAction = useChainAction(() => {
-    setDelegate("");
-    void refresh();
-  }, followed);
-  const revokeAction = useChainAction(() => void refresh(), followed);
-
-  const principalId = identity.data?.principalId ?? null;
   const useIdentity = scope === "identity" && principalId !== null;
-  // The chain takes a primary address only for the whole identity, to one
-  // of its own wallets; any other it refuses in the block, fee charged
-  // (PRIMARY_NOT_BOUND). So it is offered only with an identity, and its
-  // delegate is picked from the identity's wallets.
-  const identityWallets = (identity.data?.wallets ?? []).map(
-    (item) => item.toLowerCase() as Hex
-  );
   const useCases =
     principalId === null
       ? USE_CASES.filter((item) => item.use_case !== NO_TERM_USE_CASE)
@@ -168,6 +132,107 @@ export default function ChainDelegations() {
     isAddress(delegate.trim()) &&
     primaryOk &&
     (shownAllTokens || DIGITS.test(tokenId.trim()));
+
+  return {
+    scope,
+    setScope,
+    setCollection,
+    setUseCase,
+    delegate,
+    setDelegate,
+    never,
+    setNever,
+    date,
+    setDate,
+    setAllTokens,
+    tokenId,
+    setTokenId,
+    useCases,
+    useCase,
+    noTerm,
+    shownCollection,
+    shownAllTokens,
+    expiry,
+    dates,
+    termOk,
+    formOk,
+    useIdentity,
+  };
+}
+
+/**
+ * The Delegation Center on the 6529 Network: DELEGATION_SET and
+ * DELEGATION_REVOKE with NFTDelegation's collections and use cases, for the
+ * connected wallet alone or for its whole identity.
+ */
+export default function ChainDelegations({
+  memesAirdrop = false,
+}: Readonly<{ memesAirdrop?: boolean }>) {
+  const locale = useBrowserLocale();
+  // Links such as /safe-collecting#chain-delegations can arrive before this
+  // lazily loaded panel mounts, so it scrolls to itself once it is here.
+  useScrollToHashOnMount("chain-delegations");
+  const config = useConfig();
+  const { address } = useAccount();
+  const wallet = address;
+  const ruleVersion = useChainRuleVersionQuery(!!wallet);
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: [QueryKey.CHAIN_DELEGATIONS] });
+
+  const identity = useQuery({
+    queryKey: [QueryKey.CHAIN_DELEGATIONS, "identity", wallet?.toLowerCase()],
+    queryFn: ({ signal }) =>
+      chainGateway.getIdentityByWallet(wallet as Hex, signal),
+    enabled: !!wallet,
+  });
+  const records = useQuery({
+    queryKey: [QueryKey.CHAIN_DELEGATIONS, "of-wallet", wallet?.toLowerCase()],
+    queryFn: ({ signal }) =>
+      chainGateway.getDelegationsOfWallet(wallet as Hex, signal),
+    enabled: !!wallet,
+  });
+
+  const principalId = identity.data?.principalId ?? null;
+  // The chain takes a primary address only for the whole identity, to one
+  // of its own wallets; any other it refuses in the block, fee charged
+  // (PRIMARY_NOT_BOUND). So it is offered only with an identity, and its
+  // delegate is picked from the identity's wallets.
+  const identityWallets = (identity.data?.wallets ?? []).map(
+    (item) => item.toLowerCase() as Hex
+  );
+  const {
+    scope,
+    setScope,
+    setCollection,
+    setUseCase,
+    delegate,
+    setDelegate,
+    never,
+    setNever,
+    date,
+    setDate,
+    setAllTokens,
+    tokenId,
+    setTokenId,
+    useCases,
+    useCase,
+    noTerm,
+    shownCollection,
+    shownAllTokens,
+    expiry,
+    dates,
+    termOk,
+    formOk,
+    useIdentity,
+  } = useDelegationForm(memesAirdrop, principalId, identityWallets);
+  // Each move of a followed change re-reads the delegations.
+  const followed = { onMove: () => void refresh(), wallet };
+  const setAction = useChainAction(() => {
+    setDelegate("");
+    void refresh();
+  }, followed);
+  const revokeAction = useChainAction(() => void refresh(), followed);
 
   if (!wallet) {
     return (
