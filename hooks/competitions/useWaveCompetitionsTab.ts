@@ -32,20 +32,28 @@ export function useWaveCompetitionsTab(wave: ApiWave | null | undefined) {
   const page = competitions.data?.pages[0];
   // Reuse only one complete response. Pages fetched at different times can
   // disagree about phases or contain the same competition more than once.
-  const countFromList =
+  const canCount =
     canReadCompetitions &&
+    (canCreate || !isCompetitionAccessError(competitions.error));
+  const countFromList =
+    canCount &&
     !canCreate &&
-    competitions.isSuccess &&
-    competitions.data.pages.length === 1 &&
+    competitions.data?.pages.length === 1 &&
     page?.has_more === false
       ? page.data.filter(isActiveCompetition).length
       : undefined;
   const fetchActive =
-    canReadCompetitions &&
-    countFromList === undefined &&
+    canCount &&
+    (countFromList === undefined || !competitions.isSuccess) &&
     (canCreate || mayHaveEntries || !competitions.isPending);
   const active = useCompetitionList(waveId, "active", fetchActive, 30_000);
   const { hasNextPage, isFetching, isError, fetchNextPage } = active;
+  // During a transient refetch failure keep the last complete count until
+  // the filtered read succeeds. Never carry it past an access rejection.
+  const activeCount =
+    fetchActive && active.isSuccess && !hasNextPage
+      ? active.data.pages.reduce((count, page) => count + page.data.length, 0)
+      : countFromList;
   useEffect(() => {
     if (fetchActive && hasNextPage && !isFetching && !isError) {
       void fetchNextPage();
@@ -112,9 +120,8 @@ export function useWaveCompetitionsTab(wave: ApiWave | null | undefined) {
         Boolean(defaultCompetition.data?.competition_id) ||
         competitions.data?.pages.some((page) => page.data.length > 0) === true),
     activeCount:
-      countFromList ??
-      (fetchActive && active.isSuccess && !hasNextPage
-        ? active.data.pages.reduce((count, page) => count + page.data.length, 0)
-        : undefined),
+      fetchActive && isCompetitionAccessError(active.error)
+        ? undefined
+        : activeCount,
   };
 }

@@ -224,6 +224,38 @@ it.each([
   expect(result.current.activeCount).toBe(1);
 });
 
+it("retains a complete count through a transient failure but clears it on access loss", () => {
+  configureSingleCompetition();
+  const page = {
+    has_more: false,
+    data: [{ id: "sole", computed_phase: "UPCOMING" }],
+  };
+  const list = useCompetitionList as jest.Mock;
+  const setFailure = (status: number, active: object = { isPending: true }) =>
+    list.mockImplementation((_id, filter) =>
+      filter === "all"
+        ? {
+            isError: true,
+            error: { status },
+            data: { pages: [page] },
+          }
+        : active
+    );
+  setFailure(503);
+  const { result, rerender } = renderHook(() => useWaveCompetitionsTab(wave));
+  expect(list).toHaveBeenLastCalledWith("wave", "active", true, 30_000);
+  expect(result.current.activeCount).toBe(1);
+  setFailure(503, { isSuccess: true, data: { pages: [{ data: [] }] } });
+  rerender();
+  expect(result.current.activeCount).toBe(0);
+  setFailure(503, { isError: true, error: { status: 403 } });
+  rerender();
+  expect(result.current.activeCount).toBeUndefined();
+  setFailure(403, { isSuccess: true, data: { pages: [page] } });
+  rerender();
+  expect(result.current.activeCount).toBeUndefined();
+});
+
 it("continues reading default context when a wave gains a competition", () => {
   configureSingleCompetition();
   (useCompetitionList as jest.Mock).mockReturnValue({
