@@ -66,6 +66,8 @@ interface Props {
   abi: Abi;
   mint_date: Time;
   mintMetadata: ManifoldMintMetadata;
+  imageSrc?: string | null | undefined;
+  scaledSrc?: string | null | undefined;
   animationSrc?: string | null | undefined;
   standalone?: boolean;
 }
@@ -263,21 +265,32 @@ export default function ManifoldMinting(props: Readonly<Props>) {
       return undefined;
     }
     const animationSrc = props.animationSrc?.trim();
+    const original = props.imageSrc?.trim();
     return {
       id: instance.id,
       contract: props.contract,
       name: instance.asset.name ?? props.title,
-      image: instance.asset.image_url ?? instance.asset.image ?? "",
+      image:
+        original !== undefined && original.length > 0
+          ? original
+          : (instance.asset.image_url ?? instance.asset.image ?? ""),
       animation:
         animationSrc !== undefined && animationSrc.length > 0
           ? animationSrc
           : (instance.asset.animation_url ?? instance.asset.animation ?? ""),
       icon: "",
       thumbnail: "",
-      scaled: "",
+      scaled: props.scaledSrc?.trim() ?? "",
       metadata: instance.asset,
     };
-  }, [instance, props.animationSrc, props.contract, props.title]);
+  }, [
+    instance,
+    props.animationSrc,
+    props.imageSrc,
+    props.scaledSrc,
+    props.contract,
+    props.title,
+  ]);
 
   const artist = useMemo(() => {
     const name =

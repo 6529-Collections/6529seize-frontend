@@ -343,6 +343,28 @@ describe("Mint artwork source", () => {
     useManifoldClaim.mockReturnValue(createMockClaimState());
   });
 
+  it("retains the original artwork behind the indexed image and drops old URLs on change", () => {
+    const { rerender } = render(
+      <ManifoldMinting
+        {...artworkProps}
+        imageSrc="original.png"
+        scaledSrc="scaled.webp"
+      />
+    );
+    expect(renderedArtwork()).toMatchObject({
+      image: "original.png",
+      scaled: "scaled.webp",
+      metadata: videoMetadata.metadata,
+    });
+    rerender(
+      <ManifoldMinting
+        {...artworkProps}
+        mintMetadata={{ ...videoMetadata, tokenId: 124 }}
+      />
+    );
+    expect(renderedArtwork()?.image).toBe(videoMetadata.metadata.image_url);
+    expect(renderedArtwork()?.scaled).toBe("");
+  });
   it("uses the API animation and updates it when the mint changes", () => {
     const firstAnimation = "https://cdn.example/videos/123.MP4";
     const nextAnimation = "https://cdn.example/videos/124.MP4";

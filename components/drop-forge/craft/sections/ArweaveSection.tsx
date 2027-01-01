@@ -1,3 +1,4 @@
+import ClaimReadback from "./ClaimReadback";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
@@ -120,6 +121,7 @@ export default function ArweaveSection({
             />
           </div>
         )}
+      {hasPublishedMetadata && !isPublishing && <ClaimReadback claim={claim} />}
       {(isDraft || isPublishing) && (
         <div className="tw-mt-2 tw-flex tw-flex-col tw-gap-4">
           {isPublishing && (

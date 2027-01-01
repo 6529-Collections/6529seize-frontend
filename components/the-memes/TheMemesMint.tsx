@@ -28,7 +28,8 @@ interface TheMemesMintProps {
   readonly nft: Pick<
     LatestMeme,
     "id" | "name" | "metadata" | "animation" | "mint_date"
-  >;
+  > &
+    Partial<Pick<LatestMeme, "image" | "scaled">>;
   readonly standalone?: boolean;
 }
 
@@ -79,6 +80,8 @@ function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
       abi={MEMES_MANIFOLD_PROXY_ABI}
       mint_date={Time.fromString(nft.mint_date ?? "")}
       mintMetadata={mintMetadata}
+      imageSrc={nft.image}
+      scaledSrc={nft.scaled}
       animationSrc={nft.animation}
       standalone={standalone}
     />
