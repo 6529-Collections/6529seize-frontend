@@ -3,11 +3,13 @@
 ## Overview
 
 The 6529 Network Museum at `/museum/network` collects art chosen by the 6529
-Network. Every Museum page is computed from the verified records of the
+Network. The catalogue is computed from the verified records of the
 6529 Provenance registry, an on-chain record of the Museum's works, artists,
 acquisitions, decisions and texts. The registry is a contract on Ethereum
 mainnet. The site reads it at request time and keeps what it read for up to
 ten minutes, so a new registry release appears without a deploy.
+
+From the home page, open Alexandria at /museum/network/alexandria after Figures. Alexandria aims to give anyone a way to check which digital files already existed by a given date. The page explains the proposed Bitcoin and Ethereum publication process and how each subsequent Alexandria card would cite the previous card’s work. The trial receipts establish Bitcoin timestamps only. The still comes from the opening frame of Tito Jankowski’s Meme Card #593. Select it to open the card. Latest updates shows the five newest changes on the main branch of the Alexandria repository and checks for new work every two minutes while the tab is active. Pause or resume updates with the button next to the heading. Full history on GitHub remains available if the feed is offline. Search 2,838 proposed collections by name, custodian or number. To check a file, choose it on your device or paste its SHA-256 fingerprint. A match identifies an entry in a trial list. The file stays in the browser. The initiative uses a dated copy of the public Alexandria research, separate from the Museum registry.
 
 The Museum menu has **Collection**, **Artists**, **Acquisitions**,
 **Decisions**, **Essays** and **About**, plus search: a search box in the

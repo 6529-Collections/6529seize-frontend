@@ -1,3 +1,4 @@
+import { AlexandriaIntroduction } from "./alexandria/Introduction";
 import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -101,6 +102,7 @@ export default async function MuseumNetworkHomePage() {
       />
       <HomeDecisions decisions={catalogue.decisions} />
       <HomeFigures catalogue={catalogue} />
+      <AlexandriaIntroduction />
       {/* Last, so the spacing between sections leaves no gap above the hero. */}
       <JsonLd data={museumJsonLd()} />
     </div>

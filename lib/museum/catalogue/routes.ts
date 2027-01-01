@@ -16,6 +16,7 @@ export function acquisitionStoryHref(acquisitionHref: string): string {
 
 export const museumRoutes = {
   home: MUSEUM_BASE_PATH,
+  alexandria: `${MUSEUM_BASE_PATH}/alexandria`,
   collection: `${MUSEUM_BASE_PATH}/collection`,
   artists: `${MUSEUM_BASE_PATH}/artists`,
   acquisitions: `${MUSEUM_BASE_PATH}/acquisitions`,

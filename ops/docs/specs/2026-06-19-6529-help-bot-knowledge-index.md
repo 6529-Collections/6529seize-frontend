@@ -527,6 +527,10 @@ The `waves.overview` record explains how to tell when Profile Waves Feed is
 loading, empty or unavailable. It covers the loading announcement, the
 `Retry` button and where keyboard focus returns after selecting it.
 
+## Network Museum initiative
+
+The Museum entry includes Alexandria at /museum/network/alexandria and describes the automatically refreshed history, the pause control and the separate date for downloaded data. It distinguishes the planned two-chain publication and NFT references from the Bitcoin trial receipts. It also distinguishes the trial lists from on-chain collection records. A local fingerprint check does not establish ownership or verify a timestamp.
+
 ## Problem Statement
 
 Users often ask practical product questions in Waves instead of finding the

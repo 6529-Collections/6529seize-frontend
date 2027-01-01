@@ -1,4 +1,5 @@
 import { registerSourceMessages } from "@/i18n/messageRegistry";
+import alexandriaMessages from "@/i18n/messages/museumCatalogue.alexandria.en-US.json";
 import aboutMessages from "@/i18n/messages/museumCatalogue.about.en-US.json";
 import artistsMessages from "@/i18n/messages/museumCatalogue.artists.en-US.json";
 import decisionsMessages from "@/i18n/messages/museumCatalogue.decisions.en-US.json";
@@ -22,6 +23,7 @@ export const MUSEUM_CATALOGUE_MESSAGES = registerSourceMessages({
   ...worksMessages,
   ...artistsMessages,
   ...decisionsMessages,
+  ...alexandriaMessages,
   ...aboutMessages,
   ...faqMessages,
 });
