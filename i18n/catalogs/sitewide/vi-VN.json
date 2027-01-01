@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Bạn muốn nhận Meme Card ở đâu?",
   "chainIdentity.delivery.hint": "Nhập đầy đủ địa chỉ Ethereum gồm cả 0x. Bạn có thể dùng ví cứng mà không cần kết nối ví.",
   "chainIdentity.delivery.invalid": "Nhập địa chỉ Ethereum hợp lệ. Địa chỉ số không không thể nhận thẻ.",
-  "chainIdentity.delivery.loading": "Đang tải…",
+  "chainIdentity.delivery.loading": "Đang kiểm tra địa chỉ nhận…",
   "chainIdentity.delivery.pending": "Mạng 6529 đã xác nhận thay đổi. Đăng ký của bạn vẫn hiển thị địa chỉ khác. Kiểm tra lại trước hạn chót tiếp theo.",
   "chainIdentity.delivery.receive": "Gửi thẻ của tôi đến",
   "chainIdentity.delivery.refresh": "Kiểm tra lại",

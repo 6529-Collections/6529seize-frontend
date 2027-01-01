@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card를 어디에서 받으시겠어요?",
   "chainIdentity.delivery.hint": "0x를 포함한 Ethereum 주소 전체를 입력하세요. 하드웨어 지갑은 연결하지 않고도 사용할 수 있습니다.",
   "chainIdentity.delivery.invalid": "유효한 Ethereum 주소를 입력하세요. 영 주소로는 카드를 받을 수 없습니다.",
-  "chainIdentity.delivery.loading": "불러오는 중…",
+  "chainIdentity.delivery.loading": "수령 주소 확인 중…",
   "chainIdentity.delivery.pending": "6529 네트워크가 변경을 확인했습니다. 구독에는 아직 다른 주소가 표시됩니다. 다음 마감 전에 다시 확인하세요.",
   "chainIdentity.delivery.receive": "카드를 받을 주소",
   "chainIdentity.delivery.refresh": "다시 확인",

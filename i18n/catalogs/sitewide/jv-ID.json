@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Panjenengan kepengin nampa Meme Card ing endi?",
   "chainIdentity.delivery.hint": "Lebokna alamat Ethereum lengkap kalebu 0x. Dompèt piranti keras bisa dianggo tanpa disambungaké.",
   "chainIdentity.delivery.invalid": "Lebokna alamat Ethereum sing sah. Alamat nol ora bisa nampa kartu.",
-  "chainIdentity.delivery.loading": "Lagi dimuat…",
+  "chainIdentity.delivery.loading": "Lagi mriksa alamat panampa…",
   "chainIdentity.delivery.pending": "Jaringan 6529 wis ngonfirmasi owah-owahan. Langganan isih nuduhaké alamat liya. Priksa manèh sadurungé wates wektu sabanjuré.",
   "chainIdentity.delivery.receive": "Kirim kartuku menyang",
   "chainIdentity.delivery.refresh": "Mriksa maneh",

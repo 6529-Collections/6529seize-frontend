@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Куди надсилати ваші Meme Card?",
   "chainIdentity.delivery.hint": "Введіть повну адресу Ethereum разом із 0x. Апаратний гаманець можна використовувати без під’єднання.",
   "chainIdentity.delivery.invalid": "Введіть дійсну адресу Ethereum. Нульова адреса не може отримувати картки.",
-  "chainIdentity.delivery.loading": "Завантаження…",
+  "chainIdentity.delivery.loading": "Перевіряємо адресу отримання…",
   "chainIdentity.delivery.pending": "Мережа 6529 підтвердила зміну. У підписці досі вказана інша адреса. Перевірте ще раз до наступного терміну.",
   "chainIdentity.delivery.receive": "Надсилати мої картки на",
   "chainIdentity.delivery.refresh": "Перевірити ще раз",

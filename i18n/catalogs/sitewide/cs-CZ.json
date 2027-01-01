@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Kam chcete dostávat Meme Cards?",
   "chainIdentity.delivery.hint": "Zadejte celou adresu Ethereum včetně 0x. Hardwarovou peněženku můžete použít bez připojení.",
   "chainIdentity.delivery.invalid": "Zadejte platnou adresu Ethereum. Nulová adresa nemůže přijímat karty.",
-  "chainIdentity.delivery.loading": "Načítání…",
+  "chainIdentity.delivery.loading": "Kontrolujeme adresu příjemce…",
   "chainIdentity.delivery.pending": "Síť 6529 změnu potvrdila. Předplatné stále uvádí jinou adresu. Před další uzávěrkou ji znovu zkontrolujte.",
   "chainIdentity.delivery.receive": "Posílat mé karty na",
   "chainIdentity.delivery.refresh": "Zkontrolovat znovu",

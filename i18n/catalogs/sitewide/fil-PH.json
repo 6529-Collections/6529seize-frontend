@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Saan mo gustong matanggap ang mga Meme Card?",
   "chainIdentity.delivery.hint": "Ilagay ang buong Ethereum address kasama ang 0x. Puwedeng gamitin ang hardware wallet nang hindi ito ikinokonekta.",
   "chainIdentity.delivery.invalid": "Maglagay ng wastong Ethereum address. Hindi makakatanggap ng card ang zero address.",
-  "chainIdentity.delivery.loading": "Naglo-load…",
+  "chainIdentity.delivery.loading": "Sinusuri ang address ng pagtanggap…",
   "chainIdentity.delivery.pending": "Kinumpirma ng 6529 Network ang pagbabago. Ibang address pa rin ang nasa subscription mo. Suriin ulit bago ang susunod na cutoff.",
   "chainIdentity.delivery.receive": "Ipadala ang mga card ko sa",
   "chainIdentity.delivery.refresh": "Suriin ulit",

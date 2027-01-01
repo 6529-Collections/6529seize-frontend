@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Kur vēlaties saņemt Meme Cards?",
   "chainIdentity.delivery.hint": "Ievadiet pilnu Ethereum adresi ar 0x. Aparatūras maku var izmantot bez savienošanas.",
   "chainIdentity.delivery.invalid": "Ievadiet derīgu Ethereum adresi. Nulles adrese nevar saņemt kartes.",
-  "chainIdentity.delivery.loading": "Ielādē…",
+  "chainIdentity.delivery.loading": "Pārbaudām saņemšanas adresi…",
   "chainIdentity.delivery.pending": "6529 tīkls apstiprināja izmaiņu. Abonementā joprojām ir cita adrese. Pārbaudiet vēlreiz pirms nākamā termiņa.",
   "chainIdentity.delivery.receive": "Sūtīt manas kartes uz",
   "chainIdentity.delivery.refresh": "Pārbaudīt vēlreiz",

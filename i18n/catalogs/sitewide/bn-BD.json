@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card কোথায় পেতে চান?",
   "chainIdentity.delivery.hint": "0x সহ পুরো Ethereum ঠিকানা দিন। হার্ডওয়্যার ওয়ালেট সংযুক্ত না করেও ব্যবহার করতে পারেন।",
   "chainIdentity.delivery.invalid": "সঠিক Ethereum ঠিকানা দিন। শূন্য ঠিকানায় কার্ড নেওয়া যায় না।",
-  "chainIdentity.delivery.loading": "লোড হচ্ছে…",
+  "chainIdentity.delivery.loading": "প্রাপ্তির ঠিকানা যাচাই করা হচ্ছে…",
   "chainIdentity.delivery.pending": "6529 নেটওয়ার্ক পরিবর্তন নিশ্চিত করেছে। সাবস্ক্রিপশনে এখনও অন্য ঠিকানা দেখা যাচ্ছে। পরবর্তী সময়সীমার আগে আবার যাচাই করুন।",
   "chainIdentity.delivery.receive": "আমার কার্ড পাঠান এই ঠিকানায়",
   "chainIdentity.delivery.refresh": "আবার যাচাই করুন",

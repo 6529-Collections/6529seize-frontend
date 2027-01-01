@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card कहाँ पाउन चाहनुहुन्छ?",
   "chainIdentity.delivery.hint": "0x सहित पूरा Ethereum ठेगाना दिनुहोस्। हार्डवेयर वालेट नजोडी प्रयोग गर्न सकिन्छ।",
   "chainIdentity.delivery.invalid": "मान्य Ethereum ठेगाना दिनुहोस्। शून्य ठेगानाले कार्ड पाउन सक्दैन।",
-  "chainIdentity.delivery.loading": "लोड हुँदैछ…",
+  "chainIdentity.delivery.loading": "प्राप्ति ठेगाना जाँच्दै छौँ…",
   "chainIdentity.delivery.pending": "6529 नेटवर्कले परिवर्तन पुष्टि गर्‍यो। सदस्यतामा अझै अर्को ठेगाना छ। अर्को समयसीमाअघि फेरि जाँच्नुहोस्।",
   "chainIdentity.delivery.receive": "मेरा कार्ड यहाँ पठाउनुहोस्",
   "chainIdentity.delivery.refresh": "फेरि जाँच्नुहोस्",

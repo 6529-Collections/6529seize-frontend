@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Որտե՞ղ եք ուզում ստանալ Meme Card քարտերը։",
   "chainIdentity.delivery.hint": "Մուտքագրեք ամբողջ Ethereum հասցեն՝ ներառյալ 0x-ը։ Սարքային դրամապանակը կարող եք օգտագործել առանց միացնելու։",
   "chainIdentity.delivery.invalid": "Մուտքագրեք վավեր Ethereum հասցե։ Զրոյական հասցեն չի կարող ստանալ քարտեր։",
-  "chainIdentity.delivery.loading": "Բեռնվում է…",
+  "chainIdentity.delivery.loading": "Ստուգում ենք ստացման հասցեն…",
   "chainIdentity.delivery.pending": "6529 ցանցը հաստատեց փոփոխությունը։ Բաժանորդագրության մեջ դեռ այլ հասցե է։ Կրկին ստուգեք հաջորդ վերջնաժամկետից առաջ։",
   "chainIdentity.delivery.receive": "Իմ քարտերն ուղարկել այստեղ",
   "chainIdentity.delivery.refresh": "Ստուգել կրկին",

@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Куда отправлять ваши Meme Card?",
   "chainIdentity.delivery.hint": "Введите полный адрес Ethereum с префиксом 0x. Аппаратный кошелёк можно использовать без подключения.",
   "chainIdentity.delivery.invalid": "Введите действительный адрес Ethereum. На нулевой адрес нельзя получать карты.",
-  "chainIdentity.delivery.loading": "Загрузка…",
+  "chainIdentity.delivery.loading": "Проверяем адрес получения…",
   "chainIdentity.delivery.pending": "Сеть 6529 подтвердила изменение. В подписке пока указан другой адрес. Проверьте ещё раз до следующего срока фиксации адреса.",
   "chainIdentity.delivery.receive": "Отправлять мои карты на адрес",
   "chainIdentity.delivery.refresh": "Проверить снова",

@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card ලබාගන්න ඕනෑ කොතැනටද?",
   "chainIdentity.delivery.hint": "0x සමඟ සම්පූර්ණ Ethereum ලිපිනය දෙන්න. දෘඩාංග පසුම්බිය සම්බන්ධ නොකර භාවිත කළ හැක.",
   "chainIdentity.delivery.invalid": "වලංගු Ethereum ලිපිනයක් ඇතුළත් කරන්න. ශුන්‍ය ලිපිනයට කාඩ්පත් නොලැබේ.",
-  "chainIdentity.delivery.loading": "පූරණය වෙමින්…",
+  "chainIdentity.delivery.loading": "ලැබීම් ලිපිනය පරීක්ෂා කරමින්…",
   "chainIdentity.delivery.pending": "6529 ජාලය වෙනස තහවුරු කළා. දායකත්වයේ තවම වෙනත් ලිපිනයක් පෙන්වයි. ඊළඟ කාල සීමාවට පෙර නැවත බලන්න.",
   "chainIdentity.delivery.receive": "මගේ කාඩ්පත් මෙතැනට එවන්න",
   "chainIdentity.delivery.refresh": "නැවත පරීක්ෂා කරන්න",

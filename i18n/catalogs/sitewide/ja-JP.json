@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card の受取先はどこですか？",
   "chainIdentity.delivery.hint": "0x を含む Ethereum アドレス全体を入力してください。ハードウェアウォレットは接続せずに使えます。",
   "chainIdentity.delivery.invalid": "有効な Ethereum アドレスを入力してください。ゼロアドレスではカードを受け取れません。",
-  "chainIdentity.delivery.loading": "読み込み中…",
+  "chainIdentity.delivery.loading": "受取アドレスを確認中…",
   "chainIdentity.delivery.pending": "6529 ネットワークが変更を確認しました。サブスクリプションにはまだ別のアドレスが表示されています。次の締切前に再確認してください。",
   "chainIdentity.delivery.receive": "カードの送付先",
   "chainIdentity.delivery.refresh": "再確認",

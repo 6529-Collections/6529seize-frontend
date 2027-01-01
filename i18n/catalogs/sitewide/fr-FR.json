@@ -3153,7 +3153,7 @@
   "chainIdentity.delivery.heading": "Où voulez-vous recevoir vos Meme Cards ?",
   "chainIdentity.delivery.hint": "Saisissez l’adresse Ethereum complète avec le préfixe 0x. Vous pouvez utiliser un portefeuille matériel sans le connecter.",
   "chainIdentity.delivery.invalid": "Saisissez une adresse Ethereum valide. L’adresse nulle ne peut pas recevoir de cartes.",
-  "chainIdentity.delivery.loading": "Chargement…",
+  "chainIdentity.delivery.loading": "Vérification de l’adresse de réception…",
   "chainIdentity.delivery.pending": "Le réseau 6529 a confirmé la modification. Votre abonnement indique encore une autre adresse. Vérifiez à nouveau avant la prochaine date limite.",
   "chainIdentity.delivery.receive": "Envoyer mes cartes à",
   "chainIdentity.delivery.refresh": "Vérifier à nouveau",

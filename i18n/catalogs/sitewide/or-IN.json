@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card କେଉଁଠି ପାଇବାକୁ ଚାହୁଁଛନ୍ତି?",
   "chainIdentity.delivery.hint": "0x ସହ ପୂରା Ethereum ଠିକଣା ଦିଅନ୍ତୁ। ହାର୍ଡୱେର୍ ୱାଲେଟ୍ ନ ଯୋଡ଼ି ବ୍ୟବହାର କରିପାରିବେ।",
   "chainIdentity.delivery.invalid": "ବୈଧ Ethereum ଠିକଣା ଦିଅନ୍ତୁ। ଶୂନ୍ୟ ଠିକଣାରେ କାର୍ଡ ମିଳେନାହିଁ।",
-  "chainIdentity.delivery.loading": "ଲୋଡ୍ ହେଉଛି…",
+  "chainIdentity.delivery.loading": "ପ୍ରାପ୍ତି ଠିକଣା ଯାଞ୍ଚ ହେଉଛି…",
   "chainIdentity.delivery.pending": "6529 ନେଟୱର୍କ ପରିବର୍ତ୍ତନ ନିଶ୍ଚିତ କରିଛି। ସଦସ୍ୟତାରେ ଏବେ ବି ଅନ୍ୟ ଠିକଣା ଦେଖାଯାଉଛି। ପରବର୍ତ୍ତୀ ସମୟସୀମା ପୂର୍ବରୁ ପୁଣି ଯାଞ୍ଚ କରନ୍ତୁ।",
   "chainIdentity.delivery.receive": "ମୋ କାର୍ଡ ଏଠାକୁ ପଠାନ୍ତୁ",
   "chainIdentity.delivery.refresh": "ପୁନର୍ବାର ଯାଞ୍ଚ କରନ୍ତୁ",

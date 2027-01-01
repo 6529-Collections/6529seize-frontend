@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card ကို ဘယ်မှာ လက်ခံလိုပါသလဲ။",
   "chainIdentity.delivery.hint": "0x အပါအဝင် Ethereum လိပ်စာအပြည့် ထည့်ပါ။ ဟာ့ဒ်ဝဲပိုက်ဆံအိတ်ကို မချိတ်ဘဲ သုံးနိုင်သည်။",
   "chainIdentity.delivery.invalid": "မှန်ကန်သော Ethereum လိပ်စာ ထည့်ပါ။ သုညလိပ်စာသည် ကတ်လက်မခံနိုင်ပါ။",
-  "chainIdentity.delivery.loading": "ဖွင့်နေသည်…",
+  "chainIdentity.delivery.loading": "လက်ခံလိပ်စာကို စစ်ဆေးနေသည်…",
   "chainIdentity.delivery.pending": "6529 ကွန်ရက်က အပြောင်းအလဲကို အတည်ပြုပြီးပြီ။ စာရင်းသွင်းမှုတွင် အခြားလိပ်စာ ပြနေဆဲဖြစ်သည်။ နောက်သတ်မှတ်ချိန်မတိုင်မီ ပြန်စစ်ပါ။",
   "chainIdentity.delivery.receive": "ကျွန်ုပ်၏ကတ်များ ပို့ရန်လိပ်စာ",
   "chainIdentity.delivery.refresh": "ထပ်မံစစ်ဆေးပါ",

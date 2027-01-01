@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "სად გსურთ Meme Card-ის მიღება?",
   "chainIdentity.delivery.hint": "შეიყვანეთ სრული Ethereum მისამართი 0x-ის ჩათვლით. აპარატურული საფულე შეგიძლიათ დაკავშირების გარეშეც გამოიყენოთ.",
   "chainIdentity.delivery.invalid": "შეიყვანეთ სწორი Ethereum მისამართი. ნულოვანი მისამართი ბარათებს ვერ მიიღებს.",
-  "chainIdentity.delivery.loading": "იტვირთება…",
+  "chainIdentity.delivery.loading": "მისაღები მისამართი მოწმდება…",
   "chainIdentity.delivery.pending": "6529 ქსელმა ცვლილება დაადასტურა. გამოწერაში ჯერ სხვა მისამართია. კვლავ შეამოწმეთ შემდეგ ვადამდე.",
   "chainIdentity.delivery.receive": "ჩემი ბარათები გაგზავნეთ აქ",
   "chainIdentity.delivery.refresh": "კიდევ ერთხელ შეამოწმეთ",

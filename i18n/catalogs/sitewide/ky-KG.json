@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card карталарын кайда алгыңыз келет?",
   "chainIdentity.delivery.hint": "Ethereum дарегин 0x менен толук жазыңыз. Аппараттык капчыкты туташтырбай колдонсоңуз болот.",
   "chainIdentity.delivery.invalid": "Жарактуу Ethereum дарегин киргизиңиз. Нөл дарек карта ала албайт.",
-  "chainIdentity.delivery.loading": "Жүктөлүүдө…",
+  "chainIdentity.delivery.loading": "Алуу дареги текшерилүүдө…",
   "chainIdentity.delivery.pending": "6529 тармагы өзгөртүүнү ырастады. Жазылууда дагы эле башка дарек турат. Кийинки мөөнөткө чейин кайра текшериңиз.",
   "chainIdentity.delivery.receive": "Карталарымды бул жакка жөнөтүү",
   "chainIdentity.delivery.refresh": "Кайра текшериңиз",

@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card ఎక్కడ అందుకోవాలి?",
   "chainIdentity.delivery.hint": "0x సహా పూర్తి Ethereum చిరునామా ఇవ్వండి. హార్డ్‌వేర్ వాలెట్‌ను కలపకుండానే వాడవచ్చు.",
   "chainIdentity.delivery.invalid": "చెల్లుబాటు అయ్యే Ethereum చిరునామా ఇవ్వండి. సున్నా చిరునామాకు కార్డులు అందవు.",
-  "chainIdentity.delivery.loading": "లోడ్ అవుతోంది…",
+  "chainIdentity.delivery.loading": "స్వీకరణ చిరునామాను తనిఖీ చేస్తున్నాం…",
   "chainIdentity.delivery.pending": "6529 నెట్‌వర్క్ మార్పును నిర్ధారించింది. సభ్యత్వంలో ఇంకా మరో చిరునామా ఉంది. తదుపరి గడువుకు ముందు మళ్లీ తనిఖీ చేయండి.",
   "chainIdentity.delivery.receive": "నా కార్డులను ఇక్కడకు పంపండి",
   "chainIdentity.delivery.refresh": "మళ్లీ తనిఖీ చేయండి",

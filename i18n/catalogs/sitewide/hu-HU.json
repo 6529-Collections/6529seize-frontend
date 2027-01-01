@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Hová kéred a Meme Card kártyáidat?",
   "chainIdentity.delivery.hint": "Add meg a teljes Ethereum-címet a 0x előtaggal. A hardvertárcát csatlakoztatás nélkül használhatod.",
   "chainIdentity.delivery.invalid": "Adj meg érvényes Ethereum-címet. A nullcím nem fogadhat kártyákat.",
-  "chainIdentity.delivery.loading": "Betöltés…",
+  "chainIdentity.delivery.loading": "Fogadási cím ellenőrzése…",
   "chainIdentity.delivery.pending": "A 6529 hálózat megerősítette a módosítást. Az előfizetés még másik címet mutat. Ellenőrizd újra a következő határidő előtt.",
   "chainIdentity.delivery.receive": "Ide kérem a kártyáimat",
   "chainIdentity.delivery.refresh": "Ellenőrizd újra",

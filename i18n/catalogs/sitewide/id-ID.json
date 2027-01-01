@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Di mana Anda ingin menerima Meme Card?",
   "chainIdentity.delivery.hint": "Masukkan alamat Ethereum lengkap dengan 0x. Dompet perangkat keras bisa digunakan tanpa dihubungkan.",
   "chainIdentity.delivery.invalid": "Masukkan alamat Ethereum yang valid. Alamat nol tidak dapat menerima kartu.",
-  "chainIdentity.delivery.loading": "Memuat…",
+  "chainIdentity.delivery.loading": "Memeriksa alamat penerimaan…",
   "chainIdentity.delivery.pending": "Jaringan 6529 mengonfirmasi perubahan. Langganan masih menampilkan alamat lain. Periksa lagi sebelum tenggat berikutnya.",
   "chainIdentity.delivery.receive": "Kirim kartu saya ke",
   "chainIdentity.delivery.refresh": "Periksa lagi",

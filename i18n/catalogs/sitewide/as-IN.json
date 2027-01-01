@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card ক’ত পাব বিচাৰে?",
   "chainIdentity.delivery.hint": "0x সহ সম্পূৰ্ণ Ethereum ঠিকনা দিয়ক। হাৰ্ডৱেৰ ৱালেট সংযোগ নকৰাকৈ ব্যৱহাৰ কৰিব পাৰে।",
   "chainIdentity.delivery.invalid": "বৈধ Ethereum ঠিকনা দিয়ক। শূন্য ঠিকনাত কাৰ্ড পোৱা নাযায়।",
-  "chainIdentity.delivery.loading": "লোড হৈ আছে…",
+  "chainIdentity.delivery.loading": "প্ৰাপ্তিৰ ঠিকনা পৰীক্ষা কৰি থকা হৈছে…",
   "chainIdentity.delivery.pending": "6529 নেটৱৰ্কে পৰিৱৰ্তন নিশ্চিত কৰিছে। সদস্যতাত এতিয়াও আন ঠিকনা দেখুৱায়। পৰৱৰ্তী সময়সীমাৰ আগতে পুনৰ পৰীক্ষা কৰক।",
   "chainIdentity.delivery.receive": "মোৰ কাৰ্ড ইয়ালৈ পঠিয়াওক",
   "chainIdentity.delivery.refresh": "পুনৰ পৰীক্ষা কৰক",

@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Hvert viltu fá Meme Cards?",
   "chainIdentity.delivery.hint": "Sláðu inn alla Ethereum-slóðina með 0x. Þú getur notað vélbúnaðarveski án þess að tengja það.",
   "chainIdentity.delivery.invalid": "Sláðu inn gilda Ethereum-slóð. Núllslóðin tekur ekki við kortum.",
-  "chainIdentity.delivery.loading": "Hleður…",
+  "chainIdentity.delivery.loading": "Athugum móttökuslóðina…",
   "chainIdentity.delivery.pending": "6529-netið staðfesti breytinguna. Áskriftin sýnir enn aðra slóð. Athugaðu aftur fyrir næsta frest.",
   "chainIdentity.delivery.receive": "Senda kortin mín á",
   "chainIdentity.delivery.refresh": "Athuga aftur",

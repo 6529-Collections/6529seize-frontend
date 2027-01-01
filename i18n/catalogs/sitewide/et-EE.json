@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Kuhu soovid saada oma Meme Card kaarte?",
   "chainIdentity.delivery.hint": "Sisesta täielik Ethereum aadress koos eesliitega 0x. Riistvaralist rahakotti saad kasutada seda ühendamata.",
   "chainIdentity.delivery.invalid": "Sisesta kehtiv Ethereum aadress. Nullaadress ei saa kaarte vastu võtta.",
-  "chainIdentity.delivery.loading": "Laadimine…",
+  "chainIdentity.delivery.loading": "Kontrollime vastuvõtuaadressi…",
   "chainIdentity.delivery.pending": "6529 võrk kinnitas muudatuse. Tellimusel on endiselt teine aadress. Kontrolli uuesti enne järgmist tähtaega.",
   "chainIdentity.delivery.receive": "Saada mu kaardid aadressile",
   "chainIdentity.delivery.refresh": "Kontrolli uuesti",

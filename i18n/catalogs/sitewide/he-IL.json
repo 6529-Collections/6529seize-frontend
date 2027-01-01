@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "לאן לשלוח את כרטיסי Meme Card שלך?",
   "chainIdentity.delivery.hint": "יש להזין את כתובת Ethereum המלאה כולל 0x. אפשר להשתמש בארנק חומרה בלי לחבר אותו.",
   "chainIdentity.delivery.invalid": "יש להזין כתובת Ethereum תקינה. כתובת האפס לא יכולה לקבל כרטיסים.",
-  "chainIdentity.delivery.loading": "טוען…",
+  "chainIdentity.delivery.loading": "כתובת הקבלה נבדקת…",
   "chainIdentity.delivery.pending": "רשת 6529 אישרה את השינוי. במינוי עדיין מוצגת כתובת אחרת. יש לבדוק שוב לפני המועד האחרון הבא.",
   "chainIdentity.delivery.receive": "שליחת הכרטיסים שלי אל",
   "chainIdentity.delivery.refresh": "בדיקה חוזרת",

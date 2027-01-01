@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Ble hoffech chi dderbyn eich Meme Cards?",
   "chainIdentity.delivery.hint": "Rhowch y cyfeiriad Ethereum llawn gan gynnwys 0x. Gallwch ddefnyddio waled caledwedd heb ei chysylltu.",
   "chainIdentity.delivery.invalid": "Rhowch gyfeiriad Ethereum dilys. Ni all y cyfeiriad sero dderbyn cardiau.",
-  "chainIdentity.delivery.loading": "Yn llwytho…",
+  "chainIdentity.delivery.loading": "Wrthi’n gwirio’r cyfeiriad derbyn…",
   "chainIdentity.delivery.pending": "Cadarnhaodd rhwydwaith 6529 y newid. Mae’ch tanysgrifiad yn dangos cyfeiriad arall o hyd. Gwiriwch eto cyn y terfyn amser nesaf.",
   "chainIdentity.delivery.receive": "Anfon fy nghardiau i",
   "chainIdentity.delivery.refresh": "Gwirio eto",

@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card എവിടെ ലഭിക്കണം?",
   "chainIdentity.delivery.hint": "0x ഉൾപ്പെടെ പൂർണ Ethereum വിലാസം നൽകുക. ഹാർഡ്‌വെയർ വാലറ്റ് ബന്ധിപ്പിക്കാതെ ഉപയോഗിക്കാം.",
   "chainIdentity.delivery.invalid": "സാധുവായ Ethereum വിലാസം നൽകുക. പൂജ്യം വിലാസത്തിൽ കാർഡ് ലഭിക്കില്ല.",
-  "chainIdentity.delivery.loading": "ലോഡ് ചെയ്യുന്നു…",
+  "chainIdentity.delivery.loading": "സ്വീകരണ വിലാസം പരിശോധിക്കുന്നു…",
   "chainIdentity.delivery.pending": "6529 നെറ്റ്‌വർക്ക് മാറ്റം സ്ഥിരീകരിച്ചു. സബ്‌സ്‌ക്രിപ്ഷനിൽ ഇപ്പോഴും മറ്റൊരു വിലാസമാണ്. അടുത്ത സമയപരിധിക്കു മുമ്പ് വീണ്ടും പരിശോധിക്കുക.",
   "chainIdentity.delivery.receive": "എന്റെ കാർഡുകൾ അയയ്ക്കേണ്ട വിലാസം",
   "chainIdentity.delivery.refresh": "വീണ്ടും പരിശോധിക്കുക",

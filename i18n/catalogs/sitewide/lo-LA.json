@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "ຕ້ອງການຮັບ Meme Card ຢູ່ໃສ?",
   "chainIdentity.delivery.hint": "ໃສ່ທີ່ຢູ່ Ethereum ຄົບລວມ 0x. ໃຊ້ກະເປົາຮາດແວໄດ້ໂດຍບໍ່ຕ້ອງເຊື່ອມ.",
   "chainIdentity.delivery.invalid": "ໃສ່ທີ່ຢູ່ Ethereum ທີ່ຖືກຕ້ອງ. ທີ່ຢູ່ສູນຮັບບັດບໍ່ໄດ້.",
-  "chainIdentity.delivery.loading": "ກຳລັງໂຫຼດ…",
+  "chainIdentity.delivery.loading": "ກຳລັງກວດສອບທີ່ຢູ່ຮັບ…",
   "chainIdentity.delivery.pending": "ເຄືອຂ່າຍ 6529 ຢືນຢັນການປ່ຽນແປງແລ້ວ. ການສະໝັກຍັງສະແດງທີ່ຢູ່ອື່ນ. ກວດຄືນກ່ອນກຳນົດຕໍ່ໄປ.",
   "chainIdentity.delivery.receive": "ສົ່ງບັດຂອງຂ້ອຍໄປທີ່",
   "chainIdentity.delivery.refresh": "ກວດສອບອີກຄັ້ງ",

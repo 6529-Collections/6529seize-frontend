@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "أين تريد استلام بطاقات Meme Card؟",
   "chainIdentity.delivery.hint": "أدخل عنوان Ethereum كاملًا بما فيه 0x. يمكنك استخدام محفظة أجهزة دون توصيلها.",
   "chainIdentity.delivery.invalid": "أدخل عنوان Ethereum صالحًا. لا يمكن للعنوان الصفري استلام البطاقات.",
-  "chainIdentity.delivery.loading": "جارٍ التحميل…",
+  "chainIdentity.delivery.loading": "جارٍ التحقق من عنوان الاستلام…",
   "chainIdentity.delivery.pending": "أكّدت شبكة 6529 التغيير. لا يزال اشتراكك يعرض عنوانًا آخر. تحقّق مجددًا قبل انتهاء المهلة القادمة.",
   "chainIdentity.delivery.receive": "أرسل بطاقاتي إلى",
   "chainIdentity.delivery.refresh": "التحقق مرة أخرى",

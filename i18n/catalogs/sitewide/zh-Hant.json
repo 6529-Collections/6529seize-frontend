@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "你想在哪裡接收 Meme Card？",
   "chainIdentity.delivery.hint": "請輸入包含 0x 的完整 Ethereum 地址。無需連接硬體錢包即可使用它的地址。",
   "chainIdentity.delivery.invalid": "請輸入有效的 Ethereum 地址。零地址無法接收卡片。",
-  "chainIdentity.delivery.loading": "載入中…",
+  "chainIdentity.delivery.loading": "正在確認接收地址…",
   "chainIdentity.delivery.pending": "6529 網路已確認變更。訂閱仍顯示其他地址。請在下次截止前再次確認。",
   "chainIdentity.delivery.receive": "將我的卡傳送至",
   "chainIdentity.delivery.refresh": "重新檢查",

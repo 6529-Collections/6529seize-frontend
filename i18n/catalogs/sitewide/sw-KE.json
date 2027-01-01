@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Unataka kupokea Meme Card zako wapi?",
   "chainIdentity.delivery.hint": "Weka anwani kamili ya Ethereum ikiwemo 0x. Unaweza kutumia pochi ya kifaa bila kuiunganisha.",
   "chainIdentity.delivery.invalid": "Weka anwani halali ya Ethereum. Anwani ya sifuri haiwezi kupokea kadi.",
-  "chainIdentity.delivery.loading": "Inapakia…",
+  "chainIdentity.delivery.loading": "Tunakagua anwani ya kupokea…",
   "chainIdentity.delivery.pending": "Mtandao wa 6529 umethibitisha mabadiliko. Usajili wako bado unaonyesha anwani tofauti. Angalia tena kabla ya muda unaofuata kuisha.",
   "chainIdentity.delivery.receive": "Tuma kadi zangu kwa",
   "chainIdentity.delivery.refresh": "Kagua tena",

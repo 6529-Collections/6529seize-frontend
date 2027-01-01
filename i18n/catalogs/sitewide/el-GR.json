@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Πού θέλεις να λαμβάνεις τις Meme Cards σου;",
   "chainIdentity.delivery.hint": "Δώσε ολόκληρη τη διεύθυνση Ethereum μαζί με το 0x. Μπορείς να χρησιμοποιήσεις πορτοφόλι υλικού χωρίς να το συνδέσεις.",
   "chainIdentity.delivery.invalid": "Δώσε έγκυρη διεύθυνση Ethereum. Η μηδενική διεύθυνση δεν μπορεί να λάβει κάρτες.",
-  "chainIdentity.delivery.loading": "Φόρτωση…",
+  "chainIdentity.delivery.loading": "Έλεγχος της διεύθυνσης παραλαβής…",
   "chainIdentity.delivery.pending": "Το δίκτυο 6529 επιβεβαίωσε την αλλαγή. Η συνδρομή σου δείχνει ακόμη άλλη διεύθυνση. Έλεγξε ξανά πριν από την επόμενη προθεσμία.",
   "chainIdentity.delivery.receive": "Αποστολή των καρτών μου στη διεύθυνση",
   "chainIdentity.delivery.refresh": "Ελέγξτε ξανά",

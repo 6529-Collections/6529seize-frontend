@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card ਕਿੱਥੇ ਪ੍ਰਾਪਤ ਕਰਨੇ ਹਨ?",
   "chainIdentity.delivery.hint": "0x ਸਮੇਤ ਪੂਰਾ Ethereum ਪਤਾ ਦਿਓ। ਹਾਰਡਵੇਅਰ ਵਾਲਿਟ ਜੋੜੇ ਬਿਨਾਂ ਵਰਤ ਸਕਦੇ ਹੋ।",
   "chainIdentity.delivery.invalid": "ਵੈਧ Ethereum ਪਤਾ ਦਿਓ। ਸਿਫ਼ਰ ਪਤੇ ਉੱਤੇ ਕਾਰਡ ਨਹੀਂ ਮਿਲ ਸਕਦੇ।",
-  "chainIdentity.delivery.loading": "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
+  "chainIdentity.delivery.loading": "ਕਾਰਡ ਲੈਣ ਦਾ ਪਤਾ ਜਾਂਚ ਰਹੇ ਹਾਂ…",
   "chainIdentity.delivery.pending": "6529 ਨੈੱਟਵਰਕ ਨੇ ਤਬਦੀਲੀ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ। ਗਾਹਕੀ ਵਿੱਚ ਹਾਲੇ ਹੋਰ ਪਤਾ ਹੈ। ਅਗਲੀ ਸਮਾਂ ਸੀਮਾ ਤੋਂ ਪਹਿਲਾਂ ਮੁੜ ਜਾਂਚੋ।",
   "chainIdentity.delivery.receive": "ਮੇਰੇ ਕਾਰਡ ਇੱਥੇ ਭੇਜੋ",
   "chainIdentity.delivery.refresh": "ਦੁਬਾਰਾ ਜਾਂਚੋ",

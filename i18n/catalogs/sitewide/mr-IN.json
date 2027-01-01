@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card कुठे मिळावेत?",
   "chainIdentity.delivery.hint": "0x सहित पूर्ण Ethereum पत्ता द्या. हार्डवेअर वॉलेट न जोडताही वापरता येते.",
   "chainIdentity.delivery.invalid": "वैध Ethereum पत्ता द्या. शून्य पत्त्यावर कार्डे मिळू शकत नाहीत.",
-  "chainIdentity.delivery.loading": "लोड होत आहे…",
+  "chainIdentity.delivery.loading": "प्राप्ती पत्ता तपासत आहोत…",
   "chainIdentity.delivery.pending": "6529 नेटवर्कने बदलाची पुष्टी केली. सदस्यत्वात अजूनही वेगळा पत्ता दिसतो. पुढील मुदतीआधी पुन्हा तपासा.",
   "chainIdentity.delivery.receive": "माझी कार्डे येथे पाठवा",
   "chainIdentity.delivery.refresh": "पुन्हा तपासा",

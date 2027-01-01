@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card’larınız nereye gönderilsin?",
   "chainIdentity.delivery.hint": "Ethereum adresinin tamamını 0x ile birlikte girin. Donanım cüzdanını bağlamadan kullanabilirsiniz.",
   "chainIdentity.delivery.invalid": "Geçerli bir Ethereum adresi girin. Sıfır adresi kart alamaz.",
-  "chainIdentity.delivery.loading": "Yükleniyor…",
+  "chainIdentity.delivery.loading": "Teslim adresi kontrol ediliyor…",
   "chainIdentity.delivery.pending": "6529 Ağı değişikliği onayladı. Aboneliğinizde hâlâ başka bir adres görünüyor. Bir sonraki son tarihten önce tekrar kontrol edin.",
   "chainIdentity.delivery.receive": "Kartlarımın gönderileceği adres",
   "chainIdentity.delivery.refresh": "Yeniden denetle",

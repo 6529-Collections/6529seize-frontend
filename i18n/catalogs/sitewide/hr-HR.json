@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Gdje želite primati Meme Card kartice?",
   "chainIdentity.delivery.hint": "Unesite cijelu Ethereum adresu s prefiksom 0x. Hardverski novčanik možete rabiti bez povezivanja.",
   "chainIdentity.delivery.invalid": "Unesite valjanu Ethereum adresu. Nulta adresa ne može primati kartice.",
-  "chainIdentity.delivery.loading": "Učitavanje…",
+  "chainIdentity.delivery.loading": "Provjeravamo adresu za primitak…",
   "chainIdentity.delivery.pending": "Mreža 6529 potvrdila je promjenu. Pretplata i dalje prikazuje drugu adresu. Provjerite ponovno prije sljedećeg roka.",
   "chainIdentity.delivery.receive": "Šalji moje kartice na",
   "chainIdentity.delivery.refresh": "Provjeri ponovno",

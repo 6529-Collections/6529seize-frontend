@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card kartalarini qayerda olmoqchisiz?",
   "chainIdentity.delivery.hint": "Ethereum manzilini 0x bilan to‘liq kiriting. Apparat hamyonini ulamasdan ishlatish mumkin.",
   "chainIdentity.delivery.invalid": "Yaroqli Ethereum manzilini kiriting. Nol manzil kartalarni qabul qilmaydi.",
-  "chainIdentity.delivery.loading": "Yuklanmoqda…",
+  "chainIdentity.delivery.loading": "Qabul manzili tekshirilmoqda…",
   "chainIdentity.delivery.pending": "6529 tarmog‘i o‘zgarishni tasdiqladi. Obunada hali boshqa manzil ko‘rinmoqda. Keyingi muddatdan oldin yana tekshiring.",
   "chainIdentity.delivery.receive": "Kartalarimni shu yerga yuboring",
   "chainIdentity.delivery.refresh": "Yana tekshirish",

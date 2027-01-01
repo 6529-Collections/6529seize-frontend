@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Fejn trid tirċievi l-Meme Cards tiegħek?",
   "chainIdentity.delivery.hint": "Daħħal l-indirizz kollu ta’ Ethereum inkluż 0x. Tista’ tuża kartiera fiżika mingħajr ma tqabbadha.",
   "chainIdentity.delivery.invalid": "Daħħal indirizz validu ta’ Ethereum. L-indirizz żero ma jistax jirċievi karti.",
-  "chainIdentity.delivery.loading": "Qed jitgħabba…",
+  "chainIdentity.delivery.loading": "Qed nivverifikaw l-indirizz fejn tirċievi…",
   "chainIdentity.delivery.pending": "In-network 6529 ikkonferma l-bidla. L-abbonament għadu juri indirizz ieħor. Erġa’ ċċekkja qabel l-għeluq li jmiss.",
   "chainIdentity.delivery.receive": "Ibgħat il-karti tiegħi lil",
   "chainIdentity.delivery.refresh": "Iċċekkja mill-ġdid",

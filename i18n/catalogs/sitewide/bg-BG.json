@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Къде искате да получавате Meme Card?",
   "chainIdentity.delivery.hint": "Въведете целия Ethereum адрес с 0x. Можете да ползвате хардуерен портфейл, без да го свързвате.",
   "chainIdentity.delivery.invalid": "Въведете валиден Ethereum адрес. Нулевият адрес не получава карти.",
-  "chainIdentity.delivery.loading": "Зареждане…",
+  "chainIdentity.delivery.loading": "Проверяваме адреса за получаване…",
   "chainIdentity.delivery.pending": "Мрежата 6529 потвърди промяната. В абонамента още се вижда друг адрес. Проверете отново преди следващия краен срок.",
   "chainIdentity.delivery.receive": "Изпращане на картите ми до",
   "chainIdentity.delivery.refresh": "Проверете отново",

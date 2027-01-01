@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card карталарын қайда алғыңыз келеді?",
   "chainIdentity.delivery.hint": "Ethereum мекенжайын 0x бөлігімен толық енгізіңіз. Аппараттық әмиянды қоспай пайдалануға болады.",
   "chainIdentity.delivery.invalid": "Жарамды Ethereum мекенжайын енгізіңіз. Нөлдік мекенжай карта қабылдамайды.",
-  "chainIdentity.delivery.loading": "Жүктелуде…",
+  "chainIdentity.delivery.loading": "Алу мекенжайы тексерілуде…",
   "chainIdentity.delivery.pending": "6529 желісі өзгерісті растады. Жазылымда әлі басқа мекенжай көрсетілген. Келесі мерзімге дейін қайта тексеріңіз.",
   "chainIdentity.delivery.receive": "Карталарымды мына жерге жіберу",
   "chainIdentity.delivery.refresh": "Қайта тексеру",

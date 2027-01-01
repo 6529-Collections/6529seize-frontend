@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Waar wil jy jou Meme Cards ontvang?",
   "chainIdentity.delivery.hint": "Voer die hele Ethereum-adres met 0x in. Jy kan ’n hardewarebeursie gebruik sonder om dit te koppel.",
   "chainIdentity.delivery.invalid": "Voer ’n geldige Ethereum-adres in. Die nuladres kan nie kaarte ontvang nie.",
-  "chainIdentity.delivery.loading": "Laai tans…",
+  "chainIdentity.delivery.loading": "Ons gaan jou ontvangsadres na…",
   "chainIdentity.delivery.pending": "Die 6529-netwerk het die verandering bevestig. Jou intekening wys nog ’n ander adres. Gaan dit voor die volgende sluitingstyd weer na.",
   "chainIdentity.delivery.receive": "Stuur my kaarte na",
   "chainIdentity.delivery.refresh": "Kontroleer weer",

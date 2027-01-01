@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card-аа хаана авах вэ?",
   "chainIdentity.delivery.hint": "Ethereum хаягийг 0x-тэй нь бүтнээр оруулна уу. Төхөөрөмжийн хэтэвчийг холбохгүйгээр ашиглаж болно.",
   "chainIdentity.delivery.invalid": "Хүчинтэй Ethereum хаяг оруулна уу. Тэг хаяг карт хүлээж авахгүй.",
-  "chainIdentity.delivery.loading": "Ачаалж байна…",
+  "chainIdentity.delivery.loading": "Хүлээн авах хаягийг шалгаж байна…",
   "chainIdentity.delivery.pending": "6529 сүлжээ өөрчлөлтийг баталгаажуулсан. Захиалгад өөр хаяг харагдсан хэвээр байна. Дараагийн хугацаанаас өмнө дахин шалгана уу.",
   "chainIdentity.delivery.receive": "Миний картыг энд илгээх",
   "chainIdentity.delivery.refresh": "Дахин шалгах",

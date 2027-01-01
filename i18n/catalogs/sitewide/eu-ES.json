@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Non jaso nahi dituzu Meme Card txartelak?",
   "chainIdentity.delivery.hint": "Sartu Ethereum helbide osoa, 0x barne. Hardware-zorroa konektatu gabe erabil dezakezu.",
   "chainIdentity.delivery.invalid": "Sartu baliozko Ethereum helbide bat. Zero helbideak ezin du txartelik jaso.",
-  "chainIdentity.delivery.loading": "Kargatzen…",
+  "chainIdentity.delivery.loading": "Jasotze-helbidea egiaztatzen…",
   "chainIdentity.delivery.pending": "6529 sareak aldaketa berretsi du. Harpidetzan beste helbide bat ageri da oraindik. Egiaztatu berriro hurrengo epea amaitu aurretik.",
   "chainIdentity.delivery.receive": "Bidali nire txartelak hona",
   "chainIdentity.delivery.refresh": "Egiaztatu berriro",

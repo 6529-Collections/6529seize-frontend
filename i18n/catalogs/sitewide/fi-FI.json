@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Minne haluat Meme Card -korttisi?",
   "chainIdentity.delivery.hint": "Anna koko Ethereum-osoite ja sen 0x-alku. Voit käyttää laitteistolompakkoa yhdistämättä sitä.",
   "chainIdentity.delivery.invalid": "Anna kelvollinen Ethereum-osoite. Nollaosoite ei voi vastaanottaa kortteja.",
-  "chainIdentity.delivery.loading": "Ladataan…",
+  "chainIdentity.delivery.loading": "Tarkistetaan vastaanotto-osoitetta…",
   "chainIdentity.delivery.pending": "6529-verkko vahvisti muutoksen. Tilauksessa näkyy vielä toinen osoite. Tarkista uudelleen ennen seuraavaa määräaikaa.",
   "chainIdentity.delivery.receive": "Lähetä korttini osoitteeseen",
   "chainIdentity.delivery.refresh": "Tarkista uudelleen",

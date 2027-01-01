@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Onde você quer receber seus Meme Cards?",
   "chainIdentity.delivery.hint": "Informe o endereço Ethereum completo, incluindo 0x. Você pode usar uma carteira física sem conectá-la.",
   "chainIdentity.delivery.invalid": "Informe um endereço Ethereum válido. O endereço zero não pode receber cards.",
-  "chainIdentity.delivery.loading": "Carregando…",
+  "chainIdentity.delivery.loading": "Verificando o endereço de recebimento…",
   "chainIdentity.delivery.pending": "A rede 6529 confirmou a alteração. Sua assinatura ainda mostra outro endereço. Confira novamente antes do próximo prazo.",
   "chainIdentity.delivery.receive": "Enviar meus cards para",
   "chainIdentity.delivery.refresh": "Verificar novamente",

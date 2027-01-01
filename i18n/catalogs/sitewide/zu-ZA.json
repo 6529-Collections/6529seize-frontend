@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Ufuna ukuwathola kuphi ama-Meme Card akho?",
   "chainIdentity.delivery.hint": "Faka ikheli le-Ethereum eliphelele kuhlanganise no-0x. Ungasebenzisa isikhwama esiyidivayisi ngaphandle kokusixhuma.",
   "chainIdentity.delivery.invalid": "Faka ikheli le-Ethereum elivumelekile. Ikheli elinguziro alikwazi ukwamukela amakhadi.",
-  "chainIdentity.delivery.loading": "Kuyalayishwa…",
+  "chainIdentity.delivery.loading": "Sihlola ikheli lokwamukela…",
   "chainIdentity.delivery.pending": "Inethiwekhi ye-6529 iqinisekise ushintsho. Okubhalisele kusabonisa elinye ikheli. Hlola futhi ngaphambi kwesikhathi sokuvala esilandelayo.",
   "chainIdentity.delivery.receive": "Thumela amakhadi ami lapha",
   "chainIdentity.delivery.refresh": "Hlola futhi",

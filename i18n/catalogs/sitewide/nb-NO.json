@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Hvor vil du motta dine Meme Cards?",
   "chainIdentity.delivery.hint": "Skriv inn hele Ethereum-adressen med 0x. Du kan bruke en maskinvarelommebok uten å koble den til.",
   "chainIdentity.delivery.invalid": "Skriv inn en gyldig Ethereum-adresse. Nulladressen kan ikke motta kort.",
-  "chainIdentity.delivery.loading": "Laster inn…",
+  "chainIdentity.delivery.loading": "Sjekker mottakeradressen…",
   "chainIdentity.delivery.pending": "6529-nettverket har bekreftet endringen. Abonnementet viser fortsatt en annen adresse. Sjekk igjen før neste frist.",
   "chainIdentity.delivery.receive": "Send kortene mine til",
   "chainIdentity.delivery.refresh": "Sjekk igjen",

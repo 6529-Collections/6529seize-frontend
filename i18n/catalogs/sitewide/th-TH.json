@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "คุณต้องการรับ Meme Card ที่ไหน",
   "chainIdentity.delivery.hint": "ป้อนที่อยู่ Ethereum ให้ครบรวมถึง 0x คุณใช้กระเป๋าฮาร์ดแวร์ได้โดยไม่ต้องเชื่อมต่อ",
   "chainIdentity.delivery.invalid": "ป้อนที่อยู่ Ethereum ที่ถูกต้อง ที่อยู่ศูนย์รับการ์ดไม่ได้",
-  "chainIdentity.delivery.loading": "กำลังโหลด…",
+  "chainIdentity.delivery.loading": "กำลังตรวจสอบที่อยู่รับ…",
   "chainIdentity.delivery.pending": "เครือข่าย 6529 ยืนยันการเปลี่ยนแปลงแล้ว การสมัครสมาชิกยังแสดงที่อยู่อื่น ตรวจสอบอีกครั้งก่อนกำหนดครั้งถัดไป",
   "chainIdentity.delivery.receive": "ส่งการ์ดของฉันไปที่",
   "chainIdentity.delivery.refresh": "ตรวจสอบอีกครั้ง",

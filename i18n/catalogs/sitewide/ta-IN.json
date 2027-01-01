@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card எங்கே பெற விரும்புகிறீர்கள்?",
   "chainIdentity.delivery.hint": "0x உட்பட முழு Ethereum முகவரியை உள்ளிடவும். வன்பொருள் வாலெட்டை இணைக்காமலே பயன்படுத்தலாம்.",
   "chainIdentity.delivery.invalid": "சரியான Ethereum முகவரியை உள்ளிடவும். பூஜ்ஜிய முகவரியில் கார்டுகளைப் பெற முடியாது.",
-  "chainIdentity.delivery.loading": "ஏற்றுகிறது…",
+  "chainIdentity.delivery.loading": "பெறும் முகவரியைச் சரிபார்க்கிறோம்…",
   "chainIdentity.delivery.pending": "6529 நெட்வொர்க் மாற்றத்தை உறுதிப்படுத்தியது. சந்தாவில் இன்னும் வேறு முகவரி தெரிகிறது. அடுத்த கெடுவுக்கு முன் மீண்டும் சரிபார்க்கவும்.",
   "chainIdentity.delivery.receive": "என் கார்டுகளை இங்கு அனுப்பவும்",
   "chainIdentity.delivery.refresh": "மீண்டும் சரிபார்க்கவும்",

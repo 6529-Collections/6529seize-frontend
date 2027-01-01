@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "अपने Meme Card कहाँ पाना चाहते हैं?",
   "chainIdentity.delivery.hint": "0x समेत पूरा Ethereum पता डालें। हार्डवेयर वॉलेट को जोड़े बिना इस्तेमाल कर सकते हैं।",
   "chainIdentity.delivery.invalid": "सही Ethereum पता डालें। शून्य पते पर कार्ड नहीं मिल सकते।",
-  "chainIdentity.delivery.loading": "लोड हो रहा है…",
+  "chainIdentity.delivery.loading": "कार्ड पाने का पता जाँच रहे हैं…",
   "chainIdentity.delivery.pending": "6529 नेटवर्क ने बदलाव की पुष्टि की। सदस्यता में अभी दूसरा पता दिख रहा है। अगली समय सीमा से पहले फिर जाँचें।",
   "chainIdentity.delivery.receive": "मेरे कार्ड यहाँ भेजें",
   "chainIdentity.delivery.refresh": "फिर से जाँचें",

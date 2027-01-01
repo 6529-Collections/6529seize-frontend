@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Ku dëshironi t’i merrni Meme Cards?",
   "chainIdentity.delivery.hint": "Vendosni adresën e plotë Ethereum me 0x. Mund të përdorni një portofol fizik pa e lidhur.",
   "chainIdentity.delivery.invalid": "Vendosni një adresë të vlefshme Ethereum. Adresa zero nuk mund të marrë karta.",
-  "chainIdentity.delivery.loading": "Po ngarkohet…",
+  "chainIdentity.delivery.loading": "Po verifikojmë adresën e marrjes…",
   "chainIdentity.delivery.pending": "Rrjeti 6529 konfirmoi ndryshimin. Abonimi ende tregon një adresë tjetër. Kontrolloni përsëri para afatit tjetër.",
   "chainIdentity.delivery.receive": "Dërgo kartat e mia në",
   "chainIdentity.delivery.refresh": "Kontrollo sërish",

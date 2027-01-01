@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Kur norite gauti „Meme Card“ korteles?",
   "chainIdentity.delivery.hint": "Įveskite visą „Ethereum“ adresą su 0x. Aparatinę piniginę galite naudoti jos neprijungę.",
   "chainIdentity.delivery.invalid": "Įveskite galiojantį „Ethereum“ adresą. Nulinis adresas negali gauti kortelių.",
-  "chainIdentity.delivery.loading": "Įkeliama…",
+  "chainIdentity.delivery.loading": "Tikriname gavimo adresą…",
   "chainIdentity.delivery.pending": "6529 tinklas patvirtino pakeitimą. Prenumeratoje vis dar rodomas kitas adresas. Patikrinkite dar kartą iki kito termino.",
   "chainIdentity.delivery.receive": "Siųsti mano korteles adresu",
   "chainIdentity.delivery.refresh": "Tikrinti dar kartą",

@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card ક્યાં મેળવવા છે?",
   "chainIdentity.delivery.hint": "0x સહિત પૂરું Ethereum સરનામું લખો. હાર્ડવેર વૉલેટ જોડ્યા વિના વાપરી શકો છો.",
   "chainIdentity.delivery.invalid": "માન્ય Ethereum સરનામું લખો. શૂન્ય સરનામે કાર્ડ મળતા નથી.",
-  "chainIdentity.delivery.loading": "લોડ થઈ રહ્યું છે…",
+  "chainIdentity.delivery.loading": "પ્રાપ્તિ સરનામું ચકાસી રહ્યા છીએ…",
   "chainIdentity.delivery.pending": "6529 નેટવર્કે ફેરફારની પુષ્ટિ કરી. સબ્સ્ક્રિપ્શનમાં હજી બીજું સરનામું દેખાય છે. આગામી સમયમર્યાદા પહેલાં ફરી તપાસો.",
   "chainIdentity.delivery.receive": "મારા કાર્ડ અહીં મોકલો",
   "chainIdentity.delivery.refresh": "ફરીથી ચકાસો",

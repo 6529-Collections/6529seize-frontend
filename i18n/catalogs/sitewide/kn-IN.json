@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card ಎಲ್ಲಿ ಪಡೆಯಲು ಬಯಸುತ್ತೀರಿ?",
   "chainIdentity.delivery.hint": "0x ಸೇರಿ ಪೂರ್ಣ Ethereum ವಿಳಾಸ ನೀಡಿ. ಹಾರ್ಡ್‌ವೇರ್ ವಾಲೆಟ್ ಸಂಪರ್ಕಿಸದೆ ಬಳಸಬಹುದು.",
   "chainIdentity.delivery.invalid": "ಮಾನ್ಯ Ethereum ವಿಳಾಸ ನೀಡಿ. ಶೂನ್ಯ ವಿಳಾಸಕ್ಕೆ ಕಾರ್ಡ್‌ಗಳು ಬರುವುದಿಲ್ಲ.",
-  "chainIdentity.delivery.loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+  "chainIdentity.delivery.loading": "ಸ್ವೀಕೃತಿ ವಿಳಾಸ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
   "chainIdentity.delivery.pending": "6529 ನೆಟ್‌ವರ್ಕ್ ಬದಲಾವಣೆ ದೃಢಪಡಿಸಿದೆ. ಚಂದಾದಾರಿಕೆಯಲ್ಲಿ ಇನ್ನೂ ಬೇರೆ ವಿಳಾಸವಿದೆ. ಮುಂದಿನ ಗಡುವಿಗೆ ಮೊದಲು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ.",
   "chainIdentity.delivery.receive": "ನನ್ನ ಕಾರ್ಡ್‌ಗಳನ್ನು ಇಲ್ಲಿಗೆ ಕಳುಹಿಸಿ",
   "chainIdentity.delivery.refresh": "ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ",

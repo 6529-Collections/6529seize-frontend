@@ -3176,7 +3176,7 @@
   "chainIdentity.delivery.heading": "Meme Card kartlarını harada almaq istəyirsiniz?",
   "chainIdentity.delivery.hint": "Ethereum ünvanını 0x daxil olmaqla tam yazın. Aparat pul kisəsini qoşmadan istifadə edə bilərsiniz.",
   "chainIdentity.delivery.invalid": "Düzgün Ethereum ünvanı daxil edin. Sıfır ünvanı kart qəbul etmir.",
-  "chainIdentity.delivery.loading": "Yüklənir…",
+  "chainIdentity.delivery.loading": "Qəbul ünvanı yoxlanılır…",
   "chainIdentity.delivery.pending": "6529 şəbəkəsi dəyişikliyi təsdiqlədi. Abunəliyinizdə hələ başqa ünvan görünür. Növbəti müddət bitməzdən əvvəl yenidən yoxlayın.",
   "chainIdentity.delivery.receive": "Kartlarımı bu ünvana göndər",
   "chainIdentity.delivery.refresh": "Yenidən yoxla",
