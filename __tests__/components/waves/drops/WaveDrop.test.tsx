@@ -281,7 +281,7 @@ describe("WaveDrop", () => {
 
   it.each([false, true])(
     "mounts the mobile animation only on demand (boosted=%s)",
-    (boosted) => {
+    async (boosted) => {
       jest.useFakeTimers();
       isMobileMock.mockReturnValue(true);
       hasTouchInputMock.mockReturnValue(true);
@@ -313,7 +313,10 @@ describe("WaveDrop", () => {
       fireEvent.touchStart(screen.getByTestId("content"), {
         touches: [{ clientX: 0, clientY: 0 }],
       });
-      act(() => jest.advanceTimersByTime(1300));
+      act(() => {
+        jest.advanceTimersByTime(1300);
+      });
+      await waitFor(() => expect(mobileMenuProps?.isOpen).toBe(true));
       act(() => mobileMenuProps.onBoostAnimation());
       const props = getLastMockProps(mockBoostAnimation);
       expect(props.animation.type).toBe(boosted ? "unboost" : "boost");
