@@ -743,7 +743,10 @@ describe("artifact-portability.v1", () => {
     },
     {
       environment: "production" as const,
-      flags: ["NEXT_PUBLIC_FEATURE_SIGNED_MESSAGES"],
+      flags: [
+        "NEXT_PUBLIC_FEATURE_SIGNED_MESSAGES",
+        "NEXT_PUBLIC_FEATURE_CHAT_GAP_SYNC",
+      ],
     },
   ])(
     "classifies $environment messaging flags without authorizing artifact reuse",
