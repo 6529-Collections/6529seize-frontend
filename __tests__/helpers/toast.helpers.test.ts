@@ -21,6 +21,20 @@ describe("toast.helpers", () => {
     }
   );
 
+  it("keeps retry guidance localized for English error labels in other locales", () => {
+    expect(
+      getFriendlyToastContent({
+        message: "Error uploading file.",
+        type: "error",
+        locale: "fr-FR",
+      })
+    ).toEqual({
+      title: t("fr-FR", "interface.feedback.incomplete"),
+      description: t("fr-FR", "common.pleaseTryAgain"),
+      details: "Error uploading file.",
+    });
+  });
+
   it("normalizes sentence casing and punctuation", () => {
     expect(normalizeToastText("Saved")).toBe("Saved.");
     expect(normalizeToastText("Saved!")).toBe("Saved.");

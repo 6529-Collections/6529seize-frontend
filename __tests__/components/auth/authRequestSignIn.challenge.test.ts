@@ -18,7 +18,7 @@ jest.mock("@/utils/error-sanitizer", () => ({
 }));
 
 import * as locales from "@/i18n/locales";
-import { AUTH_SIGNATURE_FAILED_MESSAGE } from "@/services/auth/auth.messages";
+import { t } from "@/i18n/messages";
 import { createAuthRequestSignIn } from "@/components/auth/authRequestSignIn";
 import { loginWithSessionV2 } from "@/services/auth/session-v2.utils";
 import { logErrorSecurely } from "@/utils/error-sanitizer";
@@ -169,7 +169,7 @@ describe("sign-in challenge checks on the website", () => {
     await expect(signIn(attempt)).resolves.toEqual({ success: false });
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
-      title: AUTH_SIGNATURE_FAILED_MESSAGE,
+      title: t("en-US", "auth.signIn.signatureFailed"),
     });
     getSignature.mockResolvedValueOnce({
       signature: "",

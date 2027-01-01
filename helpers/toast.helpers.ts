@@ -375,7 +375,10 @@ export const getFriendlyToastContent = ({
   }
 
   // "Error uploading a file" is a complete label, not an infinitive.
-  if (getActionAfterPrefix(message, "Error ")) {
+  if (
+    (locale === DEFAULT_LOCALE || locale === "en-GB") &&
+    getActionAfterPrefix(message, "Error ")
+  ) {
     return { title: normalized };
   }
 
