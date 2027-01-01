@@ -238,7 +238,7 @@ function InitialContentPlugin({
 
         const hasUnprocessedMentions = textNodes.some((node) => {
           const text = node.getTextContent();
-          return /@\[\w+\]/.test(text) || /#\[[^\]]+\]/.test(text);
+          return /@\[[\w-]+\]/.test(text) || /#\[[^\]]+\]/.test(text);
         });
 
         if (hasUnprocessedMentions) {

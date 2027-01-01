@@ -12,7 +12,7 @@ import { $createMentionNode, $isMentionNode, MentionNode } from "../nodes/Mentio
  *
  * One shared constant for both fields so the two patterns cannot drift apart.
  */
-const MENTION_MATCH_REGEX = /@\[\w+\]/;
+const MENTION_MATCH_REGEX = /@\[[\w-]+\]/;
 
 export const MENTION_TRANSFORMER: TextMatchTransformer = {
   dependencies: [MentionNode],

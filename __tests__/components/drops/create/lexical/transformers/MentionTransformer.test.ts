@@ -42,6 +42,29 @@ describe('MENTION_TRANSFORMER', () => {
     });
   });
 
+  it('matches and replaces hyphenated handleless (id-0x...) and Rule 21 T- mentions', () => {
+    const idHandle = `id-0x${'0'.repeat(38)}aa`;
+    const idMention = `@[${idHandle}]`;
+    const testnetMention = '@[T-riverboat]';
+
+    expect(`gm ${idMention} hello`.match(MENTION_TRANSFORMER.importRegExp)?.[0]).toBe(idMention);
+    expect(`gm ${testnetMention} hello`.match(MENTION_TRANSFORMER.importRegExp)?.[0]).toBe(testnetMention);
+
+    const idNode = { getTextContent: jest.fn(() => idMention), replace: jest.fn() };
+    MENTION_TRANSFORMER.replace(idNode as any, [idMention] as any);
+    expect(idNode.replace).toHaveBeenCalledWith({
+      type: 'mention',
+      text: `@${idHandle}`,
+    });
+
+    const testnetNode = { getTextContent: jest.fn(() => testnetMention), replace: jest.fn() };
+    MENTION_TRANSFORMER.replace(testnetNode as any, [testnetMention] as any);
+    expect(testnetNode.replace).toHaveBeenCalledWith({
+      type: 'mention',
+      text: '@T-riverboat',
+    });
+  });
+
   it('replace function skips when match not in text node', () => {
     const mockTextNode = {
       getTextContent: jest.fn(() => 'different text'),

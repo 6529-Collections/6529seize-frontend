@@ -93,8 +93,8 @@ function tryReconstructSplitProfileMention(
   nextNode: TextNode,
   mentionedProfileIdsByHandle: ReadonlyMap<string, string>
 ): boolean {
-  const mentionStart = currentNode.getTextContent().match(/@\[\w*$/);
-  const mentionEnd = nextNode.getTextContent().match(/^\w*\]/);
+  const mentionStart = currentNode.getTextContent().match(/@\[[\w-]*$/);
+  const mentionEnd = nextNode.getTextContent().match(/^[\w-]*\]/);
   if (!mentionStart || !mentionEnd) {
     return false;
   }
