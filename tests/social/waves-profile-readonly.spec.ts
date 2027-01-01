@@ -630,7 +630,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     // leave the hidden tooltip mounted.
     await expect(addressTooltip).toHaveCSS("opacity", "1");
     const addressHeading = page.getByRole("heading", {
-      name: "Airdrop Address",
+      name: "Delivery address",
       exact: true,
     });
     if (isMobile) {
@@ -1047,7 +1047,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     ).toHaveCount(0);
     await expect(
       mintingSettings.getByRole("heading", {
-        name: "Airdrop Address",
+        name: "Delivery address",
         exact: true,
       })
     ).toBeVisible();
@@ -1164,7 +1164,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
         exact: true,
       }),
       mintingSettings.getByRole("heading", {
-        name: "Airdrop Address",
+        name: "Delivery address",
         exact: true,
       }),
     ];

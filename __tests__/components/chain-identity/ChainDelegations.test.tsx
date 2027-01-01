@@ -14,7 +14,7 @@ import {
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { deliveryProfile } from "@/lib/chain-identity/deliveryProfile";
 import { commonApiFetch } from "@/services/api/common-api";
-import { draftOperation } from "@/lib/chain-identity/operation";
+import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 
 const WALLET = "0x00000000000000000000000000000000000000aa";
 const DELEGATE = "0x00000000000000000000000000000000000000bb";
@@ -370,6 +370,8 @@ describe("Meme deliveries", () => {
     read.mockReset().mockResolvedValue(active(OWN));
   });
 
+  afterEach(() => mockSearchParams.delete("delivery_for"));
+
   async function start() {
     render(<ChainDelegations memesAirdrop />);
     await screen.findByText(OWN);
@@ -397,12 +399,47 @@ describe("Meme deliveries", () => {
   });
 
   it("blocks an edit after switching to an unrelated profile", async () => {
-    mockSearchParams.set("delivery_for", "other-profile");
+    mockSearchParams.set("delivery_for", deliveryProfile(WALLET));
     withWallets();
     render(<ChainDelegations memesAirdrop />);
     await screen.findByText(/belongs to a different profile/);
     expect(screen.queryByLabelText("Send my cards to")).toBeNull();
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it("rejects repeated profile parameters before reading any address", async () => {
+    mockSearchParams.append("delivery_for", deliveryProfile(WALLET));
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText(/belongs to a different profile/);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("does not treat an outstanding address read as an empty address", async () => {
+    read.mockImplementationOnce(() => new Promise<never>(() => {}));
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText(/Checking your delivery address/);
+    expect(screen.queryByText("No delivery address on file")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Send my cards to"), {
+      target: { value: DELEGATE },
+    });
+    expect(
+      screen.getByRole("button", { name: "Review change" })
+    ).toBeDisabled();
+  });
+
+  it("keeps the input available for a first delivery and explains partial addresses on blur", async () => {
+    read.mockResolvedValue({ airdrop_address: null });
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText("No delivery address on file");
+    const input = screen.getByLabelText("Send my cards to");
+    fireEvent.change(input, { target: { value: "0xa" } });
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    fireEvent.blur(input);
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(/Enter a valid Ethereum address/);
+    fireEvent.change(input, { target: { value: DELEGATE } });
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getByRole("button", { name: "Review change" })).toBeEnabled();
   });
 
   it("blocks an expired date, then allows review and cancellation before signing", async () => {
@@ -414,8 +451,12 @@ describe("Meme deliveries", () => {
     expect(review).toBeDisabled();
     fireEvent.change(date, { target: { value: date.getAttribute("max") } });
     fireEvent.click(review);
-    await screen.findByRole("button", { name: "Sign with wallet" });
+    const sign = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    expect(sign.closest('[tabindex="-1"]')).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Review change" })).toHaveFocus();
     expect(
       screen.queryByRole("button", { name: "Sign with wallet" })
     ).toBeNull();
@@ -452,14 +493,38 @@ describe("Meme deliveries", () => {
         expiry: String(daysAheadSeconds(365)),
       },
     });
+    let complete!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      complete = resolve;
+    });
+    const submit = jest.mocked(submitAndAwait);
+    submit.mockImplementationOnce(async () => {
+      await waiting;
+      return { status: "final" };
+    });
+    const before = read.mock.calls.length;
     fireEvent.click(sign);
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls[0]?.[0]).toMatchObject({ txId: PRINCIPAL });
+    expect(read).toHaveBeenCalledTimes(before);
+    expect(screen.queryByText(/Future cards go/)).toBeNull();
+    await act(async () => {
+      complete();
+      await waiting;
+    });
     await screen.findByText(
       /Your subscription still shows a different address/
     );
     expect(screen.queryByText(/Future cards go/)).toBeNull();
     read.mockResolvedValue(active(DELEGATE));
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
-    await screen.findByText(/Future cards go/);
+    const success = await screen.findByText(/Future cards go/);
+    expect(success.closest('[aria-live="polite"]')).toHaveFocus();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change delivery address" })
+    );
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await screen.findByText(DELEGATE, { selector: "bdi" });
     expect(screen.getByText(DELEGATE, { selector: "bdi" })).toBeInTheDocument();
     expect(draftOperation).toHaveBeenCalledTimes(1);
   });

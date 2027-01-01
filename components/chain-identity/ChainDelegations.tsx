@@ -85,7 +85,9 @@ function useDelegationForm(principalId: string | null, identityWallets: Hex[]) {
   const [collection, setCollection] = useState(
     SUPPORTED_COLLECTIONS[0]?.contract ?? ""
   );
-  const [chosenUseCase, setUseCase] = useState(USE_CASES[0]?.use_case ?? 1);
+  const [chosenUseCase, setChosenUseCase] = useState(
+    USE_CASES[0]?.use_case ?? 1
+  );
   const [delegate, setDelegate] = useState("");
   // The primary address may have no end; every other use case lasts a
   // term, 366 days at most (delegationTerm.ts), and starts at a year.
@@ -128,7 +130,7 @@ function useDelegationForm(principalId: string | null, identityWallets: Hex[]) {
     scope,
     setScope,
     setCollection,
-    setUseCase,
+    setChosenUseCase,
     delegate,
     setDelegate,
     never,
@@ -159,10 +161,81 @@ function useDelegationForm(principalId: string | null, identityWallets: Hex[]) {
 export default function ChainDelegations({
   memesAirdrop = false,
 }: Readonly<{ memesAirdrop?: boolean }>) {
-  const locale = useBrowserLocale();
   // Links such as /safe-collecting#chain-delegations can arrive before this
   // lazily loaded panel mounts, so it scrolls to itself once it is here.
   useScrollToHashOnMount("chain-delegations");
+  return memesAirdrop ? <DeliverySection /> : <DelegationCenter />;
+}
+
+function useDelegationIdentity(wallet: Hex | undefined) {
+  return useQuery({
+    queryKey: [QueryKey.CHAIN_DELEGATIONS, "identity", wallet?.toLowerCase()],
+    queryFn: ({ signal }) =>
+      chainGateway.getIdentityByWallet(wallet as Hex, signal),
+    enabled: !!wallet,
+  });
+}
+
+function DeliverySection() {
+  const locale = useBrowserLocale();
+  const { address } = useAccount();
+  const wallet = address;
+  const ruleVersion = useChainRuleVersionQuery(!!wallet);
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: [QueryKey.CHAIN_DELEGATIONS] });
+
+  const identity = useDelegationIdentity(wallet);
+
+  const account = identity.data;
+  let content;
+  if (!wallet) {
+    content = <p>{t(locale, "chainIdentity.delivery.connect")}</p>;
+  } else if (identity.isPending) {
+    content = <output>{t(locale, "chainIdentity.loading")}</output>;
+  } else if (
+    identity.isError ||
+    !account?.wallets.some((w) => w.toLowerCase() === wallet.toLowerCase())
+  ) {
+    content = (
+      <>
+        <p role="alert">
+          {t(
+            locale,
+            identity.isError
+              ? "chainIdentity.readError"
+              : "chainIdentity.delivery.connect"
+          )}
+        </p>
+        <Button variant="secondary" size="sm" onClick={refresh}>
+          {t(locale, "chainIdentity.retry")}
+        </Button>
+      </>
+    );
+  } else {
+    content = (
+      <MemeDelivery
+        key={wallet + account.principalId}
+        wallet={wallet}
+        identity={account}
+      />
+    );
+  }
+  return (
+    <ChainRuleVersionContext value={ruleVersion}>
+      <ChainSection
+        id="chain-delegations"
+        heading={t(locale, "chainIdentity.delivery.heading")}
+        body={t(locale, "chainIdentity.delivery.body")}
+      >
+        {content}
+      </ChainSection>
+    </ChainRuleVersionContext>
+  );
+}
+
+function DelegationCenter() {
+  const locale = useBrowserLocale();
   const config = useConfig();
   const { address } = useAccount();
   const wallet = address;
@@ -171,17 +244,12 @@ export default function ChainDelegations({
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [QueryKey.CHAIN_DELEGATIONS] });
 
-  const identity = useQuery({
-    queryKey: [QueryKey.CHAIN_DELEGATIONS, "identity", wallet?.toLowerCase()],
-    queryFn: ({ signal }) =>
-      chainGateway.getIdentityByWallet(wallet as Hex, signal),
-    enabled: !!wallet,
-  });
+  const identity = useDelegationIdentity(wallet);
   const records = useQuery({
     queryKey: [QueryKey.CHAIN_DELEGATIONS, "of-wallet", wallet?.toLowerCase()],
     queryFn: ({ signal }) =>
       chainGateway.getDelegationsOfWallet(wallet as Hex, signal),
-    enabled: !!wallet && !memesAirdrop,
+    enabled: !!wallet,
   });
 
   const principalId = identity.data?.principalId ?? null;
@@ -196,7 +264,7 @@ export default function ChainDelegations({
     scope,
     setScope,
     setCollection,
-    setUseCase,
+    setChosenUseCase,
     delegate,
     setDelegate,
     never,
@@ -224,54 +292,6 @@ export default function ChainDelegations({
     void refresh();
   }, followed);
   const revokeAction = useChainAction(() => void refresh(), followed);
-
-  if (memesAirdrop) {
-    const account = identity.data;
-    let content;
-    if (!wallet) {
-      content = <p>{t(locale, "chainIdentity.delivery.connect")}</p>;
-    } else if (identity.isPending) {
-      content = <p role="status">{t(locale, "chainIdentity.loading")}</p>;
-    } else if (
-      identity.isError ||
-      !account?.wallets.some((w) => w.toLowerCase() === wallet.toLowerCase())
-    ) {
-      content = (
-        <>
-          <p role="alert">
-            {t(
-              locale,
-              identity.isError
-                ? "chainIdentity.readError"
-                : "chainIdentity.delivery.connect"
-            )}
-          </p>
-          <Button variant="secondary" size="sm" onClick={refresh}>
-            {t(locale, "chainIdentity.retry")}
-          </Button>
-        </>
-      );
-    } else {
-      content = (
-        <MemeDelivery
-          key={wallet + account.principalId}
-          wallet={wallet}
-          identity={account}
-        />
-      );
-    }
-    return (
-      <ChainRuleVersionContext value={ruleVersion}>
-        <ChainSection
-          id="chain-delegations"
-          heading={t(locale, "chainIdentity.delivery.heading")}
-          body={t(locale, "chainIdentity.delivery.body")}
-        >
-          {content}
-        </ChainSection>
-      </ChainRuleVersionContext>
-    );
-  }
 
   if (!wallet) {
     return (
@@ -527,7 +547,7 @@ export default function ChainDelegations({
             value={useCase}
             onChange={(event) => {
               const next = Number(event.target.value);
-              setUseCase(next);
+              setChosenUseCase(next);
               if (next === NO_TERM_USE_CASE) {
                 setScope("identity");
                 if (

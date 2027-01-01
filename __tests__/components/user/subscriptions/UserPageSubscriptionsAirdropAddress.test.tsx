@@ -1,6 +1,7 @@
 import { AIRDROPS_USE_CASE } from "@/components/delegation/delegation-constants";
 import UserPageSubscriptionsAirdropAddress from "@/components/user/subscriptions/UserPageSubscriptionsAirdropAddress";
 import { MEMES_CONTRACT } from "@/constants/constants";
+import { deliveryProfile } from "@/lib/chain-identity/deliveryProfile";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
@@ -63,7 +64,9 @@ describe("UserPageSubscriptionsAirdropAddress", () => {
     );
     const href = () => screen.getByRole("link").getAttribute("href")!;
     const before = href();
-    expect(before).toMatch(/&delivery_for=0x[0-9a-f]{64}#chain-delegations$/);
+    expect(before).toContain(
+      `&delivery_for=${deliveryProfile(first + "-" + second)}#chain-delegations`
+    );
     expect(before).not.toContain(first);
     expect(before).not.toContain(second);
     expect(before).not.toContain(airdrop.airdrop_address.address);
@@ -130,7 +133,7 @@ describe("UserPageSubscriptionsAirdropAddress", () => {
     );
 
     const address = screen.getByRole("button", { name: "0x123" });
-    const heading = screen.getByRole("heading", { name: "Airdrop Address" });
+    const heading = screen.getByRole("heading", { name: "Delivery address" });
     fireEvent.mouseOver(address);
     fireEvent.click(address);
     fireEvent.mouseOut(address, { relatedTarget: heading });

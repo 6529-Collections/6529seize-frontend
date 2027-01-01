@@ -1,9 +1,12 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { deliveryProfile } from "@/lib/chain-identity/deliveryProfile";
+import {
+  deliveryKey,
+  deliveryProfile,
+} from "@/lib/chain-identity/deliveryProfile";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Suspense, useState } from "react";
+import { Suspense, useState, useRef, useLayoutEffect } from "react";
 import { isAddress, zeroAddress, type Hex } from "viem";
 import { useConfig } from "wagmi";
 import {
@@ -42,10 +45,7 @@ import { useChainClock } from "./useChainClock";
 const airdropCase = AIRDROPS_USE_CASE.use_case;
 
 function profileKey(identity: ChainIdentity) {
-  return identity.wallets
-    .map((w) => w.toLowerCase())
-    .sort()
-    .join("-");
+  return deliveryKey(identity.wallets);
 }
 
 function Address({
@@ -77,9 +77,7 @@ export default function MemeDelivery(props: DeliveryProps) {
   const locale = useBrowserLocale();
   return (
     <Suspense
-      fallback={
-        <p role="status">{t(locale, "chainIdentity.delivery.loading")}</p>
-      }
+      fallback={<output>{t(locale, "chainIdentity.delivery.loading")}</output>}
     >
       <ProfileDelivery {...props} />
     </Suspense>
@@ -113,6 +111,7 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
   const client = useQueryClient();
   const key = profileKey(identity);
   const [input, setInput] = useState("");
+  const [showError, setShowError] = useState(false);
   const [date, setDate] = useState(() => termDates(Date.now()).start);
   const now = useChainClock();
   const dates = termDates(now);
@@ -121,6 +120,7 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
   const entered = input.trim();
   const address =
     isAddress(entered) && entered !== zeroAddress ? entered : null;
+  const invalid = showError && entered !== "" && !address;
   const refresh = () =>
     void client.invalidateQueries({ queryKey: [QueryKey.CHAIN_DELEGATIONS] });
   const action = useChainAction(refresh, { wallet, onMove: refresh });
@@ -131,7 +131,30 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
     action.state.kind === "done" ||
     action.state.kind === "unkept" ||
     action.state.kind === "unfollowed";
-  // Start a fresh subscription read after finality. The mirror can trail the network.
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const actionPanel = useRef<HTMLDivElement>(null);
+  const statusPanel = useRef<HTMLDivElement>(null);
+  const returnToReview = useRef(false);
+  useLayoutEffect(() => {
+    if (returnToReview.current && !locked) {
+      returnToReview.current = false;
+      if (reviewButton.current?.disabled) {
+        statusPanel.current?.focus();
+      } else {
+        reviewButton.current?.focus();
+      }
+    } else if (final && document.activeElement === actionPanel.current) {
+      statusPanel.current?.focus();
+    }
+  }, [locked, final]);
+
+  function editAgain() {
+    returnToReview.current = true;
+    action.cancel();
+  }
+
+  // Check for a lagging mirror after finality. Limit automatic polling to 20
+  // follow-ups. A collector can still refresh manually or refocus the tab.
   const delivery = useQuery({
     queryKey: [
       QueryKey.CHAIN_DELEGATIONS,
@@ -150,6 +173,7 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
     refetchOnWindowFocus: "always",
     refetchInterval: (query) =>
       final &&
+      query.state.dataUpdateCount + query.state.errorUpdateCount <= 20 &&
       (query.state.data?.airdrop_address?.address ?? "").toLowerCase() !==
         address?.toLowerCase()
         ? 15000
@@ -161,6 +185,7 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
 
   function review() {
     if (!address || !validDate || locked || !delivery.isSuccess) return;
+    actionPanel.current?.focus();
     void action.prepare(async () => {
       const bound = (await chainGateway.getIdentityByWalletFinalized(wallet))
         ?.data;
@@ -198,10 +223,13 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
         label={t(locale, "chainIdentity.delivery.wallet")}
         address={wallet}
       />
-      <div aria-live="polite">
-        {delivery.isError && (
-          <p role="alert">{t(locale, "chainIdentity.delivery.error")}</p>
-        )}
+      <div
+        ref={statusPanel}
+        tabIndex={-1}
+        aria-live="polite"
+        className="tw-rounded-lg focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+      >
+        {delivery.isError && <p>{t(locale, "chainIdentity.delivery.error")}</p>}
         {delivery.isPending && (
           <p>{t(locale, "chainIdentity.delivery.loading")}</p>
         )}
@@ -221,17 +249,20 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
             )}
           </p>
         )}
-        {(delivery.isError || (final && !matches)) && (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={delivery.isFetching}
-            onClick={() => void delivery.refetch()}
-          >
-            {t(locale, "chainIdentity.delivery.refresh")}
-          </Button>
-        )}
       </div>
+      {(delivery.isError || final) && (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={delivery.isFetching}
+          onClick={() => {
+            statusPanel.current?.focus();
+            void delivery.refetch();
+          }}
+        >
+          {t(locale, "chainIdentity.delivery.refresh")}
+        </Button>
+      )}
       <div>
         <label className={CHAIN_LABEL_CLASS} htmlFor="memes-receive">
           {t(locale, "chainIdentity.delivery.receive")}
@@ -245,14 +276,25 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
           autoCapitalize="none"
           className={`${CHAIN_INPUT_CLASS} tw-resize-y tw-break-all tw-font-mono`}
           value={input}
-          placeholder="0x…"
-          onChange={(e) => setInput(e.target.value)}
+          placeholder={t(locale, "chainIdentity.addressPlaceholder")}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setShowError(false);
+          }}
+          onBlur={() => setShowError(true)}
           readOnly={locked}
-          aria-invalid={!!entered && !address}
-          aria-describedby="memes-address-help"
+          aria-invalid={invalid}
+          aria-describedby={
+            invalid
+              ? "memes-address-error memes-address-help"
+              : "memes-address-help"
+          }
         />
-        {entered && !address && (
-          <p role="alert" className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-error">
+        {invalid && (
+          <p
+            id="memes-address-error"
+            className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-error"
+          >
             {t(locale, "chainIdentity.delivery.invalid")}
           </p>
         )}
@@ -295,6 +337,7 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
           variant="primary"
           size="md"
           disabled={!address || !validDate || !delivery.isSuccess}
+          ref={reviewButton}
           onClick={review}
         >
           {t(
@@ -305,16 +348,30 @@ function DeliveryForm({ wallet, identity }: DeliveryProps) {
           )}
         </Button>
       )}
-      {!final && (
-        <ChainActionStatus
-          state={action.state}
-          onCancel={action.cancel}
-          onConfirm={() => void action.confirm()}
-          note={t(locale, "chainIdentity.delivery.confirm", {
-            address: entered,
-          })}
-        />
-      )}
+      <div
+        ref={actionPanel}
+        tabIndex={-1}
+        className="tw-rounded-lg focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+      >
+        {final && delivery.isSuccess && matches && (
+          <Button variant="secondary" size="md" onClick={editAgain}>
+            {t(locale, "subscriptions.airdrop.change")}
+          </Button>
+        )}
+        {!final && (
+          <ChainActionStatus
+            state={action.state}
+            onCancel={editAgain}
+            onConfirm={() => {
+              actionPanel.current?.focus();
+              void action.confirm();
+            }}
+            note={t(locale, "chainIdentity.delivery.confirm", {
+              address: entered,
+            })}
+          />
+        )}
+      </div>
     </div>
   );
 }
