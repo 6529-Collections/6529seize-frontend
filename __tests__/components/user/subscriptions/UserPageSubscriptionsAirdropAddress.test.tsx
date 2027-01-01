@@ -5,6 +5,12 @@ import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 jest.mock("@/hooks/useIsTouchDevice");
+let mockPhase = "none";
+let mockEnabled = false;
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  useIdentityMovePhase: () => mockPhase,
+  useChainIdentityActive: () => mockPhase === "moved" && mockEnabled,
+}));
 
 describe("UserPageSubscriptionsAirdropAddress", () => {
   const airdrop = {
@@ -13,6 +19,8 @@ describe("UserPageSubscriptionsAirdropAddress", () => {
   };
 
   beforeEach(() => {
+    mockPhase = "none";
+    mockEnabled = false;
     jest.mocked(useIsTouchDevice).mockReturnValue(false);
   });
 
@@ -28,6 +36,29 @@ describe("UserPageSubscriptionsAirdropAddress", () => {
     expect(link.querySelector("svg")).toBeInTheDocument();
   });
 
+  it("opens the network form for both setting and changing an address after the move", () => {
+    mockPhase = "moved";
+    mockEnabled = true;
+    const href = `/safe-collecting?collection=${MEMES_CONTRACT}&use_case=3#chain-delegations`;
+    const { rerender } = render(
+      <UserPageSubscriptionsAirdropAddress show_edit />
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("href", href);
+    rerender(
+      <UserPageSubscriptionsAirdropAddress show_edit airdrop={airdrop} />
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("href", href);
+  });
+  it.each(["moved", "frozen"])(
+    "does not send collectors to Ethereum when network edits are unavailable during %s",
+    (phase) => {
+      mockPhase = phase;
+      render(
+        <UserPageSubscriptionsAirdropAddress show_edit airdrop={airdrop} />
+      );
+      expect(screen.queryByRole("link")).toBeNull();
+    }
+  );
   it("hides edit link when not allowed", () => {
     render(
       <UserPageSubscriptionsAirdropAddress

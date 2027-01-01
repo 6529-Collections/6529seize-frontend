@@ -342,6 +342,20 @@ it.each([
   }
 );
 
+it("starts a subscription edit on The Memes, airdrops and all tokens without drafting a transaction", async () => {
+  withWallets();
+  render(<ChainDelegations memesAirdrop />);
+  expect(
+    await screen.findByLabelText("For your identity (every wallet in it)")
+  ).toBeChecked();
+  expect(screen.getByLabelText("Collection")).toHaveValue(
+    MEMES_COLLECTION.contract
+  );
+  expect(screen.getByLabelText("Use case")).toHaveValue("3");
+  expect(screen.getByLabelText("All tokens")).toBeChecked();
+  expect(draftOperation).not.toHaveBeenCalled();
+});
+
 it("holds a primary address to every collection and all tokens", async () => {
   withWallets();
   render(<ChainDelegations />);
