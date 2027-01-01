@@ -2,14 +2,9 @@
 
 ## Overview
 
-Use `Voting` in `Rank` and `Approve` decision setup to define how votes are
-counted.
-Pick the vote mode, optional `Rep` scope, optional time-weighted averaging, and
-approve-wave threshold behavior.
+Use `Voting` in `Rank` and `Approve` decision setup to define how votes are counted. Pick the vote mode, optional `Rep` scope, optional time-weighted averaging, and approve-wave threshold behavior.
 
-The voting-power model, voting-power scope, required `Rep` or `Memes TDH`
-details, and the `Approve` threshold remain visible. Optional vote limits and
-behavior tuning are in an expandable section named for those controls.
+The voting-power model, voting-power scope, required `Rep` or `Memes TDH` details, and the `Approve` threshold remain visible. Optional vote limits and behavior tuning are in an expandable section named for those controls.
 
 ## Location in the Site
 
@@ -42,57 +37,41 @@ behavior tuning are in an expandable section named for those controls.
    - `Profile` (identity search)
 3. Choose whether voting power applies to the `Whole wave` or `Each drop`.
 4. For `Approve` decisions, set the visible `Approval threshold`.
-5. Open `Vote limits and behavior` for Rank, or `Vote limits, behavior,
-   and timing` for Approve, only when tuning is needed.
+5. Open `Vote limits and behavior` for Rank, or `Vote limits, behavior, and timing` for Approve, only when tuning is needed.
 6. Optionally set `Vote cap per identity`.
 7. Set `Allow Negative Votes`.
-8. Optional: enable `Time-Weighted Voting` and set `Averaging Interval` in
-   `Minutes` or `Hours`.
+8. Optional: enable `Time-Weighted Voting` and set `Averaging Interval` in `Minutes` or `Hours`.
 9. For `Approve` decisions, choose `No hold` or `Require hold time`.
 10. If hold time is required, set `Minimum time above threshold` in `Minutes` or
    `Hours`.
-11. Click `Next` to continue to `Outcomes`, or to `Guidelines` for
-    `Perpetual Ranking`.
+11. Click `Next` to continue to `Outcomes`, or to `Guidelines` for `Perpetual Ranking`.
 
 ## Validation and State Rules
 
-- `Rep` blocks forward navigation when both `Rep Category` and `Profile` are
-  empty.
+- `Rep` blocks forward navigation when both `Rep Category` and `Profile` are empty.
 - Switching from `Rep` to `TDH` or `Memes TDH` clears saved `Rep` fields.
-- `TDH + XTDH` and `XTDH` are not offered. xTDH is retired: waves made with
-  either mode count the voter's TDH alone and show `TDH`.
+- Older TDH voting modes also use TDH alone.
 - Time-weighted interval must stay between `5 minutes` and `24 hours`.
-- If interval is empty, invalid, or below minimum on blur, it resets to the
-  selected-unit minimum (`5` minutes or `1` hour).
+- If interval is empty, invalid, or below minimum on blur, it resets to the selected-unit minimum (`5` minutes or `1` hour).
 - If interval is above maximum, it is capped (`1440` minutes or `24` hours).
 - Switching between `Minutes` and `Hours` converts and clamps the interval.
 - `Approve` wave approval threshold must be a whole number greater than `0`.
 - `No hold` approves a drop as soon as the score reaches the threshold.
-- `Require hold time` requires the score to stay at or above the threshold for
-  the configured time.
-- Hold time must be a whole positive minute value and cannot be longer than a
-  finite approve-wave duration.
-- Time-weighted voting and hold time can be enabled together. In that case, the
-  hold checks the time-weighted score.
-- `Allow Negative Votes` defaults on, so existing behavior still allows
-  negative votes.
+- `Require hold time` requires the score to stay at or above the threshold for the configured time.
+- Hold time must be a whole positive minute value and cannot be longer than a finite approve-wave duration.
+- Time-weighted voting and hold time can be enabled together. In that case, the hold checks the time-weighted score.
+- `Allow Negative Votes` defaults on, so existing behavior still allows negative votes.
 - `Vote cap per identity` is optional and blank by default.
-- Non-default optional values show `Customized` when the section is
-  collapsed.
-- Wave create payload sends the inverse backend flag:
-  `forbid_negative_votes: false` when allowed, and `true` when blocked.
+- Non-default optional values show `Customized` when the section is collapsed.
+- Wave create payload sends the inverse backend flag: `forbid_negative_votes: false` when allowed, and `true` when blocked.
 
 ## Failure and Recovery
 
-- If `Rep` validation blocks progress, fill either `Rep Category` or
-  `Profile`, then click `Next` again.
+- If `Rep` validation blocks progress, fill either `Rep Category` or `Profile`, then click `Next` again.
 - If time-weighted interval validation appears, set a value in range and retry.
-- If hold-time validation appears, set a whole positive minute/hour value,
-  choose `No hold`, or extend the approve-wave end date.
+- If hold-time validation appears, set a whole positive minute/hour value, choose `No hold`, or extend the approve-wave end date.
 - If submit fails later in the final `Overview`, keep voting settings and retry submit.
-- A validation error inside the collapsed optional section reopens it as
-  disclosure as `Needs attention`, focuses the invalid control, and exposes its
-  error message.
+- A validation error inside the collapsed optional section reopens it as disclosure as `Needs attention`, focuses the invalid control, and exposes its error message.
 
 ## Limitations / Notes
 
