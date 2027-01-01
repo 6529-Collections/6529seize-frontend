@@ -49,10 +49,21 @@ interface HandleAnswer {
 const isShortHandle = (handle: string): boolean =>
   handle.length === 3 || handle.length === 4;
 
+function hasUnseasonedTdh(
+  totalTdh: string | null | undefined,
+  seasonedTdh: string
+): boolean {
+  if (!totalTdh || !/^\d+$/.test(totalTdh) || !/^\d+$/.test(seasonedTdh)) {
+    return false;
+  }
+  return BigInt(totalTdh) > BigInt(seasonedTdh);
+}
+
 function claimBlockedCopy(
   locale: SupportedLocale,
   claim: ChainHandleClaim | null | undefined,
-  nextRules: boolean
+  nextRules: boolean,
+  totalTdh?: string | null
 ): string | null {
   if (nextRules && claim?.reason === "level") {
     return t(locale, "chainIdentity.onboarding.lowLevel");
@@ -74,7 +85,10 @@ function claimBlockedCopy(
         min: formatDecimalString(locale, claim.minTdh),
       });
     }
-    return t(locale, "chainIdentity.onboarding.known", {
+    const key = hasUnseasonedTdh(totalTdh, claim.seasonedTdh)
+      ? "chainIdentity.handle.tdhLow"
+      : "chainIdentity.onboarding.known";
+    return t(locale, key, {
       min: formatDecimalString(locale, claim.minTdh),
       have: formatDecimalString(locale, claim.seasonedTdh),
     });
@@ -139,6 +153,8 @@ interface HandleEditorProps {
   readonly currentHandle: string | null;
   /** The identity's own read of whether it may claim; null: not given. */
   readonly claim: ChainHandleClaim | null;
+  /** The identity's total TDH (including wallets still in the 30-day wait). */
+  readonly totalTdh?: string | null;
   readonly onChanged: () => void;
 }
 
@@ -148,6 +164,7 @@ function HandleEditor({
   principalId,
   currentHandle,
   claim,
+  totalTdh,
   onChanged,
   embedded = false,
   version,
@@ -204,7 +221,7 @@ function HandleEditor({
     answer.claimable !== false &&
     eligibility?.eligible !== false &&
     !shortHeld;
-  const blocked = claimBlockedCopy(locale, eligibility, nextRules);
+  const blocked = claimBlockedCopy(locale, eligibility, nextRules, totalTdh);
   let hint: string;
   if (earlyTestnet) {
     hint = t(locale, "chainIdentity.onboarding.early");

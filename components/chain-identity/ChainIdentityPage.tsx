@@ -260,6 +260,7 @@ export default function ChainIdentityPage() {
               principalId={current.principalId}
               currentHandle={current.handle}
               claim={current.handleClaim ?? null}
+              totalTdh={current.level?.tdh ?? null}
               onChanged={changed}
             />
             <ChainIdentityProfile
