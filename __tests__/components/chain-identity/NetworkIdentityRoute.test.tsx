@@ -83,7 +83,15 @@ jest.mock("next/navigation", () => ({
 }));
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentityByWallet: jest.fn() },
+  chainGateway: {
+    getIdentityByWallet: jest.fn(),
+    // Both reads use the same wallet fixture. The finalized read keeps
+    // the gateway envelope, including the height that served the data.
+    getIdentityByWalletFinalized: async (wallet: Hex, signal?: AbortSignal) => {
+      const data = await byWallet(wallet, signal);
+      return data ? { read: { height: 123 }, data } : null;
+    },
+  },
 }));
 // The page that stays has its own tests. Here it stands in with one change
 // that puts the wallet's identity on the chain, as a create or a join does,
