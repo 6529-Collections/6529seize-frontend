@@ -31,7 +31,7 @@ describe("Separate Minting settings section", () => {
       screen.getByRole("heading", { name: "Minting settings" })
     ).toBeVisible();
     expect(
-      screen.getByRole("heading", { name: "Airdrop Address" })
+      screen.getByRole("heading", { name: "Delivery address" })
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Minting settings" })

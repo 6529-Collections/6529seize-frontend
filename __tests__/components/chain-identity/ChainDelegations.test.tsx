@@ -12,7 +12,9 @@ import {
   MEMES_COLLECTION,
 } from "@/components/delegation/delegation-constants";
 import { chainGateway } from "@/lib/chain-identity/gateway";
-import { draftOperation } from "@/lib/chain-identity/operation";
+import { deliveryProfile } from "@/lib/chain-identity/deliveryProfile";
+import { commonApiFetch } from "@/services/api/common-api";
+import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 
 const WALLET = "0x00000000000000000000000000000000000000aa";
 const DELEGATE = "0x00000000000000000000000000000000000000bb";
@@ -20,6 +22,15 @@ const PRINCIPAL = `0x${"0a".repeat(32)}`;
 // A second wallet of the same identity.
 const OWN = "0x00000000000000000000000000000000000000cc";
 
+const mockSearchParams = new URLSearchParams();
+jest.mock("next/navigation", () => ({
+  ...jest.requireActual("next/navigation"),
+  useSearchParams: () => mockSearchParams,
+}));
+jest.mock("@/services/api/common-api", () => ({
+  ...jest.requireActual("@/services/api/common-api"),
+  commonApiFetch: jest.fn(),
+}));
 jest.mock("wagmi", () => ({
   ...jest.requireActual("wagmi"),
   useAccount: () => ({ address: WALLET }),
@@ -29,12 +40,17 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
   chainGateway: {
     getStatus: jest.fn(),
     getIdentityByWallet: jest.fn(),
+    getIdentityByWalletFinalized: jest.fn(),
     getDelegationsOfWallet: jest.fn(),
   },
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
-  draftOperation: jest.fn(async () => ({ fee: { maxFee: "1" } })),
+  submitAndAwait: jest.fn(async () => ({ status: "final" })),
+  draftOperation: jest.fn(async () => ({
+    txId: PRINCIPAL,
+    fee: { maxFee: "1" },
+  })),
 }));
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({ keyType: 1, sign: jest.fn() }),
@@ -341,6 +357,231 @@ it.each([
     expect(draftOperation).not.toHaveBeenCalled();
   }
 );
+
+describe("Meme deliveries", () => {
+  const read = jest.mocked(commonApiFetch);
+  const active = (address: string) => ({ airdrop_address: { address } });
+  beforeEach(() => {
+    withWallets();
+    gateway["getIdentityByWalletFinalized"]!.mockResolvedValue({
+      data: { principalId: PRINCIPAL, wallets: [OWN, WALLET] },
+    });
+    mockSearchParams.set("delivery_for", deliveryProfile(OWN + "-" + WALLET));
+    read.mockReset().mockResolvedValue(active(OWN));
+  });
+
+  afterEach(() => mockSearchParams.delete("delivery_for"));
+
+  async function start() {
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText(OWN);
+    return screen.getByLabelText("Send my cards to");
+  }
+
+  it("shows the signer and effective destination without unrelated settings", async () => {
+    const input = await start();
+    expect(screen.getByText(WALLET)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Use case")).toBeNull();
+    expect(screen.queryByLabelText("One token")).toBeNull();
+    expect(input).toHaveValue("");
+    expect(read).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: `subscriptions/consolidation/${WALLET}-${OWN}/airdrop-address`,
+        cache: "no-store",
+      })
+    );
+    const review = screen.getByRole("button", { name: "Review change" });
+    for (const value of ["", "broken", "0x" + "0".repeat(40)]) {
+      fireEvent.change(input, { target: { value } });
+      expect(review).toBeDisabled();
+    }
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
+  it("blocks an edit after switching to an unrelated profile", async () => {
+    mockSearchParams.set("delivery_for", deliveryProfile(WALLET));
+    withWallets();
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText(/belongs to a different profile/);
+    expect(screen.queryByLabelText("Send my cards to")).toBeNull();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("rejects repeated profile parameters before reading any address", async () => {
+    mockSearchParams.append("delivery_for", deliveryProfile(WALLET));
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText(/belongs to a different profile/);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("does not treat an outstanding address read as an empty address", async () => {
+    read.mockImplementationOnce(() => new Promise<never>(() => {}));
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText(/Checking your delivery address/);
+    expect(screen.queryByText("No delivery address on file")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Send my cards to"), {
+      target: { value: DELEGATE },
+    });
+    expect(
+      screen.getByRole("button", { name: "Review change" })
+    ).toBeDisabled();
+  });
+
+  it("keeps the input available for a first delivery and explains partial addresses on blur", async () => {
+    read.mockResolvedValue({ airdrop_address: null });
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText("No delivery address on file");
+    const input = screen.getByLabelText("Send my cards to");
+    fireEvent.change(input, { target: { value: "0xa" } });
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    const announcement = input.nextElementSibling;
+    expect(announcement).toHaveAttribute("aria-live", "polite");
+    expect(announcement).toBeEmptyDOMElement();
+    fireEvent.blur(input);
+    expect(announcement).toHaveTextContent(/Enter a valid Ethereum address/);
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(/Enter a valid Ethereum address/);
+    fireEvent.change(input, { target: { value: DELEGATE } });
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getByRole("button", { name: "Review change" })).toBeEnabled();
+  });
+
+  it("blocks an expired date, then allows review and cancellation before signing", async () => {
+    const input = await start();
+    fireEvent.change(input, { target: { value: DELEGATE } });
+    const date = screen.getByLabelText("End date");
+    fireEvent.change(date, { target: { value: "2000-01-01" } });
+    const review = screen.getByRole("button", { name: "Review change" });
+    expect(review).toBeDisabled();
+    fireEvent.change(date, { target: { value: date.getAttribute("max") } });
+    fireEvent.click(review);
+    const sign = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    expect(sign.closest('[tabindex="-1"]')).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Review change" })).toHaveFocus();
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).toBeNull();
+    expect(input).not.toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Review change" })).toBeEnabled();
+  });
+
+  it("can renew the same address only after a separate review", async () => {
+    const input = await start();
+    fireEvent.change(input, { target: { value: OWN } });
+    expect(
+      screen.getByRole("button", { name: "Review end date" })
+    ).toBeEnabled();
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
+  it("submits only a profile-wide Meme airdrop and waits for the subscription service after finality", async () => {
+    const input = await start();
+    fireEvent.change(input, { target: { value: DELEGATE } });
+    fireEvent.click(screen.getByRole("button", { name: "Review change" }));
+    const sign = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    expect(input).toHaveAttribute("readonly");
+    expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
+      opType: "DELEGATION_SET",
+      principal: PRINCIPAL,
+      signer: WALLET,
+      body: {
+        collection: MEMES_COLLECTION.contract.toLowerCase(),
+        delegate: DELEGATE,
+        useCase: 3,
+        allTokens: 1,
+        expiry: String(daysAheadSeconds(365)),
+      },
+    });
+    let complete!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      complete = resolve;
+    });
+    const submit = jest.mocked(submitAndAwait);
+    submit.mockImplementationOnce(async () => {
+      await waiting;
+      return { status: "final" };
+    });
+    const before = read.mock.calls.length;
+    fireEvent.click(sign);
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls[0]?.[0]).toMatchObject({ txId: PRINCIPAL });
+    expect(read).toHaveBeenCalledTimes(before);
+    expect(screen.queryByText(/Future cards go/)).toBeNull();
+    await act(async () => {
+      complete();
+      await waiting;
+    });
+    await screen.findByText(
+      /Your subscription still shows a different address/
+    );
+    expect(screen.queryByText(/Future cards go/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Change delivery address" })
+    ).toBeEnabled();
+    read.mockResolvedValue(active(DELEGATE));
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    const success = await screen.findByText(/Future cards go/);
+    expect(success.closest('[aria-live="polite"]')).toHaveFocus();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change delivery address" })
+    );
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await screen.findByText(DELEGATE, { selector: "bdi" });
+    expect(screen.getByText(DELEGATE, { selector: "bdi" })).toBeInTheDocument();
+    expect(draftOperation).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the collector start over without repeating a paid change if the final address check fails", async () => {
+    const input = await start();
+    fireEvent.change(input, { target: { value: DELEGATE } });
+    fireEvent.click(screen.getByRole("button", { name: "Review change" }));
+    const sign = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    read.mockRejectedValue(new Error("offline"));
+    fireEvent.click(sign);
+    await screen.findByText(/confirmed your change. We couldn’t check/);
+    expect(screen.queryByText(/Future cards go/)).toBeNull();
+    read.mockResolvedValue(active(OWN));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change delivery address" })
+    );
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("");
+    await screen.findByText(OWN);
+    expect(
+      screen.getByRole("button", { name: "Review change" })
+    ).toBeDisabled();
+    expect(submitAndAwait).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not prepare a change for a different finalized profile", async () => {
+    const input = await start();
+    gateway["getIdentityByWalletFinalized"]!.mockResolvedValue(null);
+    fireEvent.change(input, { target: { value: DELEGATE } });
+    fireEvent.click(screen.getByRole("button", { name: "Review change" }));
+    await screen.findByText(/wallet and profile records/);
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
+  it("blocks a change while the subscription address is unavailable", async () => {
+    read.mockRejectedValue(new Error("offline"));
+    render(<ChainDelegations memesAirdrop />);
+    await screen.findByText(/couldn’t check your delivery address/);
+    fireEvent.change(screen.getByLabelText("Send my cards to"), {
+      target: { value: DELEGATE },
+    });
+    expect(
+      screen.getByRole("button", { name: "Review change" })
+    ).toBeDisabled();
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+});
 
 it("holds a primary address to every collection and all tokens", async () => {
   withWallets();

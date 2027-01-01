@@ -46,7 +46,9 @@ it.each([
         coreOptions,
         ts.sys
       ).resolvedModule;
-      expect(web?.resolvedFileName.startsWith(canonicalPrefix)).toBe(true);
+      expect(
+        web && resolve(web.resolvedFileName).startsWith(canonicalPrefix)
+      ).toBe(true);
       expect(core?.resolvedFileName).toBe(web?.resolvedFileName);
     }
   }

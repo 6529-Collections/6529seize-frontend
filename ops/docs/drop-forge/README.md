@@ -2,8 +2,7 @@
 
 ## Overview
 
-Use this area for internal claim-preparation and launch operations for The
-Memes minting pipeline.
+Use this area for internal claim-preparation and launch operations for The Memes minting pipeline.
 
 This area covers:
 
@@ -24,30 +23,17 @@ This area covers:
 
 ## Navigation and Visibility
 
-- `Drop Forge` appears in page search only when the connected wallet can access
-  the landing route.
-- The web and app sidebars insert `Drop Forge` after `About` when the connected
-  wallet can access the landing route.
-- Search can additionally expose `Craft Claims` and `Launch Claims` when the
-  current wallet can open those sections.
-- Landing access requires a connected wallet with at least one of:
-  distribution-admin access, claims-admin access, or Drop Forge admin access.
+- `Drop Forge` appears in page search only when the connected wallet can access the landing route.
+- The web and app sidebars insert `Drop Forge` after `About` when the connected wallet can access the landing route.
+- Search can additionally expose `Craft Claims` and `Launch Claims` when the current wallet can open those sections.
+- Landing access requires a connected wallet with at least one of: distribution-admin access, claims-admin access, or Drop Forge admin access.
 - `Craft Claims` access is narrower: distribution-admin wallets only.
 - `Launch Claims` access is narrower: claims-admin or Drop Forge admin wallets.
-- Drop Forge admin means the active creator contract's owner or an approved
-  on-chain admin. These wallets also have launch action-tracking access.
-- Every wallet that can see the landing route can see `Contract Admins`. Its
-  controls are directly visible with Automatic launch Off. With Automatic
-  launch On, select the section heading to expand the controls. The section has
-  the owner first. Add/Revoke controls are restricted to the owner and
-  configured claims-admin wallets; the contract itself only accepts these
-  changes from its owner.
-- While permissions are still resolving, Drop Forge routes show
-  `Checking permissions...`.
-- If the wallet lacks access after permissions resolve, the page shows
-  `You have no power here`, then redirects to `/` after 10 seconds.
-- When the connected wallet is on Sepolia, Drop Forge pages show a `Testnet`
-  indicator and use the testnet minting contract for launch data.
+- Drop Forge admin means the active creator contract's owner or an approved on-chain admin. These wallets also have launch action-tracking access.
+- Every wallet that can see the landing route can see `Contract Admins`. Its controls are directly visible with Automatic launch Off. With Automatic launch On, select the section heading to expand the controls. The section has the owner first. Add/Revoke controls are restricted to the owner and configured claims-admin wallets; the contract itself only accepts these changes from its owner.
+- While permissions are still resolving, Drop Forge routes show `Checking permissions...`.
+- If the wallet lacks access after permissions resolve, the page shows `You have no power here`, then redirects to `/` after 10 seconds.
+- When the connected wallet is on Sepolia, Drop Forge pages show a `Testnet` indicator and use the testnet minting contract for launch data.
 
 ## Features
 
@@ -80,19 +66,8 @@ This area covers:
 
 ## Internal backend setup
 
-Preparation runs in `memesDistributionHandler`; on-chain execution runs in
-`dropForgeLaunchHandler`. Both consume queued requests, with one-time future phase
-and Research schedules and continuations only while work is outstanding. There
-are no permanent one-minute triggers. Execution roles use backend stage config,
-without feature-specific GitHub environment variables. Deployment order and IAM,
-queue recovery and rollout instructions live in the backend's maintained
-[setup guide](https://github.com/6529-Collections/6529seize-backend/blob/agent-prxt/drop-forge-auto-launch-requirements/docs/drop-forge-auto-launch-setup.md).
+Preparation runs in `memesDistributionHandler`; on-chain execution runs in `dropForgeLaunchHandler`. Both consume queued requests, with one-time future phase and Research schedules and continuations only while work is outstanding. There are no permanent one-minute triggers. Execution roles use backend stage config, without feature-specific GitHub environment variables. Deployment order and IAM, queue recovery and rollout instructions live in the backend's maintained [setup guide](https://github.com/6529-Collections/6529seize-backend/blob/agent-prxt/drop-forge-auto-launch-requirements/docs/drop-forge-auto-launch-setup.md).
 
-These are internal operator procedures. Keep the public help corpus focused on
-Memes, minting phases/windows and user-facing mention behavior, rather than
-launch signing, distribution processing or infrastructure setup.
+These are internal operator procedures. Keep the public help corpus focused on Memes, minting phases/windows and user-facing mention behavior, rather than launch signing, distribution processing or infrastructure setup.
 
-Post-mint work adds a one-time 17:15 preview and fresh 18:00 execution checks.
-Research and Pay Artist require finalized RPC/database agreement and completed
-indexing; Launch shows the evidence and retry eligibility. All feature reports go
-only to the dedicated operations wave, with no changes to existing mint announcements.
+Post-mint work adds a one-time 15:55 UTC preview and fresh 16:40 UTC execution checks. Research and Pay Artist require finalized RPC/database agreement and completed indexing; Launch shows the evidence and retry eligibility. All feature reports go only to the dedicated operations wave, with no changes to existing mint announcements.

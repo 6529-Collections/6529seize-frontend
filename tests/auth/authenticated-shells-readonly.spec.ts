@@ -565,7 +565,7 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
     }
     await expect(settings).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Airdrop Address" })
+      page.getByRole("heading", { name: "Delivery address" })
     ).toBeVisible();
     await expect(
       settings.getByRole("switch", {

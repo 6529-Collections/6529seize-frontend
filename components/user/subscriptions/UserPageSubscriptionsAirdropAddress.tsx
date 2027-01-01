@@ -1,3 +1,8 @@
+import {
+  useIdentityMovePhase,
+  useChainIdentityActive,
+} from "@/hooks/useIdentityMovePhase";
+import { deliveryProfile } from "@/lib/chain-identity/deliveryProfile";
 import { AIRDROPS_USE_CASE } from "@/components/delegation/delegation-constants";
 import DotLoader from "@/components/dotLoader/DotLoader";
 import { formatAddress } from "@/helpers/Helpers";
@@ -23,6 +28,7 @@ export interface AirdropAddressResult {
 export default function UserPageSubscriptionsAirdropAddress(
   props: Readonly<{
     show_edit: boolean;
+    profileKey?: string;
     layout?: "row" | "inline";
     airdrop?: AirdropAddressResult | undefined;
     fetching?: boolean | undefined;
@@ -33,7 +39,17 @@ export default function UserPageSubscriptionsAirdropAddress(
   const isTouchDevice = useIsTouchDevice();
   const airdropAddress = props.airdrop?.airdrop_address;
   const addressTooltipId = `airdrop-address-${airdropAddress?.address ?? "unavailable"}`;
-  const editHref = `/safe-collecting/register-delegation?collection=${MEMES_CONTRACT}&use_case=${AIRDROPS_USE_CASE.use_case}`;
+  const phase = useIdentityMovePhase();
+  const network = useChainIdentityActive();
+  const presets = `collection=${MEMES_CONTRACT}&use_case=${AIRDROPS_USE_CASE.use_case}`;
+  const canEdit =
+    props.show_edit && (network || phase === "notice" || phase === "none");
+  const target = props.profileKey
+    ? "&delivery_for=" + deliveryProfile(props.profileKey)
+    : "";
+  const editHref = network
+    ? `/safe-collecting?${presets}${target}#chain-delegations`
+    : `/safe-collecting/register-delegation?${presets}`;
   const inline = props.layout === "inline";
   const layoutClasses = inline
     ? "tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-y-1 tw-py-3 lg:tw-py-0"
@@ -107,7 +123,7 @@ export default function UserPageSubscriptionsAirdropAddress(
                 </Tooltip>
               </span>
             )}
-            {airdropAddress && props.show_edit && (
+            {airdropAddress && canEdit && (
               <>
                 <Link
                   href={editHref}
@@ -147,7 +163,7 @@ export default function UserPageSubscriptionsAirdropAddress(
                       : "subscriptions.airdrop.empty"
                   )}
                 </span>
-                {props.show_edit && !props.error && (
+                {canEdit && !props.error && (
                   <Link
                     href={editHref}
                     className="desktop-hover:hover:tw-text-primary-200 tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-md tw-px-1 tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline tw-transition-colors focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"

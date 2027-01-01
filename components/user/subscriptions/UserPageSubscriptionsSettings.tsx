@@ -102,6 +102,7 @@ export default function UserPageSubscriptionsSettings({
         </div>
         <div className="tw-w-full tw-min-w-0 tw-max-w-full">
           <UserPageSubscriptionsAirdropAddress
+            profileKey={profileKey}
             layout="inline"
             show_edit={!readonly}
             airdrop={airdrop}

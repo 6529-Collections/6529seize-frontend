@@ -37,6 +37,7 @@ import NewConsolidationComponent from "./NewConsolidation";
 import NewDelegationComponent from "./NewDelegation";
 import NewSubDelegationComponent from "./NewSubDelegation";
 import {
+  AIRDROPS_USE_CASE,
   ANY_COLLECTION,
   GRADIENTS_COLLECTION,
   MEMES_COLLECTION,
@@ -142,6 +143,9 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
   });
   const showNavigation = !SECTIONS_WITHOUT_NAVIGATION.has(props.section);
   const chainIdentityActive = useChainIdentityActive();
+  const memesAirdrop =
+    props.collection_query === MEMES_COLLECTION.contract &&
+    props.use_case_query === AIRDROPS_USE_CASE.use_case;
   const htmlPath = props.path?.[props.path.length - 1];
   // On a phone, the notice and the menu above a FAQ article would push its
   // back link and title off the first screen, so the article shows the
@@ -435,7 +439,10 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
       {chainIdentityActive &&
         props.section === DelegationCenterSection.CENTER && (
           <div className="tw-mb-6">
-            <ChainDelegations />
+            <ChainDelegations
+              key={memesAirdrop ? "memes-airdrop" : "general"}
+              memesAirdrop={memesAirdrop}
+            />
           </div>
         )}
       {showNavigation && (

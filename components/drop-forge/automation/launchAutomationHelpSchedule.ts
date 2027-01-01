@@ -45,8 +45,10 @@ export function getLaunchAutomationHelpSchedule(now = new Date(Date.now())) {
       },
       {
         id: "public",
-        firstAttempt: publicMint.start,
-        mint: null,
+        // The UI says "After" the preceding close. A gap gives Public a
+        // scheduled opening, while older mints went live with the update.
+        firstAttempt: phaseTwo.end,
+        mint: publicMint.start > phaseTwo.end ? publicMint.start : null,
         watch: offsetMinutes(publicMint.start, 2),
       },
     ] as const,

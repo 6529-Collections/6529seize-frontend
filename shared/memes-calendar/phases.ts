@@ -1,7 +1,12 @@
-import { dateFromMintNumber, mintEndInstantUtcForMintDay } from './calendar';
-import { MINT_TIME_ZONE, wallTimeToUtcInstantInZone } from './zone';
+import {
+  dateFromMintNumber,
+  mintEndInstantUtcForMintDay,
+  mintStartInstantUtcForMintDay,
+  usesUtcMintSchedule
+} from './calendar';
+import { MINT_TIME_ZONE } from './zone';
 
-const MEMES_CALENDAR_VERSION = '2026-10-23.4';
+const MEMES_CALENDAR_VERSION = '2027-01-01.1';
 type MintPhaseId = '0' | '1' | '2' | 'public';
 interface MintPhaseWindow {
   id: MintPhaseId;
@@ -13,35 +18,37 @@ interface MintPhaseWindow {
 
 export function mintPhaseWindowsForDay(day: Date): MintPhaseWindow[] {
   if (!Number.isFinite(day.getTime())) throw new RangeError('Invalid mint day');
-  const at = (hour: number, minute: number) =>
-    wallTimeToUtcInstantInZone(day, hour, minute);
+  const fixed = usesUtcMintSchedule(day);
+  const start = mintStartInstantUtcForMintDay(day);
+  const at = (offsetMinutes: number) =>
+    new Date(start.getTime() + offsetMinutes * 60_000);
   return [
     {
       id: '0',
       name: 'Phase 0',
       isPublic: false,
-      start: at(17, 40),
-      end: at(18, 20)
+      start,
+      end: at(40)
     },
     {
       id: '1',
       name: 'Phase 1',
       isPublic: false,
-      start: at(18, 30),
-      end: at(18, 50)
+      start: at(50),
+      end: at(70)
     },
     {
       id: '2',
       name: 'Phase 2',
       isPublic: false,
-      start: at(19, 0),
-      end: at(19, 20)
+      start: at(80),
+      end: at(100)
     },
     {
       id: 'public',
       name: 'Public',
       isPublic: true,
-      start: at(19, 20),
+      start: at(fixed ? 110 : 100),
       end: mintEndInstantUtcForMintDay(day)
     }
   ];
@@ -51,8 +58,10 @@ export function getMintSchedule(mintNumber: number) {
   const mintStart = dateFromMintNumber(mintNumber);
   const mintEnd = mintEndInstantUtcForMintDay(mintStart);
   return {
-    version: MEMES_CALENDAR_VERSION,
-    timeZone: MINT_TIME_ZONE,
+    version: usesUtcMintSchedule(mintStart)
+      ? MEMES_CALENDAR_VERSION
+      : '2026-10-23.4',
+    timeZone: usesUtcMintSchedule(mintStart) ? 'UTC' : MINT_TIME_ZONE,
     mintNumber,
     mintStart,
     mintEnd,
