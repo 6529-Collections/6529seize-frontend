@@ -49,7 +49,7 @@ async function read(url: string, limit: number, signal: AbortSignal) {
     throw new Error("Unavailable");
   }
   const reader = response.body.getReader();
-  const buffer = new Uint8Array(limit);
+  let buffer = new Uint8Array(0);
   let size = 0;
   try {
     for (;;) {
@@ -57,6 +57,13 @@ async function read(url: string, limit: number, signal: AbortSignal) {
       if (done) break;
       size += value.byteLength;
       if (size > limit) throw new Error("File exceeds limit");
+      if (size > buffer.length) {
+        const next = new Uint8Array(
+          Math.min(limit, Math.max(size, buffer.length * 2, 65536))
+        );
+        next.set(buffer);
+        buffer = next;
+      }
       buffer.set(value, size - value.byteLength);
     }
   } finally {
@@ -170,6 +177,8 @@ async function checkBytes(
       verified: bytes.length === file.bytes && hash === file.hash.toLowerCase(),
     };
   } catch {
+    if (signal.aborted)
+      return { downloaded: downloaded || null, verified: null };
     return { downloaded, verified: false };
   }
 }
@@ -192,8 +201,6 @@ export async function checkPublication(
       blockNumber(file.id, controller.signal),
       checkBytes(file, claim, controller.signal),
     ]);
-    if (controller.signal.aborted)
-      return { block, downloaded: null, verified: null };
     return { block, ...result };
   } finally {
     clearTimeout(timer);
