@@ -299,7 +299,6 @@ function HandleEditor({
               value={input}
               autoComplete="off"
               spellCheck={false}
-              maxLength={15}
               disabled={action.busy || action.state.kind === "confirm"}
               aria-invalid={invalid}
               aria-describedby={
