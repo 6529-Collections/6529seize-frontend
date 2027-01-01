@@ -2,7 +2,7 @@
 
 import { t } from "@/i18n/messages";
 import ProfileLevelScale from "../ProfileLevelScale";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
@@ -53,19 +53,26 @@ function chainObservation(
   return Number.isSafeInteger(amount) ? { day, amount } : null;
 }
 
-function useDelayedTdh(day: number | undefined, refetch: () => unknown) {
+function useDelayedTdh(
+  day: number | undefined,
+  refetch: (options: { cancelRefetch: false }) => unknown
+) {
+  // Reuse an in-flight query. New function identities must not restart the timer.
+  const refresh = useEffectEvent(() => {
+    void refetch({ cancelRefetch: false });
+  });
   const [today, setToday] = useState(() => Math.floor(Date.now() / DAY_MS));
   useEffect(() => {
     if (day === undefined) return;
     const tick = () => {
       const current = Math.floor(Date.now() / DAY_MS);
       setToday(current);
-      if (day < current) void refetch();
+      if (day < current) refresh();
     };
-    if (day < Math.floor(Date.now() / DAY_MS)) void refetch();
+    if (day < Math.floor(Date.now() / DAY_MS)) refresh();
     const timer = window.setInterval(tick, 60_000);
     return () => window.clearInterval(timer);
-  }, [day, refetch]);
+  }, [day]);
   return day !== undefined && day < today;
 }
 

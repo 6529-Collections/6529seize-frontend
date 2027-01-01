@@ -117,7 +117,6 @@ describe("UserPageHeaderStats", () => {
   ])(
     "uses the chain amount and day together when %s",
     (_, chainTdh, expected) => {
-      refreshDay.mockClear();
       chainLevel = { level: 134, tdh: chainTdh, tdhDay: 20_797 };
       renderStats(
         <UserPageHeaderStats
@@ -133,13 +132,35 @@ describe("UserPageHeaderStats", () => {
           followersCount={null}
         />
       );
-      if (Date.now() >= 20798 * 86400000)
-        expect(refreshDay).toHaveBeenCalledTimes(1);
       expect(statsRowProps.tdhDay).toBe(expected);
       expect(statsRowProps.tdh).toBe(Number(chainTdh));
       expect(statsRowProps.tdh_rate).toBe(chainTdh === "91204330" ? 61420 : 0);
     }
   );
+
+  it("immediately refreshes a delayed day without cancelling an active fetch", () => {
+    jest.useFakeTimers({ now: 20798 * 86400000 });
+    refreshDay.mockClear();
+    try {
+      chainLevel = { level: 7, tdh: "0", tdhDay: 20797 };
+      const { unmount } = renderStats(
+        <UserPageHeaderStats
+          profile={{ id: "p1", tdh: 0, tdh_rate: 0 } as any}
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      expect(refreshDay).toHaveBeenCalledTimes(1);
+      expect(refreshDay).toHaveBeenCalledWith({ cancelRefetch: false });
+      act(() => {
+        jest.advanceTimersByTime(59999);
+      });
+      expect(refreshDay).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
   it("marks the old chain day after UTC midnight until a new observation arrives", () => {
     jest.useFakeTimers({ now: 20798 * 86400000 - 1000 });
