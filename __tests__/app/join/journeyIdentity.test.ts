@@ -13,9 +13,9 @@ describe("Join and profile setup hrefs (#5773)", () => {
     ).toBe("/network/identity");
   });
 
-  it("does not send a disconnected visitor back to the home page", () => {
+  it("does not send a disconnected visitor back to the home page when chain identities are active", () => {
     expect(getProfileHref(null, undefined)).toBe("/network/identity");
-    expect(getProfileHref(null, undefined, false)).toBe("/network/identity");
+    expect(getProfileHref(null, undefined, false)).toBe("/");
   });
 
   it("preserves legacy wallet path when chain identities are inactive", () => {

@@ -30,5 +30,5 @@ export const getProfileHref = (
     return NETWORK_IDENTITY_HREF;
   }
   const routeIdentity = getProfileRouteIdentity(profile, address);
-  return routeIdentity ? `/${routeIdentity}` : NETWORK_IDENTITY_HREF;
+  return routeIdentity ? `/${routeIdentity}` : "/";
 };
