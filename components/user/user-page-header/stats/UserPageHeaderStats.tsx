@@ -1,7 +1,8 @@
 "use client";
 
+import { t } from "@/i18n/messages";
 import ProfileLevelScale from "../ProfileLevelScale";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
@@ -34,21 +35,37 @@ import {
 
 const DAY_MS = 86_400_000;
 
-/**
- * The chain's last counted TDH day, as "Thu 10 Dec", from the identity's
- * level. Only while 6529.io's TDH is the chain's figure for that day, so
- * the day named is the day of the figure shown; null otherwise, before
- * the page has hydrated, or without a chain identity.
- */
-function tdhDayOf(
-  profile: ApiIdentity,
-  locale: MessageLocale,
+/** The day and the amount are a single observation. A real zero is valid. */
+function chainObservation(
   level: { readonly tdh?: string; readonly tdhDay?: number } | null | undefined
-): string | null {
+) {
   const day = level?.tdhDay;
-  if (typeof day !== "number") return null;
-  if (level?.tdh !== String(profile.tdh)) return null;
-  return weekdayDate(locale, day * DAY_MS, false);
+  if (
+    day === undefined ||
+    !Number.isSafeInteger(day) ||
+    day < 1 ||
+    day > 100_000_000 ||
+    !level?.tdh ||
+    !/^\d+$/.test(level.tdh)
+  )
+    return null;
+  const amount = Number(level.tdh);
+  return Number.isSafeInteger(amount) ? { day, amount } : null;
+}
+
+function useDelayedTdh(day: number | undefined, refetch: () => unknown) {
+  const [today, setToday] = useState(() => Math.floor(Date.now() / DAY_MS));
+  useEffect(() => {
+    if (day === undefined) return;
+    const tick = () => {
+      const current = Math.floor(Date.now() / DAY_MS);
+      setToday(current);
+      if (day < current) void refetch();
+    };
+    const timer = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(timer);
+  }, [day, refetch]);
+  return day !== undefined && day < today;
 }
 
 /**
@@ -123,7 +140,11 @@ export default function UserPageHeaderStats({
   const outlet = useRef<HTMLDivElement>(null);
   const ready = useHasHydrated();
   const identity = useChainIdentityOf(profile);
-  const tdhDay = tdhDayOf(profile, locale, ready ? identity.data?.level : null);
+  const observation = chainObservation(ready ? identity.data?.level : null);
+  const delayed = useDelayedTdh(observation?.day, identity.refetch);
+  const tdhDay = observation
+    ? weekdayDate(locale, observation.day * DAY_MS, false)
+    : null;
   const readsIdentity = readsChain() && walletsOf(profile).length > 0;
   const tdhDayNames = useTdhDayNames(readsIdentity, locale);
 
@@ -153,8 +174,12 @@ export default function UserPageHeaderStats({
           summary={compact}
           locale={locale}
           handle={routeHandle}
-          tdh={profile.tdh}
-          tdh_rate={profile.tdh_rate}
+          tdh={observation?.amount ?? profile.tdh}
+          tdh_rate={
+            observation && observation.amount !== profile.tdh
+              ? 0
+              : profile.tdh_rate
+          }
           rep={profile.rep}
           cic={profile.cic}
           followersCount={followersCount}
@@ -165,6 +190,17 @@ export default function UserPageHeaderStats({
           tdhDay={tdhDay}
           tdhDayNames={tdhDayNames}
         />
+        {delayed && observation && (
+          <p
+            role="status"
+            className="tw-mb-0 tw-mt-2 tw-text-xs tw-text-iron-400"
+          >
+            TDH ·{" "}
+            {t(locale, "subscriptions.coverage.summary.lastUpdated", {
+              time: weekdayDate(locale, observation.day * DAY_MS),
+            })}
+          </p>
+        )}
         <UserPageFollowersModal
           profileId={profile.id}
           isOpen={isFollowersModalOpen}

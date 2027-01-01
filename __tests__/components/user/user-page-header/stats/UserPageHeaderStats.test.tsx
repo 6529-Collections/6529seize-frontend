@@ -17,8 +17,10 @@ jest.mock("@/hooks/useHasHydrated", () => ({
   useHasHydrated: () => true,
 }));
 let chainRead = true;
+const refreshDay = jest.fn();
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   useChainIdentityOf: () => ({
+    refetch: refreshDay,
     data: chainLevel ? { level: chainLevel } : null,
   }),
   readsChain: () => chainRead,
@@ -110,24 +112,71 @@ describe("UserPageHeaderStats", () => {
 
   it.each([
     ["the chain's TDH is 6529.io's", "91204330", "Thu 10 Dec"],
-    ["the chain's TDH differs from 6529.io's", "91000000", null],
-  ])("names the chain's TDH day only when %s", (_, chainTdh, expected) => {
-    chainLevel = { level: 134, tdh: chainTdh, tdhDay: 20_797 };
-    renderStats(
-      <UserPageHeaderStats
-        profile={
-          {
-            id: "p1",
-            handle: "northlight",
-            tdh: 91_204_330,
-            tdh_rate: 61_420,
-          } as any
-        }
-        handleOrWallet="northlight"
-        followersCount={null}
-      />
-    );
-    expect(statsRowProps.tdhDay).toBe(expected);
+    ["the chain's TDH differs from 6529.io's", "91000000", "Thu 10 Dec"],
+    ["the chain returns zero", "0", "Thu 10 Dec"],
+  ])(
+    "uses the chain amount and day together when %s",
+    (_, chainTdh, expected) => {
+      chainLevel = { level: 134, tdh: chainTdh, tdhDay: 20_797 };
+      renderStats(
+        <UserPageHeaderStats
+          profile={
+            {
+              id: "p1",
+              handle: "northlight",
+              tdh: 91_204_330,
+              tdh_rate: 61_420,
+            } as any
+          }
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      expect(statsRowProps.tdhDay).toBe(expected);
+      expect(statsRowProps.tdh).toBe(Number(chainTdh));
+      expect(statsRowProps.tdh_rate).toBe(chainTdh === "91204330" ? 61420 : 0);
+    }
+  );
+
+  it("marks the old chain day after UTC midnight until a new observation arrives", () => {
+    jest.useFakeTimers({ now: 20798 * 86400000 - 1000 });
+    refreshDay.mockClear();
+    try {
+      chainLevel = { level: 7, tdh: "0", tdhDay: 20797 };
+      const profile = {
+        id: "p1",
+        handle: "northlight",
+        tdh: 0,
+        tdh_rate: 0,
+      } as any;
+      const view = () => (
+        <UserPageHeaderStats
+          profile={profile}
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      const client = new QueryClient();
+      const wrap = () => (
+        <QueryClientProvider client={client}>{view()}</QueryClientProvider>
+      );
+      const { queryByRole, rerender, unmount } = render(wrap());
+      expect(queryByRole("status")).toBeNull();
+      act(() => {
+        jest.advanceTimersByTime(60000);
+      });
+      expect(queryByRole("status")?.textContent).toContain(
+        "Last updated Thu 10 Dec 2026"
+      );
+      expect(refreshDay).toHaveBeenCalledTimes(1);
+      chainLevel = { level: 7, tdh: "0", tdhDay: 20798 };
+      rerender(wrap());
+      expect(queryByRole("status")).toBeNull();
+      unmount();
+      client.clear();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("passes the selected language to counts and dates together", async () => {

@@ -28,7 +28,7 @@ interface UserStatsRowProps {
   readonly handle: string;
   readonly tdh: number;
   readonly tdh_rate: number;
-  /** The xTDH figure; left out of the row when not given. */
+  /** Legacy caller data. Neither field is displayed. */
   readonly xtdh?: number | undefined;
   readonly xtdh_rate?: number | undefined;
   readonly rep: number;
@@ -186,8 +186,6 @@ export default function UserStatsRow({
   handle,
   tdh,
   tdh_rate,
-  xtdh,
-  xtdh_rate,
   rep,
   cic,
   followersCount,
@@ -232,21 +230,17 @@ export default function UserStatsRow({
 
   const stats = [
     { id: "tdh", path: "/collected", amount: tdh, rate: tdh_rate },
-    // The identity page has no xTDH section, so the figure opens nothing.
-    { id: "xtdh", path: null, amount: xtdh ?? 0, rate: xtdh_rate ?? 0 },
     { id: "nic", path: "", amount: cic, rate: 0 },
     { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;
-  const [tdhStat, , nicStat, repStat] = stats;
+  const [tdhStat, nicStat, repStat] = stats;
   const shownStats =
-    summary || (profileHeader && xtdh === undefined)
-      ? [tdhStat, repStat, nicStat]
-      : stats.filter(({ id }) => id !== "xtdh" || xtdh !== undefined);
+    summary || profileHeader ? [tdhStat, repStat, nicStat] : stats;
 
   const statItems = shownStats.map((stat) => {
     const { id, amount, rate } = stat;
     const value = formatUserStatsRowStatFloor(amount, locale);
-    const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
+    const showRate = id === "tdh" && rate > 0;
     const rateValue = showRate ? formatUserStatsRowStatFloor(rate, locale) : "";
 
     const raterCount = ratersOf(id, raters);
@@ -278,27 +272,22 @@ export default function UserStatsRow({
         )}
       </>
     );
-    const link =
-      stat.path === null ? (
-        <span key={id} className={styles["stat"]}>
-          {content}
-        </span>
-      ) : (
-        <Link
-          key={id}
-          href={`${profileHref}${stat.path}`}
-          aria-label={getUserStatsRowMessage(
-            showRate
-              ? `user.statsRow.links.${stat.id}WithRate`
-              : `user.statsRow.links.${stat.id}`,
-            { handle, value, rate: rateValue },
-            locale
-          )}
-          className={styles["action"]}
-        >
-          {content}
-        </Link>
-      );
+    const link = (
+      <Link
+        key={id}
+        href={`${profileHref}${stat.path}`}
+        aria-label={getUserStatsRowMessage(
+          showRate
+            ? `user.statsRow.links.${stat.id}WithRate`
+            : `user.statsRow.links.${stat.id}`,
+          { handle, value, rate: rateValue },
+          locale
+        )}
+        className={styles["action"]}
+      >
+        {content}
+      </Link>
+    );
     if (rateUnder) {
       return (
         <span key={id} className="tw-inline-flex tw-flex-col" data-tdh-day="">

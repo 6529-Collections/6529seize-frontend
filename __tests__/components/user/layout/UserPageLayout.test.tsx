@@ -114,10 +114,7 @@ describe("UserPageLayout", () => {
     expect(screen.getByTestId("user-page-header")).toBeInTheDocument();
     expect(screen.getByTestId("user-page-tabs")).toBeInTheDocument();
     expect(screen.getByText("Content")).toBeInTheDocument();
-    expect(screen.getByTestId("xtdh-record-notice")).toHaveAttribute(
-      "data-handle",
-      "testuser"
-    );
+    expect(screen.queryByTestId("xtdh-record-notice")).toBeNull();
     expect(mockReactQueryContext.setProfile).not.toHaveBeenCalled();
   });
 
