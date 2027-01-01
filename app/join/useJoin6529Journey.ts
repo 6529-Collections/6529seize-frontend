@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import type { SupportedLocale } from "@/i18n/locales";
 
 import { getProfileHref, getProfileRouteIdentity } from "./journeyIdentity";
@@ -26,7 +27,12 @@ export function useJoin6529Journey(
   const [walletActionPending, setWalletActionPending] = useState(false);
   const [authActionPending, setAuthActionPending] = useState(false);
 
-  const profileHref = getProfileHref(connectedProfile, address);
+  const chainIdentityActive = useChainIdentityActive();
+  const profileHref = getProfileHref(
+    connectedProfile,
+    address,
+    chainIdentityActive
+  );
   const profileIdentity = getProfileRouteIdentity(connectedProfile, address);
   const subscriptionProfileIdentity = getProfileRouteIdentity(
     connectedProfile,

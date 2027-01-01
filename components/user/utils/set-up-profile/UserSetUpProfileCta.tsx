@@ -22,6 +22,21 @@ interface UserSetUpProfileCtaVisibilityInput {
   readonly hasValidWalletAuth?: boolean | undefined;
 }
 
+export const NETWORK_IDENTITY_HREF = "/network/identity";
+
+export function getProfileSetupHref({
+  address,
+  chainIdentityActive,
+}: {
+  readonly address: string | undefined;
+  readonly chainIdentityActive: boolean;
+}): string | undefined {
+  if (chainIdentityActive) {
+    return NETWORK_IDENTITY_HREF;
+  }
+  return address ? `/${address.toLowerCase()}` : undefined;
+}
+
 export function shouldShowUserSetUpProfileCta({
   address,
   connectedProfileHandle,
@@ -64,7 +79,8 @@ export default function UserSetUpProfileCta({
     <div className={wrapperClassName}>
       <ButtonLink
         href={
-          chainIdentityActive ? "/network/identity" : `/${address.toLowerCase()}`
+          getProfileSetupHref({ address, chainIdentityActive }) ??
+          NETWORK_IDENTITY_HREF
         }
         variant="action"
         size="md"
