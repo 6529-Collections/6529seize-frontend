@@ -51,10 +51,11 @@ export async function readChainIdentityOf(
   signal?: AbortSignal
 ): Promise<ChainIdentityRead | null> {
   for (const wallet of wallets) {
-    const found = (await chainGateway.getIdentityByWallet(
+    const answer = await chainGateway.getIdentityByWalletFinalized(
       lower(wallet) as Hex,
       signal
-    )) as ChainIdentityRead | null;
+    );
+    const found = answer?.data as ChainIdentityRead | undefined;
     if (found) {
       return found;
     }

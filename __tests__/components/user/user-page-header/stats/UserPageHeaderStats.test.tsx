@@ -117,6 +117,7 @@ describe("UserPageHeaderStats", () => {
   ])(
     "uses the chain amount and day together when %s",
     (_, chainTdh, expected) => {
+      refreshDay.mockClear();
       chainLevel = { level: 134, tdh: chainTdh, tdhDay: 20_797 };
       renderStats(
         <UserPageHeaderStats
@@ -132,6 +133,8 @@ describe("UserPageHeaderStats", () => {
           followersCount={null}
         />
       );
+      if (Date.now() >= 20798 * 86400000)
+        expect(refreshDay).toHaveBeenCalledTimes(1);
       expect(statsRowProps.tdhDay).toBe(expected);
       expect(statsRowProps.tdh).toBe(Number(chainTdh));
       expect(statsRowProps.tdh_rate).toBe(chainTdh === "91204330" ? 61420 : 0);

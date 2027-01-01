@@ -19,7 +19,7 @@ import fixture from "../../../tests/support/identityPageFixture.json";
 jest.mock("@/lib/chain-identity/gateway", () => ({
   chainGatewayGet: jest.fn(),
   chainGateway: {
-    getIdentityByWallet: jest.fn(),
+    getIdentityByWalletFinalized: jest.fn(),
     getState: jest.fn(),
     getStateAtHead: jest.fn(),
     getIdentityControl: jest.fn(),
@@ -27,7 +27,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 }));
 
 const get = jest.mocked(chainGatewayGet);
-const byWallet = jest.mocked(chainGateway.getIdentityByWallet);
+const byWallet = jest.mocked(chainGateway.getIdentityByWalletFinalized);
 const getState = jest.mocked(chainGateway.getState);
 jest.mock("@/lib/chain-identity/operation", () => ({
   expectedNetworkId: () => fixture.networkId,
@@ -119,8 +119,10 @@ beforeEach(() => {
     async (path: string) => (gatewayAnswer(path) ?? null) as never
   );
   byWallet.mockImplementation(
-    async (wallet) =>
-      (gatewayAnswer(`/v1/identities/by-wallet/${wallet}`) ?? null) as never
+    async (wallet) => {
+      const data = gatewayAnswer(`/v1/identities/by-wallet/${wallet}`);
+      return data ? ({ data } as never) : null;
+    }
   );
   getState.mockImplementation(
     async (key) => gatewayAnswer(`/v1/state/${key}`) as never

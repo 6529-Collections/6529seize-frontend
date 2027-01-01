@@ -62,6 +62,7 @@ function useDelayedTdh(day: number | undefined, refetch: () => unknown) {
       setToday(current);
       if (day < current) void refetch();
     };
+    if (day < Math.floor(Date.now() / DAY_MS)) void refetch();
     const timer = window.setInterval(tick, 60_000);
     return () => window.clearInterval(timer);
   }, [day, refetch]);
