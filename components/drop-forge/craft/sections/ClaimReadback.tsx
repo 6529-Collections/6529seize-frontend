@@ -48,22 +48,33 @@ export default function ClaimReadback({
     refetchOnReconnect: false,
     gcTime: 0,
   });
-  const waiting = t(
-    locale,
-    isFetching
-      ? "common.loading"
-      : isError
-        ? "common.unavailable"
-        : "provenance.explorer.check.status.notChecked"
-  );
+  const unavailable = t(locale, "common.unavailable");
+  let waiting = t(locale, "provenance.explorer.check.status.notChecked");
+  let announcement = "";
+  if (isFetching) {
+    waiting = t(locale, "common.loading");
+    announcement = waiting;
+  } else if (isError) {
+    waiting = unavailable;
+  } else if (data) {
+    const failed = data.some(
+      (result) => result.downloaded === false || result.verified === false
+    );
+    const incomplete = data.some(
+      (result) => result.block === null || result.verified === null
+    );
+    announcement = t(locale, "dropForge.actionDone");
+    if (data.some((result) => result.block === "pending"))
+      announcement = t(locale, "dropForge.actionPending");
+    if (incomplete) announcement = unavailable;
+    if (failed) announcement = t(locale, "dropForge.actionReadinessFailed");
+  }
   const blockLabel = (block: number | "pending" | null) => {
     if (block === "pending") return t(locale, "dropForge.actionPending");
-    return block === null
-      ? t(locale, "common.unavailable")
-      : formatInteger(locale, block);
+    return block === null ? unavailable : formatInteger(locale, block);
   };
   const outcome = (value: boolean | null | undefined) => {
-    if (value === null || isError) return t(locale, "common.unavailable");
+    if (value === null || isError) return unavailable;
     if (value === undefined || isFetching) return waiting;
     return (
       <span className={value ? "tw-text-green-400" : "tw-text-red-400"}>
@@ -82,11 +93,7 @@ export default function ClaimReadback({
           {t(locale, "dropForge.craft.statusLabel")}
         </h3>
         <span role="status" className="tw-sr-only">
-          {isFetching
-            ? t(locale, "common.loading")
-            : data && !isError
-              ? t(locale, "dropForge.actionDone")
-              : null}
+          {announcement}
         </span>
         <button
           type="button"
