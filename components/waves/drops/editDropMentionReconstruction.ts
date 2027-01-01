@@ -40,7 +40,7 @@ function reconstructSplitMention(
   mentionedProfileIdsByHandle: ReadonlyMap<string, string>
 ) {
   const fullMention = mentionStart[0] + mentionEnd[0];
-  const mentionMatch = /@\[(\w+)\]/.exec(fullMention);
+  const mentionMatch = /@\[([\w-]+)\]/.exec(fullMention);
 
   if (!mentionMatch) return false;
 
