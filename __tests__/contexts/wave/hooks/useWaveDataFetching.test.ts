@@ -1,5 +1,6 @@
 import { PROFILE_SWITCHED_EVENT } from "@/services/auth/auth.utils";
 import { renderHook, act } from "@testing-library/react";
+import { useNewestMessagesSync } from "@/contexts/wave/hooks/useWaveRealtimeUpdater.newest";
 import { useWaveDataFetching } from "@/contexts/wave/hooks/useWaveDataFetching";
 import useWaveMessagesStore from "@/contexts/wave/hooks/useWaveMessagesStore";
 import {
@@ -520,12 +521,11 @@ describe("useWaveDataFetching", () => {
     expect(mockTrackWaveFeedLoadFailed).not.toHaveBeenCalled();
   });
 
-  it("syncNewestMessages updates data and returns result", async () => {
+  it("returns newest messages for the realtime updater to commit once", async () => {
     fetchNewestWaveMessages.mockResolvedValue({
       drops: [{ id: "d", serial_no: 11 }],
       highestSerialNo: 11,
     });
-    formatWaveMessages.mockReturnValue({ key: "wave1", drops: [{ id: "d" }] });
     const { result, updateData } = setup({ wave1: { drops: [] } });
 
     const res = await result.current.syncNewestMessages(
@@ -540,14 +540,36 @@ describe("useWaveDataFetching", () => {
       expect.any(Object),
       expect.any(Function)
     );
-    expect(updateData).toHaveBeenCalledWith({
-      key: "wave1",
-      drops: [{ id: "d" }],
-    });
+    expect(updateData).not.toHaveBeenCalled();
     expect(res).toEqual({
       drops: [{ id: "d", serial_no: 11 }],
       highestSerialNo: 11,
       reachedPageLimit: false,
+    });
+  });
+
+  it("commits a realtime batch once without resetting an older page in flight", async () => {
+    fetchNewestWaveMessages.mockResolvedValue({
+      drops: [{ id: "new", serial_no: 11 }],
+      highestSerialNo: 11,
+    });
+    const pagination = { hasNextPage: false, isLoadingNextPage: true };
+    const { result, updateData, getData, store } = setup({
+      wave1: { ...pagination, drops: [] },
+    });
+    const sync = renderHook(() =>
+      useNewestMessagesSync({
+        getData,
+        updateData,
+        syncNewestMessages: result.current.syncNewestMessages,
+      })
+    );
+    await sync.result.current("wave1", 10);
+    expect(updateData).toHaveBeenCalledTimes(1);
+    expect(store["wave1"]).toMatchObject({
+      ...pagination,
+      latestFetchedSerialNo: 11,
+      drops: [{ id: "new" }],
     });
   });
 

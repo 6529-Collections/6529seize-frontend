@@ -168,10 +168,8 @@ async function fetchNewestMessagesUntilCaughtUp({
 }
 
 function useSyncNewestMessages({
-  updateData,
   updateEligibility,
 }: {
-  readonly updateData: WaveDataStoreUpdater["updateData"];
   readonly updateEligibility: UpdateEligibility;
 }) {
   return useCallback(
@@ -180,7 +178,7 @@ function useSyncNewestMessages({
       initialSinceSerialNo: number,
       signal: AbortSignal
     ): Promise<NewestMessagesResult> => {
-      const result = await readWithCurrentProfileBlocks(
+      return readWithCurrentProfileBlocks(
         () =>
           fetchNewestMessagesUntilCaughtUp({
             initialSinceSerialNo,
@@ -190,14 +188,8 @@ function useSyncNewestMessages({
           }),
         signal
       );
-
-      if (result.drops !== null) {
-        updateData(formatWaveMessages(waveId, result.drops));
-      }
-
-      return result;
     },
-    [updateData, updateEligibility]
+    [updateEligibility]
   );
 }
 
@@ -356,7 +348,6 @@ export function useWaveDataFetching({
   const initialWaveDropsLimit = getWaveDropsInitialLimit(isCapacitor);
   const trackedCacheSuccessWaveIdsRef = useRef<Set<string>>(new Set());
   const syncNewestMessages = useSyncNewestMessages({
-    updateData,
     updateEligibility,
   });
   const syncExistingWaveNewestMessages = useSyncExistingWaveNewestMessages({
