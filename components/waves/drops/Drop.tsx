@@ -13,6 +13,8 @@ import { DropSize } from "@/helpers/waves/drop.helpers";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { ImageScale } from "@/helpers/image.helpers";
 import type { QuickCurationAction } from "@/hooks/drops/useCanShowDropCurationsAction";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCompetitionViewer } from "@/hooks/competitions/useCompetitionQueries";
 import { useWaveMayHaveCompetitionEntries } from "@/hooks/competitions/useWaveMayHaveCompetitionEntries";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import DropContext from "./DropContext";
@@ -30,6 +32,7 @@ import ParticipationDrop from "./participation/ParticipationDrop";
 import WaveDrop from "./WaveDrop";
 import WinnerDrop from "./winner/WinnerDrop";
 import {
+  cachedCompetitionDropContext,
   useCompetitionDropContext,
   applyCompetitionDropSummary,
 } from "@/hooks/competitions/useCompetitionDrop";
@@ -108,12 +111,17 @@ function CompetitionDrop(props: DropProps) {
   const reference = drop.competition_entry;
   const observe =
     reference !== null && (reference !== undefined || mayHaveEntries);
-  const [context, setContext] = useState<EntryContext>();
+  const client = useQueryClient();
+  const viewer = useCompetitionViewer();
+  const [context, setContext] = useState<EntryContext>(() =>
+    observe ? cachedCompetitionDropContext(client, drop, viewer) : undefined
+  );
   // Reapply the same entry to the latest content, including edits and reactions.
   const resolved = useMemo(() => {
     if (
       !observe ||
       context?.dropId !== drop.id ||
+      context.viewer !== viewer ||
       context.waveId !== drop.wave.id ||
       (reference &&
         (reference.entry_id !== context.data.entry?.id ||
@@ -124,7 +132,7 @@ function CompetitionDrop(props: DropProps) {
       ...applyCompetitionDropSummary(drop, context.data),
       competition_context: context,
     };
-  }, [context, drop, observe, reference]);
+  }, [context, drop, observe, reference, viewer]);
   return (
     <>
       {observe && <CompetitionObserver drop={drop} onChange={setContext} />}

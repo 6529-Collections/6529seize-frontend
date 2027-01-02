@@ -1,6 +1,8 @@
 import { recordWaveCompetitionPresence } from "@/helpers/waves/wave-competition-presence";
 import type { ApiDropCompetitionContext } from "@/generated/models/ApiDropCompetitionContext";
 import { useCompetitionDropContext } from "@/hooks/competitions/useCompetitionDrop";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { act, render, screen } from "@testing-library/react";
 import Drop, { DropLocation } from "@/components/waves/drops/Drop";
 import { ApiDropModerationStatus } from "@/generated/models/ApiDropModerationStatus";
@@ -76,33 +78,48 @@ it("keeps a resolved entry mounted across message edits and vote refreshes", () 
   const wave = { id: "competition" };
   const row = chatRow(wave);
   const observer = jest.mocked(useCompetitionDropContext);
-  const setRating = (rating: number) =>
-    observer.mockReturnValue({
-      viewer: null,
-      dropId: base.id,
-      waveId: wave.id,
-      data: {
-        competition: { id: "c", wave_id: wave.id, voting: {} },
-        entry: {
-          id: "e",
-          wave_id: wave.id,
-          drop_id: base.id,
-          competition_id: "c",
-          status: "ACTIVE",
-        },
-        vote_summary: { rating },
-      } as ApiDropCompetitionContext,
-    });
-  setRating(5);
-  const view = render(row());
+  const entryWithRating = (rating: number) => ({
+    viewer: null,
+    dropId: base.id,
+    waveId: wave.id,
+    data: {
+      competition: { id: "c", wave_id: wave.id, voting: {} },
+      entry: {
+        id: "e",
+        wave_id: wave.id,
+        drop_id: base.id,
+        competition_id: "c",
+        status: "ACTIVE",
+      },
+      vote_summary: { rating },
+    } as ApiDropCompetitionContext,
+  });
+  const initial = entryWithRating(5);
+  observer.mockReturnValue(initial);
+  const client = new QueryClient();
+  const reference = { entry_id: "e", competition_id: "c" };
+  client.setQueryData(
+    [
+      QueryKey.COMPETITION_DROP_CONTEXT,
+      { wave_id: wave.id, drop_id: base.id, viewer: null, ...reference },
+    ],
+    initial.data
+  );
+  const content = (title: string) => (
+    <QueryClientProvider client={client}>
+      {row({ competition_entry: reference, title })}
+    </QueryClientProvider>
+  );
+  const view = render(content("initial"));
+  expect(waveProps).toBeUndefined();
   const original = screen.getByTestId("participation");
   expect(participationProps.drop.rating).toBe(5);
-  setRating(10);
-  view.rerender(row({ title: "edit" }));
+  observer.mockReturnValue(entryWithRating(10));
+  view.rerender(content("edit"));
   expect(screen.getByTestId("participation")).toBe(original);
   expect(participationProps.drop).toMatchObject({ title: "edit", rating: 10 });
   observer.mockReturnValue(undefined);
-  view.rerender(row());
+  view.rerender(content("without entry"));
   expect(screen.getByTestId("wave")).toBeInTheDocument();
 });
 
