@@ -29,7 +29,7 @@ export function useWaveCompetitionsTab(wave: ApiWave | null | undefined) {
     30_000
   );
   const mayHaveEntries = useWaveMayHaveCompetitionEntries(waveId);
-  const page = competitions.data?.pages[0];
+  const firstPage = competitions.data?.pages[0];
   // Reuse only one complete response. Pages fetched at different times can
   // disagree about phases or contain the same competition more than once.
   const canCount =
@@ -39,8 +39,8 @@ export function useWaveCompetitionsTab(wave: ApiWave | null | undefined) {
     canCount &&
     !canCreate &&
     competitions.data?.pages.length === 1 &&
-    page?.has_more === false
-      ? page.data.filter(isActiveCompetition).length
+    firstPage?.has_more === false
+      ? firstPage.data.filter(isActiveCompetition).length
       : undefined;
   const fetchActive =
     canCount &&

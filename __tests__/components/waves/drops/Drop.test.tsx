@@ -1,5 +1,6 @@
 import { recordWaveCompetitionPresence } from "@/helpers/waves/wave-competition-presence";
-import { useCompetitionDrop } from "@/hooks/competitions/useCompetitionDrop";
+import type { ApiDropCompetitionContext } from "@/generated/models/ApiDropCompetitionContext";
+import { useCompetitionDropContext } from "@/hooks/competitions/useCompetitionDrop";
 import { act, render, screen } from "@testing-library/react";
 import Drop, { DropLocation } from "@/components/waves/drops/Drop";
 import { ApiDropModerationStatus } from "@/generated/models/ApiDropModerationStatus";
@@ -7,7 +8,8 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import React from "react";
 
 jest.mock("@/hooks/competitions/useCompetitionDrop", () => ({
-  useCompetitionDrop: jest.fn((drop) => drop),
+  ...jest.requireActual("@/hooks/competitions/useCompetitionDrop"),
+  useCompetitionDropContext: jest.fn(),
 }));
 
 let participationProps: any;
@@ -49,13 +51,11 @@ beforeEach(() => {
   participationProps = undefined;
   winnerProps = undefined;
   waveProps = undefined;
+  jest.mocked(useCompetitionDropContext).mockReset();
 });
 
-it("keeps the chat row mounted while competition observers turn on and off", () => {
-  const wave = { id: "new-competition" };
-  const observer = jest.mocked(useCompetitionDrop);
-  observer.mockClear();
-  const row = (fields = {}) => (
+function chatRow(wave: { id: string }) {
+  return (fields = {}) => (
     <Drop
       drop={{ ...base, wave, ...fields }}
       previousDrop={null}
@@ -70,6 +70,47 @@ it("keeps the chat row mounted while competition observers turn on and off", () 
       showReplyAndQuote={false}
     />
   );
+}
+
+it("keeps a resolved entry mounted across message edits and vote refreshes", () => {
+  const wave = { id: "competition" };
+  const row = chatRow(wave);
+  const observer = jest.mocked(useCompetitionDropContext);
+  const setRating = (rating: number) =>
+    observer.mockReturnValue({
+      viewer: null,
+      dropId: base.id,
+      waveId: wave.id,
+      data: {
+        competition: { id: "c", wave_id: wave.id, voting: {} },
+        entry: {
+          id: "e",
+          wave_id: wave.id,
+          drop_id: base.id,
+          competition_id: "c",
+          status: "ACTIVE",
+        },
+        vote_summary: { rating },
+      } as ApiDropCompetitionContext,
+    });
+  setRating(5);
+  const view = render(row());
+  const original = screen.getByTestId("participation");
+  expect(participationProps.drop.rating).toBe(5);
+  setRating(10);
+  view.rerender(row({ title: "edit" }));
+  expect(screen.getByTestId("participation")).toBe(original);
+  expect(participationProps.drop).toMatchObject({ title: "edit", rating: 10 });
+  observer.mockReturnValue(undefined);
+  view.rerender(row());
+  expect(screen.getByTestId("wave")).toBeInTheDocument();
+});
+
+it("keeps the chat row mounted while competition observers turn on and off", () => {
+  const wave = { id: "new-competition" };
+  const observer = jest.mocked(useCompetitionDropContext);
+  observer.mockClear();
+  const row = chatRow(wave);
   const view = render(row());
   const original = screen.getByTestId("wave");
   expect(observer).toHaveBeenCalled();
