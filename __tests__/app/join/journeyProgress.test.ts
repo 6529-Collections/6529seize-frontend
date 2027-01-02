@@ -33,40 +33,44 @@ describe("Join 6529 journey progress", () => {
     expect(progress.statuses.waves).toBe("pending");
   });
 
-  it("marks the starter path complete for logged-in members", () => {
+  it("marks Join a Wave as current for logged-in members who have not participated yet", () => {
     const progress = buildJoinJourneyProgress("loggedIn", NO_OPTIONAL_FACTS);
 
     expect(progress.visible).toBe(true);
-    expect(progress.completed).toBe(3);
-    expect(progress.currentStepId).toBeNull();
-    expect(progress.percent).toBe(60);
+    expect(progress.completed).toBe(2);
+    expect(progress.currentStepId).toBe("waves");
+    expect(progress.percent).toBe(40);
     expect(progress.statuses.wallet).toBe("complete");
     expect(progress.statuses.profile).toBe("complete");
-    expect(progress.statuses.waves).toBe("complete");
+    expect(progress.statuses.waves).toBe("current");
     expect(progress.statuses.message).toBe("pending");
     expect(progress.statuses.collect).toBe("pending");
   });
 
-  it("marks participation complete when public drop activity exists", () => {
+  it("marks waves and participation complete when public drop activity exists", () => {
     const progress = buildJoinJourneyProgress("loggedIn", {
       hasCollected: false,
       hasParticipated: true,
     });
 
     expect(progress.completed).toBe(4);
+    expect(progress.currentStepId).toBeNull();
     expect(progress.percent).toBe(80);
+    expect(progress.statuses.waves).toBe("complete");
     expect(progress.statuses.message).toBe("complete");
     expect(progress.statuses.collect).toBe("pending");
   });
 
-  it("marks collection complete when a supported NFT balance exists", () => {
+  it("marks collection complete while keeping waves current when no drop activity exists", () => {
     const progress = buildJoinJourneyProgress("loggedIn", {
       hasCollected: true,
       hasParticipated: false,
     });
 
-    expect(progress.completed).toBe(4);
-    expect(progress.percent).toBe(80);
+    expect(progress.completed).toBe(3);
+    expect(progress.currentStepId).toBe("waves");
+    expect(progress.percent).toBe(60);
+    expect(progress.statuses.waves).toBe("current");
     expect(progress.statuses.message).toBe("pending");
     expect(progress.statuses.collect).toBe("complete");
   });
