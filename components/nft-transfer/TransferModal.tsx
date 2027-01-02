@@ -658,8 +658,7 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
             locale={locale}
           />
 
-          {((flow === "review" && selectedWallet) ||
-            (flow === "submission" && trxPending)) && (
+          {(flow === "review" ? Boolean(selectedWallet) : trxPending) && (
             <div className="tw-mt-3 tw-text-sm tw-font-medium tw-text-amber-300">
               <span>
                 {translate(locale, "transfer.modal.warning.checkRecipient")}

@@ -367,7 +367,9 @@ export default function RecipientSelector({
 }: RecipientSelectorProps) {
   const [query, setQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
-  const [storedResults, setResults] = useState<CommunityMemberMinimal[]>([]);
+  const [storedResults, setStoredResults] = useState<CommunityMemberMinimal[]>(
+    []
+  );
   const [pendingWalletMatch, setPendingWalletMatch] = useState<string | null>(
     null
   );
@@ -404,7 +406,7 @@ export default function RecipientSelector({
       pendingMatchAttempted.current = false;
       setQuery("");
       setIsSearching(false);
-      setResults([]);
+      setStoredResults([]);
       setResultsHasOverflow(false);
       setWalletsHasOverflow(false);
       setResultsAtEnd(false);
@@ -518,11 +520,11 @@ export default function RecipientSelector({
   useEffect(() => {
     if (transferLayout) return;
     if (!enabled) {
-      setResults([]);
+      setStoredResults([]);
       return;
     }
-    setResults(data ?? []);
-  }, [enabled, data, setResults, transferLayout]);
+    setStoredResults(data ?? []);
+  }, [enabled, data, setStoredResults, transferLayout]);
 
   // Only show the current query's results. A late response must never
   // re-enable a transfer result after the input has changed.
@@ -647,7 +649,7 @@ export default function RecipientSelector({
     setPendingWalletMatch(null);
     onProfileSelect(null);
     onWalletSelect(null);
-    setResults([]);
+    setStoredResults([]);
     setQuery("");
     setTimeout(() => searchInputRef.current?.focus(), 0);
   };
