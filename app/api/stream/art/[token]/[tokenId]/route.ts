@@ -1,4 +1,5 @@
 import { publicEnv } from "@/config/env";
+import { STREAM_ART_CONTENT_SECURITY_POLICY } from "@/config/streamArtHeaders";
 import { NextResponse } from "next/server";
 
 import { streamNotFound, streamRead } from "@/lib/stream-server/respond";
@@ -44,8 +45,7 @@ export async function GET(
         headers: {
           "Content-Type": artContentType(art.mimeType),
           "Cache-Control": "public, max-age=3600, s-maxage=3600",
-          "Content-Security-Policy":
-            "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+          "Content-Security-Policy": STREAM_ART_CONTENT_SECURITY_POLICY,
           "X-Content-Type-Options": "nosniff",
         },
       })
