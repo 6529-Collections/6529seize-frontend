@@ -296,9 +296,8 @@ describe("production exact-artifact deployment contract", () => {
     );
   });
 
-  it("leaves gap-only chat sync off in production builds", () => {
-    // Production flips need the owner (WAVES-PLAN 0.7/0.8, C11).
-    expect(build.env).not.toHaveProperty("NEXT_PUBLIC_FEATURE_CHAT_GAP_SYNC");
+  it("enables gap-only chat sync in production builds", () => {
+    expect(build.env.NEXT_PUBLIC_FEATURE_CHAT_GAP_SYNC).toBe("true");
   });
 
   it("leaves the app-socket PING off in production builds", () => {
