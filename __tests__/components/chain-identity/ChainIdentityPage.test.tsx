@@ -825,9 +825,84 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(claimButton()).toBeDisabled();
   });
 
+  const levelClaim = {
+    ...OPEN,
+    seasonedTdh: null,
+    minTdh: null,
+    minLevel: 6,
+    level: 6,
+    testEligible: true,
+  };
+  const uncheckedLevel = {
+    ...levelClaim,
+    level: null,
+    reason: "level_unchecked",
+  };
+
+  it("requires a checked Level before drafting a regular Rule 21 claim", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    withIdentity(levelClaim);
+    answer({ claimable: true, handleClaim: uncheckedLevel });
+    render(<ChainIdentityPage />);
+    await type("riverboat");
+    expect(await screen.findByText(/We couldn’t confirm/)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(screen.queryByText("Available.")).not.toBeInTheDocument();
+    fireEvent.click(claimButton());
+    expect(draftOperation).not.toHaveBeenCalled();
+
+    answer({ claimable: true, handleClaim: levelClaim });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(claimButton()).toBeEnabled());
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
+  it("requires the decision for the exact name on Rule 21", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    withIdentity(levelClaim);
+    answer({ claimable: true });
+    render(<ChainIdentityPage />);
+    await type("riverboat");
+    expect(await screen.findByText(/We couldn’t confirm/)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
+  it("allows a checked T- claim when the regular Level is unknown", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    withIdentity(uncheckedLevel);
+    answer({
+      claimable: true,
+      handleClaim: { ...levelClaim, minLevel: 0, level: null },
+    });
+    render(<ChainIdentityPage />);
+    await type("T-riverboat");
+    await waitFor(() => expect(claimButton()).toBeEnabled());
+    expect(screen.getByText("Available.")).toBeInTheDocument();
+  });
+
+  it("keeps the shared rename wait for a T- name on Rule 21", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    const wait = {
+      ...levelClaim,
+      eligible: false,
+      testEligible: false,
+      reason: "wait",
+      nextClaimAt: Date.UTC(2027, 0, 11),
+    };
+    withIdentity(wait, "tester_one");
+    answer({ claimable: false, handleClaim: { ...wait, minLevel: 0 } });
+    render(<ChainIdentityPage />);
+    await type("T-riverboat");
+    expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
+    expect(changeButton()).toBeDisabled();
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
   it("checks each namespace for this identity after Rule 21", async () => {
     gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
-    const low = { ...OPEN, eligible: false, reason: "level" };
+    const low = { ...levelClaim, level: 5, eligible: false, reason: "level" };
     withIdentity(low);
     answer({ claimable: false, handleClaim: low });
     render(<ChainIdentityPage />);
@@ -842,7 +917,10 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(screen.getByText(/At any level, use T-/)).toHaveTextContent(
       "You can change names every 7 days."
     );
-    answer({ claimable: true, handleClaim: OPEN });
+    answer({
+      claimable: true,
+      handleClaim: { ...levelClaim, level: 5, minLevel: 0 },
+    });
     await type("T-riverboat");
     await waitFor(() => expect(claimButton()).toBeEnabled());
     fireEvent.click(claimButton());

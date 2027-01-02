@@ -67,12 +67,9 @@ export interface ChainIdentity {
 }
 
 /**
- * Whether an identity may claim a handle now. `reason` says why not:
- * "short" (3 and 4 character handles open later), "wait" (one claim per
- * 30 days, until `nextClaimAt`), "tdh" (`seasonedTdh` under `minTdh`);
- * or "tdh_unchecked" while still eligible: the gateway couldn't read the
- * TDH, so the chain checks it when the claim runs. Before the chain limits
- * claims, every claim is open and `minTdh` is null.
+ * The gateway can return eligible even when it could not check TDH or
+ * Level. Under Rule 21 the decision for a T- name can still be conclusive
+ * when the identity's Level for regular names is unknown.
  */
 export interface ChainHandleClaim {
   readonly eligible: boolean;
@@ -80,7 +77,14 @@ export interface ChainHandleClaim {
   readonly minTdh: string | null;
   readonly nextClaimAt: number | null;
   readonly shortNamesOpen: boolean;
-  readonly reason: "short" | "wait" | "tdh" | "tdh_unchecked" | "level" | null;
+  readonly reason:
+    | "short"
+    | "wait"
+    | "tdh"
+    | "tdh_unchecked"
+    | "level"
+    | "level_unchecked"
+    | null;
 }
 
 interface ChainHandle {

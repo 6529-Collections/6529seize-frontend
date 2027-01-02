@@ -188,12 +188,20 @@ function HandleEditor({
   const shortNamesClosed = (eligibility ?? claim)?.shortNamesOpen === false;
   const shortHeld =
     shortNamesClosed && handle !== null && isShortHandle(handle);
+  // Rule 21 checks regular and T- names separately. Only the answer for
+  // the typed name can confirm a claim, even if the identity looks eligible.
+  const unconfirmedClaim =
+    nextRules &&
+    answer?.claimable === true &&
+    (specific?.eligible !== true || specific.reason !== null);
   const uncertain =
     strict &&
     answer?.available === true &&
     !shortHeld &&
     (typeof answer.claimable !== "boolean" ||
-      eligibility?.reason === "tdh_unchecked");
+      eligibility?.reason === "tdh_unchecked" ||
+      eligibility?.reason === "level_unchecked" ||
+      unconfirmedClaim);
   const failed =
     checking &&
     (availability.isError || (availability.isSuccess && !exact) || uncertain);
