@@ -75,6 +75,8 @@ export interface ChainHandleClaim {
   readonly eligible: boolean;
   readonly seasonedTdh: string | null;
   readonly minTdh: string | null;
+  /** Rule 21 supplies this for each name, including zero for T- names. */
+  readonly minLevel?: number;
   readonly nextClaimAt: number | null;
   readonly shortNamesOpen: boolean;
   readonly reason:

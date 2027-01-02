@@ -49,6 +49,19 @@ interface HandleAnswer {
 const isShortHandle = (handle: string): boolean =>
   handle.length === 3 || handle.length === 4;
 
+// A reader can still return a TDH approval after status switches to Rule 21.
+// The Level-based response includes a uint16 minimum, even when it is zero.
+function confirmsLevelClaim(claim: ChainHandleClaim | undefined): boolean {
+  if (claim?.eligible !== true || claim.reason !== null) return false;
+  const { minLevel } = claim;
+  return (
+    typeof minLevel === "number" &&
+    Number.isInteger(minLevel) &&
+    minLevel >= 0 &&
+    minLevel <= 65535
+  );
+}
+
 function claimBlockedCopy(
   locale: SupportedLocale,
   claim: ChainHandleClaim | null | undefined,
@@ -191,9 +204,7 @@ function HandleEditor({
   // Rule 21 checks regular and T- names separately. Only the answer for
   // the typed name can confirm a claim, even if the identity looks eligible.
   const unconfirmedClaim =
-    nextRules &&
-    answer?.claimable === true &&
-    (specific?.eligible !== true || specific.reason !== null);
+    nextRules && answer?.claimable === true && !confirmsLevelClaim(specific);
   const uncertain =
     strict &&
     answer?.available === true &&

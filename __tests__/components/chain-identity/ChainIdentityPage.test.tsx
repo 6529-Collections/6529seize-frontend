@@ -839,10 +839,13 @@ describe("create, then claim a handle, from rule version 8", () => {
     reason: "level_unchecked",
   };
 
-  it("requires a checked Level before drafting a regular Rule 21 claim", async () => {
+  it.each([
+    { response: "a Rule 20 approval", claim: OPEN },
+    { response: "an unchecked Level", claim: uncheckedLevel },
+  ])("rechecks $response before a regular Rule 21 claim", async ({ claim }) => {
     gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
     withIdentity(levelClaim);
-    answer({ claimable: true, handleClaim: uncheckedLevel });
+    answer({ claimable: true, handleClaim: claim });
     render(<ChainIdentityPage />);
     await type("riverboat");
     expect(await screen.findByText(/We couldn’t confirm/)).toBeInTheDocument();
@@ -856,7 +859,30 @@ describe("create, then claim a handle, from rule version 8", () => {
     await waitFor(() => expect(claimButton()).toBeEnabled());
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(draftOperation).not.toHaveBeenCalled();
+    fireEvent.click(claimButton());
+    await waitFor(() =>
+      expect(draftOperation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { handle: "riverboat", expectedCurrent: "" },
+        }),
+        "HandleClaim"
+      )
+    );
   });
+
+  it.each([null, "6", -1, 1.5, 65536])(
+    "keeps a Rule 21 approval with invalid minLevel %p from enabling a claim",
+    async (minLevel) => {
+      gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+      withIdentity(levelClaim);
+      answer({ claimable: true, handleClaim: { ...levelClaim, minLevel } });
+      render(<ChainIdentityPage />);
+      await type("riverboat");
+      expect(await screen.findByText(/We couldn’t confirm/)).toBeInTheDocument();
+      expect(claimButton()).toBeDisabled();
+      expect(draftOperation).not.toHaveBeenCalled();
+    }
+  );
 
   it("requires the decision for the exact name on Rule 21", async () => {
     gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
