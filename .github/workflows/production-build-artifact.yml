@@ -32,6 +32,10 @@ on:
         required: false
       SENTRY_DSN:
         required: false
+      PROD_INTERNAL_SENTRY_UPLOAD_TOKEN:
+        required: false
+      PROD_INTERNAL_SENTRY_DSN:
+        required: false
     outputs:
       artifact_id:
         description: GitHub artifact ID for the uploaded exact artifact
@@ -320,9 +324,18 @@ jobs:
           AWS_RUM_REGION: ${{ secrets.AWS_RUM_REGION }}
           AWS_RUM_SAMPLE_RATE: ${{ secrets.AWS_RUM_SAMPLE_RATE }}
           NEXT_PUBLIC_MIXPANEL_TOKEN: ${{ secrets.NEXT_PUBLIC_MIXPANEL_TOKEN }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: ./bin/6529 run build:ci
+          SENTRY_URL: ${{ vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && 'https://sentry.6529.io' || 'https://sentry.io' }}
+          SENTRY_AUTH_TOKEN: ${{ (vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && secrets.PROD_INTERNAL_SENTRY_UPLOAD_TOKEN) || (vars.PROD_INTERNAL_SENTRY_ENABLED != 'true' && secrets.SENTRY_AUTH_TOKEN) || '' }}
+          SENTRY_DSN: ${{ (vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && secrets.PROD_INTERNAL_SENTRY_DSN) || (vars.PROD_INTERNAL_SENTRY_ENABLED != 'true' && secrets.SENTRY_DSN) || '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$SENTRY_URL" == https://sentry.6529.io ]]; then
+            if [[ ! "$SENTRY_DSN" =~ ^https://[a-zA-Z0-9]{16,64}@sentry\.6529\.io/[0-9]+$ || -z "$SENTRY_AUTH_TOKEN" ]]; then
+              echo "::error::Internal Sentry requires its own DSN and upload token."
+              exit 1
+            fi
+          fi
+          ./bin/6529 run build:ci
 
       - name: Package exact production bytes
         id: package

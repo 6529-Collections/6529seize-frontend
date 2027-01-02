@@ -1002,6 +1002,13 @@ describe("staging immutable artifact deployment", () => {
     // Encrypted DMs (D109) are a staging-only build flag.
     expect(build.env.NEXT_PUBLIC_E2EE_DM_ENABLED).toBe("true");
     expect(buildSource).not.toContain("secrets.");
+    expect(buildStep.env.SENTRY_DSN).toBe(
+      "${{ vars.STAGING_INTERNAL_SENTRY_DSN }}"
+    );
+    expect(buildStep.env.SENTRY_URL).toBe("https://sentry.6529.io");
+    expect(buildStep.run).toContain(
+      "The staging Sentry destination must be the internal HTTPS endpoint."
+    );
     expect(buildSource).not.toContain("11155111");
     expect(buildStep.run).toContain("./bin/6529 run base-build");
     expect(buildStep.run).not.toContain("./bin/6529 run build\n");

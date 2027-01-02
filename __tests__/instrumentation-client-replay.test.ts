@@ -41,6 +41,7 @@ describe("instrumentation-client Session Replay opt-in", () => {
       jest.doMock("@/config/env", () => ({
         publicEnv: {
           SENTRY_DSN: dsn ?? undefined,
+          BASE_ENDPOINT: "https://staging.6529.io",
           NODE_ENV: nodeEnv,
           SENTRY_REPLAY_ENABLED: runtimeFlag,
         },
@@ -79,6 +80,35 @@ describe("instrumentation-client Session Replay opt-in", () => {
     expect(config.replaysSessionSampleRate).toBe(0);
     expect(config.replaysOnErrorSampleRate).toBe(0);
     expect(config.sendDefaultPii).toBe(false);
+  });
+
+  it("sends only errors to the internal staging project even with replay flags enabled", () => {
+    const config = loadConfig({
+      dsn: "https://synthetic@sentry.6529.io/42",
+      buildFlag: "true",
+      runtimeFlag: "true",
+    });
+    expect(config).toMatchObject({
+      enabled: true,
+      environment: "staging",
+      sendDefaultPii: false,
+      sendClientReports: false,
+      enableLogs: false,
+      replaysSessionSampleRate: 0,
+      replaysOnErrorSampleRate: 0,
+    });
+    expect(config).not.toHaveProperty("tracesSampleRate");
+    const names = config
+      .integrations([
+        { name: "BrowserSession" },
+        { name: "BrowserTracing" },
+        { name: "Breadcrumbs" },
+      ])
+      .map(({ name }) => name);
+    expect(names).toContain("Breadcrumbs");
+    expect(names).not.toContain("BrowserSession");
+    expect(names).not.toContain("BrowserTracing");
+    expect(mockReplayIntegration).not.toHaveBeenCalled();
   });
 
   it("drops the culture context and keeps the default breadcrumbs", () => {

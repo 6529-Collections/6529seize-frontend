@@ -4,6 +4,10 @@
 
 import { publicEnv } from "@/config/env";
 import {
+  internalSentryOptions,
+  usesInternalSentry,
+} from "@/config/sentryIngest";
+import {
   SENTRY_APPLICATION_KEY,
   SENTRY_THIRD_PARTY_FILTER_BEHAVIOUR,
 } from "@/config/sentryThirdPartyFiltering";
@@ -30,8 +34,12 @@ try {
 const sentryEnabled = !!publicEnv.SENTRY_DSN;
 const isProduction = publicEnv.NODE_ENV === "production";
 const dsn = publicEnv.SENTRY_DSN;
+const errorsOnly = usesInternalSentry(dsn);
 const replayEnabled =
-  sentryEnabled && isProduction && publicEnv.SENTRY_REPLAY_ENABLED === "true";
+  !errorsOnly &&
+  sentryEnabled &&
+  isProduction &&
+  publicEnv.SENTRY_REPLAY_ENABLED === "true";
 
 type SentryClientEventPipeline = Pick<
   typeof import("@/utils/monitoring/sentryClientEventPipeline"),
@@ -62,6 +70,7 @@ function loadSentryClientEventPipeline(): Promise<SentryClientEventPipeline> {
 Sentry.init({
   ...(dsn && { dsn }),
   enabled: sentryEnabled,
+  ...internalSentryOptions(dsn, publicEnv.BASE_ENDPOINT),
   // Read at runtime, not baked by the Sentry build plugin, so this chunk keeps
   // its name across deploys that do not change its code (next.config.ts).
   release: publicEnv.VERSION,
@@ -71,7 +80,14 @@ Sentry.init({
       // The culture context reports the device time zone and locale, which
       // the display time zone setting keeps private. Click and input
       // breadcrumbs are rebuilt from tag, id and classes (beforeBreadcrumb).
-      ...integrations.filter(({ name }) => name !== "CultureContext"),
+      ...integrations.filter(
+        ({ name }) =>
+          name !== "CultureContext" &&
+          !(
+            errorsOnly &&
+            (name === "BrowserSession" || name === "BrowserTracing")
+          )
+      ),
       Sentry.thirdPartyErrorFilterIntegration({
         filterKeys: [SENTRY_APPLICATION_KEY],
         behaviour: SENTRY_THIRD_PARTY_FILTER_BEHAVIOUR,
@@ -88,9 +104,9 @@ Sentry.init({
     return configuredIntegrations;
   },
 
-  tracesSampleRate: 0.1,
+  ...(errorsOnly ? {} : { tracesSampleRate: 0.1 }),
 
-  enableLogs: true,
+  enableLogs: !errorsOnly,
 
   // Session Replay is opt-in because it can capture sensitive user content.
   replaysSessionSampleRate: replayEnabled ? 0.1 : 0,

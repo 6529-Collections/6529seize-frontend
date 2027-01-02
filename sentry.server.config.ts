@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import { publicEnv } from "@/config/env";
+import { internalSentryOptions } from "@/config/sentryIngest";
 import {
   filterMalformedNextActionProbeErrors,
   filterServerActionProbeErrors,
@@ -23,6 +24,7 @@ Sentry.init({
 
   // Only enable Sentry if a DSN is actually set
   enabled: Boolean(dsn),
+  ...internalSentryOptions(dsn, publicEnv.BASE_ENDPOINT),
 
   // The build no longer injects a release (next.config.ts); use VERSION.
   release: publicEnv.VERSION,

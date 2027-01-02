@@ -16,6 +16,10 @@ import { computeVersionFromEnvOrGit, logOnceConfig } from "@/config/version";
 import { SENTRY_BUILD_OWNERSHIP_OPTIONS } from "@/config/sentryThirdPartyFiltering";
 import { SENTRY_BUILD_RELEASE_OPTIONS } from "@/config/sentryBuildRelease";
 import {
+  INTERNAL_SENTRY_ORIGIN,
+  usesInternalSentry,
+} from "@/config/sentryIngest";
+import {
   loadAssetsFlagAtRuntime,
   resolveAssetsFlagFromEnv,
 } from "@/config/assets";
@@ -197,6 +201,11 @@ const sentryWrappedConfig = withSentryConfig(nextConfigFactory, {
 
   project: "6529-frontend",
 
+  // Send internal builds' source maps to the same installation as their errors.
+  ...(usesInternalSentry(process.env["SENTRY_DSN"])
+    ? { sentryUrl: INTERNAL_SENTRY_ORIGIN, telemetry: false }
+    : {}),
+
   // Only print logs for uploading source maps in CI
   silent: !process.env["CI"],
 
@@ -208,6 +217,10 @@ const sentryWrappedConfig = withSentryConfig(nextConfigFactory, {
 
   // Sentry needs build-time maps for symbolication; deployed browser assets do not.
   sourcemaps: {
+    // The credential-free staging build must never ship unuploaded maps.
+    disable:
+      usesInternalSentry(process.env["SENTRY_DSN"]) &&
+      !process.env["SENTRY_AUTH_TOKEN"],
     deleteSourcemapsAfterUpload: true,
   },
 
