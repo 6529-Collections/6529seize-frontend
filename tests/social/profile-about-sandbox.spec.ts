@@ -3405,34 +3405,12 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
         page,
         (url) => url.searchParams.get("sort-by") === "rank"
       );
-      await page.route("**/api/xtdh/tokens?**", (route) =>
-        route.fulfill({ json: { data: [], page: 1, next: false, count: 0 } })
-      );
-      await page.route("**/api/xtdh/collections?**", (route) =>
-        route.fulfill({ json: { data: [], page: 1, next: false, count: 0 } })
-      );
-      await chooseFilter("View", "Network");
-      await expectUrlState(
-        page,
-        (url) =>
-          url.searchParams.get("collection") === "network" &&
-          !url.searchParams.has("sort-by")
-      );
       await expect(summary.getByText("Memes", { exact: true })).toBeVisible();
-      // Network view offers no sort: xTDH sorting was removed.
       await expect(
-        filters.getByRole("tablist", { name: "Sort By", exact: true })
+        filters.getByRole("tablist", { name: "View", exact: true })
       ).toHaveCount(0);
-      await expect(
-        filters.getByRole("button", { name: /^Sort By:/ })
-      ).toHaveCount(0);
-      await expect(
-        filters.getByRole("button", { name: /^Address:/ })
-      ).toHaveCount(0);
-      await chooseFilter("View", "Native");
-      await expectUrlState(
-        page,
-        (url) => url.searchParams.get("collection") === null
+      await expect(filters.getByRole("button", { name: /^View:/ })).toHaveCount(
+        0
       );
       await expect(
         filters.getByRole("button", { name: /^Address:/ })

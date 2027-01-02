@@ -1,18 +1,11 @@
 "use client";
 
 import "@/i18n/namespaces/group-criteria";
-import type { SupportedLocale } from "@/i18n/locales";
 import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useState } from "react";
 import { GroupDescriptionType } from "@/entities/IGroup";
 import type { ApiGroupDescription } from "@/generated/models/ApiGroupDescription";
-import { ApiGroupBeneficiaryGrantMatchMode } from "@/generated/models/ApiGroupBeneficiaryGrantMatchMode";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
-import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
-import { ApiXTdhGrantStatus } from "@/generated/models/ApiXTdhGrantStatus";
-import { ApiXTdhGrantTargetTokenMode } from "@/generated/models/ApiXTdhGrantTargetTokenMode";
-import { toShortGrantId } from "@/components/groups/page/create/config/xtdh-grant/utils";
 import { getGroupNftOwnershipCardSummary } from "@/helpers/groups/group-nft-ownership";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
 import { t } from "@/i18n/messages";
@@ -27,34 +20,6 @@ export interface GroupCardConfigProps {
   readonly muted?: boolean | undefined;
 }
 
-const GRANT_STATUS_LABELS = {
-  [ApiXTdhGrantStatus.Pending]: "groupCriteria.card.status.pending",
-  [ApiXTdhGrantStatus.Failed]: "groupCriteria.card.status.failed",
-  [ApiXTdhGrantStatus.Disabled]: "groupCriteria.card.status.revoked",
-  [ApiXTdhGrantStatus.Granted]: "groupCriteria.card.status.granted",
-} as const satisfies Record<ApiXTdhGrantStatus, string>;
-
-const getGrantModeLabel = (
-  locale: SupportedLocale,
-  groupDescription: ApiGroupDescription
-): string | null => {
-  if (
-    groupDescription.is_beneficiary_of_grant_match_mode ===
-    ApiGroupBeneficiaryGrantMatchMode.AllTokens
-  ) {
-    return t(locale, "groupCriteria.card.allSpecified");
-  }
-
-  const grant = groupDescription.is_beneficiary_of_grant;
-  if (!grant) {
-    return null;
-  }
-
-  return grant.target_token_mode === ApiXTdhGrantTargetTokenMode.All
-    ? t(locale, "groupCriteria.card.anyCollection")
-    : t(locale, "groupCriteria.card.anySpecified");
-};
-
 export default function GroupCardConfigs({
   group,
   quiet = false,
@@ -63,7 +28,6 @@ export default function GroupCardConfigs({
   readonly quiet?: boolean | undefined;
 }) {
   const locale = useBrowserLocale();
-  const [nowMs] = useState<number>(() => Date.now());
   const identityLabels = useGroupCriteriaIdentityLabels(group?.group);
 
   const getMinMaxValue = ({
@@ -92,13 +56,7 @@ export default function GroupCardConfigs({
     if (!value) {
       return null;
     }
-    let label = "Tdh";
-    if (tdh.inclusion_strategy === ApiGroupTdhInclusionStrategy.Xtdh) {
-      label = "xTDH";
-    } else if (tdh.inclusion_strategy === ApiGroupTdhInclusionStrategy.Both) {
-      label = "TDH + xTDH";
-    }
-
+    const label = t(locale, "network.groupFilter.tdh");
     return {
       key: GroupDescriptionType.TDH,
       value,
@@ -198,56 +156,17 @@ export default function GroupCardConfigs({
     };
   };
 
-  const getGrantStatusLabel = (
-    grant: ApiGroupDescription["is_beneficiary_of_grant"]
-  ): string | null => {
-    if (grant?.status === undefined) {
-      return null;
-    }
-
-    if (grant.status === ApiXTdhGrantStatus.Granted) {
-      const from = grant.valid_from ?? null;
-      const to = grant.valid_to ?? null;
-
-      if (typeof to === "number" && to > 0 && to < nowMs) {
-        return t(locale, "groupCriteria.card.status.ended");
-      }
-      if (typeof from === "number" && from > nowMs) {
-        return t(locale, "groupCriteria.card.status.scheduled");
-      }
-      return t(locale, "groupCriteria.card.status.active");
-    }
-
-    return t(locale, GRANT_STATUS_LABELS[grant.status]);
-  };
-
   const getGrantConfig = (
     groupDescription: ApiGroupDescription
-  ): GroupCardConfigProps | null => {
-    const grantId = groupDescription.is_beneficiary_of_grant_id;
-    if (!grantId) {
-      return null;
-    }
-
-    const statusLabel = getGrantStatusLabel(
-      groupDescription.is_beneficiary_of_grant
-    );
-    const shortGrantId = toShortGrantId(grantId);
-    const grantModeLabel = getGrantModeLabel(locale, groupDescription);
-    const grantValue = statusLabel
-      ? `${statusLabel} (${shortGrantId})`
-      : shortGrantId;
-    const value = grantModeLabel
-      ? `${grantValue} · ${grantModeLabel}`
-      : grantValue;
-
-    return {
-      key: GroupDescriptionType.XTDH_GRANT,
-      value,
-      label: t(locale, "groupCriteria.card.grant"),
-      tooltip: t(locale, "groupCriteria.card.grantHint"),
-    };
-  };
+  ): GroupCardConfigProps | null =>
+    groupDescription.is_beneficiary_of_grant_id
+      ? {
+          key: GroupDescriptionType.XTDH_GRANT,
+          label: t(locale, "network.groupFilter.inactiveRule"),
+          value: t(locale, "network.groupFilter.inactiveHint"),
+          muted: true,
+        }
+      : null;
 
   const getConfigs = (): GroupCardConfigProps[] => {
     if (!group) {

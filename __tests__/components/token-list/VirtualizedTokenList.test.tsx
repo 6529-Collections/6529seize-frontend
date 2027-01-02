@@ -61,7 +61,7 @@ describe("VirtualizedTokenList", () => {
     expect(container.querySelector("ul")).toBeInTheDocument();
   });
 
-  it("renders tokens from tokens prop with xtdh", () => {
+  it("hides retired balances even on old token data", () => {
     const tokens = [
       { tokenId: BigInt(1), xtdh: 100 },
       { tokenId: BigInt(2), xtdh: 200 },
@@ -69,8 +69,9 @@ describe("VirtualizedTokenList", () => {
     render(
       <VirtualizedTokenList {...defaultProps} layout="grid" tokens={tokens} />
     );
-    expect(screen.getByText("100")).toBeInTheDocument();
-    expect(screen.getByText("200")).toBeInTheDocument();
+    expect(screen.queryByText("100")).toBeNull();
+    expect(screen.queryByText("200")).toBeNull();
+    expect(screen.queryByText(/xtdh/i)).toBeNull();
   });
 
   it("calculates total count correctly", () => {

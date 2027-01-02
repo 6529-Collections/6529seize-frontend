@@ -116,7 +116,8 @@ export const convertCollection = (
   if (collection === null) return null;
   const normalizedCollection =
     collection.toUpperCase() as CollectedCollectionType;
-  return COLLECTION_VALUES.includes(normalizedCollection)
+  return normalizedCollection !== CollectedCollectionType.NETWORK &&
+    COLLECTION_VALUES.includes(normalizedCollection)
     ? normalizedCollection
     : null;
 };

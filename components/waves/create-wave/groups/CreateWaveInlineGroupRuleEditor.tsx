@@ -103,9 +103,6 @@ export default function CreateWaveInlineGroupRuleEditor({
       return (
         <CreateWaveInlineGroupXtdhGrant
           beneficiaryGrantId={draft.group.is_beneficiary_of_grant_id}
-          beneficiaryGrantMatchMode={
-            draft.group.is_beneficiary_of_grant_match_mode
-          }
           onRemove={() =>
             onDraftChange({
               ...draft,

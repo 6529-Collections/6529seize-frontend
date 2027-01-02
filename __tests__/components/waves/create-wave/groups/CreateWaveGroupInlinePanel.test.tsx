@@ -8,22 +8,16 @@ import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useXtdhGrantQuery } from "@/hooks/useXtdhGrantQuery";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
 import CreateWaveGroupInlinePanel from "@/components/waves/create-wave/groups/CreateWaveGroupInlinePanel";
 
 jest.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: jest.fn() }));
 const useMediaQueryMock = jest.mocked(useMediaQuery);
 
-jest.mock("@/hooks/useXtdhGrantQuery", () => ({
-  useXtdhGrantQuery: jest.fn(),
-}));
-
 jest.mock("@/hooks/useGroupCriteriaIdentityLabels", () => ({
   useGroupCriteriaIdentityLabels: jest.fn(),
 }));
 
-const useXtdhGrantQueryMock = jest.mocked(useXtdhGrantQuery);
 const useGroupCriteriaIdentityLabelsMock = jest.mocked(
   useGroupCriteriaIdentityLabels
 );
@@ -424,9 +418,6 @@ describe("CreateWaveGroupInlinePanel", () => {
     useMediaQueryMock.mockImplementation(
       (query) => query === "(min-width: 1024px)"
     );
-    useXtdhGrantQueryMock.mockReturnValue({
-      grant: undefined,
-    } as ReturnType<typeof useXtdhGrantQuery>);
     useGroupCriteriaIdentityLabelsMock.mockReturnValue({});
   });
 
@@ -723,11 +714,6 @@ describe("CreateWaveGroupInlinePanel", () => {
   });
 
   it("restores every saved criterion and both identity lists before editing", async () => {
-    useXtdhGrantQueryMock.mockReturnValue({
-      grant: {
-        target_collection_name: "NextGen 6529",
-      },
-    } as ReturnType<typeof useXtdhGrantQuery>);
     const user = userEvent.setup();
     const onCreateGroup = jest.fn().mockResolvedValue(createdGroup);
     const savedGroup = {
@@ -778,9 +764,7 @@ describe("CreateWaveGroupInlinePanel", () => {
       screen.getByRole("switch", { name: "Hide criteria and members" })
     ).toBeChecked();
 
-    expect(
-      screen.getAllByText(/TDH \+ xTDH at least 1/).length
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/TDH at least 1/).length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(/REP in dev from prxt0 at least 4/).length
     ).toBeGreaterThan(0);
@@ -788,9 +772,7 @@ describe("CreateWaveGroupInlinePanel", () => {
       screen.getAllByText(/NIC from punk6529 at least 5/).length
     ).toBeGreaterThan(0);
     expect(screen.getAllByText(/Level at least 10/).length).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText(/xTDH grant for NextGen 6529/).length
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Inactive rule/i).length).toBeGreaterThan(0);
 
     expect(
       screen.getByRole("button", { name: "Identities Configured" })
@@ -806,14 +788,14 @@ describe("CreateWaveGroupInlinePanel", () => {
     const save = screen.getByRole("button", { name: "Save changes" });
     expect(save).toBeDisabled();
     await user.click(
-      screen.getByRole("button", { name: "xTDH Grant Configured" })
+      screen.getByRole("button", { name: "Inactive rule Configured" })
     );
-    await user.click(screen.getByRole("button", { name: "Remove grant rule" }));
+    await user.click(
+      screen.getByRole("button", { name: "Remove · Inactive rule" })
+    );
+    expect(screen.getByText("Rule removed")).toHaveFocus();
     expect(
-      screen.getByText("You removed the xTDH grant rule from this draft.")
-    ).toHaveFocus();
-    expect(
-      screen.queryByRole("button", { name: /xTDH Grant/ })
+      screen.queryByRole("button", { name: /Inactive rule/ })
     ).not.toBeInTheDocument();
     expect(save).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "TDH Configured" }));

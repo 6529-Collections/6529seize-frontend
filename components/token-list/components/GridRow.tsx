@@ -73,12 +73,6 @@ export function GridRow({
                       id: `${token.decimalId}`,
                     })}
                 </div>
-                <div className="tw-flex tw-shrink-0 tw-gap-1 tw-text-xs">
-                  <span className="tw-text-iron-400">xTDH</span>
-                  <span className="tw-text-white">
-                    {Math.floor((token.xtdh ?? 0) * 10) / 10}
-                  </span>
-                </div>
               </div>
             </div>
 

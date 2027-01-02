@@ -118,7 +118,6 @@ const USER_COLLECTED_STATS_ACTIVITY_TABS_MESSAGES = objectMessages(
 
 const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
   "labels.tdh": "TDH",
-  "labels.xtdh": "xTDH",
   "labels.nic": "NIC",
   "labels.rep": "Rep",
   "labels.followers.one": "Follower",

@@ -4,7 +4,7 @@
   "base_url": "https://6529.io",
   "description": "Glossary of 6529 terms projected from the site's curated help corpus. Each term links back to its help-index.json record via id.",
   "source": "/help-index.json",
-  "term_count": 29,
+  "term_count": 28,
   "terms": [
     {
       "id": "about.license",
@@ -945,36 +945,6 @@
       ],
       "tags": [
         "waves",
-        "glossary"
-      ]
-    },
-    {
-      "id": "network.xtdh",
-      "term": "xTDH",
-      "aliases": [
-        "xtdh",
-        "x tdh",
-        "extended tdh",
-        "xtdh overview",
-        "xtdh formulas",
-        "xtdh formulas overview",
-        "what is xtdh",
-        "what is x tdh",
-        "xtdh grants",
-        "xTDH grants"
-      ],
-      "facts": [
-        "xTDH was an extension of TDH that let TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
-        "The xTDH Overview page at /network/xtdh, which explained the xTDH formulas, was removed. Old /network/xtdh links redirect permanently to /network/tdh.",
-        "No page on the site shows live network-wide xTDH allocations, and no page creates, stops or revokes xTDH grants. The identity page has no xTDH tab."
-      ],
-      "canonical_path": "/network/tdh",
-      "related_paths": [
-        "/network"
-      ],
-      "tags": [
-        "network",
-        "xtdh",
         "glossary"
       ]
     }

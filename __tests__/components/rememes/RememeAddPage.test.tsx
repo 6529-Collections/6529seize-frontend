@@ -132,9 +132,8 @@ const rerenderComponent = (rerender: ReturnType<typeof render>["rerender"]) => {
 
 const mockEligibleProfile = () => {
   mockUseAuth.mockReturnValue({
-    connectedProfile: { consolidation_key: "test-key" },
+    connectedProfile: { consolidation_key: "test-key", tdh: 10000 },
   });
-  mockCommonApiFetch.mockResolvedValue({ boosted_tdh: 10000 });
 };
 
 const verifyAndClickAddRememe = async () => {
@@ -171,7 +170,6 @@ describe("RememeAddPage", () => {
       seizeSettings: { rememes_submission_tdh_threshold: 6942 },
     });
     mockFetchUrl.mockResolvedValue({ data: [] });
-    mockCommonApiFetch.mockResolvedValue({ boosted_tdh: 10000 });
     globalThis.fetch = jest.fn().mockResolvedValue({
       status: 201,
       json: jest.fn().mockResolvedValue({
@@ -230,7 +228,7 @@ describe("RememeAddPage", () => {
 
   it("shows TDH requirement check for non-deployer", async () => {
     mockUseAuth.mockReturnValue({
-      connectedProfile: { consolidation_key: "test-key" },
+      connectedProfile: { consolidation_key: "test-key", tdh: 10000 },
     });
 
     renderComponent();
@@ -265,12 +263,18 @@ describe("RememeAddPage", () => {
     });
   });
 
+  it("shows a real zero without requesting the legacy breakdown", async () => {
+    mockUseAuth.mockReturnValue({ connectedProfile: { tdh: 0 } });
+    renderComponent();
+    fireEvent.click(screen.getByText("Verify Rememe"));
+    expect(await screen.findByText(/you have 0 TDH/)).toBeInTheDocument();
+    expect(mockCommonApiFetch).not.toHaveBeenCalled();
+  });
+
   it("handles successful TDH check", async () => {
     mockUseAuth.mockReturnValue({
-      connectedProfile: { consolidation_key: "test-key" },
+      connectedProfile: { consolidation_key: "test-key", tdh: 10000 },
     });
-
-    mockCommonApiFetch.mockResolvedValue({ boosted_tdh: 10000 });
 
     renderComponent();
 
@@ -297,7 +301,7 @@ describe("RememeAddPage", () => {
     });
 
     mockUseAuth.mockReturnValue({
-      connectedProfile: { consolidation_key: "test-key" },
+      connectedProfile: { consolidation_key: "test-key", tdh: 10000 },
     });
 
     renderComponent();
@@ -583,7 +587,7 @@ describe("RememeAddPage", () => {
     });
 
     mockUseAuth.mockReturnValue({
-      connectedProfile: { consolidation_key: "test-key" },
+      connectedProfile: { consolidation_key: "test-key", tdh: 10000 },
     });
 
     renderComponent();

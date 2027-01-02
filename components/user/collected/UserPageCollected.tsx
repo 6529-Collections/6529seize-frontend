@@ -39,13 +39,11 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import UserPageCollectedCards from "./cards/UserPageCollectedCards";
 import UserPageCollectedCardsNoCards from "./cards/UserPageCollectedCardsNoCards";
-import UserPageCollectedNetworkCards from "./cards/UserPageCollectedNetworkCards";
 import {
   COLLECTED_COLLECTIONS_META,
   convertAddressToLowerCase,
 } from "./filters/user-page-collected-filters.helpers";
 import UserPageCollectedFilters from "./filters/UserPageCollectedFilters";
-import { useXtdhTokensQuery } from "./hooks/useXtdhTokensQuery";
 import UserPageCollectedFirstLoading from "./UserPageCollectedFirstLoading";
 import UserPageCollectedStats from "./UserPageCollectedStats";
 import { useCollectedTracking } from "./useCollectedTracking";
@@ -109,9 +107,6 @@ function CollectedContent({
   const getFilters = useCallback((): ProfileCollectedFilters => {
     const addressParam = searchParams.get(SEARCH_PARAMS_FIELDS.address);
     const collectionParam = searchParams.get(SEARCH_PARAMS_FIELDS.collection);
-    const subcollectionParam = searchParams.get(
-      SEARCH_PARAMS_FIELDS.subcollection
-    );
     const seizedParam = searchParams.get(SEARCH_PARAMS_FIELDS.seized);
     const sznParam = searchParams.get(SEARCH_PARAMS_FIELDS.szn);
     const pageParam = searchParams.get(SEARCH_PARAMS_FIELDS.page);
@@ -126,10 +121,7 @@ function CollectedContent({
       handleOrWallet: convertedAddress ?? profile.handle ?? user,
       accountForConsolidations: !convertedAddress,
       collection: convertedCollection,
-      subcollection:
-        convertedCollection === CollectedCollectionType.NETWORK
-          ? (subcollectionParam ?? null)
-          : null,
+      subcollection: null,
       seized: convertSeized({
         seized: seizedParam ?? null,
         collection: convertedCollection,
@@ -210,16 +202,11 @@ function CollectedContent({
     readonly nextSortDirection: SortDirection;
     readonly updateItems: QueryUpdateInput[];
   } => {
-    const isSwitchingFromNetwork =
-      filters.collection === CollectedCollectionType.NETWORK &&
-      nextCollection !== CollectedCollectionType.NETWORK;
-
     if (
-      (nextCollection !== null &&
-        !COLLECTED_COLLECTIONS_META[nextCollection].filters.sort.includes(
-          filters.sortBy
-        )) ||
-      isSwitchingFromNetwork
+      nextCollection !== null &&
+      !COLLECTED_COLLECTIONS_META[nextCollection].filters.sort.includes(
+        filters.sortBy
+      )
     ) {
       return {
         nextSortBy: CollectionSort.TOKEN_ID,
@@ -302,13 +289,7 @@ function CollectedContent({
     collection: CollectedCollectionType | null
   ): Promise<void> => {
     if (filters.collection === null && collection === null) return;
-    trackAction(
-      "Filters",
-      collection === CollectedCollectionType.NETWORK ||
-        filters.collection === CollectedCollectionType.NETWORK
-        ? "Change view"
-        : "Change collection"
-    );
+    trackAction("Filters", "Change collection");
     const { nextFilters, updateItems } = getCollectionUpdate({
       collection,
       allowToggle: true,
@@ -431,39 +412,25 @@ function CollectedContent({
     await updateFields(items);
   };
 
-  const setSubcollection = async (
-    subcollection: string | null
-  ): Promise<void> => {
-    trackAction("Filters", "Change collection");
-    const items: QueryUpdateInput[] = [
-      {
-        name: "subcollection",
-        value: subcollection,
-      },
-      {
-        name: "page",
-        value: "1",
-      },
-    ];
-    await updateFields(items);
-  };
+  const setPage = useCallback(
+    async (
+      page: number,
+      historyMode: CollectedHistoryMode = "push"
+    ): Promise<void> => {
+      if (page === filters.page) {
+        return;
+      }
 
-  const setPage = async (
-    page: number,
-    historyMode: CollectedHistoryMode = "push"
-  ): Promise<void> => {
-    if (page === filters.page) {
-      return;
-    }
-
-    const items: QueryUpdateInput[] = [
-      {
-        name: "page",
-        value: page.toString(),
-      },
-    ];
-    await updateFields(items, historyMode);
-  };
+      const items: QueryUpdateInput[] = [
+        {
+          name: "page",
+          value: page.toString(),
+        },
+      ];
+      await updateFields(items, historyMode);
+    },
+    [filters.page, updateFields]
+  );
 
   const setPageFromControl = (page: number): Promise<void> => {
     if (page !== filters.page) {
@@ -483,10 +450,7 @@ function CollectedContent({
       { name: "address", value: null },
       {
         name: "collection",
-        value:
-          filters.collection === CollectedCollectionType.NETWORK
-            ? CollectedCollectionType.NETWORK
-            : null,
+        value: null,
       },
       { name: "subcollection", value: null },
       { name: "szn", value: null },
@@ -512,8 +476,8 @@ function CollectedContent({
   }, [searchParams, profile, user, connectedAddress, getFilters]);
 
   const {
-    isFetching,
-    isLoading: isInitialLoading,
+    isFetching: isFetchingData,
+    isLoading,
     isSuccess,
     isPlaceholderData,
     data,
@@ -549,33 +513,12 @@ function CollectedContent({
       });
     },
     placeholderData: keepPreviousData,
-    enabled: filters.collection !== CollectedCollectionType.NETWORK,
   });
 
-  const isNetwork = filters.collection === CollectedCollectionType.NETWORK;
-  const {
-    data: dataNetwork,
-    isLoading: isNetworkLoading,
-    isFetching: isNetworkFetching,
-    isSuccess: isNetworkSuccess,
-    isPlaceholderData: isNetworkPlaceholderData,
-  } = useXtdhTokensQuery({
-    identity: filters.handleOrWallet,
-    page: filters.page,
-    pageSize: filters.pageSize,
-    contract: filters.subcollection,
-    enabled: isNetwork,
-  });
-  const isFetchingData = isNetwork ? isNetworkFetching : isFetching;
-  const isLoading = isNetwork ? isNetworkLoading : isInitialLoading;
-  const isPageReady = isNetwork
-    ? isNetworkSuccess && !isNetworkPlaceholderData
-    : isSuccess && !isPlaceholderData;
-  const loadedPage = isNetwork ? dataNetwork?.page : data?.page;
+  const isPageReady = isSuccess && !isPlaceholderData;
+  const loadedPage = data?.page;
   const isEmptyPage =
-    isPageReady &&
-    loadedPage === filters.page &&
-    (isNetwork ? dataNetwork?.data.length === 0 : data?.data.length === 0);
+    isPageReady && loadedPage === filters.page && data.data.length === 0;
   const currentFiltersQuery = createQueryString([]);
 
   useEffect(() => {
@@ -650,10 +593,6 @@ function CollectedContent({
 
   useEffect(() => {
     if (isFetchingData) return;
-    if (isNetwork) {
-      // Network tab handles pagination via 'next' property, no total pages count
-      return;
-    }
     if (!data?.count) {
       setPage(1, "replace");
       setTotalPages(1);
@@ -669,25 +608,15 @@ function CollectedContent({
     data?.count,
     data?.page,
     isFetchingData,
-    isNetwork,
     filters.pageSize,
     filters.page,
+    setPage,
   ]);
 
-  const getShowDataRow = (): boolean =>
-    filters.collection
+  const showDataRow =
+    filters.collection !== null
       ? COLLECTED_COLLECTIONS_META[filters.collection].showCardDataRow
       : true;
-
-  const [showDataRow, setShowDataRow] = useState<boolean>(getShowDataRow());
-
-  useEffect(() => {
-    if (isNetwork) {
-      setShowDataRow(false);
-    } else {
-      setShowDataRow(getShowDataRow());
-    }
-  }, [filters.collection, isNetwork]);
 
   const scrollContainer = useRef<HTMLDivElement>(null);
 
@@ -733,7 +662,6 @@ function CollectedContent({
               setSortBy={setSortBy}
               setSeized={setSeized}
               setSzn={setSzn}
-              setSubcollection={setSubcollection}
               showTransfer={showTransfer}
               onAddressChange={() => trackAction("Filters", "Change address")}
             />
@@ -753,17 +681,7 @@ function CollectedContent({
                 isLoading={isFetchingData}
               />
             )}
-            {!isEmptyPage && isNetwork && (
-              <UserPageCollectedNetworkCards
-                cards={dataNetwork?.data ?? []}
-                page={filters.page}
-                setPage={setPageFromControl}
-                next={dataNetwork?.next ?? false}
-                locale={locale}
-                isLoading={isFetchingData}
-              />
-            )}
-            {!isEmptyPage && !isNetwork && (
+            {!isEmptyPage && (
               <UserPageCollectedCards
                 cards={data?.data ?? []}
                 totalPages={totalPages}

@@ -1,7 +1,6 @@
 import type { ApiCreateGroupDescription } from "@/generated/models/ApiCreateGroupDescription";
 import type { ApiGroupDescription } from "@/generated/models/ApiGroupDescription";
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
-import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import { getGroupNftOwnershipCardSummary } from "@/helpers/groups/group-nft-ownership";
 import { selectCountKey } from "@/i18n/count-key";
 import { formatInteger, formatList } from "@/i18n/format";
@@ -236,19 +235,8 @@ export const getGroupCriteriaIdentityLabel = ({
   );
 };
 
-/** The name of the TDH figure a group's TDH filter reads. */
-export const getTdhMetric = (
-  inclusionStrategy: ApiGroupTdhInclusionStrategy,
-  locale: SupportedLocale
-): string => {
-  if (inclusionStrategy === ApiGroupTdhInclusionStrategy.Tdh) {
-    return t(locale, "waves.create.groups.members.criteria.metric.tdh");
-  }
-  if (inclusionStrategy === ApiGroupTdhInclusionStrategy.Xtdh) {
-    return t(locale, "waves.create.groups.members.criteria.metric.xtdh");
-  }
-  return t(locale, "waves.create.groups.members.criteria.metric.tdhAndXtdh");
-};
+export const getTdhMetric = (locale: SupportedLocale): string =>
+  t(locale, "waves.create.groups.members.criteria.metric.tdh");
 
 const getExplicitIdentityCounts = ({
   group,
@@ -295,13 +283,11 @@ export const getGroupCriteriaSummary = ({
   group,
   locale,
   includedCountOverride,
-  grantCriterionOverride,
   identityLabels,
 }: {
   readonly group: GroupCriteria | null | undefined;
   readonly locale: SupportedLocale;
   readonly includedCountOverride?: number | undefined;
-  readonly grantCriterionOverride?: string | undefined;
   readonly identityLabels?: GroupCriteriaIdentityLabels | undefined;
 }): GroupCriteriaSummary => {
   if (!hasReadableCriteria(group)) {
@@ -321,7 +307,7 @@ export const getGroupCriteriaSummary = ({
         context: "range",
         range: tdhRange,
         params: {
-          metric: getTdhMetric(group.tdh.inclusion_strategy, locale),
+          metric: getTdhMetric(locale),
         },
       })
     );
@@ -386,19 +372,7 @@ export const getGroupCriteriaSummary = ({
   );
 
   if (group.is_beneficiary_of_grant_id?.trim()) {
-    const embeddedGrantCollectionName =
-      "is_beneficiary_of_grant" in group
-        ? (group.is_beneficiary_of_grant?.target_collection_name?.trim() ?? "")
-        : "";
-    parts.push(
-      grantCriterionOverride ??
-        t(locale, "waves.create.groups.members.criteria.grant", {
-          grantId:
-            embeddedGrantCollectionName.length > 0
-              ? embeddedGrantCollectionName
-              : group.is_beneficiary_of_grant_id.trim(),
-        })
-    );
+    parts.push(t(locale, "network.groupFilter.inactiveRule"));
   }
 
   const explicitCounts = getExplicitIdentityCounts({

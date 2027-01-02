@@ -147,7 +147,8 @@ export default function CommunityMembers() {
       const normalized = sort.toLowerCase() as ApiCommunityMembersSortOption;
       // The xTDH column is gone, so an old xTDH sort link falls back to the default.
       if (
-        normalized !== ApiCommunityMembersSortOption.Xtdh &&
+        !normalized.includes("xtdh") &&
+        !normalized.startsWith("combined_tdh") &&
         Object.values(ApiCommunityMembersSortOption).includes(normalized)
       ) {
         return normalized;

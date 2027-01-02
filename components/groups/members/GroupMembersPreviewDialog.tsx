@@ -27,7 +27,6 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
 import type { ApiCommunityMembersPage } from "@/generated/models/ApiCommunityMembersPage";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
-import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import { getTdhMetric } from "@/helpers/groups/group-criteria-summary";
 import { formatGroupMembersCount } from "@/helpers/groups/group-members-count";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -104,41 +103,10 @@ function MemberMetric({
   );
 }
 
-/**
- * The TDH figure the group's filter reads (TDH, xTDH or both), so a
- * member's number matches the group's rule; both when the group's criteria
- * can't be read.
- */
-function tdhStrategyOf(
-  target: GroupMembersPreviewTarget
-): ApiGroupTdhInclusionStrategy {
-  // Read as the criteria check reads them: a restored group can lack them.
-  const criteria: unknown =
-    target.kind === "saved"
-      ? (target.group as { readonly group?: unknown }).group
-      : target.group;
-  const tdh = isRecord(criteria) ? criteria["tdh"] : undefined;
-  const strategy = isRecord(tdh) ? tdh["inclusion_strategy"] : undefined;
-  return Object.values<unknown>(ApiGroupTdhInclusionStrategy).includes(strategy)
-    ? (strategy as ApiGroupTdhInclusionStrategy)
-    : ApiGroupTdhInclusionStrategy.Both;
-}
-
-function tdhValueOf(
-  member: ApiCommunityMemberOverview,
-  strategy: ApiGroupTdhInclusionStrategy
-): number {
-  if (strategy === ApiGroupTdhInclusionStrategy.Tdh) return member.tdh;
-  if (strategy === ApiGroupTdhInclusionStrategy.Xtdh) return member.xtdh;
-  return member.combined_tdh;
-}
-
 function MemberRow({
   member,
-  tdhStrategy,
 }: {
   readonly member: ApiCommunityMemberOverview;
-  readonly tdhStrategy: ApiGroupTdhInclusionStrategy;
 }) {
   const locale = useBrowserLocale();
   return (
@@ -179,10 +147,7 @@ function MemberRow({
             </p>
           ) : null}
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1.5">
-            <MemberMetric
-              label={getTdhMetric(tdhStrategy, locale)}
-              value={tdhValueOf(member, tdhStrategy)}
-            />
+            <MemberMetric label={getTdhMetric(locale)} value={member.tdh} />
             <MemberMetric
               label={t(
                 locale,
@@ -250,9 +215,7 @@ function MembersResults({
   isFetching,
   onRetry,
   showSkeleton,
-  tdhStrategy,
 }: {
-  readonly tdhStrategy: ApiGroupTdhInclusionStrategy;
   readonly data: ApiCommunityMembersPage | undefined;
   readonly emptyMessage: string;
   readonly isError: boolean;
@@ -311,7 +274,6 @@ function MembersResults({
         <MemberRow
           key={`${member.detail_view_key}-${member.wallet}`}
           member={member}
-          tdhStrategy={tdhStrategy}
         />
       ))}
     </ul>
@@ -450,7 +412,6 @@ export default function GroupMembersPreviewDialog({
           isFetching={isFetching}
           onRetry={() => void refetch()}
           showSkeleton={showSkeleton}
-          tdhStrategy={tdhStrategyOf(target)}
         />
       </div>
 

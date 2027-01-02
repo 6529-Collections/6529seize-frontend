@@ -27,23 +27,18 @@ const retiredDropGets = new Set([
   "/drops/{dropId}/boosts",
 ]);
 
-// The four xTDH reads that backend #3050 retired. They stay in the contract,
-// deprecated, and document only the 423 XTDH_DISABLED that the routes answer.
+// Cached clients still request the empty tokens page. Other reads refuse access.
 const disabledXTdhGets = new Set([
   "/xtdh/stats",
   "/xtdh/grants/{id}/tokens",
   "/xtdh/tokens/{contract}/{token}/contributors",
   "/xtdh/grantees",
-]);
-
-// The xTDH reads still served: deprecated, with their Phase 0 contract intact.
-const servedXTdhGets = [
   "/xtdh/stats/{identity}",
   "/xtdh/grants",
   "/xtdh/grants/{id}",
   "/xtdh/collections",
   "/xtdh/tokens",
-];
+]);
 
 function pathParameterNames(operation: JsonObject): string[] {
   return ((operation["parameters"] ?? []) as JsonObject[])
@@ -71,6 +66,19 @@ function disabledXTdhGetFailures(
   }
   const responses = candidate["responses"] ?? {};
   const statuses = Object.keys(responses);
+  if (route === "/xtdh/tokens") {
+    const page = responses["200"]?.content?.["application/json"]?.schema;
+    if (
+      statuses.join() !== "200" ||
+      page?.$ref !== "#/components/schemas/ApiXTdhTokensPage" ||
+      !candidate["description"]?.includes("empty final page")
+    ) {
+      failures.push(
+        "GET /xtdh/tokens must document the empty compatibility page"
+      );
+    }
+    return failures;
+  }
   const schemaRef =
     responses["423"]?.content?.["application/json"]?.schema?.$ref;
   if (
@@ -142,7 +150,7 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
     ) as JsonObject;
     const baselinePaths = baseline["paths"];
     const currentPaths = (current["paths"] ?? {}) as JsonObject;
-    const routes = [...disabledXTdhGets, ...servedXTdhGets];
+    const routes = [...disabledXTdhGets];
     for (const route of routes) {
       expect(baselinePaths[route]?.get).toBeDefined();
       expect(currentPaths[route]?.get?.deprecated).toBe(true);
@@ -152,9 +160,6 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
       .map(([route]) => route)
       .sort((a, b) => a.localeCompare(b));
     expect(allXTdhGets).toEqual([...routes].sort((a, b) => a.localeCompare(b)));
-    for (const route of servedXTdhGets) {
-      expect(currentPaths[route]?.get?.responses?.["200"]).toBeDefined();
-    }
   });
 
   it("preserves the old wave/drop discriminators and generated field maps", () => {
