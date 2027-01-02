@@ -4,6 +4,7 @@ import { displayHandle, isKnownHandle } from "@/helpers/chainHandle";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import { addressWord } from "@/lib/chain-identity/state";
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import "@/i18n/namespaces/transactions";
 
 import type { DraftAsk } from "./draftAsk";
@@ -191,7 +192,7 @@ function checkHandle(
 ): Recipient {
   const handle = handleOf(text);
   if (handle === null) {
-    return badRecipient(text, "transactions.send.to.recipientFormat");
+    return badRecipient(text, "chainIdentity.onboarding.invalidNext");
   }
   if (reads.handle === undefined) {
     return {
@@ -253,7 +254,7 @@ export function checkRecipient(
     );
   }
   if (!/^0x[0-9a-fA-F]{40}$/.test(text)) {
-    return bad("transactions.send.to.recipientFormat");
+    return bad("transactions.send.to.hint");
   }
   if (!checksumOk(text)) {
     return bad("transactions.send.to.checksum");

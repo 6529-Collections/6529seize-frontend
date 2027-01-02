@@ -32,6 +32,8 @@ jest.mock("@/i18n/localeDictionaries", () => ({
       "{label1}. Vérifiez les votes inclus.",
     "validatorGuide.reading.prose.identity.identityCanClaimChangeHandleOnce":
       "Une identité peut changer de pseudo tous les 30 jours.",
+    "chainIdentity.onboarding.active":
+      "Les pseudos T- sont disponibles à tous les niveaux.",
     "validatorGuide.reading.diagram": "Fonctionnement du validateur",
     "validatorGuide.reading.prose.keysAndPrivacy.openTerminal":
       "Ouvrez un terminal ({link1}).",
@@ -106,27 +108,20 @@ describe("validator guide reading language", () => {
     expect(check).toContain("Vérifiez les votes inclus.");
   });
 
-  it("distinguishes both handle rules when a translation predates Rule 21", () => {
+  it("keeps the 30-day translation under Rule 20 and reuses the localized Rule 21 terms", () => {
     const html = renderPage("identity");
     expect(html).toContain('id="handles"');
-    expect(html).not.toContain("tous les 30 jours");
-    expect(html).toContain(
-      'lang="en-US">Under Rule 20, you need 1,000 eligible TDH.'
+    const start = html.indexOf("Rule 20");
+    const next = html.indexOf("Rule 21");
+    expect(start).toBeGreaterThan(0);
+    expect(next).toBeGreaterThan(start);
+    expect(html.slice(start, next)).toContain("tous les 30 jours");
+    expect(html.slice(next)).not.toContain("tous les 30 jours");
+    expect(html.slice(next)).toContain('lang="fr-FR">Les pseudos T-');
+    expect(html.slice(next)).toContain(
+      "Les libellés sont ceux du code de la version 0.31.0."
     );
-    expect(html).toContain("after 30 days in your identity");
-    expect(html).toContain(
-      "imported with your identity from 6529.io count right away"
-    );
-    expect(html).toContain("You can change your handle every 30 days.");
-    expect(html).toContain(
-      'lang="en-US">Under Rule 21, you can claim a test handle at any level.'
-    );
-    expect(html).toContain("T- followed by 8 to 13");
-    expect(html).toContain("A regular handle needs Level 6");
-    expect(html).toContain("Wallets count without a 30-day wait.");
-    expect(html).toContain(
-      "wait 7 days before changing it, even if you switch kinds"
-    );
+    expect(html).not.toContain("The rules, labels and limits here");
   });
 
   it("uses each translated inline link in just one host sentence", () => {

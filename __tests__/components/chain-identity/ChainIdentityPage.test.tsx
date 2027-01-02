@@ -1228,13 +1228,16 @@ describe("create, then claim a handle, from rule version 8", () => {
       render(<ChainIdentityPage />);
       expect(
         await screen.findByText(
-          `You have ${seasonedTdh} of the 1,000 eligible TDH needed for a handle. Each wallet’s TDH counts after 30 days in your identity. Wallets imported with your identity count immediately.`
+          `Your wallets have ${seasonedTdh} of the 1,000 TDH that count toward a handle.`
         )
       ).toBeInTheDocument();
       // The reason is read out with the field, before the hint.
       expect(screen.getByLabelText("New handle")).toHaveAttribute(
         "aria-describedby",
-        "chain-identity-handle-reason chain-identity-handle-hint"
+        "chain-identity-handle-reason chain-identity-handle-tdh chain-identity-handle-hint"
+      );
+      expect(screen.getByLabelText("New handle")).toHaveAccessibleDescription(
+        /counts after 30 days in your identity.*Wallets imported with your identity count right away/
       );
       await type("tester_two");
       expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
@@ -1250,7 +1253,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "You have 200 of the 1,000 eligible TDH needed for a handle. Each wallet’s TDH counts after 30 days in your identity. Wallets imported with your identity count immediately."
+        "Your wallets have 200 of the 1,000 TDH that count toward a handle."
       )
     ).toBeInTheDocument();
     expect(changeButton()).toBeDisabled();

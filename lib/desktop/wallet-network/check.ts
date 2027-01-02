@@ -276,6 +276,8 @@ function readBody(
 
 /** A checked 6529 Network signature, in values the page shows. */
 export interface NetworkSignature {
+  /** The rule version from the checked header of a handle claim. */
+  readonly handleRuleVersion?: bigint;
   readonly operation: NetworkOperation | typeof PROFILE_DOCUMENT;
   /** The sentence variant (an i18n key suffix). */
   readonly title: NetworkTitle;
@@ -388,6 +390,9 @@ export function checkNetworkMessage(
       ok: true,
       value: {
         operation: primaryType,
+        ...(primaryType === "HandleClaim"
+          ? { handleRuleVersion: header.ruleVersion }
+          : {}),
         title: read.title,
         summary: read.summary,
         principal: header.principal,
