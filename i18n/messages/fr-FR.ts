@@ -562,12 +562,15 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.gallery.assets.moveUp": "Déplacer vers le haut",
   "profileCms.builder.gallery.assets.owner": "Propriétaire : {owner}",
   "profileCms.builder.gallery.assets.title": "Œuvres",
-  "profileCms.builder.gallery.assets.unfeature": "Retirer l’œuvre de la vedette",
+  "profileCms.builder.gallery.assets.unfeature":
+    "Retirer l’œuvre de la vedette",
   "profileCms.builder.gallery.assets.unhide": "Afficher",
   "profileCms.builder.gallery.collections.count": "Œuvres visibles : {count}",
-  "profileCms.builder.gallery.collections.feature": "Mettre la collection en vedette",
+  "profileCms.builder.gallery.collections.feature":
+    "Mettre la collection en vedette",
   "profileCms.builder.gallery.collections.title": "Collections en vedette",
-  "profileCms.builder.gallery.collections.unfeature": "Retirer la collection de la vedette",
+  "profileCms.builder.gallery.collections.unfeature":
+    "Retirer la collection de la vedette",
   "profileCms.builder.gallery.review.description":
     "Examinez l’instantané figé du portefeuille avant d'enregistrer le paquet de galerie généré.",
   "profileCms.builder.gallery.review.empty":
@@ -777,7 +780,8 @@ export const FR_FR_MESSAGES = {
     "Veuillez choisir un type de sous-wave pour continuer.",
   "waves.create.overview.typeRequired":
     "Veuillez choisir un type de wave pour continuer.",
-  "waves.create.outcomes.showOutcomes": "Afficher la section Récompenses du menu",
+  "waves.create.outcomes.showOutcomes":
+    "Afficher la section Récompenses du menu",
   "waves.create.outcomes.showOutcomesDescription":
     "Affiche l’onglet Récompenses et les détails des récompenses sur les cartes du classement et des gagnants. Les récompenses restent applicables lorsqu’elles sont masquées.",
   "waves.create.rules.title": "Directives",
@@ -1003,8 +1007,6 @@ export const FR_FR_MESSAGES = {
   "waves.create.groups.members.openProfile":
     "Ouvrir le profil de {identity} dans un nouvel onglet",
   "waves.create.groups.members.criteria.metric.tdh": "TDH",
-  "waves.create.groups.members.criteria.metric.xtdh": "xTDH",
-  "waves.create.groups.members.criteria.metric.tdhAndXtdh": "TDH + xTDH",
   "waves.create.groups.members.criteria.metric.rep": "REP",
   "waves.create.groups.members.criteria.metric.nic": "NIC",
   "waves.create.groups.members.criteria.metric.level": "Niveau",
@@ -1046,14 +1048,6 @@ export const FR_FR_MESSAGES = {
     "{count} utilisateur explicitement exclu",
   "waves.create.groups.members.criteria.excluded.other":
     "{count} utilisateurs explicitement exclus",
-  "waves.create.groups.members.criteria.grant": "Attribution xTDH {grantId}",
-  "waves.create.groups.members.criteria.grant.collection":
-    "Attribution xTDH pour {collectionName}",
-  "waves.create.groups.members.criteria.grant.selected":
-    "Attribution xTDH sélectionnée",
-  "waves.create.groups.xtdhGrant.change": "Changer d’attribution",
-  "waves.create.groups.xtdhGrant.cancelChange": "Annuler la modification",
-  "waves.create.groups.xtdhGrant.remove": "Supprimer l’attribution",
   "waves.create.groups.validation.checking": "Vérification des accès…",
   "waves.create.groups.validation.unavailableTitle":
     "Impossible de vérifier les accès.",
@@ -1097,7 +1091,8 @@ export const FR_FR_MESSAGES = {
   "waves.create.voting.approveAdvancedSummary":
     "Limites, comportement et calendrier du vote",
   "waves.create.outcomes.rankAdvancedSummary": "Visibilité des récompenses",
-  "waves.create.outcomes.approveAdvancedSummary": "Limite du nombre de gagnants",
+  "waves.create.outcomes.approveAdvancedSummary":
+    "Limite du nombre de gagnants",
   "waves.create.drops.maxSimultaneousSubmissions.label":
     "Nombre maximal de soumissions simultanées",
   "waves.create.drops.maxSimultaneousSubmissions.description":

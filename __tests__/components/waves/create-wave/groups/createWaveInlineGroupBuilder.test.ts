@@ -117,7 +117,7 @@ describe("createWaveInlineGroupBuilder", () => {
     ).toBe("REP at least 5 and 2 explicitly included users");
   });
 
-  it("uses the grant collection name in the inline summary", () => {
+  it("hides grant data in an inactive rule", () => {
     const draft = createEmptyInlineGroupPayload();
     draft.group.is_beneficiary_of_grant_id =
       "1884c41e-d366-432f-a473-5f8e99dc61ab";
@@ -126,19 +126,18 @@ describe("createWaveInlineGroupBuilder", () => {
       getInlineGroupDraftSummary({
         draft,
         identityCount: 1,
-        beneficiaryGrantCollectionName: " Argonauts ",
       })
-    ).toBe("xTDH grant for Argonauts and 1 explicitly included user");
+    ).toBe("Inactive rule and 1 explicitly included user");
 
     expect(
       getInlineGroupDraftSummary({
         draft,
         identityCount: 0,
       })
-    ).toBe("Selected xTDH grant");
+    ).toBe("Inactive rule");
   });
 
-  it("keeps numbers and grant names with punctuation intact as separate criteria", () => {
+  it("separates the TDH limit from inactive criteria", () => {
     const draft = createEmptyInlineGroupPayload();
     draft.group.tdh.min = 1000;
     draft.group.is_beneficiary_of_grant_id = "grant-1";
@@ -146,16 +145,15 @@ describe("createWaveInlineGroupBuilder", () => {
     const summary = getInlineGroupDraftSummaryDetails({
       draft,
       identityCount: 2,
-      beneficiaryGrantCollectionName: "Art, Light and Life",
     });
 
     expect(summary.parts).toEqual([
       "TDH at least 1,000",
-      "xTDH grant for Art, Light and Life",
+      "Inactive rule",
       "2 explicitly included users",
     ]);
     expect(summary.text).toBe(
-      "TDH at least 1,000, xTDH grant for Art, Light and Life, and 2 explicitly included users"
+      "TDH at least 1,000, Inactive rule, and 2 explicitly included users"
     );
   });
 

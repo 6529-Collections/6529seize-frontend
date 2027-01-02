@@ -100,7 +100,6 @@ import { WAVE_RESULTS_PANEL_MESSAGES } from "@/i18n/namespaces/wave-results-pane
 import { WAVE_STREAM_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-stream-controls";
 import { WAVE_CHAIN_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-chain-settings";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
-import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
 import { TRANSFER_MESSAGES } from "@/i18n/namespaces/transfer";
 import { COMPETITION_MESSAGES } from "@/i18n/namespaces/competitions";
 import { PROFILE_CURATION_MESSAGES } from "@/i18n/namespaces/profile-curation";
@@ -235,7 +234,6 @@ export const EN_US_MESSAGES = {
   ...WAVE_STREAM_CONTROLS_MESSAGES,
   ...WAVE_CHAIN_SETTINGS_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
-  ...XTDH_RECORD_MESSAGES,
   ...TRANSFER_MESSAGES,
   ...COMPETITION_MESSAGES,
   ...PROFILE_CURATION_MESSAGES,

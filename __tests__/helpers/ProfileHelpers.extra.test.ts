@@ -153,7 +153,7 @@ describe("profileAndConsolidationsToProfileMin", () => {
     ).toBeNull();
   });
 
-  it("maps fields correctly", () => {
+  it("keeps TDH and ignores archived profile balances", () => {
     const profile = {
       id: "1",
       handle: "user",
@@ -163,6 +163,8 @@ describe("profileAndConsolidationsToProfileMin", () => {
       cic: 1,
       rep: 2,
       tdh: 3,
+      xtdh: 5000,
+      xtdh_rate: 16,
       level: 4,
       primary_wallet: "0x1",
     } as any;
@@ -178,8 +180,8 @@ describe("profileAndConsolidationsToProfileMin", () => {
       rep: 2,
       tdh: 3,
       tdh_rate: undefined,
-      xtdh: undefined,
-      xtdh_rate: undefined,
+      xtdh: 0,
+      xtdh_rate: 0,
       level: 4,
       archived: false,
       primary_address: "0x1",

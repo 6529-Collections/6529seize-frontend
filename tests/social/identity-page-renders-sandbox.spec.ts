@@ -2777,7 +2777,7 @@ test.describe("Single-column profile header", () => {
     deviceScaleFactor: 1,
   });
 
-  async function prepareOwnerWithRecord(
+  async function prepareOwnerProfile(
     page: Page,
     context: BrowserContext,
     baseURL: string | undefined,
@@ -2787,19 +2787,16 @@ test.describe("Single-column profile header", () => {
     await routeAppKitHostedReads(page);
     await routeIdentityPageApi(page, baseURL);
     await routeIdentityPageGateway(page, [], gateway);
-    await page.route("**/xtdh/stats/**", (route) =>
-      route.fulfill({ json: { xtdh: 30 } })
-    );
     await hideNextDevOverlay(context);
     return checkPage;
   }
 
-  test("pending actions appear before the xTDH record on the owner's profile", async ({
+  test("pending actions appear before the tabs on the owner's profile", async ({
     page,
     context,
     baseURL,
   }) => {
-    const checkPage = await prepareOwnerWithRecord(
+    const checkPage = await prepareOwnerProfile(
       page,
       context,
       baseURL,
@@ -2815,13 +2812,10 @@ test.describe("Single-column profile header", () => {
     const notice = main.getByTestId("xtdh-record-notice");
     const tabs = main.getByRole("navigation", { name: "Identity sections" });
     await expect(actions).toBeVisible();
-    await expect(notice).toBeVisible();
+    await expect(notice).toHaveCount(0);
     const rows = actions.getByRole("listitem");
     const amount = actions.getByText("250.00", { exact: true });
     const instruction = actions.getByText("Approve it in the validator app");
-    const download = notice.getByRole("button", {
-      name: "Download my xTDH record",
-    });
     await expect(rows).toHaveCount(2);
     await expect(actions.getByRole("heading")).toContainText("2");
     await expect(amount).toHaveCSS("font-weight", "600");
@@ -2831,33 +2825,18 @@ test.describe("Single-column profile header", () => {
         "nowrap"
       );
     }
-    await expect(notice).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(download).toHaveCSS(
-      "background-color",
-      "rgba(255, 255, 255, 0.04)"
-    );
     for (const width of [320, 390, 639, 640, 768, 1440]) {
       await page.setViewportSize({ width, height: 1280 });
-      const [pending, record, navigation, button, title, action] =
-        await Promise.all(
-          [actions, notice, tabs, download, amount, instruction].map((item) =>
-            item.boundingBox()
-          )
-        );
-      expect(record!.y - pending!.y - pending!.height).toBeCloseTo(12, 0);
-      expect(record!.y + record!.height).toBeLessThan(navigation!.y);
-      expect(button!.height).toBeGreaterThanOrEqual(width < 640 ? 44 : 36);
+      const [pending, navigation, title, action] = await Promise.all(
+        [actions, tabs, amount, instruction].map((item) => item.boundingBox())
+      );
+      expect(pending!.y + pending!.height).toBeLessThanOrEqual(navigation!.y);
       if (width < 640) {
-        expect(button!.width).toBeCloseTo(record!.width - 34, 0);
         expect(action!.y).toBeGreaterThan(title!.y + title!.height);
         expect(action!.x).toBeCloseTo(pending!.x + 17, 0);
       } else {
         expect(action!.x + action!.width).toBeCloseTo(
           pending!.x + pending!.width - 17,
-          0
-        );
-        expect(button!.x + button!.width).toBeCloseTo(
-          record!.x + record!.width - 17,
           0
         );
       }
@@ -2871,7 +2850,7 @@ test.describe("Single-column profile header", () => {
     context,
     baseURL,
   }) => {
-    const checkPage = await prepareOwnerWithRecord(page, context, baseURL);
+    const checkPage = await prepareOwnerProfile(page, context, baseURL);
     await seedSession(context, north.primary);
     await page.goto(`/${north.handle}`, { timeout: 180_000 });
     await settle(page);
@@ -2899,14 +2878,14 @@ test.describe("Single-column profile header", () => {
       await expect(
         main.getByRole("link", { name: "Preferences" })
       ).toBeVisible();
-      await expect(notice).toBeVisible();
+      await expect(notice).toHaveCount(0);
       await expect(following).toBeVisible();
       await expect(statDetails(page).tdh.getByRole("link")).toHaveCSS(
         "font-size",
         "16px"
       );
-      const [links, grid, first, second, panel, record] = await Promise.all(
-        [details, stats, followers, following, level, notice].map((item) =>
+      const [links, grid, first, second, panel] = await Promise.all(
+        [details, stats, followers, following, level].map((item) =>
           item.boundingBox()
         )
       );
@@ -2914,7 +2893,6 @@ test.describe("Single-column profile header", () => {
       expect(second!.x).toBeCloseTo(first!.x, 0);
       expect(second!.y).toBeCloseTo(first!.y + first!.height, 0);
       expect(panel!.y - grid!.y - grid!.height).toBeCloseTo(34, 0);
-      expect(record!.y).toBeGreaterThan(panel!.y + panel!.height);
       await expectNoHorizontalOverflow(page);
       await page.screenshot({
         path: path.join(RENDER_DIR, `profile-tablet-${width}.png`),
@@ -2924,12 +2902,12 @@ test.describe("Single-column profile header", () => {
     checkPage();
   });
 
-  test("groups the owner's numbers and keeps the xTDH notice above the tabs", async ({
+  test("groups the owner's numbers and omits the retired download", async ({
     page,
     context,
     baseURL,
   }) => {
-    const checkPage = await prepareOwnerWithRecord(page, context, baseURL);
+    const checkPage = await prepareOwnerProfile(page, context, baseURL);
     await seedSession(context, quiet.wallets[0]!, quiet);
     await page.goto(`/${quiet.handle}`, { timeout: 180_000 });
     await settle(page);
@@ -2938,14 +2916,8 @@ test.describe("Single-column profile header", () => {
     const level = page.getByRole("main").locator("[data-profile-level]");
     const notice = main.getByTestId("xtdh-record-notice");
     const tabs = main.getByRole("navigation", { name: "Identity sections" });
-    await expect(
-      main.getByTestId("xtdh-record-notice").locator(":scope > svg")
-    ).toHaveCount(0);
-    const download = notice.getByRole("button", {
-      name: "Download my xTDH record",
-    });
-    await expect(download).toBeVisible();
-    await expect(download).toHaveCSS("min-height", "44px");
+    await expect(notice).toHaveCount(0);
+    await expect(main).not.toContainText(/xtdh/i);
     await expect(stats).toContainText(/TDH.*Rep.*NIC.*Followers.*Following/);
     await expect(statDetails(page).tdh).toContainText("+2,104 on Thu 10 Dec");
     await expect(statDetails(page).rep).toContainText("from 64 raters");
@@ -2976,22 +2948,20 @@ test.describe("Single-column profile header", () => {
       0
     );
     await expect(level).not.toContainText("+2,104");
-    const [banner, picture, heading, grid, summary, box, row] =
-      await Promise.all(
-        [
-          page.getByRole("main").locator("[data-profile-banner]"),
-          page.getByRole("main").locator("[data-profile-avatar]"),
-          page.getByRole("main").locator("#profile-heading"),
-          stats,
-          level,
-          notice,
-          tabs,
-        ].map(async (locator) => {
-          const bounds = await locator.boundingBox();
-          if (!bounds) throw new Error("Missing profile header element");
-          return bounds;
-        })
-      );
+    const [banner, picture, heading, grid, summary, row] = await Promise.all(
+      [
+        page.getByRole("main").locator("[data-profile-banner]"),
+        page.getByRole("main").locator("[data-profile-avatar]"),
+        page.getByRole("main").locator("#profile-heading"),
+        stats,
+        level,
+        tabs,
+      ].map(async (locator) => {
+        const bounds = await locator.boundingBox();
+        if (!bounds) throw new Error("Missing profile header element");
+        return bounds;
+      })
+    );
     expect(banner!.height).toBe(112);
     expect(picture!.height).toBe(89);
     expect(picture!.y + picture!.height / 2).toBe(banner!.y + banner!.height);
@@ -3009,18 +2979,13 @@ test.describe("Single-column profile header", () => {
       level.getByRole("button", { name: "Compare levels" })
     ).toBeVisible();
     expect(await level.evaluate((el) => el.scrollWidth)).toBe(summary!.width);
-    expect(box!.y - summary!.y - summary!.height).toBe(12);
-    expect(box!.height).toBe(140);
-    expect(row!.y - box!.y - box!.height).toBe(16);
-    // Measure the rest of the header independently of the card and install prompt.
-    expect(row!.y - banner!.y - summary!.height).toBeCloseTo(573.5, 0);
+    expect(row!.y).toBeGreaterThanOrEqual(summary!.y + summary!.height);
     if (context.browser()?.browserType().name() === "chromium") {
       const y = summary!.y + summary!.height / 2;
       await swipeLevelCard(page, y, 300, 58);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       expect(await level.boundingBox()).toEqual(summary);
       expect(await level.evaluate((el) => el.scrollLeft)).toBe(0);
-      expect(await notice.boundingBox()).toEqual(box);
       expect(await tabs.boundingBox()).toEqual(row);
     }
     await expectNoHorizontalOverflow(page);

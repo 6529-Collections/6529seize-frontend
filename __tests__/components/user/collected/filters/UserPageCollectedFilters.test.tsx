@@ -20,25 +20,6 @@ jest.mock("@/components/nft-transfer/TransferToggle", () => {
   };
 });
 
-jest.mock("@/components/utils/select/CommonSelect", () => {
-  return {
-    __esModule: true,
-    default: function MockCommonSelect({
-      activeItem,
-      setSelected,
-      filterLabel,
-    }: any) {
-      return (
-        <div data-testid="common-select">
-          <button onClick={() => setSelected("NETWORK")}>
-            {filterLabel}: {activeItem}
-          </button>
-        </div>
-      );
-    },
-  };
-});
-
 jest.mock(
   "@/components/user/collected/filters/UserPageCollectedFiltersNativeDropdown",
   () => {
@@ -50,25 +31,6 @@ jest.mock(
         <div data-testid="collection-filter">
           <button onClick={() => setSelected(CollectedCollectionType.MEMES)}>
             Collection Filter
-          </button>
-          Current: {selected || "none"}
-        </div>
-      );
-    };
-  }
-);
-
-jest.mock(
-  "@/components/user/collected/filters/UserPageCollectedFiltersNetworkCollection",
-  () => {
-    return function MockUserPageCollectedFiltersNetworkCollection({
-      selected,
-      setSelected,
-    }: any) {
-      return (
-        <div data-testid="network-collection">
-          <button onClick={() => setSelected("some-collection")}>
-            Network Collection
           </button>
           Current: {selected || "none"}
         </div>
@@ -253,7 +215,6 @@ describe("UserPageCollectedFilters", () => {
     setSortBy: jest.fn(),
     setSeized: jest.fn(),
     setSzn: jest.fn(),
-    setSubcollection: jest.fn(),
     showTransfer: false,
   };
 
@@ -339,23 +300,6 @@ describe("UserPageCollectedFilters", () => {
 
     expect(screen.queryByTestId("seized-filter")).not.toBeInTheDocument();
     expect(screen.queryByTestId("szn-filter")).not.toBeInTheDocument();
-  });
-
-  it("hides the sort filter in the Network view", () => {
-    render(
-      <UserPageCollectedFilters
-        profile={mockProfile}
-        filters={{
-          ...mockFilters,
-          collection: CollectedCollectionType.NETWORK,
-        }}
-        containerRef={mockContainerRef}
-        {...mockSetters}
-      />
-    );
-
-    expect(screen.getByTestId("network-collection")).toBeInTheDocument();
-    expect(screen.queryByTestId("sort-by-filter")).not.toBeInTheDocument();
   });
 
   it("calls setSortBy when sort filter is used", () => {

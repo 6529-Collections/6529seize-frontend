@@ -3550,51 +3550,6 @@
       "source_refs": ["ops/docs/network/feature-network-levels.md"]
     },
     {
-      "id": "network.xtdh",
-      "kind": "glossary",
-      "title": "xTDH",
-      "aliases": [
-        "xtdh",
-        "x tdh",
-        "extended tdh",
-        "xtdh overview",
-        "xtdh formulas",
-        "xtdh formulas overview",
-        "what is xtdh",
-        "what is x tdh",
-        "xtdh grants",
-        "xTDH grants"
-      ],
-      "keywords": [
-        "xtdh",
-        "tdh",
-        "extension",
-        "external",
-        "eligible",
-        "erc721",
-        "coefficient",
-        "grants",
-        "received",
-        "granted",
-        "produced",
-        "allocation",
-        "tokens",
-        "collections",
-        "network",
-        "profile",
-        "removed"
-      ],
-      "facts": [
-        "xTDH was an extension of TDH that let TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
-        "The xTDH Overview page at /network/xtdh, which explained the xTDH formulas, was removed. Old /network/xtdh links redirect permanently to /network/tdh.",
-        "No page on the site shows live network-wide xTDH allocations, and no page creates, stops or revokes xTDH grants. The identity page has no xTDH tab."
-      ],
-      "canonical_path": "/network/tdh",
-      "related_paths": ["/network"],
-      "tags": ["network", "xtdh", "glossary"],
-      "source_refs": ["config/nextConfig.ts"]
-    },
-    {
       "id": "network.health",
       "kind": "route",
       "title": "Network health dashboard",
@@ -4079,7 +4034,7 @@
         "For a Network wave, choose an existing public Network group under Who can access this wave to limit who can open it on 6529.io. Subwaves require parent access too. A restricted parent and a new subwave must follow the same group's current rules. The app checks each selected access, chat and admin group before upload and signing, even without a parent. Review changed groups before trying again. A fixed or unknown parent group version blocks creation. If the parent switches groups later, review the subwave separately. Its own group controls access if the link fails. To limit only posting in a top-level wave, leave access at Everyone and choose Who can chat under Customize other permissions. Joining adds a subscription without granting group access. Group rules, wave description and media are public. Messages are not encrypted.",
         "Where inline group creation is available, each Access row offers one Edit action with a pencil icon. On desktop, Edit opens Identities alongside the rule choices. On smaller screens and touch devices, Edit opens a vertical category list; selecting a category opens its fields, and Back returns to the list without discarding the draft. Explicitly included and excluded identities remain supported, and Next or Review wave stays disabled until the pending replacement is saved or cancelled. Clicking elsewhere in the Create Wave modal keeps the open criteria editor and its draft available; cancelling is not needed to return to the filters. Cancel sits at the far right above the criteria and discards the pending edit. Inside a mobile category, Back and Cancel share one row: Back returns to the categories; Cancel discards the pending edit.",
         "The inline criteria editor includes a Hide criteria and members switch. Its tooltip explains that the criteria and member list remain visible to group members but are hidden from everyone else. The switch starts off for a new inline group, preserves the setting copied from the current assignment, and applies the current setting when Save changes is selected.",
-        "New groups count TDH alone. If a saved group uses xTDH, choose Count TDH alone for its limit or Remove grant rule for its grant before saving changes.",
+        "All group thresholds count TDH alone. A retired grant cannot qualify a member.",
         "The inline Identities editor can add either included or excluded identities through profile search, an authenticated EMMA allowlist, or a dragged or selected CSV file. Included and Excluded show Find an identity to include or Find an identity to exclude above the Search identities to include... or Search identities to exclude... input, respectively. Both tabs omit the empty-selection sentence, empty allowlist or file messages, and zero-total line. Included and Excluded omit the duplicate combined identity count and retain the bottom criteria summary; selected-source counts, errors, limits, and creator warnings remain. Neither Included nor Excluded shows No allowlist added. or No CSV file added. when its import sections are empty. On phones and touch tablets, direct identity selection, EMMA, and CSV file appear in distinct stacked sections. The allowlist search and file upload are always visible. Selected source names, imported counts, loading states, errors, retry, and removal remain available. Desktop keeps its existing two-column import layout. Source wallets are normalized and deduplicated, source choices persist while the group remains an unsaved draft, and the latest include or exclude action wins when the same wallet appears on both sides.",
         "Inline group identity search ranks exact, prefix, and substring profile-handle matches before ENS-only matches, then orders each match group by profile level, highest first.",
         "An empty access, drop, vote, or chat scope is labeled Everyone outside editing. Create Wave uses the same concise criteria copy as Network Filter: editing hides the default Everyone summary and the Before editing and After editing captions. Selected saved-group details and the proposed criteria remain available. An incomplete draft shows the shared readiness information tooltip beside its summary. On mobile, the criteria summary is a filled card after the editor content and scrolls with the Create Wave form.",
@@ -5088,7 +5043,7 @@
         "Ending a decision does not change chat access. On an open Network wave with chat enabled, use a browser wallet as controller or admin group member. In Configuration, open the Chat access gear and choose Use admin group if the visible admin group differs from the chat group. Confirm the group and sign. Compatible Desktop builds can forward this change to a browser wallet. Check both groups, the reviewed version and the maximum fee. Use 6529.io directly if Desktop cannot confirm the change.",
         "Starting a new chat post requires wave visibility and membership in the selected group, including for the controller. If nonmembers must not reply either, separately turn off Anyone who can see this wave can reply. Collapsing replies only changes their display. If Admins later changes to another group, review Chat access again.",
         "The editor checks the saved group before signing. A snapshot of NFT holders cannot enforce live ownership. Keep the restriction in place if current ownership is required.",
-        "On desktop and tablets using the narrow information sidebar, Configuration access editing opens in a separate modal on Identities with Save changes and Hide criteria and members in its footer. On phones, it opens on the criteria list. The Identities screen contains Included/Excluded tabs, search, Include me, EMMA, CSV, and the unique identity count, followed by After editing and the privacy toggle. Save changes stays at the bottom. Back returns to the criteria list, where the helper, Visibility shortcut, and Before editing summary remain. Configuration retains its comparison captions; Create Wave uses the simplified Network Filter copy. Wave access editors do not offer Choose group. It preloads the row's rules, included and excluded identities, NFT and grant requirements, and criteria/member privacy setting.",
+        "On desktop and tablets using the narrow information sidebar, Configuration access editing opens in a separate modal on Identities with Save changes and Hide criteria and members in its footer. On phones, it opens on the criteria list. The Identities screen contains Included/Excluded tabs, search, Include me, EMMA, CSV, and the unique identity count, followed by After editing and the privacy toggle. Save changes stays at the bottom. Back returns to the criteria list, where the helper, Visibility shortcut, and Before editing summary remain. Configuration retains its comparison captions; Create Wave uses the simplified Network Filter copy. Wave access editors do not offer Choose group. It preloads the row's rules, included and excluded identities, NFT requirements, and criteria/member privacy setting. Inactive rules cannot grant access.",
         "A public access row starts a new criteria draft with the editor's primary wallet explicitly included by default; Include me can be turned off from Identities.",
         "An already restricted row keeps its saved included and excluded identities and does not add the editor automatically.",
         "Included and Excluded use segmented tabs across Create Wave, Edit access, and Network Filter. Saved wallets resolve to profile pictures and handles, with ENS or a shortened wallet address for wallets without profiles. Each saved wallet remains independently removable and is labelled to distinguish multiple wallets belonging to one profile. Long lists show 20 wallets per page. Loading or failed lookups do not block editing or saving; Retry profile lookup retries a failed lookup.",
@@ -5468,14 +5423,13 @@
         "filters",
         "network",
         "profile",
-        "xtdh",
-        "grant"
+        "TDH"
       ],
       "facts": [
         "Inline group creators define group details and membership rules inside the workflow where the group is needed.",
         "For selected internal NFTs such as Memes, Meme Lab, Gradients, and NextGen, group creators can require members to own any selected token or all selected tokens.",
-        "New groups cannot require xTDH grants or count xTDH toward a limit. Saved groups keep those rules until you explicitly change them.",
-        "Before saving an edited draft, switch any xTDH limit to TDH and remove any grant requirement. Check who qualifies before confirming.",
+        "Saved groups apply their thresholds to TDH alone.",
+        "Remove inactive rules before saving a draft. Review the membership list first.",
         "Group creation requires the relevant connected profile permissions; there is no standalone Network Groups create or edit mode.",
         "Groups can be used later in workflows such as wave access or participation settings.",
         "Include and exclude identity search ranks exact, prefix, and substring profile-handle matches before ENS-only matches, then orders each match group by profile level, highest first.",
@@ -5514,7 +5468,6 @@
         "REP",
         "NIC",
         "CIC",
-        "xTDH",
         "preview"
       ],
       "facts": [
@@ -5524,7 +5477,7 @@
         "Level bounds include the named Levels. Maximum Level 1 includes Level 1 and stops before Level 2. There is no top level, so a Level bound can be above 100.",
         "REP and NIC bounds include both endpoints, and missing rating totals count as zero. NIC is the group-editor label for CIC rating values.",
         "A rating rule filtered by identity or REP category, or using ratings sent, requires a nonzero matching total when neither bound is set. Ratings that cancel each other to zero do not satisfy that unbounded filtered rule.",
-        "In saved groups with an xTDH rule, fractional xTDH rounds down before comparison, including its contribution to combined TDH and xTDH criteria. For example, 12.9 xTDH contributes 12 to the eligibility calculation.",
+        "The group checks the minimum and maximum against TDH. A retired grant cannot qualify anyone. Explicit inclusions and exclusions still apply.",
         "View members on an unsaved draft applies the same membership rules as saved member lists. Profile, rating, and ownership changes can change membership over time.",
         "A saved group marked invisible has no eligible members, including explicitly included identities. This differs from Hide criteria and members, which controls who can inspect group details."
       ],
@@ -7786,8 +7739,8 @@
         "On mobile, both Overview and both Memes Breakdown By Season sections in Details start closed; tap their titles to open the tables. Desktop starts with these sections open.",
         "Wallet Activity, Distributions, and TDH History use compact pills below 768px and segmented tabs on wider screens. Labels stay on one line and scroll horizontally when needed. The selected tab stays visible, including when opened from a deep link.",
         "Details table text stays on one line; tables scroll horizontally when their columns do not fit, including Boost Breakdown. The first label column of wide holdings and activity overview tables stays visible while scrolling.",
-        "Native view covers The Memes, Gradients, NextGen, and Meme Lab holdings; Network view covers token holdings by contract.",
-        "When filters return no artwork, Clear filters returns to page 1 with all addresses and collections in the current Native or Network view, preserving sorting and Details selections. Empty filtered results do not prove that the profile has no holdings.",
+        "Collected shows holdings from The Memes, Gradients, NextGen, and Meme Lab.",
+        "When filters return no artwork, Clear filters returns to page 1 with all addresses and collections, preserving sorting and Details selections. Empty filtered results do not prove that the profile has no holdings.",
         "In the native app, The Memes, Gradients, NextGen, and Meme Lab tokens opened from a profile's Collected tab use the app-header Back chevron to restore the same profile filters, page, and opened card while retaining the detail page's collection link; mobile web shows an in-page return action, desktop uses browser Back, and direct token visits do not show a false return action, while NextGen can separately offer the current owner's holdings when available.",
         "Use collection route records for collection-level browsing and profile collected for a user's holdings."
       ],
@@ -9161,7 +9114,7 @@
         "Filter opens Filter Network with seven criteria. Choose Identities, Level, TDH, NIC, Rep, Required NFTs, or Collection Access. Desktop keeps a left-side list with Identities open first. Phones and touch tablets open a vertical list; scroll down to reach the remaining rows. Selecting a row opens only its editor. Back returns to the list with the draft preserved and focus restored to the selected row. Configured rows have a checkmark. Close dismisses either step. The mobile sheet uses the available screen height, keeps its height between criteria, and keeps only Create and use new group in a fixed bottom action area. Editors and EMMA allow-list results scroll above the keyboard. The mobile criteria summary scrolls with the content rather than taking space from the editor while typing.",
         "The summary shows selected criteria as separate tags and View members for valid criteria. On mobile, the summary is a filled card at the end of the category list or editor content. Its tags, member count, and View members scroll together, and long tag lists expand with the card. Only the create action stays fixed at the bottom. Desktop keeps the summary beside the action and scrolls long tag lists within the summary. An incomplete draft keeps the create action disabled; select the information button beside the summary to read Not ready yet. and its guidance. The untouched filter does not open with a warning message. When a group is selected, its criteria, member count, and View members appear at the top. On mobile this summary is in the list step, reached with Back from an editor. Without a selected group, the sheet starts directly with the criteria list. The filter does not show Before editing or After editing labels. Create and use new group saves the criteria as a new group and immediately applies it to the Network member list. Clear selected group above the results clears the scope.",
         "In Identities > Included, search directly to add identities or use Include me, an EMMA allowlist, or a CSV file. Find an identity to include appears above the Search identities to include... input. Excluded shows Find an identity to exclude above the Search identities to exclude... input. Both tabs omit the empty-selection sentence and empty import messages. Included and Excluded omit the duplicate combined identity count and retain the bottom criteria summary. Individual import counts, file names, limit warnings, and errors remain visible. Neither Included nor Excluded shows No allowlist added. or No CSV file added. when its import sections are empty. On phones and touch tablets, direct identity selection, EMMA, and CSV file appear in distinct stacked sections. The allowlist search and file upload are always visible. Selected source names, imported counts, loading states, errors, retry, and removal remain available. Desktop keeps its existing two-column import layout.",
-        "New groups count TDH alone. If a saved group uses xTDH, choose Count TDH alone for its limit or Remove grant rule for its grant before saving changes.",
+        "All group thresholds count TDH alone. A retired grant cannot qualify a member.",
         "When a group is already active, reopening the filter prefills its criteria and identity lists. Saving edits creates a new group without mutating the original.",
         "The Network page shows the selected group's criteria as chips above the member list. Signed-in users with active criteria can use REP everyone matching criteria or NIC everyone matching criteria below the chips to grant credits to every matching member.",
         "Criteria-matched bulk REP requires an amount and category; bulk NIC requires an amount. The actions are hidden when criteria are empty, loading, unavailable, or the viewer is signed out.",

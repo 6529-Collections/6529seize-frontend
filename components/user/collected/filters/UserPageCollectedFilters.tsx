@@ -5,8 +5,6 @@ import IconButton from "@/components/utils/button/IconButton";
 import TransferToggle from "@/components/nft-transfer/TransferToggle";
 import UserAddressesSelectDropdown from "@/components/user/utils/addresses-select/UserAddressesSelectDropdown";
 import DropdownToolbar from "@/components/utils/select/dropdown/DropdownToolbar";
-import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
-import CommonSelect from "@/components/utils/select/CommonSelect";
 import type { CollectionSeized, CollectionSort } from "@/entities/IProfile";
 import { CollectedCollectionType } from "@/entities/IProfile";
 import type { MemeSeason } from "@/entities/ISeason";
@@ -22,15 +20,9 @@ import type { ProfileCollectedFilters } from "../UserPageCollected";
 import { getCollectedFilterMessage } from "./user-page-collected-filter-labels";
 import { COLLECTED_COLLECTIONS_META } from "./user-page-collected-filters.helpers";
 import UserPageCollectedFiltersNativeDropdown from "./UserPageCollectedFiltersNativeDropdown";
-import UserPageCollectedFiltersNetworkCollection from "./UserPageCollectedFiltersNetworkCollection";
 import UserPageCollectedFiltersSeized from "./UserPageCollectedFiltersSeized";
 import UserPageCollectedFiltersSortBy from "./UserPageCollectedFiltersSortBy";
 import UserPageCollectedFiltersSzn from "./UserPageCollectedFiltersSzn";
-
-enum MainTab {
-  NATIVE = "NATIVE",
-  NETWORK = "NETWORK",
-}
 
 export default function UserPageCollectedFilters({
   profile,
@@ -40,7 +32,6 @@ export default function UserPageCollectedFilters({
   setSortBy,
   setSeized,
   setSzn,
-  setSubcollection,
   showTransfer,
   onAddressChange,
 }: {
@@ -51,7 +42,6 @@ export default function UserPageCollectedFilters({
   readonly setSortBy: (sortBy: CollectionSort) => void;
   readonly setSeized: (seized: CollectionSeized | null) => void;
   readonly setSzn: (szn: MemeSeason | null) => void;
-  readonly setSubcollection: (subcollection: string | null) => void;
   readonly showTransfer: boolean;
   readonly onAddressChange?: (() => void) | undefined;
 }) {
@@ -128,34 +118,6 @@ export default function UserPageCollectedFilters({
     collection === null ||
     COLLECTED_COLLECTIONS_META[collection].filters.sort.length > 0;
 
-  const activeMainTab =
-    filters.collection === CollectedCollectionType.NETWORK
-      ? MainTab.NETWORK
-      : MainTab.NATIVE;
-
-  const mainTabItems: CommonSelectItem<MainTab>[] = [
-    {
-      label: getCollectedFilterMessage("user.collected.filters.view.native"),
-      value: MainTab.NATIVE,
-      key: MainTab.NATIVE,
-    },
-    {
-      label: getCollectedFilterMessage("user.collected.filters.view.network"),
-      value: MainTab.NETWORK,
-      key: MainTab.NETWORK,
-    },
-  ];
-
-  const handleMainTabChange = (tab: MainTab) => {
-    if (tab === MainTab.NATIVE) {
-      if (activeMainTab !== MainTab.NATIVE) {
-        setCollection(null); // Default to All when switching to Native
-      }
-    } else {
-      setCollection(CollectedCollectionType.NETWORK);
-    }
-  };
-
   return (
     <DropdownToolbar
       variant="compact"
@@ -172,34 +134,10 @@ export default function UserPageCollectedFilters({
           <div className="tw-nowrap tw-flex tw-flex-shrink-0 tw-items-center tw-gap-x-2 lg:tw-gap-x-3">
             {showTransfer && <TransferToggle />}
 
-            <CommonSelect
-              items={mainTabItems}
-              activeItem={activeMainTab}
-              setSelected={handleMainTabChange}
-              filterLabel={getCollectedFilterMessage(
-                "user.collected.filters.view"
-              )}
-              size="sm"
-              variant="filter"
-              tabsVariant="connected"
-              connectedSize="sm"
-              fill={false}
+            <UserPageCollectedFiltersNativeDropdown
+              selected={filters.collection}
+              setSelected={setCollection}
             />
-
-            {activeMainTab === MainTab.NATIVE && (
-              <UserPageCollectedFiltersNativeDropdown
-                selected={filters.collection}
-                setSelected={setCollection}
-              />
-            )}
-
-            {activeMainTab === MainTab.NETWORK && (
-              <UserPageCollectedFiltersNetworkCollection
-                identity={filters.handleOrWallet}
-                selected={filters.subcollection}
-                setSelected={setSubcollection}
-              />
-            )}
 
             {getShowSort(filters.collection) && (
               <UserPageCollectedFiltersSortBy
@@ -225,15 +163,13 @@ export default function UserPageCollectedFilters({
             )}
           </div>
           <div className="tw-flex-shrink-0">
-            {filters.collection !== CollectedCollectionType.NETWORK && (
-              <UserAddressesSelectDropdown
-                wallets={profile.wallets ?? []}
-                variant="filter"
-                containerRef={containerRef}
-                onActiveAddress={() => undefined}
-                onAddressChange={onAddressChange}
-              />
-            )}
+            <UserAddressesSelectDropdown
+              wallets={profile.wallets ?? []}
+              variant="filter"
+              containerRef={containerRef}
+              onActiveAddress={() => undefined}
+              onAddressChange={onAddressChange}
+            />
           </div>
         </div>
       </div>

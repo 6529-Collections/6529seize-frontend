@@ -47,15 +47,15 @@ export class ApiWalletOwnerBalance {
     */
     'boosted_tdh_rank': number | null;
     /**
-    * Null when the holder has no TDH record.
+    * Unavailable without a full chain breakdown by wallet and collection.
     */
     'boosted_memes_tdh_rank': number | null;
     /**
-    * Null when the holder has no TDH record.
+    * Unavailable without a full chain breakdown by wallet and collection.
     */
     'boosted_gradients_tdh_rank': number | null;
     /**
-    * Null when the holder has no TDH record.
+    * Unavailable without a full chain breakdown by wallet and collection.
     */
     'boosted_nextgen_tdh_rank': number | null;
 

@@ -14,7 +14,6 @@ const outputPath = path.join(repoRoot, "public", "help-index.json");
 const MIN_HELP_RECORDS = 25;
 const REQUIRED_RECORD_IDS = [
   "network.tdh",
-  "network.xtdh",
   "waves.create.entrypoint.sidebar",
   "waves.create.flow",
   "waves.direct-messages",

@@ -16,6 +16,7 @@ import {
   useNetworkGroup,
 } from "./networkGroupContext";
 import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import Button from "@/components/utils/button/Button";
 import MobileWrapperDialogBackButton from "@/components/mobile-wrapper-dialog/MobileWrapperDialogBackButton";
@@ -25,7 +26,6 @@ import {
   CREATE_WAVE_INLINE_GROUP_MORE_RULES,
   CreateWaveInlineGroupRuleType,
   getInlineGroupConfiguredRules,
-  hasRetiredGroupRule,
 } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-create";
@@ -39,7 +39,8 @@ const RULE_LABELS: Record<CreateWaveInlineGroupRuleType, MessageKey> = {
   [CreateWaveInlineGroupRuleType.NFTS]: "network.groupFilter.nfts",
   [CreateWaveInlineGroupRuleType.COLLECTIONS]:
     "network.groupFilter.collections",
-  [CreateWaveInlineGroupRuleType.XTDH_GRANT]: "network.groupFilter.xtdhGrant",
+  [CreateWaveInlineGroupRuleType.XTDH_GRANT]:
+    "network.groupFilter.inactiveRule",
 };
 
 export type GroupCriteriaView = CreateWaveInlineGroupRuleType | "identities";
@@ -257,12 +258,22 @@ export default function GroupCriteriaEditor({
         Boolean(mobileActions) && (
           <div className="tw-mb-3 tw-flex tw-justify-end">{mobileActions}</div>
         )}
-      {hasRetiredGroupRule(draft) && (
+      {(draft.group.tdh.min !== null || draft.group.tdh.max !== null) &&
+        draft.group.tdh.inclusion_strategy !==
+          ApiGroupTdhInclusionStrategy.Tdh && (
+          <p
+            role="status"
+            className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300"
+          >
+            {t(locale, "network.groupFilter.confirmLimit")}
+          </p>
+        )}
+      {draft.group.is_beneficiary_of_grant_id && (
         <p
           role="status"
           className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300"
         >
-          {t(locale, "network.groupFilter.retiredRules")}
+          {t(locale, "network.groupFilter.inactiveHint")}
         </p>
       )}
       <fieldset disabled={disabled} className={fieldsClassName}>

@@ -4,7 +4,6 @@ import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
-import { useXtdhGrantQuery } from "@/hooks/useXtdhGrantQuery";
 import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { isChainGroupNamePending } from "@/lib/waves-move/chainGroupName";
@@ -48,15 +47,6 @@ export function useCreateWaveGroupInlinePanelViewState({
   readonly selectedGroupExcludedWallets: readonly string[] | undefined;
 }) {
   const locale = useBrowserLocale();
-  const normalizedBeneficiaryGrantId =
-    builder.draft.group.is_beneficiary_of_grant_id?.trim() ?? "";
-  const beneficiaryGrantId = normalizedBeneficiaryGrantId.length
-    ? normalizedBeneficiaryGrantId
-    : null;
-  const { grant: beneficiaryGrant } = useXtdhGrantQuery({
-    grantId: beneficiaryGrantId,
-    enabled: beneficiaryGrantId !== null,
-  });
   const identityLabels = useGroupCriteriaIdentityLabels(builder.draft.group);
   const displayedBuilder = getDisplayedBuilder({
     builder,
@@ -67,17 +57,10 @@ export function useCreateWaveGroupInlinePanelViewState({
       getInlineGroupDraftSummaryDetails({
         draft: builder.draft,
         identityCount: builder.draft.group.identity_addresses?.length ?? 0,
-        beneficiaryGrantCollectionName:
-          beneficiaryGrant?.target_collection_name,
         identityLabels,
         locale,
       }),
-    [
-      beneficiaryGrant?.target_collection_name,
-      builder.draft,
-      identityLabels,
-      locale,
-    ]
+    [builder.draft, identityLabels, locale]
   );
   const isDraftValid =
     validateGroupPayload(builder.draft).valid &&

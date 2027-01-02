@@ -59,7 +59,6 @@ export const EN_GB_MESSAGES = {
   "network.groupFilter.rep": "Rep",
   "network.groupFilter.nfts": "Required NFTs",
   "network.groupFilter.collections": "Collection Access",
-  "network.groupFilter.xtdhGrant": "xTDH Grant",
   ...EN_SUBMISSION_DISCOVERY_MESSAGES,
   ...EN_DROP_REQUIREMENT_MESSAGES,
   ...ukCountMessages(EN_US_DROP_METADATA_MESSAGES),
@@ -989,8 +988,6 @@ export const EN_GB_MESSAGES = {
   "waves.create.groups.members.openProfile":
     "Open {identity}'s profile in a new tab",
   "waves.create.groups.members.criteria.metric.tdh": "TDH",
-  "waves.create.groups.members.criteria.metric.xtdh": "xTDH",
-  "waves.create.groups.members.criteria.metric.tdhAndXtdh": "TDH + xTDH",
   "waves.create.groups.members.criteria.metric.rep": "REP",
   "waves.create.groups.members.criteria.metric.nic": "NIC",
   "waves.create.groups.members.criteria.metric.level": "Level",
@@ -1032,13 +1029,6 @@ export const EN_GB_MESSAGES = {
     "{count} explicitly excluded user",
   "waves.create.groups.members.criteria.excluded.other":
     "{count} explicitly excluded users",
-  "waves.create.groups.members.criteria.grant": "xTDH grant {grantId}",
-  "waves.create.groups.members.criteria.grant.collection":
-    "xTDH grant for {collectionName}",
-  "waves.create.groups.members.criteria.grant.selected": "Selected xTDH grant",
-  "waves.create.groups.xtdhGrant.change": "Change grant",
-  "waves.create.groups.xtdhGrant.cancelChange": "Cancel change",
-  "waves.create.groups.xtdhGrant.remove": "Remove grant",
   "waves.create.groups.validation.checking": "Checking group access…",
   "waves.create.groups.validation.unavailableTitle":
     "Couldn't verify group access.",

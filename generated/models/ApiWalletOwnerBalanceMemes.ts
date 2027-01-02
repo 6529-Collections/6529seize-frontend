@@ -21,11 +21,11 @@ export class ApiWalletOwnerBalanceMemes {
     'balance': number;
     'unique': number;
     'sets': number;
-    'tdh': number;
-    'boost': number;
-    'boosted_tdh': number;
-    'tdh__raw': number;
-    'tdh_rank': number;
+    'tdh': number | null;
+    'boost': number | null;
+    'boosted_tdh': number | null;
+    'tdh__raw': number | null;
+    'tdh_rank': number | null;
     'rank': number;
 
     static readonly discriminator: string | undefined = undefined;

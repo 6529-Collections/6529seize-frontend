@@ -19,7 +19,6 @@ import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useGroupCriteria } from "@/hooks/groups/useGroupCriteria";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
-import { useXtdhGrantQuery } from "@/hooks/useXtdhGrantQuery";
 import "@/i18n/namespaces/profile-curation";
 import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
@@ -36,12 +35,6 @@ export function useCurationCriteriaPreview(
 ): GroupMembersPreviewTarget | null {
   const locale = useBrowserLocale();
   const identityLabels = useGroupCriteriaIdentityLabels(draft?.group ?? null);
-  const grantId = draft?.group.is_beneficiary_of_grant_id ?? null;
-  const { grant } = useXtdhGrantQuery({
-    grantId,
-    enabled: grantId !== null,
-  });
-
   if (draft) {
     return {
       kind: "draft",
@@ -50,7 +43,6 @@ export function useCurationCriteriaPreview(
         getInlineGroupDraftSummary({
           draft,
           identityCount: draft.group.identity_addresses?.length ?? 0,
-          beneficiaryGrantCollectionName: grant?.target_collection_name,
           identityLabels,
           locale,
         }) ?? t(locale, "waves.create.groups.members.noCriteria"),

@@ -159,13 +159,13 @@ describe("GroupCardConfigs", () => {
 
     expect(
       getByTestId(`config-${GroupDescriptionType.XTDH_GRANT}`)
-    ).toHaveTextContent("grant-1");
+    ).not.toHaveTextContent("grant-1");
     expect(
       getByTestId(`config-${GroupDescriptionType.XTDH_GRANT}`)
     ).not.toHaveTextContent("Any specified token");
   });
 
-  it("labels full-collection grant requirements", () => {
+  it("does not present a retired grant as active", () => {
     const group: any = {
       group: {
         ...emptyGroupDescription,
@@ -185,6 +185,6 @@ describe("GroupCardConfigs", () => {
 
     expect(
       getByTestId(`config-${GroupDescriptionType.XTDH_GRANT}`)
-    ).toHaveTextContent("ACTIVE (grant-1) · Any collection token");
+    ).toHaveTextContent("This rule no longer grants access.");
   });
 });

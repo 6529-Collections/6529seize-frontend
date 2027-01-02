@@ -140,8 +140,8 @@ function ArtistInfoStrip({
       rep: profile.rep,
       tdh: profile.tdh,
       tdh_rate: profile.tdh_rate,
-      xtdh: profile.xtdh,
-      xtdh_rate: profile.xtdh_rate,
+      xtdh: 0,
+      xtdh_rate: 0,
       level: profile.level,
       primary_wallet: profile.primary_wallet,
       active_main_stage_submission_ids:
