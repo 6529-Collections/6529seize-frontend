@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import type { ChainHandle, ChainHandleClaim } from "./gatewayHandle";
 import { getChainGatewayUrl } from "./config";
 import {
   type ChainAnswerHeights,
@@ -64,34 +65,6 @@ export interface ChainIdentity {
   } | null;
   /** Whether it may claim a handle now; from gateway 0.30. */
   readonly handleClaim?: ChainHandleClaim | null;
-}
-
-/**
- * Whether an identity may claim a handle now. `reason` says why not:
- * "short" (3 and 4 character handles open later), "wait" (one claim per
- * 30 days, until `nextClaimAt`), "tdh" (`seasonedTdh` under `minTdh`);
- * or "tdh_unchecked" while still eligible: the gateway couldn't read the
- * TDH, so the chain checks it when the claim runs. Before the chain limits
- * claims, every claim is open and `minTdh` is null.
- */
-export interface ChainHandleClaim {
-  readonly eligible: boolean;
-  readonly seasonedTdh: string | null;
-  readonly minTdh: string | null;
-  readonly nextClaimAt: number | null;
-  readonly shortNamesOpen: boolean;
-  readonly reason: "short" | "wait" | "tdh" | "tdh_unchecked" | "level" | null;
-}
-
-interface ChainHandle {
-  readonly handle: string;
-  readonly valid: boolean;
-  readonly available: boolean;
-  readonly status: "free" | "claimed" | "reserved" | "invalid";
-  readonly principalId: Hex | null;
-  /** With `claimFor`, from gateway 0.30: free and that identity may claim it. */
-  readonly claimable?: boolean;
-  readonly handleClaim?: ChainHandleClaim;
 }
 
 export interface ChainTypedData {

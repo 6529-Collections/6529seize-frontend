@@ -233,12 +233,6 @@ jest.mock("@/components/drops/create/lexical/ExampleTheme", () => ({
   default: {},
 }));
 jest.mock(
-  "@/components/drops/create/lexical/transformers/MentionTransformer",
-  () => ({
-    MENTION_TRANSFORMER: {},
-  })
-);
-jest.mock(
   "@/components/drops/create/lexical/transformers/GroupMentionTransformer",
   () => ({
     GROUP_MENTION_TRANSFORMER: {},
@@ -415,10 +409,17 @@ describe("EditDropLexical", () => {
     );
   });
 
-  it("preserves profile ids when reconstructing split initial mentions", () => {
+  it.each([
+    ["@[", "alice]"],
+    ["@", "[T-name_123]"],
+    ["@[T", "-name_123]"],
+    ["@[t-", "abcdefghijklm]"],
+    ["@[id-0x12", `${"ab".repeat(19)}]`],
+  ])("preserves the original id when joining %s and %s", (left, right) => {
+    const handle = (left + right).slice(2, -1);
     const parentNode = {};
     const currentNode = {
-      getTextContent: jest.fn(() => "hello @["),
+      getTextContent: jest.fn(() => `hello ${left}`),
       getParent: jest.fn(() => parentNode),
       getNextSibling: jest.fn(),
       setTextContent: jest.fn(),
@@ -426,7 +427,7 @@ describe("EditDropLexical", () => {
       remove: jest.fn(),
     };
     const nextNode = {
-      getTextContent: jest.fn(() => "alice]!"),
+      getTextContent: jest.fn(() => `${right}!`),
       getParent: jest.fn(() => parentNode),
       setTextContent: jest.fn(),
       insertBefore: jest.fn(),
@@ -436,28 +437,27 @@ describe("EditDropLexical", () => {
     editorMock.update.mockImplementationOnce((callback: () => void) =>
       callback()
     );
-    rootMock.getAllTextNodes.mockReturnValueOnce([
-      currentNode,
-      nextNode,
-    ] as any);
+    rootMock.getAllTextNodes.mockReturnValueOnce([currentNode, nextNode]);
 
     render(
       <EditDropLexical
         {...defaultProps}
-        initialContent="hello @[alice]!"
+        initialContent={`hello @[${handle}]!`}
         initialMentions={[
           {
-            mentioned_profile_id: "profile-alice",
-            handle_in_content: "Alice",
+            mentioned_profile_id: "profile-original",
+            handle_in_content: handle.toUpperCase(),
           },
         ]}
       />
     );
 
     expect(createMentionNodeMock).toHaveBeenCalledWith(
-      "@alice",
-      "profile-alice"
+      `@${handle}`,
+      "profile-original"
     );
+    expect(currentNode.setTextContent).toHaveBeenCalledWith("hello ");
+    expect(nextNode.setTextContent).toHaveBeenCalledWith("!");
   });
 
   it("does not reconstruct split mentions across block boundaries", () => {
@@ -573,6 +573,44 @@ describe("EditDropLexical", () => {
       [],
       []
     );
+  });
+
+  it("saves surviving chain mentions without restoring a deleted namesake", async () => {
+    const user = userEvent.setup();
+    const onSave = jest.fn();
+    const generated = `id-0x${"ab".repeat(20)}`;
+    const updated = `hello @[T-name_123] @[${generated}]`;
+    const retained = [
+      { mentioned_profile_id: "test-id", handle_in_content: "T-name_123" },
+      { mentioned_profile_id: "generated-id", handle_in_content: generated },
+    ];
+    exportDropMarkdownMock.mockReturnValue(updated);
+    rootMock.getAllTextNodes.mockReturnValue(
+      retained.map((mention) => ({
+        type: "mention",
+        getTextContent: () => `@${mention.handle_in_content}`,
+        getMentionedProfileId: () => mention.mentioned_profile_id,
+      }))
+    );
+
+    render(
+      <EditDropLexical
+        {...defaultProps}
+        initialContent={`${updated} @[name_123]`}
+        initialMentions={[
+          ...retained,
+          {
+            mentioned_profile_id: "ordinary-id",
+            handle_in_content: "name_123",
+          },
+        ]}
+        onSave={onSave}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /save/i }));
+
+    expect(onSave).toHaveBeenCalledWith(updated, retained, [], []);
   });
 
   it("removes stale mention metadata when its mention node was deleted", async () => {

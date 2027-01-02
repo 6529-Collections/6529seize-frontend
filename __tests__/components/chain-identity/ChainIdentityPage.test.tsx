@@ -825,9 +825,136 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(claimButton()).toBeDisabled();
   });
 
+  const levelClaim = {
+    ...OPEN,
+    seasonedTdh: null,
+    minTdh: null,
+    minLevel: 6,
+    level: 6,
+    testEligible: true,
+  };
+  const uncheckedLevel = {
+    ...levelClaim,
+    level: null,
+    reason: "level_unchecked",
+  };
+
+  it.each([
+    [20, "abcdefghijklmno", OPEN],
+    [21, "abcdefghijklmno", levelClaim],
+    [21, "T-abcdefghijklm", { ...levelClaim, minLevel: 0 }],
+  ] as const)(
+    "rejects a longer paste after approving %s %s",
+    async (ruleVersion, valid, claim) => {
+      gateway["getStatus"]!.mockResolvedValue({ ruleVersion });
+      withIdentity(claim);
+      answer({ claimable: true, handleClaim: claim });
+      render(<ChainIdentityPage />);
+      await type(valid);
+      await waitFor(() => expect(claimButton()).toBeEnabled());
+      const input = screen.getByLabelText("New handle");
+      expect(input).not.toHaveAttribute("maxlength");
+      await type(valid + "z");
+      expect(input).toHaveValue(valid + "z");
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(claimButton()).toBeDisabled();
+      fireEvent.click(claimButton());
+      expect(draftOperation).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    { response: "a Rule 20 approval", claim: OPEN },
+    { response: "an unchecked Level", claim: uncheckedLevel },
+  ])("rechecks $response before a regular Rule 21 claim", async ({ claim }) => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    withIdentity(levelClaim);
+    answer({ claimable: true, handleClaim: claim });
+    render(<ChainIdentityPage />);
+    await type("riverboat");
+    expect(await screen.findByText(/We couldn’t confirm/)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(screen.queryByText("Available.")).not.toBeInTheDocument();
+    fireEvent.click(claimButton());
+    expect(draftOperation).not.toHaveBeenCalled();
+
+    answer({ claimable: true, handleClaim: levelClaim });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(claimButton()).toBeEnabled());
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(draftOperation).not.toHaveBeenCalled();
+    fireEvent.click(claimButton());
+    await waitFor(() =>
+      expect(draftOperation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { handle: "riverboat", expectedCurrent: "" },
+        }),
+        "HandleClaim"
+      )
+    );
+  });
+
+  it.each([null, "6", -1, 1.5, 65536])(
+    "keeps a Rule 21 approval with invalid minLevel %p from enabling a claim",
+    async (minLevel) => {
+      gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+      withIdentity(levelClaim);
+      answer({ claimable: true, handleClaim: { ...levelClaim, minLevel } });
+      render(<ChainIdentityPage />);
+      await type("riverboat");
+      expect(
+        await screen.findByText(/We couldn’t confirm/)
+      ).toBeInTheDocument();
+      expect(claimButton()).toBeDisabled();
+      expect(draftOperation).not.toHaveBeenCalled();
+    }
+  );
+
+  it("requires the decision for the exact name on Rule 21", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    withIdentity(levelClaim);
+    answer({ claimable: true });
+    render(<ChainIdentityPage />);
+    await type("riverboat");
+    expect(await screen.findByText(/We couldn’t confirm/)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
+  it("allows a checked T- claim when the regular Level is unknown", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    withIdentity(uncheckedLevel);
+    answer({
+      claimable: true,
+      handleClaim: { ...levelClaim, minLevel: 0, level: null },
+    });
+    render(<ChainIdentityPage />);
+    await type("T-riverboat");
+    await waitFor(() => expect(claimButton()).toBeEnabled());
+    expect(screen.getByText("Available.")).toBeInTheDocument();
+  });
+
+  it("keeps the shared rename wait for a T- name on Rule 21", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    const wait = {
+      ...levelClaim,
+      eligible: false,
+      testEligible: false,
+      reason: "wait",
+      nextClaimAt: Date.UTC(2027, 0, 11),
+    };
+    withIdentity(wait, "tester_one");
+    answer({ claimable: false, handleClaim: { ...wait, minLevel: 0 } });
+    render(<ChainIdentityPage />);
+    await type("T-riverboat");
+    expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
+    expect(changeButton()).toBeDisabled();
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
   it("checks each namespace for this identity after Rule 21", async () => {
     gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
-    const low = { ...OPEN, eligible: false, reason: "level" };
+    const low = { ...levelClaim, level: 5, eligible: false, reason: "level" };
     withIdentity(low);
     answer({ claimable: false, handleClaim: low });
     render(<ChainIdentityPage />);
@@ -842,7 +969,10 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(screen.getByText(/At any level, use T-/)).toHaveTextContent(
       "You can change names every 7 days."
     );
-    answer({ claimable: true, handleClaim: OPEN });
+    answer({
+      claimable: true,
+      handleClaim: { ...levelClaim, level: 5, minLevel: 0 },
+    });
     await type("T-riverboat");
     await waitFor(() => expect(claimButton()).toBeEnabled());
     fireEvent.click(claimButton());
@@ -917,6 +1047,16 @@ describe("create, then claim a handle, from rule version 8", () => {
       await screen.findByLabelText("Handle (optional)")
     ).toBeInTheDocument();
     expect(screen.queryByText(LATER)).not.toBeInTheDocument();
+    const input = screen.getByLabelText("Handle (optional)");
+    expect(input).not.toHaveAttribute("maxlength");
+    fireEvent.change(input, { target: { value: "abcdefghijklmnop" } });
+    expect(input).toHaveValue("abcdefghijklmnop");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByRole("button", { name: "Create identity" })
+    ).toBeDisabled();
+    expect(gateway["getHandle"]).not.toHaveBeenCalled();
+    expect(draftOperation).not.toHaveBeenCalled();
   });
 
   it("preserves the handle confirmation when a status refresh fails", async () => {
@@ -1078,25 +1218,29 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(changeButton()).toBeDisabled();
   });
 
-  it("says how much TDH a handle needs when the identity has too little", async () => {
-    const low = { ...OPEN, eligible: false, seasonedTdh: "200", reason: "tdh" };
-    withIdentity(low);
-    answer({ claimable: false, handleClaim: low });
-    render(<ChainIdentityPage />);
-    expect(
-      await screen.findByText(
-        "Your wallets have 200 of the 1,000 TDH that count toward a handle."
-      )
-    ).toBeInTheDocument();
-    // The reason is read out with the field, before the hint.
-    expect(screen.getByLabelText("New handle")).toHaveAttribute(
-      "aria-describedby",
-      "chain-identity-handle-reason chain-identity-handle-hint"
-    );
-    await type("tester_two");
-    expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
-  });
+  it.each(["0", "200"])(
+    "shows %s eligible TDH without guessing which wallets are waiting",
+    async (seasonedTdh) => {
+      gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 20 });
+      const low = { ...OPEN, eligible: false, seasonedTdh, reason: "tdh" };
+      withIdentity(low);
+      answer({ claimable: false, handleClaim: low });
+      render(<ChainIdentityPage />);
+      expect(
+        await screen.findByText(
+          `You have ${seasonedTdh} of the 1,000 eligible TDH needed for a handle. Each wallet’s TDH counts after 30 days in your identity. Wallets imported with your identity count immediately.`
+        )
+      ).toBeInTheDocument();
+      // The reason is read out with the field, before the hint.
+      expect(screen.getByLabelText("New handle")).toHaveAttribute(
+        "aria-describedby",
+        "chain-identity-handle-reason chain-identity-handle-hint"
+      );
+      await type("tester_two");
+      expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
+      expect(claimButton()).toBeDisabled();
+    }
+  );
 
   it("names the reason in the hint when only the handle read gives it", async () => {
     const low = { ...OPEN, eligible: false, seasonedTdh: "200", reason: "tdh" };
@@ -1106,7 +1250,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "Your wallets have 200 of the 1,000 TDH that count toward a handle."
+        "You have 200 of the 1,000 eligible TDH needed for a handle. Each wallet’s TDH counts after 30 days in your identity. Wallets imported with your identity count immediately."
       )
     ).toBeInTheDocument();
     expect(changeButton()).toBeDisabled();

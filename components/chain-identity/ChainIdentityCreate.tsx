@@ -204,7 +204,8 @@ export default function ChainIdentityCreate({
             value={handle}
             autoComplete="off"
             spellCheck={false}
-            maxLength={15}
+            autoCapitalize="none"
+            autoCorrect="off"
             disabled={action.busy}
             aria-describedby="chain-identity-create-handle-hint"
             aria-invalid={normalized === null}

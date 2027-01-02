@@ -57,7 +57,7 @@
   "chainIdentity.onboarding.retry": "We couldn’t confirm whether you can claim this name. Try again before signing. Nothing has been sent.",
   "chainIdentity.onboarding.checking": "Checking this name for your identity…",
   "chainIdentity.onboarding.same": "This is already your handle.",
-  "chainIdentity.onboarding.known": "Your wallets have {have} of the {min} TDH that count toward a handle.",
+  "chainIdentity.onboarding.eligibleTdh": "You have {have} of the {min} eligible TDH needed for a handle. Each wallet’s TDH counts after 30 days in your identity. Wallets imported with your identity count immediately.",
   "chainIdentity.onboarding.unknown": "You need {min} eligible TDH. We couldn’t read how much you have.",
   "chainIdentity.onboarding.noFee": "Get free $fake6529 for this wallet before creating your identity.",
   "chainIdentity.onboarding.change": "A new handle replaces your current name. Your identity, posts and reputation stay with you.",

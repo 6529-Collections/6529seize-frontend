@@ -294,6 +294,9 @@ export function chainErrorMessage(
   const name = chainRefusalName(error);
   if (name !== null) {
     const key = refusalKey(error, name);
+    if (key === "HANDLE_LEVEL_LOW") {
+      return t(locale, "chainIdentity.onboarding.lowLevel");
+    }
     if (key === "HANDLE_CLAIM_WAIT") {
       return t(locale, "chainIdentity.onboarding.renameWait");
     }

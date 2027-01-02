@@ -134,6 +134,11 @@ describe("UserPageHeaderName", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the test prefix even when the display name omits it", () => {
+    renderComponent({ handle: "t-riverbot", display: "riverbot" });
+    expect(screen.getByText("T-riverbot")).toBeVisible();
+  });
+
   it("shows display when handle missing", () => {
     renderComponent({ handle: null, display: "Display Name" });
     expect(screen.getByText("Display Name")).toBeInTheDocument();

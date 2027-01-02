@@ -37,13 +37,10 @@ export async function findChainIdentity(
     .filter(isAddress)
     .map((wallet) => wallet.toLowerCase());
   if (target.handle) {
-    const byHandle = await chainGateway.getIdentityByHandle(
-      target.handle,
-      signal,
-      at
-    );
+    const name = target.handle.toLowerCase();
+    const byHandle = await chainGateway.getIdentityByHandle(name, signal, at);
     if (
-      byHandle &&
+      byHandle?.handle?.toLowerCase() === name &&
       (wallets.length === 0 ||
         byHandle.wallets.some((wallet) =>
           wallets.includes(wallet.toLowerCase())

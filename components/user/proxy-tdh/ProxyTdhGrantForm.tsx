@@ -1,6 +1,7 @@
 "use client";
 
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { displayHandle } from "@/helpers/chainHandle";
 import { useQuery } from "@tanstack/react-query";
 import { formatInteger } from "@/i18n/format";
 import { useRef, useId, useState, type ReactNode } from "react";
@@ -112,7 +113,9 @@ export default function ProxyTdhGrantForm({
   readonly onClose: () => void;
 }) {
   const formId = useId();
-  const [toText, setToText] = useState(profileRecipient?.handle ?? "");
+  const [toText, setToText] = useState(
+    profileRecipient ? displayHandle(profileRecipient.handle) : ""
+  );
   const [kind, setKind] = useState<PtdhScopeKind | null>(null);
   const recipientInput = useRef<HTMLInputElement>(null);
 

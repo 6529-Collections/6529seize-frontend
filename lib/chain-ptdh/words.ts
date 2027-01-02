@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import { displayHandle } from "@/helpers/chainHandle";
 import { formatDecimalString, formatUtcDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -24,7 +25,10 @@ export function profileGrantText(
   recipient: string
 ) {
   return {
-    grant: t(locale, "proxyTdh.grant.fromProfileGrant", { sender, recipient }),
+    grant: t(locale, "proxyTdh.grant.fromProfileGrant", {
+      sender: displayHandle(sender),
+      recipient: displayHandle(recipient),
+    }),
     revoke: t(locale, "proxyTdh.grant.fromProfileRevoke"),
   };
 }
@@ -206,10 +210,10 @@ export function partyWords(
   if (principalId === null) {
     return t(locale, "proxyTdh.words.someone");
   }
-  return (
-    handleOf(principalId) ??
-    t(locale, "proxyTdh.words.identity", { id: shortOf(principalId) })
-  );
+  const handle = handleOf(principalId);
+  return handle
+    ? displayHandle(handle)
+    : t(locale, "proxyTdh.words.identity", { id: shortOf(principalId) });
 }
 
 /** The identity that made a grant. */

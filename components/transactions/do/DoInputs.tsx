@@ -6,6 +6,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
 } from "@/components/chain-identity/chainIdentityUi";
+import { displayHandle } from "@/helpers/chainHandle";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
@@ -151,7 +152,7 @@ export function DoAccountInput({
             found?.kind === "shared"
               ? "transactions.doScreen.account.shared"
               : "transactions.doScreen.account.identity",
-            { handle: `@${foundHandle}` }
+            { handle: `@${displayHandle(foundHandle)}` }
           )}
         </p>
       )}

@@ -1,5 +1,6 @@
 import { $createMentionNode } from "@/components/drops/create/lexical/nodes/MentionNode";
 import { $createWaveMentionNode } from "@/components/drops/create/lexical/nodes/WaveMentionNode";
+import { MENTION_MATCH_REGEX } from "@/components/drops/create/lexical/transformers/MentionTransformer";
 import type { TextNode } from "lexical";
 
 function replaceSplitTextWithMention(
@@ -30,36 +31,6 @@ function replaceSplitTextWithMention(
   } else {
     nextNode.remove();
   }
-}
-
-function reconstructSplitMention(
-  currentNode: TextNode,
-  nextNode: TextNode,
-  mentionStart: RegExpMatchArray,
-  mentionEnd: RegExpMatchArray,
-  mentionedProfileIdsByHandle: ReadonlyMap<string, string>
-) {
-  const fullMention = mentionStart[0] + mentionEnd[0];
-  const mentionMatch = /@\[(\w+)\]/.exec(fullMention);
-
-  if (!mentionMatch) return false;
-
-  const handle = mentionMatch[1];
-  if (!handle) return false;
-  const mentionNode = $createMentionNode(
-    `@${handle}`,
-    mentionedProfileIdsByHandle.get(handle.toLowerCase()) ?? null
-  );
-
-  replaceSplitTextWithMention(
-    currentNode,
-    nextNode,
-    mentionNode,
-    mentionStart[0].length,
-    mentionEnd[0].length
-  );
-
-  return true;
 }
 
 function reconstructSplitWaveMention(
@@ -93,20 +64,33 @@ function tryReconstructSplitProfileMention(
   nextNode: TextNode,
   mentionedProfileIdsByHandle: ReadonlyMap<string, string>
 ): boolean {
-  const mentionStart = currentNode.getTextContent().match(/@\[\w*$/);
-  const mentionEnd = nextNode.getTextContent().match(/^\w*\]/);
-  if (!mentionStart || !mentionEnd) {
+  const left = currentNode.getTextContent();
+  const right = nextNode.getTextContent();
+  const start = left.lastIndexOf("@");
+  const end = right.indexOf("]");
+  if (start < 0 || end < 0) {
     return false;
   }
 
+  const markup = left.slice(start) + right.slice(0, end + 1);
+  if (MENTION_MATCH_REGEX.exec(markup)?.[0] !== markup) {
+    return false;
+  }
+
+  const handle = markup.slice(2, -1);
   try {
-    return reconstructSplitMention(
+    const mentionNode = $createMentionNode(
+      `@${handle}`,
+      mentionedProfileIdsByHandle.get(handle.toLowerCase()) ?? null
+    );
+    replaceSplitTextWithMention(
       currentNode,
       nextNode,
-      mentionStart,
-      mentionEnd,
-      mentionedProfileIdsByHandle
+      mentionNode,
+      left.length - start,
+      end + 1
     );
+    return true;
   } catch (error) {
     console.warn("Failed to reconstruct split mention", error);
     return false;

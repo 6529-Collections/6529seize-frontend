@@ -1,5 +1,6 @@
 "use client";
 
+import { displayHandle } from "@/helpers/chainHandle";
 import {
   HEADING,
   INTRO,
@@ -51,7 +52,9 @@ export default function UserPageProxyTdh({
       listed.some((wallet) => wallet.toLowerCase() === primary.toLowerCase());
     return hasPrimary ? listed : [...listed, primary];
   }, [profile.wallets, profile.primary_wallet]);
-  const name = profile.handle ?? shortOf(profile.primary_wallet);
+  const name = profile.handle
+    ? displayHandle(profile.handle)
+    : shortOf(profile.primary_wallet);
   const isOwn = isOwnIdentity(connectedProfile, profile);
   const client = useQueryClient();
 

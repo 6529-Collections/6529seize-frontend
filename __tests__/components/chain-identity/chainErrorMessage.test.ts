@@ -293,6 +293,9 @@ describe("the 6529 Network's refusals in plain words", () => {
       chainFailureText(L, new ChainOperationError("failed", "refused", name));
     const charged =
       "The change didn't go through, and its fee was still charged.";
+    expect(ran("HANDLE_LEVEL_LOW")).toBe(
+      `${charged} Regular handles need Level 6. You can claim a T- handle at any level.`
+    );
     expect(ran("HANDLE_TDH_LOW")).toBe(
       `${charged} You don’t have enough eligible TDH for this name. You can still post without a custom handle.`
     );

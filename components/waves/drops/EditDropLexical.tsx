@@ -18,10 +18,7 @@ import {
 } from "@/helpers/waves/drop-content-limits";
 import "@/i18n/namespaces/wave-creation-settings";
 
-import {
-  $convertFromMarkdownString,
-  type Transformer,
-} from "@lexical/markdown";
+import { $convertFromMarkdownString } from "@lexical/markdown";
 import type { InitialConfigType } from "@lexical/react/LexicalComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
@@ -59,7 +56,11 @@ import type { NewWaveMentionsPluginHandles } from "@/components/drops/create/lex
 import NewWaveMentionsPlugin from "@/components/drops/create/lexical/plugins/waves/WaveMentionsPlugin";
 import { HASHTAG_TRANSFORMER } from "@/components/drops/create/lexical/transformers/HastagTransformer";
 import { SAFE_MARKDOWN_TRANSFORMERS_WITHOUT_CODE } from "@/components/drops/create/lexical/transformers/markdownTransformers";
-import { MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/MentionTransformer";
+import {
+  createMentionTransformer,
+  MENTION_MATCH_REGEX,
+  MENTION_TRANSFORMER,
+} from "@/components/drops/create/lexical/transformers/MentionTransformer";
 import { GROUP_MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/GroupMentionTransformer";
 import { getMentionedGroupsFromEditorState } from "@/components/drops/create/lexical/utils/groupMentionDetection";
 import { WAVE_MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/WaveMentionTransformer";
@@ -109,13 +110,15 @@ export interface EditDropLexicalProps {
 
 const MAX_MENTION_RECONSTRUCTION_PASSES = 20;
 
-const EDIT_MARKDOWN_TRANSFORMERS = [
+const editMarkdownTransformers = (mentionTransformer = MENTION_TRANSFORMER) => [
   ...SAFE_MARKDOWN_TRANSFORMERS_WITHOUT_CODE,
-  MENTION_TRANSFORMER,
+  mentionTransformer,
   GROUP_MENTION_TRANSFORMER,
   HASHTAG_TRANSFORMER,
   WAVE_MENTION_TRANSFORMER,
 ];
+
+const EDIT_MARKDOWN_TRANSFORMERS = editMarkdownTransformers();
 
 // The emoji plugin resolves known shortcodes on import. Export its inline
 // nodes explicitly, without converting unknown shortcodes or link text.
@@ -211,11 +214,9 @@ const convertCodeNodesToFences = (root: RootNode) => {
 
 function InitialContentPlugin({
   initialContent,
-  transformers,
   mentionedProfileIdsByHandle,
 }: {
   initialContent: string;
-  transformers: Transformer[];
   mentionedProfileIdsByHandle: ReadonlyMap<string, string>;
 }) {
   const [editor] = useLexicalComposerContext();
@@ -223,7 +224,12 @@ function InitialContentPlugin({
   useEffect(() => {
     editor.update(() => {
       const normalizedContent = normalizeDropMarkdown(initialContent);
-      $convertFromMarkdownString(normalizedContent, transformers);
+      $convertFromMarkdownString(
+        normalizedContent,
+        editMarkdownTransformers(
+          createMentionTransformer(mentionedProfileIdsByHandle)
+        )
+      );
 
       const root = $getRoot();
       convertCodeNodesToFences(root);
@@ -238,7 +244,7 @@ function InitialContentPlugin({
 
         const hasUnprocessedMentions = textNodes.some((node) => {
           const text = node.getTextContent();
-          return /@\[\w+\]/.test(text) || /#\[[^\]]+\]/.test(text);
+          return MENTION_MATCH_REGEX.test(text) || /#\[[^\]]+\]/.test(text);
         });
 
         if (hasUnprocessedMentions) {
@@ -260,7 +266,7 @@ function InitialContentPlugin({
 
       $selectEndOfRootBlock(root);
     });
-  }, [editor, initialContent, mentionedProfileIdsByHandle, transformers]);
+  }, [editor, initialContent, mentionedProfileIdsByHandle]);
 
   return null;
 }
@@ -555,7 +561,6 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
         />
         <InitialContentPlugin
           initialContent={editorInitialContent}
-          transformers={EDIT_MARKDOWN_TRANSFORMERS}
           mentionedProfileIdsByHandle={initialMentionProfileIdsByHandle}
         />
         <FocusPlugin isApp={isApp} />

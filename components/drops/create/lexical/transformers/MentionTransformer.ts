@@ -1,5 +1,9 @@
 import type { TextMatchTransformer } from "@lexical/markdown";
-import { $createMentionNode, $isMentionNode, MentionNode } from "../nodes/MentionNode";
+import {
+  $createMentionNode,
+  $isMentionNode,
+  MentionNode,
+} from "../nodes/MentionNode";
 
 /**
  * Only the bracketed format, to avoid conflicts — and deliberately NOT global.
@@ -10,35 +14,37 @@ import { $createMentionNode, $isMentionNode, MentionNode } from "../nodes/Mentio
  * lands in the wrong place: any mention that is not at the very start of the
  * text was silently left as literal `@[handle]` text.
  *
- * One shared constant for both fields so the two patterns cannot drift apart.
+ * Keep legacy word handles. Hyphens belong only to test handles and the
+ * identity mirror's placeholders (wallet address or fallback profile UUID).
  */
-const MENTION_MATCH_REGEX = /@\[\w+\]/;
+export const MENTION_MATCH_REGEX =
+  /@\[(?:\w+|t-\w{8,13}|id-0x[\da-f]{40}|id-[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})\]/i;
 
-export const MENTION_TRANSFORMER: TextMatchTransformer = {
-  dependencies: [MentionNode],
-  export: (node) => {
-    if (!$isMentionNode(node)) {
-      return null;
-    }
+export function createMentionTransformer(
+  profileIdsByHandle?: ReadonlyMap<string, string>
+): TextMatchTransformer {
+  return {
+    dependencies: [MentionNode],
+    export: (node) => {
+      if (!$isMentionNode(node)) {
+        return null;
+      }
 
-    const textContent = node.getTextContent();
-    return `@[${textContent.substring(1)}]`;
-  },
-  regExp: MENTION_MATCH_REGEX,
-  importRegExp: MENTION_MATCH_REGEX,
-  replace: (textNode, match) => {
-    const [fullMatch] = match;
-    const fullText = textNode.getTextContent();
-    
-    // Only process if the full match is actually in this text node
-    if (!fullText.includes(fullMatch)) {
-      return;
-    }
-    
-    const handle = fullMatch.slice(2, -1); // Remove @[ and ]
-    const mentionNode = $createMentionNode(`@${handle}`);
-    textNode.replace(mentionNode);
-  },
-  trigger: "@",
-  type: "text-match",
-};
+      return `@[${node.getTextContent().substring(1)}]`;
+    },
+    regExp: MENTION_MATCH_REGEX,
+    importRegExp: MENTION_MATCH_REGEX,
+    replace: (textNode, [fullMatch]) => {
+      if (!textNode.getTextContent().includes(fullMatch)) {
+        return;
+      }
+      const handle = fullMatch.slice(2, -1);
+      const profileId = profileIdsByHandle?.get(handle.toLowerCase()) ?? null;
+      textNode.replace($createMentionNode(`@${handle}`, profileId));
+    },
+    trigger: "@",
+    type: "text-match",
+  };
+}
+
+export const MENTION_TRANSFORMER = createMentionTransformer();

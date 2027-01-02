@@ -270,12 +270,19 @@ describe("UserPageValidators", () => {
     validatorsOf.mockReturnValue(
       settled({ standsFor: null, validators: [] }) as never
     );
-    render(<UserPageValidators profile={apiIdentity("quietharbor")} />);
+    const profile = apiIdentity("quietharbor");
+    const { rerender } = render(<UserPageValidators profile={profile} />);
     expect(
       screen.getByText("quietharbor runs no validator on the 6529 Network.")
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(document.querySelector("[data-validator-mark]")).toBeNull();
+    rerender(
+      <UserPageValidators profile={{ ...profile, handle: "t-quietharbor" }} />
+    );
+    expect(
+      screen.getByText("T-quietharbor runs no validator on the 6529 Network.")
+    ).toBeInTheDocument();
   });
 
   it("says when the identity isn't on the 6529 chain, and when the build reads no chain", () => {
