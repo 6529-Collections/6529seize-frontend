@@ -51,18 +51,48 @@ function ProfileGrantCard({
   );
 }
 
+/** Why the grant form is not offered, in words. */
+const stopText = (
+  locale: SupportedLocale,
+  stop: NonNullable<ReturnType<typeof useProxyTdhSigner>["stop"]>
+): string => {
+  switch (stop) {
+    case "no-wallet":
+      return t(locale, "proxyTdh.write.noWallet");
+    case "other-wallet":
+      return t(locale, "proxyTdh.validation.signer");
+    case "not-signed-in":
+      return t(locale, "proxyTdh.network.grantNoIdentity");
+    case "proxy":
+      return t(locale, "proxyTdh.write.switchWallet");
+    case "loading":
+    case "chain-off":
+      return t(locale, "proxyTdh.grant.loading");
+    default:
+      return t(locale, "proxyTdh.write.noWallet");
+  }
+};
+
 /**
  * Grant proxy TDH from a recipient or the network page, for the signed-in
- * identity, signed by its connected wallet. Nothing shows to anyone else.
+ * identity, signed by its connected wallet. Nothing shows to anyone else,
+ * and when the wallet cannot sign, the page says why instead of nothing.
  */
 export default function ProxyTdhGrantEntry({
   recipient,
 }: {
   readonly recipient?: ProfileRecipient;
 }) {
-  const { wallet, identity } = useProxyTdhSigner();
-  if (!wallet || (recipient && !isHandle(recipient.handle.toLowerCase())))
-    return null;
+  const { wallet, identity, stop } = useProxyTdhSigner();
+  const locale = useBrowserLocale();
+  if (recipient && !isHandle(recipient.handle.toLowerCase())) return null;
+  if (!wallet) {
+    return (
+      <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
+        {stopText(locale, stop)}
+      </p>
+    );
+  }
   return (
     <SignedInEntry
       key={wallet}
