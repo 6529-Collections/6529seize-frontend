@@ -13,10 +13,8 @@ import { formatDecimalString, formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
-import {
-  chainGateway,
-  type ChainHandleClaim,
-} from "@/lib/chain-identity/gateway";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import type { ChainHandleClaim } from "@/lib/chain-identity/gatewayHandle";
 import { handleClaim, normalizeHandle } from "@/lib/chain-identity/identityOps";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
@@ -88,7 +86,7 @@ function claimBlockedCopy(
         min: formatDecimalString(locale, claim.minTdh),
       });
     }
-    return t(locale, "chainIdentity.onboarding.known", {
+    return t(locale, "chainIdentity.onboarding.eligibleTdh", {
       min: formatDecimalString(locale, claim.minTdh),
       have: formatDecimalString(locale, claim.seasonedTdh),
     });

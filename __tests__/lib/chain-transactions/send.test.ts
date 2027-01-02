@@ -317,9 +317,9 @@ describe("2: to a handle", () => {
 
 describe("3: to an address", () => {
   it.each([
-    ["0x123", "transactions.send.to.shape"],
-    ["0x" + "g".repeat(40), "transactions.send.to.shape"],
-    ["a b", "transactions.send.to.shape"],
+    ["0x123", "transactions.send.to.recipientFormat"],
+    ["0x" + "g".repeat(40), "transactions.send.to.recipientFormat"],
+    ["a b", "transactions.send.to.recipientFormat"],
     [
       "0x52908400098527886E0F7030069857D2E4169Ee7",
       "transactions.send.to.checksum",

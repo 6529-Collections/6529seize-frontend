@@ -1,5 +1,4 @@
 import type { Hex } from "viem";
-import { isTestnetHandle } from "@/helpers/chainHandle";
 import { repCategoryId } from "@/lib/chain/codec/ids";
 import { chainGateway, type ChainIdentity } from "./gateway";
 import { RATING_MATTER, type RatingMatter } from "./identityOps";
@@ -41,8 +40,7 @@ export async function findChainIdentity(
     const name = target.handle.toLowerCase();
     const byHandle = await chainGateway.getIdentityByHandle(name, signal, at);
     if (
-      byHandle &&
-      (!isTestnetHandle(name) || byHandle.handle?.toLowerCase() === name) &&
+      byHandle?.handle?.toLowerCase() === name &&
       (wallets.length === 0 ||
         byHandle.wallets.some((wallet) =>
           wallets.includes(wallet.toLowerCase())

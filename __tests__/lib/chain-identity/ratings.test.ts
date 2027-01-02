@@ -91,7 +91,10 @@ beforeEach(() => {
       ? { principalId: RATER, level: { level: 3, tdh: "1000" } }
       : null
   );
-  gateway["getIdentityByHandle"]!.mockResolvedValue({ principalId: TARGET });
+  gateway["getIdentityByHandle"]!.mockResolvedValue({
+    principalId: TARGET,
+    handle: "rated_one",
+  });
   (readRaterSpent as jest.Mock).mockResolvedValue(900n);
   (readIdentityBalance as jest.Mock).mockResolvedValue(10_000n);
   gateway["getOps"]!.mockResolvedValue({
@@ -457,23 +460,40 @@ it("refuses past the TDH cap before anything is signed", async () => {
 });
 
 it("refuses a rating of the rater's own identity", async () => {
-  gateway["getIdentityByHandle"]!.mockResolvedValue({ principalId: RATER });
+  gateway["getIdentityByHandle"]!.mockResolvedValue({
+    principalId: RATER,
+    handle: "rated_one",
+  });
   await expect(rate()).rejects.toMatchObject({ resultName: "SELF_RATING" });
   expect(submitAndAwait).not.toHaveBeenCalled();
 });
 
-it("keeps a T- profile distinct when the lookup returns its ordinary namesake", async () => {
-  const lookup = gateway["getIdentityByHandle"]!;
-  lookup
-    .mockResolvedValueOnce({ principalId: TARGET, handle: "riverboat" })
-    .mockResolvedValueOnce({ principalId: RATER, handle: "t-riverboat" });
-  const target = { handle: "T-riverboat" };
-  await expect(findChainIdentity(target)).resolves.toBeNull();
-  await expect(findChainIdentity(target)).resolves.toMatchObject({
-    principalId: RATER,
-  });
-  expect(lookup).toHaveBeenCalledWith("t-riverboat", undefined, undefined);
-});
+it.each([
+  ["T-riverboat", "riverboat"],
+  ["riverboat", "t-riverboat"],
+  ["riverboat", null],
+] as const)(
+  "requires the exact handle for %s even without linked wallets (received %s)",
+  async (handle, other) => {
+    const lookup = gateway["getIdentityByHandle"]!;
+    lookup
+      .mockResolvedValueOnce({ principalId: TARGET, handle: other })
+      .mockResolvedValueOnce({
+        principalId: RATER,
+        handle: handle.toLowerCase(),
+      });
+    const target = { handle };
+    await expect(findChainIdentity(target)).resolves.toBeNull();
+    await expect(findChainIdentity(target)).resolves.toMatchObject({
+      principalId: RATER,
+    });
+    expect(lookup).toHaveBeenCalledWith(
+      handle.toLowerCase(),
+      undefined,
+      undefined
+    );
+  }
+);
 
 it("finds the target by its wallets when it has no handle on the chain", async () => {
   (usableSessionKey as jest.Mock).mockResolvedValue(null);
@@ -527,6 +547,7 @@ it("doesn't rate the holder of a handle that left the profile's wallets", async 
   const PROFILE_WALLET = `0x${"22".repeat(20)}`;
   gateway["getIdentityByHandle"]!.mockResolvedValue({
     principalId: `0x${"0e".repeat(32)}`,
+    handle: "moved_on",
     wallets: [`0x${"33".repeat(20)}`],
   });
   gateway["getIdentityByWallet"]!.mockImplementation(async (wallet: string) =>
