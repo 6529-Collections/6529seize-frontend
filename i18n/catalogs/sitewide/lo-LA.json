@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes ທີ່ບໍ່ຊ້ຳກັນ:",
   "network.groupFilter.all": "ຕົວກອງທັງໝົດ",
   "network.groupFilter.collections": "ການເຂົ້າເຖິງຜ່ານຄໍເລັກຊັນ",
+  "network.groupFilter.confirmLimit": "ຢືນຢັນຂີດຈຳກັດ TDH ກ່ອນບັນທຶກ.",
   "network.groupFilter.countTdh": "ນັບ TDH ຢ່າງດຽວ",
   "network.groupFilter.createErrorDescription": "ກະລຸນາກວດການຕັ້ງຄ່າກຸ່ມ ແລ້ວລອງອີກຄັ້ງ.",
   "network.groupFilter.createErrorTitle": "ບໍ່ສາມາດສ້າງກຸ່ມນີ້ໄດ້.",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Meme bakarrak:",
   "network.groupFilter.all": "Iragazki guztiak",
   "network.groupFilter.collections": "Bildumetarako sarbidea",
+  "network.groupFilter.confirmLimit": "Berretsi TDH muga gorde aurretik.",
   "network.groupFilter.countTdh": "Zenbatu TDH bakarrik",
   "network.groupFilter.createErrorDescription": "Egiaztatu taldearen konfigurazioa eta saiatu berriro.",
   "network.groupFilter.createErrorTitle": "Ezin izan da talde hau sortu.",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "منفرد Meme:",
   "network.groupFilter.all": "تمام فلٹرز",
   "network.groupFilter.collections": "کلیکشن تک رسائی",
+  "network.groupFilter.confirmLimit": "محفوظ کرنے سے پہلے TDH کی حد کی تصدیق کریں۔",
   "network.groupFilter.countTdh": "صرف TDH گنیں",
   "network.groupFilter.createErrorDescription": "براہ کرم گروپ سیٹ اپ چیک کریں اور دوبارہ کوشش کریں۔",
   "network.groupFilter.createErrorTitle": "یہ گروپ نہیں بن سکا۔",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "ਵਿਲੱਖਣ Memes:",
   "network.groupFilter.all": "ਸਾਰੇ ਫਿਲਟਰ",
   "network.groupFilter.collections": "ਕਲੈਕਸ਼ਨ ਪਹੁੰਚ",
+  "network.groupFilter.confirmLimit": "ਸੇਵ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ TDH ਸੀਮਾ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।",
   "network.groupFilter.countTdh": "ਸਿਰਫ਼ TDH ਗਿਣੋ",
   "network.groupFilter.createErrorDescription": "ਕਿਰਪਾ ਕਰਕੇ ਗਰੁੱਪ ਸੈੱਟਅੱਪ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "network.groupFilter.createErrorTitle": "ਇਹ ਗਰੁੱਪ ਨਹੀਂ ਬਣ ਸਕਿਆ।",

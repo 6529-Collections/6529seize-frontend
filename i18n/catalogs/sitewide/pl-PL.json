@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Unikalne Meme:",
   "network.groupFilter.all": "Wszystkie filtry",
   "network.groupFilter.collections": "Dostęp na podstawie kolekcji",
+  "network.groupFilter.confirmLimit": "Przed zapisaniem potwierdź próg TDH.",
   "network.groupFilter.countTdh": "Licz tylko TDH",
   "network.groupFilter.createErrorDescription": "Sprawdź konfigurację grupy i spróbuj ponownie.",
   "network.groupFilter.createErrorTitle": "Nie udało się utworzyć tej grupy.",

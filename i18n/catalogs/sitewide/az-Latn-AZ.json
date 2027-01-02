@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Unikal Memes:",
   "network.groupFilter.all": "Bütün filtrlər",
   "network.groupFilter.collections": "Kolleksiya ilə giriş",
+  "network.groupFilter.confirmLimit": "Yadda saxlamazdan əvvəl TDH limitini təsdiqləyin.",
   "network.groupFilter.countTdh": "Yalnız TDH-ni hesabla",
   "network.groupFilter.createErrorDescription": "Qrupun qurulmasını yoxlayın və yenidən cəhd edin.",
   "network.groupFilter.createErrorTitle": "Bu qrupu yaratmaq mümkün olmadı.",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Unikālie Memes:",
   "network.groupFilter.all": "Visi filtri",
   "network.groupFilter.collections": "Piekļuve pēc kolekcijas",
+  "network.groupFilter.confirmLimit": "Pirms saglabāšanas apstipriniet TDH ierobežojumu.",
   "network.groupFilter.countTdh": "Skaitīt tikai TDH",
   "network.groupFilter.createErrorDescription": "Lūdzu, pārbaudiet grupas iestatījumus un mēģiniet vēlreiz.",
   "network.groupFilter.createErrorTitle": "Neizdevās izveidot šo grupu.",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Μοναδικά Memes:",
   "network.groupFilter.all": "Όλα τα φίλτρα",
   "network.groupFilter.collections": "Πρόσβαση μέσω συλλογής",
+  "network.groupFilter.confirmLimit": "Επιβεβαιώστε το όριο TDH πριν από την αποθήκευση.",
   "network.groupFilter.countTdh": "Μέτρηση μόνο TDH",
   "network.groupFilter.createErrorDescription": "Ελέγξτε τη ρύθμιση της ομάδας και δοκιμάστε ξανά.",
   "network.groupFilter.createErrorTitle": "Δεν ήταν δυνατή η δημιουργία αυτής της ομάδας.",

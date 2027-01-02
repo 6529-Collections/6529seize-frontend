@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Meme ที่ไม่ซ้ำ:",
   "network.groupFilter.all": "ตัวกรองทั้งหมด",
   "network.groupFilter.collections": "สิทธิ์เข้าถึงจากการถือคอลเลกชัน",
+  "network.groupFilter.confirmLimit": "ยืนยันขีดจำกัด TDH ก่อนบันทึก",
   "network.groupFilter.countTdh": "นับ TDH อย่างเดียว",
   "network.groupFilter.createErrorDescription": "โปรดตรวจสอบการตั้งค่ากลุ่มแล้วลองอีกครั้ง",
   "network.groupFilter.createErrorTitle": "ไม่สามารถสร้างกลุ่มนี้ได้",

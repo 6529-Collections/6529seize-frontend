@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Einstök Memes:",
   "network.groupFilter.all": "Allir síur",
   "network.groupFilter.collections": "Aðgangur með eign í safni",
+  "network.groupFilter.confirmLimit": "Staðfestu TDH-mörkin áður en þú vistar.",
   "network.groupFilter.countTdh": "Telja TDH eitt",
   "network.groupFilter.createErrorDescription": "Athugaðu uppsetningu hópsins og reyndu aftur.",
   "network.groupFilter.createErrorTitle": "Ekki tókst að búa til þennan hóp.",

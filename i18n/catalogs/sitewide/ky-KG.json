@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Уникалдуу Memes:",
   "network.groupFilter.all": "Бардык чыпкалар",
   "network.groupFilter.collections": "Коллекция аркылуу кирүү",
+  "network.groupFilter.confirmLimit": "Сактоодон мурун TDH чегин ырастаңыз.",
   "network.groupFilter.countTdh": "Жалгыз TDH'ди эсептөө",
   "network.groupFilter.createErrorDescription": "Топтун жөндөөлөрүн текшерип, кайра аракет кылыңыз.",
   "network.groupFilter.createErrorTitle": "Бул топту түзүү мүмкүн болбоду.",

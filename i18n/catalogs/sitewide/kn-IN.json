@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "ವಿಶಿಷ್ಟ Memeಗಳು:",
   "network.groupFilter.all": "ಎಲ್ಲಾ ಫಿಲ್ಟರ್‌ಗಳು",
   "network.groupFilter.collections": "ಸಂಗ್ರಹದ ಮೂಲಕ ಪ್ರವೇಶ",
+  "network.groupFilter.confirmLimit": "ಉಳಿಸುವ ಮೊದಲು TDH ಮಿತಿಯನ್ನು ದೃಢೀಕರಿಸಿ.",
   "network.groupFilter.countTdh": "TDH ಮಾತ್ರ ಎಣಿಸಿ",
   "network.groupFilter.createErrorDescription": "ದಯವಿಟ್ಟು ಗುಂಪಿನ ಸೆಟಪ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "network.groupFilter.createErrorTitle": "ಈ ಗುಂಪನ್ನು ರಚಿಸಲಾಗಲಿಲ್ಲ.",

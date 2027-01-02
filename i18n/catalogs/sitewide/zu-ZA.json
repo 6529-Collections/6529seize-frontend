@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Ama-Meme Ahlukile:",
   "network.groupFilter.all": "Zonke izihlungi",
   "network.groupFilter.collections": "Ukufinyelela Kweqoqo",
+  "network.groupFilter.confirmLimit": "Qinisekisa umkhawulo we-TDH ngaphambi kokulondoloza.",
   "network.groupFilter.countTdh": "Bala i-TDH kuphela",
   "network.groupFilter.createErrorDescription": "Sicela uhlole ukusethwa kweqembu bese uzama futhi.",
   "network.groupFilter.createErrorTitle": "Akukwazekanga ukudala leli qembu.",

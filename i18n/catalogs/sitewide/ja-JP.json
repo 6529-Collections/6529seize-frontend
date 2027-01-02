@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "固有のMeme：",
   "network.groupFilter.all": "すべてのフィルター",
   "network.groupFilter.collections": "コレクションアクセス",
+  "network.groupFilter.confirmLimit": "保存する前にTDHの条件を確認してください。",
   "network.groupFilter.countTdh": "TDHのみをカウント",
   "network.groupFilter.createErrorDescription": "グループ設定を確認して、もう一度お試しください。",
   "network.groupFilter.createErrorTitle": "このグループを作成できませんでした。",

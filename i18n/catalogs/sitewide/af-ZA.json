@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Unieke Memes:",
   "network.groupFilter.all": "Alle filters",
   "network.groupFilter.collections": "Toegang via versamelings",
+  "network.groupFilter.confirmLimit": "Bevestig die TDH-limiet voordat jy stoor.",
   "network.groupFilter.countTdh": "Tel slegs TDH",
   "network.groupFilter.createErrorDescription": "Kontroleer asseblief die groepopstelling en probeer weer.",
   "network.groupFilter.createErrorTitle": "Kon nie hierdie groep skep nie.",

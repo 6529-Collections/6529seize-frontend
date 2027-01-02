@@ -76,7 +76,10 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
       </NetworkGroupContext.Provider>
     );
     expect(getByText("Count TDH alone")).toBeInTheDocument();
-    expect(getByText(/TDH ≥ 1,000/)).toBeInTheDocument();
+    expect(
+      getByText("Confirm the TDH limit before saving.")
+    ).toBeInTheDocument();
+    expect(getByText(/1,000 ≤ TDH/)).toBeInTheDocument();
     expect(setTDH).not.toHaveBeenCalled();
     fireEvent.click(getByRole("button", { name: "Count TDH alone" }));
     expect(setTDH).toHaveBeenCalledWith({
@@ -88,7 +91,7 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
 
   it("requires explicit conversion before editing an xTDH-only limit", () => {
     const setTDH = jest.fn();
-    const { getByRole, queryByTestId } = render(
+    const { getByRole, getByText, queryByTestId } = render(
       <GroupCreateTDH
         tdh={{
           min: 5,
@@ -99,6 +102,7 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
       />
     );
     expect(queryByTestId("numeric")).toBeNull();
+    expect(getByText("5 ≤ TDH ≤ 50")).toHaveAttribute("dir", "ltr");
     expect(setTDH).not.toHaveBeenCalled();
     fireEvent.click(getByRole("button", { name: "Count TDH alone" }));
     expect(setTDH).toHaveBeenCalledWith({

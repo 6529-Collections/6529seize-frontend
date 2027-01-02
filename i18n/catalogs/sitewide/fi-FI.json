@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Ainutlaatuiset Memet:",
   "network.groupFilter.all": "Kaikki suodattimet",
   "network.groupFilter.collections": "Pääsy kokoelman perusteella",
+  "network.groupFilter.confirmLimit": "Vahvista TDH-raja ennen tallentamista.",
   "network.groupFilter.countTdh": "Laske pelkkä TDH",
   "network.groupFilter.createErrorDescription": "Tarkista ryhmän asetukset ja yritä uudelleen.",
   "network.groupFilter.createErrorTitle": "Tätä ryhmää ei voitu luoda.",

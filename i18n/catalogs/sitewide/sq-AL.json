@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes unike:",
   "network.groupFilter.all": "Të gjithë filtrat",
   "network.groupFilter.collections": "Aksesi përmes koleksionit",
+  "network.groupFilter.confirmLimit": "Konfirmo kufirin e TDH para se të ruash.",
   "network.groupFilter.countTdh": "Numëro vetëm TDH",
   "network.groupFilter.createErrorDescription": "Ju lutemi kontrolloni konfigurimin e grupit dhe provoni përsëri.",
   "network.groupFilter.createErrorTitle": "Nuk u arrit të krijohej ky grup.",

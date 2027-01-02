@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes unice:",
   "network.groupFilter.all": "Toate filtrele",
   "network.groupFilter.collections": "Acces prin colecție",
+  "network.groupFilter.confirmLimit": "Confirmă limita TDH înainte de a salva.",
   "network.groupFilter.countTdh": "Ia în calcul doar TDH",
   "network.groupFilter.createErrorDescription": "Verifică configurarea grupului și încearcă din nou.",
   "network.groupFilter.createErrorTitle": "Nu s-a putut crea acest grup.",

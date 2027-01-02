@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "અનન્ય Memes:",
   "network.groupFilter.all": "બધા ફિલ્ટર્સ",
   "network.groupFilter.collections": "સંગ્રહ દ્વારા પ્રવેશ",
+  "network.groupFilter.confirmLimit": "સાચવતા પહેલાં TDH મર્યાદાની પુષ્ટિ કરો.",
   "network.groupFilter.countTdh": "ફક્ત TDH ગણો",
   "network.groupFilter.createErrorDescription": "કૃપા કરીને ગ્રુપ સેટઅપ તપાસો અને ફરી પ્રયાસ કરો.",
   "network.groupFilter.createErrorTitle": "આ ગ્રુપ બનાવી શકાયું નથી.",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "অনন্য Memes:",
   "network.groupFilter.all": "সকলো ফিল্টাৰ",
   "network.groupFilter.collections": "সংগ্ৰহ-ভিত্তিক প্ৰৱেশাধিকাৰ",
+  "network.groupFilter.confirmLimit": "সংৰক্ষণ কৰাৰ আগতে TDH সীমা নিশ্চিত কৰক।",
   "network.groupFilter.countTdh": "কেৱল TDH গণনা কৰক",
   "network.groupFilter.createErrorDescription": "অনুগ্ৰহ কৰি গ্ৰুপৰ ছেটআপ পৰীক্ষা কৰি পুনৰ চেষ্টা কৰক।",
   "network.groupFilter.createErrorTitle": "এই গ্ৰুপটো সৃষ্টি কৰিব পৰা নগ'ল।",

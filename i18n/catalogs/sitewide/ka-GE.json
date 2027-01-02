@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "უნიკალური Memes:",
   "network.groupFilter.all": "ყველა ფილტრი",
   "network.groupFilter.collections": "წვდომა კოლექციის მიხედვით",
+  "network.groupFilter.confirmLimit": "შენახვამდე დაადასტურეთ TDH-ის ზღვარი.",
   "network.groupFilter.countTdh": "მხოლოდ TDH-ის დათვლა",
   "network.groupFilter.createErrorDescription": "გთხოვთ, შეამოწმოთ ჯგუფის პარამეტრები და სცადოთ ხელახლა.",
   "network.groupFilter.createErrorTitle": "ამ ჯგუფის შექმნა ვერ მოხერხდა.",

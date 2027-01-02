@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Unikátní NFT Meme:",
   "network.groupFilter.all": "Všechny filtry",
   "network.groupFilter.collections": "Přístup podle kolekce",
+  "network.groupFilter.confirmLimit": "Před uložením potvrďte limit TDH.",
   "network.groupFilter.countTdh": "Počítat pouze TDH",
   "network.groupFilter.createErrorDescription": "Zkontrolujte nastavení skupiny a zkuste to znovu.",
   "network.groupFilter.createErrorTitle": "Tuto skupinu se nepodařilo vytvořit.",

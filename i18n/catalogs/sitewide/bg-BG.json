@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Уникални Memes:",
   "network.groupFilter.all": "Всички филтри",
   "network.groupFilter.collections": "Достъп чрез токени от колекции",
+  "network.groupFilter.confirmLimit": "Потвърдете лимита за TDH, преди да запазите.",
   "network.groupFilter.countTdh": "Отчитане само на TDH",
   "network.groupFilter.createErrorDescription": "Моля, проверете настройката на групата и опитайте отново.",
   "network.groupFilter.createErrorTitle": "Групата не можа да бъде създадена.",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes الفريدة:",
   "network.groupFilter.all": "كل عوامل التصفية",
   "network.groupFilter.collections": "الوصول حسب مجموعات NFT",
+  "network.groupFilter.confirmLimit": "أكّد حدّ TDH قبل الحفظ.",
   "network.groupFilter.countTdh": "حساب TDH وحده",
   "network.groupFilter.createErrorDescription": "يرجى التحقق من إعداد المجموعة والمحاولة مرة أخرى.",
   "network.groupFilter.createErrorTitle": "تعذر إنشاء هذه المجموعة.",

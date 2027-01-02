@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Jedinstveni Memes:",
   "network.groupFilter.all": "Svi filtri",
   "network.groupFilter.collections": "Pristup putem kolekcije",
+  "network.groupFilter.confirmLimit": "Potvrdite ograničenje TDH prije spremanja.",
   "network.groupFilter.countTdh": "Računaj samo TDH",
   "network.groupFilter.createErrorDescription": "Provjerite postavke grupe i pokušajte ponovno.",
   "network.groupFilter.createErrorTitle": "Nije moguće stvoriti ovu grupu.",

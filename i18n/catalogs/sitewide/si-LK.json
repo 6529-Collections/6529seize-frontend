@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "අද්විතීය Memes:",
   "network.groupFilter.all": "සියලු පෙරහන්",
   "network.groupFilter.collections": "එකතුවක් මගින් ප්‍රවේශය",
+  "network.groupFilter.confirmLimit": "සුරැකීමට පෙර TDH සීමාව තහවුරු කරන්න.",
   "network.groupFilter.countTdh": "තනිව TDH ගණන් කරන්න",
   "network.groupFilter.createErrorDescription": "කරුණාකර කණ්ඩායම් සැකසුම පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
   "network.groupFilter.createErrorTitle": "මෙම කණ්ඩායම සෑදිය නොහැකි විය.",

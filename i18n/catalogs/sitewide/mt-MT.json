@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes Uniċi:",
   "network.groupFilter.all": "Il-filtri kollha",
   "network.groupFilter.collections": "Aċċess permezz ta’ kollezzjoni",
+  "network.groupFilter.confirmLimit": "Ikkonferma l-limitu ta’ TDH qabel issalva.",
   "network.groupFilter.countTdh": "Għodd TDH biss",
   "network.groupFilter.createErrorDescription": "Jekk jogħġbok iċċekkja l-konfigurazzjoni tal-grupp u erġa' pprova.",
   "network.groupFilter.createErrorTitle": "Ma stajniex noħolqu dan il-grupp.",

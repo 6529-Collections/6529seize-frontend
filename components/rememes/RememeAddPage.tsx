@@ -122,7 +122,7 @@ export default function RememeAddPage() {
   const [missingWallet, setMissingWallet] = useState(false);
   const submissionInFlightRef = useRef(false);
   const [memes, setMemes] = useState<ApiMemesLite[]>([]);
-  const userTDH = connectedProfile?.tdh;
+  const userTDH = connectedProfile?.tdh ?? null;
 
   const [addRememe, setAddRememe] = useState<ValidatedRememe>();
   const [references, setReferences] = useState<number[]>();
@@ -164,7 +164,7 @@ export default function RememeAddPage() {
             status: true,
             note: "collectionControls.rememes.eligible",
           });
-        } else if (userTDH == null) {
+        } else if (userTDH === null) {
           mychecklist.push({
             status: false,
             note: "collectionControls.rememes.needsTdh",
@@ -323,7 +323,7 @@ export default function RememeAddPage() {
           disabled={
             !addRememe ||
             !addRememe.valid ||
-            (userTDH == null &&
+            (userTDH === null &&
               !areEqualAddresses(
                 address,
                 addRememe.contract.contractDeployer

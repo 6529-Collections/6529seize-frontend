@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Өвөрмөц Memes:",
   "network.groupFilter.all": "Бүх шүүлтүүр",
   "network.groupFilter.collections": "Цуглуулгаар хандах эрх",
+  "network.groupFilter.confirmLimit": "Хадгалахаасаа өмнө TDH хязгаарыг баталгаажуулна уу.",
   "network.groupFilter.countTdh": "Зөвхөн TDH тооцох",
   "network.groupFilter.createErrorDescription": "Бүлгийн тохиргоог шалгаад дахин оролдоно уу.",
   "network.groupFilter.createErrorTitle": "Энэ бүлгийг үүсгэж чадсангүй.",

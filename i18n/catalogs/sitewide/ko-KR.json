@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "고유 Memes:",
   "network.groupFilter.all": "모든 필터",
   "network.groupFilter.collections": "컬렉션 액세스",
+  "network.groupFilter.confirmLimit": "저장하기 전에 TDH 기준을 확인하세요.",
   "network.groupFilter.countTdh": "TDH만 계산",
   "network.groupFilter.createErrorDescription": "그룹 설정을 확인한 후 다시 시도하세요.",
   "network.groupFilter.createErrorTitle": "이 그룹을 만들 수 없어요.",

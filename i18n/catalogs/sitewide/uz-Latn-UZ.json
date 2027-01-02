@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Noyob Memes:",
   "network.groupFilter.all": "Barcha filtrlar",
   "network.groupFilter.collections": "Kolleksiya orqali kirish",
+  "network.groupFilter.confirmLimit": "Saqlashdan oldin TDH chegarasini tasdiqlang.",
   "network.groupFilter.countTdh": "Faqat TDH’ni hisobga olish",
   "network.groupFilter.createErrorDescription": "Guruh sozlamalarini tekshirib, qayta urinib ko‘ring.",
   "network.groupFilter.createErrorTitle": "Bu guruhni yaratib bo‘lmadi.",

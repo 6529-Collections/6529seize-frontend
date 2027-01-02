@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memeهای یکتا:",
   "network.groupFilter.all": "همه فیلترها",
   "network.groupFilter.collections": "دسترسی به مجموعه",
+  "network.groupFilter.confirmLimit": "پیش از ذخیره، حد TDH را تأیید کنید.",
   "network.groupFilter.countTdh": "محاسبه TDH به‌تنهایی",
   "network.groupFilter.createErrorDescription": "لطفاً تنظیمات گروه را بررسی کنید و دوباره تلاش کنید.",
   "network.groupFilter.createErrorTitle": "ایجاد این گروه ممکن نشد.",

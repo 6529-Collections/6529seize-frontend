@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "അദ്വിതീയ Memes:",
   "network.groupFilter.all": "എല്ലാ ഫിൽട്ടറുകളും",
   "network.groupFilter.collections": "ശേഖരം വഴിയുള്ള ആക്സസ്",
+  "network.groupFilter.confirmLimit": "സേവ് ചെയ്യുന്നതിന് മുമ്പ് TDH പരിധി സ്ഥിരീകരിക്കുക.",
   "network.groupFilter.countTdh": "TDH മാത്രം എണ്ണുക",
   "network.groupFilter.createErrorDescription": "ഗ്രൂപ്പിന്റെ ക്രമീകരണം പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
   "network.groupFilter.createErrorTitle": "ഈ ഗ്രൂപ്പ് സൃഷ്ടിക്കാനായില്ല.",

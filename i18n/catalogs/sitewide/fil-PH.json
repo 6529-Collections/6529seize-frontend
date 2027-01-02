@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Mga Natatanging Meme:",
   "network.groupFilter.all": "Lahat ng filter",
   "network.groupFilter.collections": "Access sa Pamamagitan ng Koleksyon",
+  "network.groupFilter.confirmLimit": "Kumpirmahin ang limitasyon sa TDH bago i-save.",
   "network.groupFilter.countTdh": "Bilangin ang TDH lamang",
   "network.groupFilter.createErrorDescription": "Pakisuri ang setup ng grupo at subukang muli.",
   "network.groupFilter.createErrorTitle": "Hindi magawa ang grupong ito.",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "ଅନନ୍ୟ Memes:",
   "network.groupFilter.all": "ସମସ୍ତ ଫିଲ୍ଟର",
   "network.groupFilter.collections": "ସଂଗ୍ରହ-ଆଧାରିତ ପ୍ରବେଶ",
+  "network.groupFilter.confirmLimit": "ସେଭ୍ କରିବା ପୂର୍ବରୁ TDH ସୀମା ନିଶ୍ଚିତ କରନ୍ତୁ।",
   "network.groupFilter.countTdh": "କେବଳ TDH ଗଣନା କରନ୍ତୁ",
   "network.groupFilter.createErrorDescription": "ଦୟାକରି ଗ୍ରୁପ୍ ସେଟଅପ୍ ଯାଞ୍ଚ କରି ପୁଣିଥରେ ଚେଷ୍ଟା କରନ୍ତୁ।",
   "network.groupFilter.createErrorTitle": "ଏହି ଗ୍ରୁପ୍ ସୃଷ୍ଟି କରିପାରିଲୁ ନାହିଁ।",

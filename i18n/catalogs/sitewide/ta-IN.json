@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "தனித்துவமான Memes:",
   "network.groupFilter.all": "அனைத்து வடிகட்டிகள்",
   "network.groupFilter.collections": "தொகுப்பு அணுகல்",
+  "network.groupFilter.confirmLimit": "சேமிக்கும் முன் TDH வரம்பை உறுதிப்படுத்தவும்.",
   "network.groupFilter.countTdh": "TDH மட்டுமாகக் கணக்கிடு",
   "network.groupFilter.createErrorDescription": "குழு அமைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
   "network.groupFilter.createErrorTitle": "இந்தக் குழுவை உருவாக்க முடியவில்லை.",

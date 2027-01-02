@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Meme Unik:",
   "network.groupFilter.all": "Kabeh filter",
   "network.groupFilter.collections": "Akses liwat Koleksi",
+  "network.groupFilter.confirmLimit": "Konfirmasi wates TDH sadurunge nyimpen.",
   "network.groupFilter.countTdh": "Etung TDH wae",
   "network.groupFilter.createErrorDescription": "Mangga priksa setelan grup banjur coba maneh.",
   "network.groupFilter.createErrorTitle": "Ora bisa nggawe grup iki.",

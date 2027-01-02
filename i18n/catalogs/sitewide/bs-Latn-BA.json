@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Jedinstveni Meme NFT-ovi:",
   "network.groupFilter.all": "Svi filteri",
   "network.groupFilter.collections": "Pristup kolekciji",
+  "network.groupFilter.confirmLimit": "Potvrdite TDH ograničenje prije spremanja.",
   "network.groupFilter.countTdh": "Računaj samo TDH",
   "network.groupFilter.createErrorDescription": "Provjerite postavke grupe i pokušajte ponovo.",
   "network.groupFilter.createErrorTitle": "Nije moguće kreirati ovu grupu.",

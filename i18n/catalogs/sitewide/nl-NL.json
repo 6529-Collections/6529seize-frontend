@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Unieke Memes:",
   "network.groupFilter.all": "Alle filters",
   "network.groupFilter.collections": "Toegang via collecties",
+  "network.groupFilter.confirmLimit": "Bevestig de TDH-grens voordat je opslaat.",
   "network.groupFilter.countTdh": "Alleen TDH tellen",
   "network.groupFilter.createErrorDescription": "Controleer de groepsinstellingen en probeer het opnieuw.",
   "network.groupFilter.createErrorTitle": "Deze groep kon niet worden aangemaakt.",

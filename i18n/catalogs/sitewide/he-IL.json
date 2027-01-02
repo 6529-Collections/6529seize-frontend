@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes ייחודיים:",
   "network.groupFilter.all": "כל המסננים",
   "network.groupFilter.collections": "גישה לפי אוסף",
+  "network.groupFilter.confirmLimit": "יש לאשר את מגבלת ה-TDH לפני השמירה.",
   "network.groupFilter.countTdh": "ספירת TDH בלבד",
   "network.groupFilter.createErrorDescription": "יש לבדוק את הגדרת הקבוצה ולנסות שוב.",
   "network.groupFilter.createErrorTitle": "לא ניתן ליצור את הקבוצה הזאת.",

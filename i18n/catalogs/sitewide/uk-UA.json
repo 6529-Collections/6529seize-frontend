@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Унікальні Memes:",
   "network.groupFilter.all": "Усі фільтри",
   "network.groupFilter.collections": "Доступ за токенами колекцій",
+  "network.groupFilter.confirmLimit": "Перш ніж зберегти, підтвердьте поріг TDH.",
   "network.groupFilter.countTdh": "Враховувати лише TDH",
   "network.groupFilter.createErrorDescription": "Перевірте налаштування групи та спробуйте ще раз.",
   "network.groupFilter.createErrorTitle": "Не вдалося створити цю групу.",

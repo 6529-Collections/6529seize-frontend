@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Unikaalsed Memed:",
   "network.groupFilter.all": "Kõik filtrid",
   "network.groupFilter.collections": "Juurdepääs kollektsiooni alusel",
+  "network.groupFilter.confirmLimit": "Enne salvestamist kinnita TDH piirang.",
   "network.groupFilter.countTdh": "Arvesta ainult TDH-d",
   "network.groupFilter.createErrorDescription": "Palun kontrolli grupi seadistust ja proovi uuesti.",
   "network.groupFilter.createErrorTitle": "Seda gruppi ei saanud luua.",

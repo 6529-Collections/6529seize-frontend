@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Skirtingos Meme kortelės:",
   "network.groupFilter.all": "Visi filtrai",
   "network.groupFilter.collections": "Prieiga pagal kolekcijas",
+  "network.groupFilter.confirmLimit": "Prieš išsaugodami patvirtinkite TDH ribą.",
   "network.groupFilter.countTdh": "Skaičiuoti tik TDH",
   "network.groupFilter.createErrorDescription": "Patikrinkite grupės nustatymus ir bandykite dar kartą.",
   "network.groupFilter.createErrorTitle": "Nepavyko sukurti šios grupės.",

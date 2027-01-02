@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Meme duy nhất:",
   "network.groupFilter.all": "Tất cả bộ lọc",
   "network.groupFilter.collections": "Quyền truy cập theo bộ sưu tập",
+  "network.groupFilter.confirmLimit": "Xác nhận giới hạn TDH trước khi lưu.",
   "network.groupFilter.countTdh": "Chỉ tính TDH",
   "network.groupFilter.createErrorDescription": "Vui lòng kiểm tra thiết lập nhóm và thử lại.",
   "network.groupFilter.createErrorTitle": "Không thể tạo nhóm này.",

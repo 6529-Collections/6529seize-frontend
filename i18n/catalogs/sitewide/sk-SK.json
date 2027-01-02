@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Jedinečné Memes:",
   "network.groupFilter.all": "Všetky filtre",
   "network.groupFilter.collections": "Prístup podľa zbierky",
+  "network.groupFilter.confirmLimit": "Pred uložením potvrďte limit TDH.",
   "network.groupFilter.countTdh": "Počítať iba TDH",
   "network.groupFilter.createErrorDescription": "Skontrolujte nastavenie skupiny a skúste to znova.",
   "network.groupFilter.createErrorTitle": "Túto skupinu sa nepodarilo vytvoriť.",

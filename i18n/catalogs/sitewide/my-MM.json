@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "ထူးခြားသော Meme များ:",
   "network.groupFilter.all": "စစ်ထုတ်မှုအားလုံး",
   "network.groupFilter.collections": "စုစည်းမှုဖြင့် ဝင်ရောက်ခွင့်",
+  "network.groupFilter.confirmLimit": "မသိမ်းမီ TDH ကန့်သတ်ချက်ကို အတည်ပြုပါ။",
   "network.groupFilter.countTdh": "TDH တစ်ခုတည်းကို ရေတွက်ရန်",
   "network.groupFilter.createErrorDescription": "အဖွဲ့ ဖွဲ့စည်းမှုကို စစ်ဆေးပြီး ထပ်မံကြိုးစားပါ။",
   "network.groupFilter.createErrorTitle": "ဤအဖွဲ့ကို ဖန်တီး၍မရပါ။",

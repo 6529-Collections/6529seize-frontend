@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes Unigryw:",
   "network.groupFilter.all": "Pob hidlydd",
   "network.groupFilter.collections": "Mynediad drwy gasgliad",
+  "network.groupFilter.confirmLimit": "Cadarnhewch y terfyn TDH cyn cadw.",
   "network.groupFilter.countTdh": "Cyfrif TDH yn unig",
   "network.groupFilter.createErrorDescription": "Gwiriwch osodiadau'r grŵp a rhowch gynnig arall arni.",
   "network.groupFilter.createErrorTitle": "Methu creu'r grŵp hwn.",

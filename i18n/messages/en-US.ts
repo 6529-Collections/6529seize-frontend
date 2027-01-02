@@ -630,6 +630,7 @@ const NETWORK_GROUP_FILTER_MESSAGES = objectMessages("network.groupFilter", {
   inactiveHint: "This rule no longer grants access.",
   ruleRemoved: "Rule removed",
   tdhDescription: "Set the minimum TDH for group members.",
+  confirmLimit: "Confirm the TDH limit before saving.",
   countTdh: "Count TDH alone",
   minimumTdh: "TDH at least",
   title: "Filter Network",

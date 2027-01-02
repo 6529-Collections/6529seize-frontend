@@ -265,10 +265,7 @@ export default function GroupCriteriaEditor({
             role="status"
             className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300"
           >
-            {t(locale, "network.groupFilter.tdh")} ·{" "}
-            {t(locale, "common.confirm")} “
-            {t(locale, "network.groupFilter.countTdh")}” →{" "}
-            {t(locale, "common.save")}
+            {t(locale, "network.groupFilter.confirmLimit")}
           </p>
         )}
       {draft.group.is_beneficiary_of_grant_id && (

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Egyedi Meme-ek:",
   "network.groupFilter.all": "Minden szűrő",
   "network.groupFilter.collections": "Hozzáférés gyűjtemény alapján",
+  "network.groupFilter.confirmLimit": "Mentés előtt erősítsd meg a TDH-határértéket.",
   "network.groupFilter.countTdh": "Csak a TDH számítása",
   "network.groupFilter.createErrorDescription": "Kérjük, ellenőrizze a csoport beállításait, és próbálja újra.",
   "network.groupFilter.createErrorTitle": "Nem sikerült létrehozni ezt a csoportot.",

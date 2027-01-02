@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Meme Unik:",
   "network.groupFilter.all": "Semua penapis",
   "network.groupFilter.collections": "Akses melalui Koleksi",
+  "network.groupFilter.confirmLimit": "Sahkan had TDH sebelum menyimpan.",
   "network.groupFilter.countTdh": "Kira TDH sahaja",
   "network.groupFilter.createErrorDescription": "Sila semak persediaan kumpulan dan cuba lagi.",
   "network.groupFilter.createErrorTitle": "Tidak dapat mencipta kumpulan ini.",

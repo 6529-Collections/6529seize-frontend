@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Unika Memes:",
   "network.groupFilter.all": "Alla filter",
   "network.groupFilter.collections": "Åtkomst via samling",
+  "network.groupFilter.confirmLimit": "Bekräfta TDH-gränsen innan du sparar.",
   "network.groupFilter.countTdh": "Räkna enbart TDH",
   "network.groupFilter.createErrorDescription": "Kontrollera gruppinställningarna och försök igen.",
   "network.groupFilter.createErrorTitle": "Det gick inte att skapa denna grupp.",

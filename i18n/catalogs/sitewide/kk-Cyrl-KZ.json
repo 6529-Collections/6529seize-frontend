@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Бірегей Memes:",
   "network.groupFilter.all": "Барлық сүзгілер",
   "network.groupFilter.collections": "Топтама арқылы қолжетімділік",
+  "network.groupFilter.confirmLimit": "Сақтамас бұрын TDH шегін растаңыз.",
   "network.groupFilter.countTdh": "Тек TDH есептеу",
   "network.groupFilter.createErrorDescription": "Топ баптауын тексеріп, қайта көріңіз.",
   "network.groupFilter.createErrorTitle": "Бұл топты жасау мүмкін болмады.",

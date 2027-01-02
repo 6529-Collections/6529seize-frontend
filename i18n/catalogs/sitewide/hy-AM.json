@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Եզակի Memes՝",
   "network.groupFilter.all": "Բոլոր զտիչները",
   "network.groupFilter.collections": "Հասանելիություն ըստ հավաքածուի",
+  "network.groupFilter.confirmLimit": "Պահելուց առաջ հաստատեք TDH-ի սահմանաչափը։",
   "network.groupFilter.countTdh": "Հաշվել միայն TDH",
   "network.groupFilter.createErrorDescription": "Խնդրում ենք ստուգել խմբի կարգավորումները և փորձել կրկին։",
   "network.groupFilter.createErrorTitle": "Չհաջողվեց ստեղծել այս խումբը։",

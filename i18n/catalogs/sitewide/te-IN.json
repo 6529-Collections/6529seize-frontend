@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "ప్రత్యేక Memes:",
   "network.groupFilter.all": "అన్ని ఫిల్టర్‌లు",
   "network.groupFilter.collections": "సేకరణ యాక్సెస్",
+  "network.groupFilter.confirmLimit": "సేవ్ చేసే ముందు TDH పరిమితిని నిర్ధారించండి.",
   "network.groupFilter.countTdh": "TDH ఒక్కటే లెక్కించండి",
   "network.groupFilter.createErrorDescription": "దయచేసి గ్రూప్ సెటప్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",
   "network.groupFilter.createErrorTitle": "ఈ గ్రూప్‌ను సృష్టించలేకపోయాం.",

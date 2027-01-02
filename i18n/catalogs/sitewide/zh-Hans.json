@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "不重复的 Meme：",
   "network.groupFilter.all": "所有筛选条件",
   "network.groupFilter.collections": "凭藏品系列准入",
+  "network.groupFilter.confirmLimit": "保存前请确认 TDH 限制。",
   "network.groupFilter.countTdh": "仅计入 TDH",
   "network.groupFilter.createErrorDescription": "请检查群组设置并重试。",
   "network.groupFilter.createErrorTitle": "无法创建此群组。",

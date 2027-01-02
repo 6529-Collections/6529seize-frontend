@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes únicos:",
   "network.groupFilter.all": "Todos os filtros",
   "network.groupFilter.collections": "Acesso por coleção",
+  "network.groupFilter.confirmLimit": "Confirme o limite de TDH antes de salvar.",
   "network.groupFilter.countTdh": "Contar apenas TDH",
   "network.groupFilter.createErrorDescription": "Verifique a configuração do grupo e tente novamente.",
   "network.groupFilter.createErrorTitle": "Não foi possível criar este grupo.",

@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "অনন্য Meme:",
   "network.groupFilter.all": "সব ফিল্টার",
   "network.groupFilter.collections": "সংগ্রহ-ভিত্তিক অ্যাক্সেস",
+  "network.groupFilter.confirmLimit": "সংরক্ষণ করার আগে TDH সীমা নিশ্চিত করুন।",
   "network.groupFilter.countTdh": "শুধু TDH গণনা করুন",
   "network.groupFilter.createErrorDescription": "অনুগ্রহ করে গ্রুপ সেটআপ পরীক্ষা করুন এবং আবার চেষ্টা করুন।",
   "network.groupFilter.createErrorTitle": "এই গ্রুপ তৈরি করা যায়নি।",

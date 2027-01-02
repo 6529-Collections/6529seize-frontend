@@ -12448,6 +12448,7 @@
   "network.definitions.terms.uniqueMemes.term": "Memes za Kipekee:",
   "network.groupFilter.all": "Vichujio vyote",
   "network.groupFilter.collections": "Ufikiaji kulingana na Mkusanyiko",
+  "network.groupFilter.confirmLimit": "Thibitisha kikomo cha TDH kabla ya kuhifadhi.",
   "network.groupFilter.countTdh": "Hesabu TDH pekee",
   "network.groupFilter.createErrorDescription": "Tafadhali angalia usanidi wa kikundi na ujaribu tena.",
   "network.groupFilter.createErrorTitle": "Imeshindwa kuunda kikundi hiki.",
