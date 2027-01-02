@@ -44,19 +44,20 @@ export const getLocaleDictionary = () => undefined;
 export const loadLocaleDictionary = () => Promise.resolve();
 
 // No provider or network. The test releases each wallet step separately.
+// The UI paints the submitted state one frame before it requests a receipt.
+// Listen up front so a fast confirmation in that frame cannot be lost.
+const receipt = new Promise<{ status: string }>((resolve) =>
+  globalThis.addEventListener("confirm", () => resolve({ status: "success" }), {
+    once: true,
+  })
+);
+
 export const usePublicClient = () => ({
   chain: { blockExplorers: { default: { url: "https://example.org" } } },
   readContract: () =>
     Promise.resolve("0x3333333333333333333333333333333333333333"),
   simulateContract: (request: unknown) => Promise.resolve({ request }),
-  waitForTransactionReceipt: () =>
-    new Promise((resolve) =>
-      globalThis.addEventListener(
-        "confirm",
-        () => resolve({ status: "success" }),
-        { once: true }
-      )
-    ),
+  waitForTransactionReceipt: () => receipt,
 });
 export const useWalletClient = () => ({
   data: {
