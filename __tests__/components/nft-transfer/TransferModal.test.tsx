@@ -516,6 +516,11 @@ describe("TransferModal", () => {
     expect(
       await screen.findByText(/error: checks could not finish/i)
     ).toBeVisible();
+    expect(screen.getByText("Memes 10")).toBeVisible();
+    expect(screen.getByText("Poster 7")).toBeVisible();
+    expect(
+      screen.queryByText(/double-check the recipient/i)
+    ).not.toBeInTheDocument();
     expect(mockUsePublicClient().simulateContract).not.toHaveBeenCalled();
     expect(mockUseWalletClient().data.writeContract).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();

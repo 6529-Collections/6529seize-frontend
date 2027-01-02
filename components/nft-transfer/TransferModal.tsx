@@ -311,7 +311,8 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
         {
           id: "init",
           originKey: "init",
-          label: translate(locale, "transfer.modal.warning.checkRecipient"),
+          label: translate(locale, "transfer.modal.reviewTitle"),
+          artworks: items,
           state: "error",
           error: translate(locale, "collect.trade.preflightFailed"),
         },
