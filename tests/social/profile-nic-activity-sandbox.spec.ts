@@ -510,6 +510,7 @@ test.describe("Profile NIC activity @local-only", () => {
           );
           // The desktop name starts 21px below the avatar row, including its frame.
           const avatar = await page
+            .getByRole("main")
             .locator("[data-profile-avatar]")
             .boundingBox();
           expect(avatar).not.toBeNull();
