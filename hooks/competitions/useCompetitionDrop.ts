@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { useVoteReadScope, useVisibleVoteRead } from "@/hooks/useVoteReadScope";
-import { useQuery } from "@tanstack/react-query";
+import { getCurrentProfileQueryViewer } from "@/services/auth/profile-query-viewer";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import type { ApiDropCompetitionContext } from "@/generated/models/ApiDropCompetitionContext";
 import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
@@ -127,6 +128,46 @@ function personalVote(context: ApiDropCompetitionContext) {
   return { completed: value, finalized: summary.user_vote };
 }
 
+function competitionDropKey(
+  drop: ExtendedDrop,
+  viewer: string | null,
+  reference: ExtendedDrop["competition_entry"],
+  session: string | null
+) {
+  return [
+    QueryKey.COMPETITION_DROP_CONTEXT,
+    {
+      wave_id: drop.wave.id,
+      drop_id: drop.id,
+      viewer,
+      ...(!reference && session ? { session } : {}),
+      ...(reference && {
+        competition_id: reference.competition_id,
+        entry_id: reference.entry_id,
+      }),
+    },
+  ];
+}
+
+export function cachedCompetitionDropContext(
+  client: QueryClient,
+  drop: ExtendedDrop,
+  viewer: string | null
+): ExtendedDrop["competition_context"] {
+  const reference = drop.competition_entry;
+  if (reference === null || typeof window === "undefined") return undefined;
+  const key = competitionDropKey(
+    drop,
+    viewer,
+    reference,
+    reference ? null : getCurrentProfileQueryViewer()
+  );
+  const data = client.getQueryData<ApiDropCompetitionContext | null>(key);
+  return data
+    ? { viewer, waveId: drop.wave.id, dropId: drop.id, data }
+    : undefined;
+}
+
 interface CompetitionDropOptions {
   readonly skipInWavesWithoutCompetition?: boolean;
   readonly loadDetail?: boolean;
@@ -168,19 +209,7 @@ export function useCompetitionDropContext(
     loadDetail && mayBeEntry && !drop.id.startsWith("temp-")
   );
   const context = useQuery({
-    queryKey: [
-      QueryKey.COMPETITION_DROP_CONTEXT,
-      {
-        wave_id: drop.wave.id,
-        drop_id: drop.id,
-        viewer,
-        ...(!reference && detail.viewer ? { session: detail.viewer } : {}),
-        ...(reference && {
-          competition_id: reference.competition_id,
-          entry_id: reference.entry_id,
-        }),
-      },
-    ],
+    queryKey: competitionDropKey(drop, viewer, reference, detail.viewer),
     queryFn: async ({ signal }): Promise<ApiDropCompetitionContext | null> => {
       if (!reference) {
         return loadDetail
