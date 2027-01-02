@@ -468,7 +468,7 @@ describe("TransferModal", () => {
     extension.resolve("0x0000000000000000000000000000000000000abc");
     await screen.findByText("Approve in your wallet");
     expect(screen.getByText(destination)).toBeVisible();
-    expect(screen.getByText("Level 10 · 100 TDH")).toBeVisible();
+    expect(screen.getByText("TDH: 100 — Level: 10")).toBeVisible();
     expect(write).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
@@ -500,7 +500,7 @@ describe("TransferModal", () => {
     );
     expect(screen.getByText(destination)).toBeVisible();
     await user.click(
-      screen.getByRole("button", { name: /copy destination wallet/i })
+      screen.getByRole("button", { name: /copy wallet address/i })
     );
     expect(await navigator.clipboard.readText()).toBe(destination);
   });
@@ -513,9 +513,7 @@ describe("TransferModal", () => {
     mockUseTransfer.mockReturnValue({ selected, totalQty: 3 });
     await selectRecipientFlow();
     await user.click(screen.getByRole("button", { name: "Transfer" }));
-    expect(
-      await screen.findByText(/could not prepare the transfer/i)
-    ).toBeVisible();
+    expect(await screen.findByText(/error: please try again/i)).toBeVisible();
     expect(mockUsePublicClient().simulateContract).not.toHaveBeenCalled();
     expect(mockUseWalletClient().data.writeContract).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
@@ -657,10 +655,10 @@ describe("TransferModal", () => {
 
     // The accessible batch label follows the sorted, clamped contract arguments.
     await screen.findByRole("region", {
-      name: /MEMES #3 \(2 copies\).*#5 \(1 copy\)/i,
+      name: /MEMES #3 \(Quantity: 2\).*#5 \(Quantity: 1\)/i,
     });
-    expect(screen.getByText("2 copies")).toBeVisible();
-    expect(screen.getByText("1 copy")).toBeVisible();
+    expect(screen.getByText("Quantity: 2")).toBeVisible();
+    expect(screen.getByText("Quantity: 1")).toBeVisible();
     expect(simulateContract).toHaveBeenCalledWith(
       expect.objectContaining({
         functionName: "safeBatchTransferFrom",
@@ -746,7 +744,7 @@ describe("TransferModal", () => {
     await user.click(screen.getByRole("button", { name: /^transfer$/i }));
 
     // Two cards rendered — one per origin group
-    const cards = await screen.findAllByText(/^Extension contract$/i);
+    const cards = await screen.findAllByText(/^Originator: ext$/i);
     expect(cards.length).toBe(2);
   });
 

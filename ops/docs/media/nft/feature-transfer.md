@@ -23,7 +23,7 @@ On desktop, use the `Transfer` control on the NFT page. The control appears when
 
 ## Choose the recipient
 
-1. In `Review transfer`, check the artwork, token ID and quantity for each NFT.
+1. In `Review transfer and select recipient`, check the artwork, token ID and quantity for each NFT.
 2. Search by handle, ENS name or wallet address. Results appear after three characters. Check the profile picture, handle, level and TDH. Use `Change` to search again.
 3. Check the full destination address. If the profile has several wallets, choose the wallet to receive the NFTs. The `Transfer` button stays disabled until you or the site select a wallet.
 
@@ -33,7 +33,7 @@ When a profile has one wallet, the site can select it automatically. An exact ad
 
 1. Click `Transfer`. Check the destination and quantities in your wallet before signing. Transfers are irreversible.
 2. Follow the wallet prompts and keep the tab open. Each ERC-721 token needs its own transaction. The site groups ERC-1155 tokens by contract and origin when possible. You cannot close the dialog while a transaction is pending.
-3. The receipt shows the recipient, the full destination address and the artwork quantities. You can copy the address. For ERC-1155 groups, the receipt lists the extension or token contract separately. Each group shows its own status. Use `View transaction` to open the explorer when a transaction hash and explorer are available.
+3. The receipt shows the recipient, the full destination address and the artwork quantities. You can copy the address. For ERC-1155 groups, `Originator` identifies the extension (`ext`) or token contract (`core`) separately. Each group shows its own status. Use `View transaction` to open the explorer when a transaction hash and explorer are available.
 4. Once all transactions finish, click `Done`. If any succeeded, the Collected tab clears the selection and exits transfer mode. If every transaction failed, you can retry with the same selection.
 
 ## If a transfer fails

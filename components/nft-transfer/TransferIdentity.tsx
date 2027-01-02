@@ -22,7 +22,7 @@ export default function TransferIdentity({
           {[profile.handle, profile.display, profile.wallet].find(Boolean)}
         </bdi>
         <span className="tw-mt-0.5 tw-block tw-text-xs tw-font-medium tw-text-iron-300">
-          {t(locale, "transfer.modal.profile", {
+          {t(locale, "recipientSelector.profileStats", {
             level: formatInteger(locale, profile.level),
             tdh: formatNumber(locale, profile.tdh),
           })}

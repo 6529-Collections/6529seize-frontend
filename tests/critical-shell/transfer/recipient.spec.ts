@@ -49,7 +49,9 @@ test("keeps the selected transfer wallet visible through signing and confirmatio
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: script.outputFiles[0]!.text });
   await page.getByRole("button", { name: "Review", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Review transfer" });
+  const dialog = page.getByRole("dialog", {
+    name: "Review transfer and select recipient",
+  });
   const transfer = dialog.getByRole("button", {
     name: "Transfer",
     exact: true,
@@ -59,7 +61,9 @@ test("keeps the selected transfer wallet visible through signing and confirmatio
   await expect(transfer).toBeDisabled();
   const card = dialog.getByText("The Memes #595");
   await input.fill("collect");
-  const result = dialog.getByRole("button", { name: /collector.*128,450 TDH/ });
+  const result = dialog.getByRole("button", {
+    name: /collector.*TDH: 128,450.*Level: 82/,
+  });
   await expect(result).toBeVisible();
   const rect = await card.boundingBox();
   expect((await result.boundingBox())!.y).toBeGreaterThan(
@@ -102,7 +106,7 @@ test("keeps the selected transfer wallet visible through signing and confirmatio
   ).toHaveAttribute("href", "https://example.org/tx/0x1234");
   await page.evaluate(() => globalThis.dispatchEvent(new Event("confirm")));
   await expect(receipt).toHaveAccessibleName("Transfer successful");
-  await expect(receipt.getByText("4 copies")).toBeVisible();
+  await expect(receipt.getByText("Quantity: 4")).toBeVisible();
   await expect(receipt.getByText(address)).toBeVisible();
   await receipt.getByRole("button", { name: "Done" }).click();
   await expect(receipt).toHaveCount(0);

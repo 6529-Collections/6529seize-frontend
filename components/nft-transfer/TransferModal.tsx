@@ -305,9 +305,9 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
         {
           id: "init",
           originKey: "init",
-          label: translate(locale, "transfer.modal.review"),
+          label: translate(locale, "transfer.modal.reviewTitle"),
           state: "error",
-          error: translate(locale, "transfer.modal.prepareFailed"),
+          error: translate(locale, "common.pleaseTryAgain"),
         },
       ]);
       setFlow("submission");
@@ -658,12 +658,8 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
             locale={locale}
           />
 
-          {flow === "review" && selectedWallet && (
-            <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-font-medium tw-text-amber-300">
-              {translate(locale, "transfer.modal.checkDestination")}
-            </p>
-          )}
-          {flow === "submission" && trxPending && (
+          {((flow === "review" && selectedWallet) ||
+            (flow === "submission" && trxPending)) && (
             <div className="tw-mt-3 tw-text-sm tw-font-medium tw-text-amber-300">
               <span>
                 {translate(locale, "transfer.modal.warning.checkRecipient")}

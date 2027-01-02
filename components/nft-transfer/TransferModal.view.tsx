@@ -20,6 +20,7 @@ import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/transfer";
+import "@/i18n/namespaces/collect";
 import { t as translate } from "@/i18n/messages";
 import {
   faAnglesDown,
@@ -98,7 +99,7 @@ function getHeading(flow: FlowState, txs: TxEntry[], locale: SupportedLocale) {
     return {
       Icon: PaperAirplaneIcon,
       color,
-      label: translate(locale, "transfer.modal.review"),
+      label: translate(locale, "transfer.modal.reviewTitle"),
     };
   if (anyTxsPending(txs)) {
     const single = txs.length === 1 ? txs[0] : undefined;
@@ -321,7 +322,7 @@ export function FooterActions({
           variant="primary"
           size="md"
         >
-          {translate(locale, "transfer.modal.done")}
+          {translate(locale, "collect.receipt.done")}
         </Button>
       )}
     </>

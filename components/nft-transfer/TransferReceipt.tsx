@@ -8,7 +8,8 @@ import {
 } from "@heroicons/react/24/outline";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { useDropClipboardCopyFeedback } from "@/hooks/drops/useDropClipboardCopyFeedback";
-import { selectCountKey } from "@/i18n/count-key";
+import "@/i18n/namespaces/collect";
+import "@/i18n/namespaces/art-browse";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/transfer";
@@ -16,14 +17,9 @@ import { t } from "@/i18n/messages";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 
 export function formatCopies(locale: SupportedLocale, quantity: number) {
-  return t(
-    locale,
-    selectCountKey(locale, quantity, {
-      one: "transfer.modal.copies.one",
-      other: "transfer.modal.copies.other",
-    }),
-    { count: formatInteger(locale, quantity) }
-  );
+  return t(locale, "collect.review.copies", {
+    quantity: formatInteger(locale, quantity),
+  });
 }
 
 export function ArtworkRow({
@@ -125,16 +121,10 @@ function ContractRow({
   if (!address) return null;
   return (
     <AddressRow
-      label={t(
-        locale,
-        kind === "ext" ? "transfer.modal.extension" : "transfer.modal.contract"
-      )}
-      copyLabel={t(
-        locale,
-        kind === "ext"
-          ? "transfer.modal.copyExtension"
-          : "transfer.modal.copyContract"
-      )}
+      label={t(locale, "transfer.modal.originator", { originator: kind ?? "" })}
+      copyLabel={t(locale, "collect.review.copyAddress", {
+        label: t(locale, "artBrowse.contract"),
+      })}
       address={address}
     />
   );
@@ -230,8 +220,8 @@ export function TransferReceipt({
       )}
       {wallet && (
         <AddressRow
-          label={t(locale, "transfer.modal.destination")}
-          copyLabel={t(locale, "transfer.modal.copyDestination")}
+          label={t(locale, "collect.trade.recipient")}
+          copyLabel={t(locale, "walletAddress.copy.walletAriaLabel")}
           address={wallet}
         />
       )}
