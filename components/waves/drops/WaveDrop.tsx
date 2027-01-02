@@ -770,10 +770,12 @@ const WaveDropInner = ({
           {reactionsRow}
           {footerRow}
         </div>
-        <DropBoostAnimation
-          animation={boostAnimation}
-          onComplete={handleBoostAnimationComplete}
-        />
+        {boostAnimation && (
+          <DropBoostAnimation
+            animation={boostAnimation}
+            onComplete={handleBoostAnimationComplete}
+          />
+        )}
       </div>
     </div>
   );

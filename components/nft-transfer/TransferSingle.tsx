@@ -15,13 +15,16 @@ import {
   faRightLeft,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import TransferModal from "./TransferModal";
 import {
   buildTransferKey,
   TransferProvider,
   useTransfer,
 } from "./TransferState";
+
+// Start loading the dialog when transfer controls mount, before the first click.
+const TransferModal = dynamic(() => import("./TransferModal"), { ssr: false });
 
 interface TransferSingleProps {
   readonly collectionType: CollectedCollectionType;

@@ -134,6 +134,15 @@ describe("TransferSingle", () => {
   beforeEach(resetAll);
   afterEach(cleanup);
 
+  test("keeps an inline transfer click while the dialog loads", async () => {
+    render(<TransferSingle {...baseProps} presentation="inline" />);
+    fireEvent.click(screen.getByTestId("transfer-single-submit"));
+    expect(await screen.findByTestId("transfer-modal")).toHaveAttribute(
+      "data-open",
+      "true"
+    );
+  });
+
   test("renders basic structure (ERC721) and button reads 'Transfer'", () => {
     render(<TransferSingle {...baseProps} />);
     expect(screen.getByTestId("transfer-single")).toBeInTheDocument();
@@ -227,11 +236,11 @@ describe("TransferSingle", () => {
     ).toBeInTheDocument();
   });
 
-  test("opens modal immediately when already connected", () => {
+  test("opens modal immediately when already connected", async () => {
     const connectMod = require("@/components/auth/SeizeConnectContext");
     connectMod.__state.isConnected = true;
     render(<TransferSingle {...baseProps} />);
-    const modal = screen.getByTestId("transfer-modal");
+    const modal = await screen.findByTestId("transfer-modal");
     expect(modal).toHaveAttribute("data-open", "false");
     fireEvent.click(screen.getByTestId("transfer-single-submit"));
     expect(screen.getByTestId("transfer-modal")).toHaveAttribute(
@@ -245,7 +254,7 @@ describe("TransferSingle", () => {
     connectMod.__state.isConnected = false;
     connectMod.__state.seizeConnectOpen = false;
     const { rerender } = render(<TransferSingle {...baseProps} />);
-    const modal = screen.getByTestId("transfer-modal");
+    const modal = await screen.findByTestId("transfer-modal");
     expect(modal).toHaveAttribute("data-open", "false");
     fireEvent.click(screen.getByTestId("transfer-single-submit"));
     expect(connectMod.__seizeConnect).toHaveBeenCalled();

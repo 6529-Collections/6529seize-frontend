@@ -22,6 +22,15 @@ import { DropClientDeliveryState } from "@/helpers/waves/drop.helpers";
 import { AuthContext } from "@/components/auth/Auth";
 import type { AuthContextType } from "@/components/auth/authTypes";
 
+const mockBoostAnimation = jest.fn();
+jest.mock(
+  "@/components/waves/drops/DropBoostAnimation",
+  () => (props: unknown) => {
+    mockBoostAnimation(props);
+    return <div data-testid="boost-animation" />;
+  }
+);
+
 const mockWaveDropActions = jest.fn();
 const mockWaveDropContent = jest.fn();
 const mockWaveDropHeader = jest.fn();
@@ -251,6 +260,7 @@ const drop: any = {
 
 describe("WaveDrop", () => {
   beforeEach(() => {
+    mockBoostAnimation.mockClear();
     mockWaveDropActions.mockClear();
     mockWaveDropContent.mockClear();
     mockWaveDropHeader.mockClear();
@@ -268,6 +278,54 @@ describe("WaveDrop", () => {
   afterEach(() => {
     jest.useRealTimers();
   });
+
+  it.each([false, true])(
+    "mounts the mobile animation only on demand (boosted=%s)",
+    async (boosted) => {
+      jest.useFakeTimers();
+      isMobileMock.mockReturnValue(true);
+      hasTouchInputMock.mockReturnValue(true);
+      isTouchDeviceMock.mockReturnValue(true);
+      setHoverSupport(false);
+      setViewportWidth(390);
+      renderWithEditingDropProvider(
+        <WaveDrop
+          drop={{
+            ...drop,
+            context_profile_context: {
+              ...drop.context_profile_context,
+              boosted,
+            },
+          }}
+          previousDrop={null}
+          nextDrop={null}
+          showWaveInfo={false}
+          activeDrop={null}
+          showReplyAndQuote
+          location={DropLocation.WAVE}
+          dropViewDropId={null}
+          onReply={jest.fn()}
+          onReplyClick={jest.fn()}
+          onQuoteClick={jest.fn()}
+        />
+      );
+      expect(mockBoostAnimation).not.toHaveBeenCalled();
+      fireEvent.touchStart(screen.getByTestId("content"), {
+        touches: [{ clientX: 0, clientY: 0 }],
+      });
+      act(() => {
+        jest.advanceTimersByTime(1300);
+      });
+      await waitFor(() => expect(mobileMenuProps?.isOpen).toBe(true));
+      act(() => mobileMenuProps.onBoostAnimation());
+      const props = getLastMockProps(mockBoostAnimation);
+      expect(props.animation.type).toBe(boosted ? "unboost" : "boost");
+      act(() => props.onComplete());
+      expect(screen.queryByTestId("boost-animation")).toBeNull();
+      act(() => mobileMenuProps.onBoostAnimation());
+      expect(screen.getByTestId("boost-animation")).toBeInTheDocument();
+    }
+  );
 
   it.each(["own", "guest", "proxy"])(
     "uses the same session guard for Reply, swipe and Edit (%s)",

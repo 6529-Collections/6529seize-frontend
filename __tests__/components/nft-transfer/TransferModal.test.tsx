@@ -199,9 +199,9 @@ describe("TransferModal", () => {
     );
   };
 
-  const selectRecipientFlow = async () => {
+  const selectRecipientFlow = async (walletIndex = 0, onClose = jest.fn()) => {
     const user = userEvent.setup();
-    openModal();
+    openModal(onClose);
 
     const input = screen.getByPlaceholderText(/search profile by handle/i);
     await user.type(input, "rec");
@@ -213,7 +213,10 @@ describe("TransferModal", () => {
     });
     await user.click(recipientBtn);
     const walletBtn = await screen.findByRole("button", {
-      name: /0x1111111111111111111111111111111111111111/i,
+      name: new RegExp(
+        identityResult.profile.wallets[walletIndex]!.wallet,
+        "i"
+      ),
     });
     await user.click(walletBtn);
   };
@@ -359,8 +362,10 @@ describe("TransferModal", () => {
     await user.click(screen.getByRole("button", { name: /^transfer$/i }));
 
     await screen.findByText(/transfer successful/i);
-    const successBadges = await screen.findAllByText(/^successful$/i);
-    expect(successBadges.length).toBe(1);
+    expect(
+      screen.getByRole("link", { name: "View transaction" })
+    ).toHaveAttribute("href", "https://explorer/tx/0xhash721");
+    expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
   });
 
   it("handles a single ERC721 failure and shows 'Transfer Failed'", async () => {
@@ -411,7 +416,7 @@ describe("TransferModal", () => {
 
     await screen.findByText(/transfer failed/i);
     const errorBadges = await screen.findAllByText(/error/i);
-    const closeButton = screen.getByRole("button", { name: /^close$/i });
+    const closeButton = screen.getByRole("button", { name: /^done$/i });
 
     expect(errorBadges.length).toBeGreaterThan(0);
     expect(closeButton).toHaveClass(
@@ -421,6 +426,104 @@ describe("TransferModal", () => {
       "tw-border-iron-200",
       "tw-bg-iron-200"
     );
+  });
+
+  it("keeps the chosen secondary wallet through approval, submission and confirmation", async () => {
+    const user = userEvent.setup();
+    const destination = identityResult.profile.wallets[1]!.wallet;
+    const sender = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const client = mockUsePublicClient();
+    const write = mockUseWalletClient().data.writeContract;
+    const extension = Promise.withResolvers<string>();
+    const onClose = jest.fn();
+    const approval = Promise.withResolvers<string>();
+    const receipt = Promise.withResolvers<{ status: string }>();
+    client.readContract.mockReturnValueOnce(extension.promise);
+    client.simulateContract.mockImplementation(async (request: unknown) => ({
+      request,
+    }));
+    write
+      .mockReturnValueOnce(approval.promise)
+      .mockResolvedValueOnce("0xsecond");
+    client.waitForTransactionReceipt
+      .mockReturnValueOnce(receipt.promise)
+      .mockResolvedValueOnce({ status: "success" });
+    await selectRecipientFlow(1, onClose);
+    expect(screen.getByRole("button", { name: /Alt/ })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await user.click(screen.getByRole("button", { name: "Transfer" }));
+    expect(await screen.findByText("Processing…")).toBeVisible();
+    expect(screen.getByText("Change").closest("[inert]")).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Transfer" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Close transfer dialog" })
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    extension.resolve("0x0000000000000000000000000000000000000abc");
+    await screen.findByText("Approve in your wallet");
+    expect(screen.getByText(destination)).toBeVisible();
+    expect(screen.getByText("TDH: 100 — Level: 10")).toBeVisible();
+    expect(write).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        functionName: "safeBatchTransferFrom",
+        args: [sender, destination, [10n], [2n], "0x"],
+      })
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: "Done" })
+    ).not.toBeInTheDocument();
+    approval.resolve("0xfirst");
+    await screen.findByText(/waiting for confirmation/i);
+    expect(screen.getByText(destination)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Close transfer dialog" })
+    ).not.toBeInTheDocument();
+    receipt.resolve({ status: "success" });
+    await screen.findByText(/all 2 transactions successful/i);
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        functionName: "safeTransferFrom",
+        args: [sender, destination, 7n],
+      })
+    );
+    expect(screen.getByText(destination)).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: /copy wallet address/i })
+    );
+    expect(await navigator.clipboard.readText()).toBe(destination);
+  });
+
+  it("reports a preparation failure without simulation or a write", async () => {
+    const user = userEvent.setup();
+    const selected = new Map(selectedItems);
+    const item = selected.get("MEMES:10")!;
+    selected.set(item.key, { ...item, tokenId: Number.NaN });
+    mockUseTransfer.mockReturnValue({ selected, totalQty: 3 });
+    await selectRecipientFlow();
+    await user.click(screen.getByRole("button", { name: "Transfer" }));
+    expect(
+      await screen.findByText(/error: checks could not finish/i)
+    ).toBeVisible();
+    expect(screen.getByText("Memes 10")).toBeVisible();
+    expect(screen.getByText("Poster 7")).toBeVisible();
+    expect(
+      screen.queryByText(/double-check the recipient/i)
+    ).not.toBeInTheDocument();
+    expect(mockUsePublicClient().simulateContract).not.toHaveBeenCalled();
+    expect(mockUseWalletClient().data.writeContract).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
   });
 
   it("shows mixed results summary when one succeeds and one fails", async () => {
@@ -557,13 +660,27 @@ describe("TransferModal", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /^transfer$/i }));
 
-    // Batch label should be sorted ascending by tokenId and clamped quantities: #3(x2) then #5(x1)
-    await screen.findByText(/MEMES #3\(x2\) - #5\(x1\)/i);
+    // The accessible batch label follows the sorted, clamped contract arguments.
+    await screen.findByRole("region", {
+      name: /MEMES #3 \(Quantity: 2\).*#5 \(Quantity: 1\)/i,
+    });
+    expect(screen.getByText("Quantity: 2")).toBeVisible();
+    expect(screen.getByText("Quantity: 1")).toBeVisible();
+    expect(simulateContract).toHaveBeenCalledWith(
+      expect.objectContaining({
+        functionName: "safeBatchTransferFrom",
+        args: [
+          "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          identityResult.profile.wallets[0]!.wallet,
+          [3n, 5n],
+          [2n, 1n],
+          "0x",
+        ],
+      })
+    );
 
     // Origin key should reflect the extension address (lowercased)
-    await screen.findByText(
-      /Originator: ext:0x0000000000000000000000000000000000000abc/i
-    );
+    await screen.findByText(/0x0000000000000000000000000000000000000abc/i);
   });
 
   it("creates separate ERC1155 batches when origin extensions differ", async () => {
@@ -634,7 +751,7 @@ describe("TransferModal", () => {
     await user.click(screen.getByRole("button", { name: /^transfer$/i }));
 
     // Two cards rendered — one per origin group
-    const cards = await screen.findAllByText(/Originator: ext:/i);
+    const cards = await screen.findAllByText(/^Originator: Contract$/i);
     expect(cards.length).toBe(2);
   });
 
@@ -702,7 +819,7 @@ describe("TransferModal", () => {
     await screen.findByText(/POSTER #9/i);
 
     // And origin should be erc721
-    const erc721Origins = await screen.findAllByText(/Originator: erc721/i);
+    const erc721Origins = await screen.findAllByText(/^ERC-721$/i);
     expect(erc721Origins.length).toBe(2);
   });
 

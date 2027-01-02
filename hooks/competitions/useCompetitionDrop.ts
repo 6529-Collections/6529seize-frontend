@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import { useVoteReadScope, useVisibleVoteRead } from "@/hooks/useVoteReadScope";
-import { useQuery } from "@tanstack/react-query";
+import { getCurrentProfileQueryViewer } from "@/services/auth/profile-query-viewer";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import type { ApiDropCompetitionContext } from "@/generated/models/ApiDropCompetitionContext";
 import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
@@ -126,21 +128,74 @@ function personalVote(context: ApiDropCompetitionContext) {
   return { completed: value, finalized: summary.user_vote };
 }
 
+function competitionDropKey(
+  drop: ExtendedDrop,
+  viewer: string | null,
+  reference: ExtendedDrop["competition_entry"],
+  session: string | null
+) {
+  return [
+    QueryKey.COMPETITION_DROP_CONTEXT,
+    {
+      wave_id: drop.wave.id,
+      drop_id: drop.id,
+      viewer,
+      ...(!reference && session ? { session } : {}),
+      ...(reference && {
+        competition_id: reference.competition_id,
+        entry_id: reference.entry_id,
+      }),
+    },
+  ];
+}
+
+export function cachedCompetitionDropContext(
+  client: QueryClient,
+  drop: ExtendedDrop,
+  viewer: string | null
+): ExtendedDrop["competition_context"] {
+  const reference = drop.competition_entry;
+  if (reference === null || typeof window === "undefined") return undefined;
+  const key = competitionDropKey(
+    drop,
+    viewer,
+    reference,
+    reference ? null : getCurrentProfileQueryViewer()
+  );
+  const data = client.getQueryData<ApiDropCompetitionContext | null>(key);
+  return data
+    ? { viewer, waveId: drop.wave.id, dropId: drop.id, data }
+    : undefined;
+}
+
+interface CompetitionDropOptions {
+  readonly skipInWavesWithoutCompetition?: boolean;
+  readonly loadDetail?: boolean;
+}
+
 export function useCompetitionDrop(
+  drop: ExtendedDrop,
+  options: CompetitionDropOptions = {}
+) {
+  const context = useCompetitionDropContext(drop, options);
+  if (!context) {
+    return options.loadDetail && drop.competition_context
+      ? { ...drop, competition_context: undefined }
+      : drop;
+  }
+  return {
+    ...applyCompetitionDropSummary(drop, context.data),
+    competition_context: context,
+  };
+}
+
+export function useCompetitionDropContext(
   drop: ExtendedDrop,
   {
     skipInWavesWithoutCompetition = false,
     loadDetail = false,
-  }: {
-    /**
-     * Lists mount one of these per row; in a wave known to have no competition
-     * they skip the lookup. Single-drop views always look up: it is one request
-     * and they show the voting controls.
-     */
-    readonly skipInWavesWithoutCompetition?: boolean;
-    readonly loadDetail?: boolean;
-  } = {}
-) {
+  }: CompetitionDropOptions = {}
+): ExtendedDrop["competition_context"] {
   const viewer = useCompetitionViewer();
   const waveMayHaveEntries = useWaveMayHaveCompetitionEntries(drop.wave.id);
   const reference = loadDetail ? undefined : drop.competition_entry;
@@ -154,19 +209,7 @@ export function useCompetitionDrop(
     loadDetail && mayBeEntry && !drop.id.startsWith("temp-")
   );
   const context = useQuery({
-    queryKey: [
-      QueryKey.COMPETITION_DROP_CONTEXT,
-      {
-        wave_id: drop.wave.id,
-        drop_id: drop.id,
-        viewer,
-        ...(!reference && detail.viewer ? { session: detail.viewer } : {}),
-        ...(reference && {
-          competition_id: reference.competition_id,
-          entry_id: reference.entry_id,
-        }),
-      },
-    ],
+    queryKey: competitionDropKey(drop, viewer, reference, detail.viewer),
     queryFn: async ({ signal }): Promise<ApiDropCompetitionContext | null> => {
       if (!reference) {
         return loadDetail
@@ -202,7 +245,6 @@ export function useCompetitionDrop(
   const current = useVisibleVoteRead(detail.entry, detail.viewer, context);
   const snapshot = loadDetail ? current : context.data;
   const data = reference === null ? undefined : (snapshot ?? undefined);
-  const resolvedDrop = applyCompetitionDropSummary(drop, data);
   const comparison =
     data &&
     loadDetail &&
@@ -215,19 +257,17 @@ export function useCompetitionDrop(
     data.entry.competition_id === data.competition.id
       ? personalVote(data)
       : undefined;
-  if (!data) {
-    return loadDetail && drop.competition_context
-      ? { ...resolvedDrop, competition_context: undefined }
-      : resolvedDrop;
-  }
-  return {
-    ...resolvedDrop,
-    competition_context: {
-      viewer,
-      waveId: drop.wave.id,
-      dropId: drop.id,
-      data,
-      ...(comparison ? { personalVote: comparison } : {}),
-    },
-  };
+  return useMemo(
+    () =>
+      data
+        ? {
+            viewer,
+            waveId: drop.wave.id,
+            dropId: drop.id,
+            data,
+            ...(comparison ? { personalVote: comparison } : {}),
+          }
+        : undefined,
+    [data, viewer, drop.wave.id, drop.id, comparison]
+  );
 }
