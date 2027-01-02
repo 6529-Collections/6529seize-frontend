@@ -65,6 +65,9 @@ test("keeps the selected transfer wallet visible through signing and confirmatio
   expect((await result.boundingBox())!.y).toBeGreaterThan(
     rect!.y + rect!.height
   );
+  await input.fill("co");
+  await expect(result).toHaveCount(0);
+  await input.fill("collect");
   await result.press("Enter");
   await expect(dialog.getByRole("button", { name: "Change" })).toBeFocused();
   await expect(transfer).toBeDisabled();

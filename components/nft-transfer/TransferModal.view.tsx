@@ -388,6 +388,7 @@ export function BodyByFlow({
       />
       <RecipientSelector
         transferLayout
+        autoFocusSearch={false}
         open={open}
         selectedProfile={selectedProfile}
         selectedWallet={selectedWallet}

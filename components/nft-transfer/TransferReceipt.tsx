@@ -70,12 +70,10 @@ function AddressRow({
   label,
   copyLabel,
   address,
-  locale,
 }: {
   readonly label: string;
   readonly copyLabel: string;
   readonly address: string;
-  readonly locale: SupportedLocale;
 }) {
   const { status, statusMessage, copyToClipboard } =
     useDropClipboardCopyFeedback();
@@ -134,7 +132,6 @@ function ContractRow({
           : "transfer.modal.copyContract"
       )}
       address={address}
-      locale={locale}
     />
   );
 }
@@ -232,7 +229,6 @@ export function TransferReceipt({
           label={t(locale, "transfer.modal.destination")}
           copyLabel={t(locale, "transfer.modal.copyDestination")}
           address={wallet}
-          locale={locale}
         />
       )}
     </>

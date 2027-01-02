@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useTransfer } from "./TransferState";
 
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
@@ -82,7 +83,8 @@ interface TransferModalProps {
 }
 
 export default function TransferModal({ open, onClose }: TransferModalProps) {
-  return open ? <TransferDialog onClose={onClose} /> : null;
+  const hydrated = useHasHydrated();
+  return open && hydrated ? <TransferDialog onClose={onClose} /> : null;
 }
 
 function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
@@ -94,8 +96,6 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
 
   const leftListRef = useRef<HTMLUListElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-
-  const [isMounted, setIsMounted] = useState(false);
 
   const [leftHasOverflow, setLeftHasOverflow] = useState(false);
   const [leftAtEnd, setLeftAtEnd] = useState(false);
@@ -189,10 +189,10 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
     []
   );
 
-  // Capture the trigger before the portal mounts and focuses the search field.
+  // Capture the trigger before moving focus into the transfer dialog.
   useEffect(() => {
     const trigger = document.activeElement;
-    setIsMounted(true);
+    dialogRef.current?.querySelector("input")?.focus({ preventScroll: true });
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -247,7 +247,7 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
       globalThis.removeEventListener("resize", check);
       leftEl?.removeEventListener("scroll", onScrollLeft);
     };
-  }, [isMounted, items]);
+  }, [items]);
 
   const totalUnits = t.totalQty;
   const canConfirm = !isClosing && Boolean(selectedWallet) && totalUnits > 0;
@@ -578,9 +578,8 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
     if (document.activeElement === document.body) {
       dialogRef.current?.focus({ preventScroll: true });
     }
-  }, [isMounted, flow, selectedProfile, preparing]);
+  }, [flow, selectedProfile, preparing]);
 
-  const portalTarget = typeof document === "undefined" ? null : document.body;
   const modalContent = (
     <dialog
       ref={dialogRef}
@@ -698,6 +697,5 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
     </dialog>
   );
 
-  if (!isMounted || !portalTarget) return null;
-  return createPortal(modalContent, portalTarget);
+  return createPortal(modalContent, document.body);
 }

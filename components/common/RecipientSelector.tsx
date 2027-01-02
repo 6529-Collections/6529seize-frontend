@@ -323,6 +323,8 @@ function RecipientSelectedDisplay({
   );
 }
 
+const EMPTY_RESULTS: CommunityMemberMinimal[] = [];
+
 interface RecipientSelectorProps {
   readonly transferLayout?: boolean;
   readonly onSearchChange?: (query: string) => void;
@@ -365,7 +367,7 @@ export default function RecipientSelector({
 }: RecipientSelectorProps) {
   const [query, setQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
-  const [results, setResults] = useState<CommunityMemberMinimal[]>([]);
+  const [storedResults, setResults] = useState<CommunityMemberMinimal[]>([]);
   const [pendingWalletMatch, setPendingWalletMatch] = useState<string | null>(
     null
   );
@@ -514,12 +516,21 @@ export default function RecipientSelector({
   }, [open, trimmedQuery, debouncedQuery, enabled, isFetching]);
 
   useEffect(() => {
+    if (transferLayout) return;
     if (!enabled) {
       setResults([]);
       return;
     }
     setResults(data ?? []);
-  }, [enabled, data, setResults]);
+  }, [enabled, data, setResults, transferLayout]);
+
+  // Only show the current query's results. A late response must never
+  // re-enable a transfer result after the input has changed.
+  const currentResults =
+    enabled && debouncedQuery === trimmedQuery ? data : undefined;
+  const results = transferLayout
+    ? (currentResults ?? EMPTY_RESULTS)
+    : storedResults;
 
   const { isVerifiedEnsMatch, ensNote } = useRecipientEnsMatch({
     ensLookupName,
@@ -688,14 +699,6 @@ export default function RecipientSelector({
           label={label ?? translate(locale, "recipientSelector.label")}
           query={query}
           setQuery={(nextQuery) => {
-            // Change can clear and repeat the same query within a debounce window.
-            if (transferLayout) {
-              setResults(
-                enabled && nextQuery.trim() === debouncedQuery
-                  ? (data ?? [])
-                  : []
-              );
-            }
             setQuery(nextQuery);
             onSearchChange?.(nextQuery);
           }}
