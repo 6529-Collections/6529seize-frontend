@@ -185,6 +185,11 @@ const collectionPhases: Record<
   drafts: [ApiCompetitionComputedPhase.Draft],
   all: [],
 };
+
+export function isActiveCompetition(competition: ApiCompetition) {
+  return collectionPhases.active.includes(competition.computed_phase);
+}
+
 export async function fetchCompetitions(
   waveId: string,
   cursor: string | null,

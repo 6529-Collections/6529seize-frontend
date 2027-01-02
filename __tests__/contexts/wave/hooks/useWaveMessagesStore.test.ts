@@ -16,6 +16,29 @@ describe("useWaveMessagesStore", () => {
     type: "FULL",
   } as any;
 
+  it("keeps identical refreshes stable but publishes edits and cursor changes", () => {
+    const { result } = renderHook(() => useWaveMessagesStore());
+    const read = () => result.current.getData("wave1");
+    const update = { key: "wave1", drops: [baseDrop] };
+    act(() => result.current.updateData(update));
+    const first = read();
+    act(() =>
+      result.current.updateData({ ...update, drops: [{ ...baseDrop }] })
+    );
+    expect(read()).toBe(first);
+    act(() =>
+      result.current.updateData({ ...update, latestFetchedSerialNo: 5 })
+    );
+    expect(read()?.latestFetchedSerialNo).toBe(5);
+    act(() =>
+      result.current.updateData({
+        ...update,
+        drops: [{ ...baseDrop, title: "edit" }],
+      })
+    );
+    expect(read()?.drops[0]).toMatchObject({ title: "edit" });
+  });
+
   it("commits a background burst without timers and paints the final state once on resume", () => {
     const visibility = jest.spyOn(document, "visibilityState", "get");
     visibility.mockReturnValue("hidden");

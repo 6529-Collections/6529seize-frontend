@@ -66,6 +66,17 @@ function mergeStoredWaveDrops(
     : existingDrops;
 }
 
+function sameWaveSnapshot(previous: WaveMessages, next: WaveMessages) {
+  return (
+    previous.drops === next.drops &&
+    previous.isLoading === next.isLoading &&
+    previous.isLoadingNextPage === next.isLoadingNextPage &&
+    previous.hasNextPage === next.hasNextPage &&
+    previous.latestFetchedSerialNo === next.latestFetchedSerialNo &&
+    previous.historyGaps === next.historyGaps
+  );
+}
+
 function useWaveMessagesStore() {
   const [, forceRender] = useReducer((version: number) => version + 1, 0);
   // Drops live in the normalized chat store: records by key, a sorted index
@@ -423,10 +434,6 @@ function useWaveMessagesStore() {
         );
       }
 
-      const nextState = {
-        ...newWaveMessages,
-        [update.key]: updatedWaveMessages,
-      };
       // Drops-only realtime/target updates create a default false cursor but do
       // not own pagination until a feed or page result supplies messages.
       const hasMessagesForPagination =
@@ -438,8 +445,17 @@ function useWaveMessagesStore() {
       ) {
         authoritativePaginationWaveIdsRef.current.add(update.key);
       }
-      waveMessagesRef.current = nextState as Record<string, WaveMessages>;
-      scheduleNotification(update.key);
+      // Realtime reactions and pending sends can change outside the snapshot.
+      if (
+        !existingWaveMessages ||
+        update.realtime ||
+        update.pendingDropId ||
+        !sameWaveSnapshot(existingWaveMessages, updatedWaveMessages)
+      ) {
+        newWaveMessages[update.key] = updatedWaveMessages;
+        waveMessagesRef.current = newWaveMessages;
+        scheduleNotification(update.key);
+      }
       onApplied?.();
     },
     [getChatStore, scheduleNotification]

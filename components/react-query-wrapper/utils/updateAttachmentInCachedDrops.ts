@@ -205,9 +205,10 @@ export function updateAttachmentInCachedDrops(
   attachment: ApiAttachment
 ): void {
   CACHED_DROP_QUERY_KEYS.forEach((queryKey) => {
-    queryClient.setQueriesData({ queryKey: [queryKey] }, (oldData) =>
-      replaceAttachment(oldData, attachment)
-    );
+    queryClient.setQueriesData({ queryKey: [queryKey] }, (oldData) => {
+      const next = replaceAttachment(oldData, attachment);
+      return next === oldData ? undefined : next;
+    });
   });
 }
 
@@ -217,8 +218,9 @@ export function updateDropInCachedDrops(
   options: DropReplacementOptions = {}
 ): void {
   CACHED_DROP_QUERY_KEYS.forEach((queryKey) => {
-    queryClient.setQueriesData({ queryKey: [queryKey] }, (oldData) =>
-      replaceDrop(oldData, drop, options)
-    );
+    queryClient.setQueriesData({ queryKey: [queryKey] }, (oldData) => {
+      const next = replaceDrop(oldData, drop, options);
+      return next === oldData ? undefined : next;
+    });
   });
 }

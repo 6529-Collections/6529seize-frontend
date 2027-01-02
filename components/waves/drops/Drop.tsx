@@ -13,7 +13,10 @@ import { DropSize } from "@/helpers/waves/drop.helpers";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { ImageScale } from "@/helpers/image.helpers";
 import type { QuickCurationAction } from "@/hooks/drops/useCanShowDropCurationsAction";
-import { useCallback, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCompetitionViewer } from "@/hooks/competitions/useCompetitionQueries";
+import { useWaveMayHaveCompetitionEntries } from "@/hooks/competitions/useWaveMayHaveCompetitionEntries";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import DropContext from "./DropContext";
 import WaveDropReplyThread, {
   type RenderThreadReply,
@@ -28,7 +31,11 @@ import type {
 import ParticipationDrop from "./participation/ParticipationDrop";
 import WaveDrop from "./WaveDrop";
 import WinnerDrop from "./winner/WinnerDrop";
-import { useCompetitionDrop } from "@/hooks/competitions/useCompetitionDrop";
+import {
+  cachedCompetitionDropContext,
+  useCompetitionDropContext,
+  applyCompetitionDropSummary,
+} from "@/hooks/competitions/useCompetitionDrop";
 export type { DropInteractionParams } from "./drop.types";
 export { DropLocation } from "./drop.types";
 
@@ -81,11 +88,57 @@ interface DropProps {
   readonly signatureGroup?: readonly ExtendedDrop[] | undefined;
 }
 
+type EntryContext = ExtendedDrop["competition_context"];
+
+// Keep the observer beside the row. Learning whether a wave has competitions
+// must not remount an open thread or an editor in an ordinary chat message.
+function CompetitionObserver({
+  drop,
+  onChange,
+}: {
+  readonly drop: ExtendedDrop;
+  readonly onChange: (entry: EntryContext) => void;
+}) {
+  const context = useCompetitionDropContext(drop);
+  useLayoutEffect(() => onChange(context), [context, onChange]);
+  useLayoutEffect(() => () => onChange(undefined), [onChange]);
+  return null;
+}
+
 function CompetitionDrop(props: DropProps) {
-  const drop = useCompetitionDrop(props.drop, {
-    skipInWavesWithoutCompetition: true,
-  });
-  return <DropContent {...props} drop={drop} />;
+  const { drop } = props;
+  const mayHaveEntries = useWaveMayHaveCompetitionEntries(drop.wave.id);
+  const reference = drop.competition_entry;
+  const observe =
+    reference !== null && (reference !== undefined || mayHaveEntries);
+  const client = useQueryClient();
+  const viewer = useCompetitionViewer();
+  const [context, setContext] = useState<EntryContext>(() =>
+    observe ? cachedCompetitionDropContext(client, drop, viewer) : undefined
+  );
+  // Reapply the same entry to the latest content, including edits and reactions.
+  const resolved = useMemo(() => {
+    if (
+      !observe ||
+      context?.dropId !== drop.id ||
+      context.viewer !== viewer ||
+      context.waveId !== drop.wave.id ||
+      (reference &&
+        (reference.entry_id !== context.data.entry?.id ||
+          reference.competition_id !== context.data.competition?.id))
+    )
+      return drop;
+    return {
+      ...applyCompetitionDropSummary(drop, context.data),
+      competition_context: context,
+    };
+  }, [context, drop, observe, reference, viewer]);
+  return (
+    <>
+      {observe && <CompetitionObserver drop={drop} onChange={setContext} />}
+      <DropContent {...props} drop={resolved} />
+    </>
+  );
 }
 
 export default function Drop(props: DropProps) {
