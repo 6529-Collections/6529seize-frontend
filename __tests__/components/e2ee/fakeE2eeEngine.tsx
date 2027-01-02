@@ -16,7 +16,59 @@ import type {
   E2eeInitialSyncStatus,
   E2eeMember,
   E2eeMessage,
+  E2eePqState,
 } from "@/lib/e2ee/types";
+
+/** A server without post-quantum device approval (D258(b)). */
+const PQ_UNAVAILABLE: E2eePqState = {
+  available: false,
+  enrolmentEnabled: false,
+  enrolled: false,
+  enrolmentId: null,
+  cutoffAt: null,
+  checked: false,
+  thisDevice: {
+    approved: false,
+    canApprove: false,
+    approvalCode: null,
+    needsKeyBinding: false,
+    keyConflict: false,
+    walletToConnect: null,
+  },
+  pendingOwnDevices: [],
+  unboundOwnDevices: [],
+  reauthorization: null,
+  signingWaits: false,
+  needsAccept: [],
+  ownKeyChange: null,
+};
+
+/**
+ * Post-quantum device approval state (D258(b)) on a server that has it:
+ * by default not enrolled and checked. Override any part.
+ */
+export const pqState = (
+  overrides: Partial<Omit<E2eePqState, "thisDevice">> & {
+    readonly thisDevice?: Partial<E2eePqState["thisDevice"]>;
+  } = {}
+): E2eePqState => ({
+  ...PQ_UNAVAILABLE,
+  available: true,
+  enrolmentEnabled: true,
+  firstEnrolment: {
+    version: 1,
+    profile_id: SELF_ID,
+    primary_wallet: "0x" + "11".repeat(20),
+    has_independent_proof: true,
+    enabled: true,
+    request: null,
+  },
+  firstDeviceKey: "0x" + "11".repeat(32),
+  firstWallet: "0x" + "11".repeat(20),
+  checked: true,
+  ...overrides,
+  thisDevice: { ...PQ_UNAVAILABLE.thisDevice, ...overrides.thisDevice },
+});
 
 export const SELF_ID = "profile-self";
 export const ALICE_ID = "profile-alice";
@@ -121,6 +173,8 @@ export interface FakeEngineState {
   attachmentsEnabled: boolean;
   /** getUpgrade(): non-null after a ciphersuite move, before re-enrolling. */
   upgrade: { superseded: number } | null;
+  /** getPqState(): unavailable unless a test sets it (see `pqState`). */
+  pq: E2eePqState;
 }
 
 export type FakeE2eeEngine = E2eeEngine & {
@@ -149,6 +203,7 @@ export function createFakeE2eeEngine(
     messages: {},
     attachmentsEnabled: true,
     upgrade: null,
+    pq: PQ_UNAVAILABLE,
     ...initial,
   };
   const notify = () => {
@@ -247,6 +302,18 @@ export function createFakeE2eeEngine(
     revokeDevice: jest.fn(async () => undefined),
     renameThisDevice: jest.fn(async () => undefined),
     renameDevice: jest.fn(async () => undefined),
+    getPqState: () => state.pq,
+    refreshPqFirstEnrolment: jest.fn(async () => undefined),
+    actOnPqFirstEnrolment: jest.fn(async () => undefined),
+    enrolPq: jest.fn(async () => ({
+      pending: true as const,
+      requestId: "0x" + "ee".repeat(32),
+    })),
+    approveOwnDevice: jest.fn(async () => `0x${"d".repeat(64)}`),
+    approveThisDeviceWithRecoveryCode: jest.fn(async () => undefined),
+    acceptPqKey: jest.fn(async () => undefined),
+    ignorePqKey: jest.fn(async () => undefined),
+    finishPqSigning: jest.fn(async () => undefined),
   };
   return engine;
 }

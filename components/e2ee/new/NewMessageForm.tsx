@@ -13,6 +13,7 @@ import { getE2eeActionErrorKey, getE2eeErrorCode } from "../e2eeErrors";
 import { E2eeGateState } from "../gate/E2eeRouteGate";
 import { hasExactMembers } from "../legacy/encryptedEquivalent";
 import { isLegacyDmClosed } from "../legacy/legacyDmRetention";
+import { E2eePqPersonKeyChanges } from "../pq/E2eePqPersonKeyChanges";
 import { E2eeBanner } from "../ui/E2eeBanner";
 import { useE2eeNow } from "../useE2eeNow";
 import { ExistingGroupChoices } from "./ExistingGroupChoices";
@@ -398,6 +399,17 @@ export function NewMessageForm({
           <output className="tw-block tw-text-sm tw-text-amber-200">
             {t(locale, notice)}
           </output>
+        )}
+        {engine && (
+          <E2eePqPersonKeyChanges
+            engine={engine}
+            profileIds={profileIds}
+            selfProfileId={e2ee.profileId}
+            nameOf={(profileId) =>
+              selected.find((person) => person.profileId === profileId)
+                ?.handle ?? t(locale, "e2ee.unknownMember")
+            }
+          />
         )}
         {!engine && hasRecipients && <E2eeGateState e2ee={e2ee} />}
         {showMatches && (

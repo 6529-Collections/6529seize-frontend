@@ -1,17 +1,21 @@
 import { E2EE_MESSAGES as E2EE_PAGE_MESSAGES } from "../../../i18n/messages/e2ee";
 import { E2EE_SHARED_MESSAGES } from "../../../i18n/messages/e2ee-shared";
 import { E2EE_BACKUP_SETUP_MESSAGES } from "../../../i18n/messages/e2ee-backup-setup";
+import { E2EE_NOTICE_MESSAGES } from "../../../i18n/messages/e2ee-notices";
+import { E2EE_PQ_MESSAGES } from "../../../i18n/messages/e2ee-pq";
 
 /**
  * Encrypted-messages copy shared by Jest and the Playwright packs, read from
  * the en-US source dictionary so a copy change updates both at once.
  */
 
-// Only the shared copy is in the root dictionary; pages register the rest.
+// Backup setup, notices and post-quantum approval have separate namespaces.
 const E2EE_MESSAGES = {
   ...E2EE_SHARED_MESSAGES,
   ...E2EE_PAGE_MESSAGES,
   ...E2EE_BACKUP_SETUP_MESSAGES,
+  ...E2EE_NOTICE_MESSAGES,
+  ...E2EE_PQ_MESSAGES,
 } as const;
 
 type E2eeMessageKey = keyof typeof E2EE_MESSAGES;

@@ -14,6 +14,7 @@
 import { ApiE2eeDeviceGrant } from '../models/ApiE2eeDeviceGrant';
 import { ApiE2eeDevicePlatform } from '../models/ApiE2eeDevicePlatform';
 import { ApiE2eeDeviceRevocation } from '../models/ApiE2eeDeviceRevocation';
+import { ApiE2eePqDeviceSummary } from '../models/ApiE2eePqDeviceSummary';
 import { HttpFile } from '../http/http';
 
 export class ApiE2eeDevice {
@@ -55,6 +56,14 @@ export class ApiE2eeDevice {
     * Only in GET /e2ee/me. True when the device takes one of max_devices slots of its grant version: not revoked, not expired, and seen (registered, renewed or used) in the last 30 days. Idle active devices stay usable but do not block enrolling another device.
     */
     'counts_toward_limit'?: boolean;
+    /**
+    * The device\'s announced SLH-DSA-SHAKE-128s approval public key (0x + 64 hex), or null (D258(b) 2.3)
+    */
+    'approval_public_key': string | null;
+    /**
+    * The server\'s post-quantum verdict on the device: its latest key grant under its profile\'s current enrolment, or null when there is none (no enrolment, or no grant for this device). Clients verify for themselves from GET /e2ee/profiles/{profile_id}/pq.
+    */
+    'pq': ApiE2eePqDeviceSummary | null;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -143,6 +152,18 @@ export class ApiE2eeDevice {
             "name": "counts_toward_limit",
             "baseName": "counts_toward_limit",
             "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "approval_public_key",
+            "baseName": "approval_public_key",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "pq",
+            "baseName": "pq",
+            "type": "ApiE2eePqDeviceSummary",
             "format": ""
         }    ];
 

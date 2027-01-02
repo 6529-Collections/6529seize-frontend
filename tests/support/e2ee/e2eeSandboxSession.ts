@@ -5,7 +5,7 @@ import type {
   Page,
   TestInfo,
 } from "@playwright/test";
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   generatePrivateKey,
   privateKeyToAccount,
@@ -58,6 +58,14 @@ const DEV_AUTH_TEST_WALLET_KEY = "6529-dev-auth-test-wallet";
 const DEV_AUTH_TEST_JWT_KEY = "6529-dev-auth-test-jwt";
 const TEST_SIGNER_GLOBAL = "__e2eeTestSignTypedData";
 const SIGNED_MESSAGES_TEST_SIGNER_GLOBAL = "__signedMessagesTestSignMessage";
+// Mirrors components/e2ee/pq/pqNudgeStorage.ts: the inbox reminder to turn
+// on post-quantum protection, kept hidden ("remind me") unless a spec asks
+// for it, so it does not move the chat list under specs about other things.
+const PQ_NUDGE_KEY_PREFIX = "6529:e2ee:pq-nudge:";
+const PQ_NUDGE_SNOOZED = JSON.stringify({
+  snoozedUntil: Date.UTC(2100, 0, 1),
+  snoozes: 1,
+});
 
 const encodeJwtPart = (value: unknown) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -97,11 +105,19 @@ async function control<T>(
   return json;
 }
 
-/** Fresh delivery service and four users with freshly generated wallets. */
+/**
+ * Fresh delivery service and four users with freshly generated wallets.
+ * The sandbox server keeps one delivery service, and every test resets it,
+ * so tests that share a server must not run at the same time.
+ */
 export async function resetE2eeSandbox(
   baseURL: string | undefined
 ): Promise<E2eeSandboxUsers> {
   assertLocalSandboxBaseURL(baseURL);
+  expect(
+    test.info().config.workers,
+    "The E2EE sandbox holds one delivery service that each test resets: run it with --workers=1"
+  ).toBe(1);
   const accounts = Object.fromEntries(
     USER_KEYS.map((key) => [key, privateKeyToAccount(generatePrivateKey())])
   ) as Record<E2eeUserKey, PrivateKeyAccount>;
@@ -178,6 +194,12 @@ export const e2eeSandboxControls = {
   /** D172: closes (false) or reopens the v1-grant transition window. */
   suiteWindow: (baseURL: string | undefined, open: boolean) =>
     control(baseURL, "suite-window", { open }),
+  /**
+   * D258(b): stores `user`'s wallet-signed enrolment request (the body of
+   * POST e2ee/pq/enrolments). Returns the enrolment id.
+   */
+  pqEnrol: (baseURL: string | undefined, user: E2eeUserKey, request: unknown) =>
+    control<{ id: string }>(baseURL, "pq-enrol", { user, request }),
 };
 
 export interface E2eeSandboxState {
@@ -191,6 +213,13 @@ export interface E2eeSandboxState {
     device_key: string;
     profile_id: string;
     revoked_at: number | null;
+    approval_public_key: string | null;
+  }[];
+  /** D258(b): each profile's current enrolment and its grants. */
+  readonly pq_enrolments: {
+    id: string;
+    profile_id: string;
+    grants: { device_key: string; approval_key_hash: string }[];
   }[];
   readonly reports: {
     verified: boolean;
@@ -236,13 +265,15 @@ export interface E2eeUserSession {
 /**
  * Opens a browser for `user` with its own storage (a new device). Closing
  * the session loses that device's local state, like clearing site data.
+ * The post-quantum reminder starts hidden unless `pqNudge` asks for it.
  */
 export async function openE2eeUser(
   browser: Browser,
   testInfo: TestInfo,
   baseURL: string | undefined,
   user: E2eeSandboxUser,
-  label: string = user.key
+  label: string = user.key,
+  options: { readonly pqNudge?: boolean } = {}
 ): Promise<E2eeUserSession> {
   assertLocalSandboxBaseURL(baseURL);
   const context = await browser.newContext({
@@ -251,15 +282,23 @@ export async function openE2eeUser(
   });
   let signatures = 0;
   await context.addInitScript(
-    ({ walletKey, jwtKey, wallet, jwt }) => {
+    ({ walletKey, jwtKey, wallet, jwt, nudgeKey, nudgeSnoozed }) => {
       globalThis.localStorage.setItem(walletKey, wallet);
       globalThis.localStorage.setItem(jwtKey, jwt);
+      if (nudgeKey !== null) {
+        globalThis.localStorage.setItem(nudgeKey, nudgeSnoozed);
+      }
     },
     {
       walletKey: DEV_AUTH_TEST_WALLET_KEY,
       jwtKey: DEV_AUTH_TEST_JWT_KEY,
       wallet: user.wallet,
       jwt: buildSyntheticJwt(user.wallet),
+      nudgeKey:
+        options.pqNudge === true
+          ? null
+          : `${PQ_NUDGE_KEY_PREFIX}${user.profileId}`,
+      nudgeSnoozed: PQ_NUDGE_SNOOZED,
     }
   );
   await context.exposeFunction(

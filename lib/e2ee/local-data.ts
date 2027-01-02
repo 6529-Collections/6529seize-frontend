@@ -5,6 +5,11 @@ import {
 import type { BackupStateStore } from "./backup/state";
 import { acquireE2eeEngineLock } from "./engine-lock";
 import {
+  E2EE_PQ_DB_NAME,
+  getDefaultPqApprovalKeyStore,
+  type PqApprovalKeyStore,
+} from "./pq/approval-key-store";
+import {
   E2EE_DB_NAME,
   type E2eeStorage,
   getDefaultE2eeStorage,
@@ -14,13 +19,14 @@ import {
 /**
  * "Remove encrypted messages from this browser". Decrypted message text,
  * attachment keys, the outbox and the MLS state live in IndexedDB; these
- * delete them (and the encrypted-backup state) so nothing readable stays
- * behind after sign-out.
+ * delete them (and the encrypted-backup state and the post-quantum approval
+ * keys) so nothing readable stays behind after sign-out.
  */
 
 interface RemoveProfileDeps {
   readonly storage?: E2eeStorage | undefined;
   readonly backupState?: BackupStateStore | undefined;
+  readonly pqApprovalKeys?: PqApprovalKeyStore | undefined;
   readonly locks?: LockManager | null | undefined;
   /**
    * Remove only this device's data (a revoked device's key): the stored
@@ -54,12 +60,18 @@ export async function removeE2eeProfileLocalData(
     const storage =
       deps.storage ?? (isIndexedDbAvailable() ? getDefaultE2eeStorage() : null);
     const backupState = deps.backupState ?? getDefaultBackupStateStore();
+    const pqApprovalKeys =
+      deps.pqApprovalKeys ?? getDefaultPqApprovalKeyStore();
     const key = deps.onlyDeviceKey;
     if (key === undefined) {
       await storage?.clearProfile(profileId);
       await backupState.delete(profileId);
+      await pqApprovalKeys.deleteProfile(profileId);
       return true;
     }
+    // An approval key belongs to one device key: removing it never touches
+    // a replacement device's.
+    await pqApprovalKeys.delete(profileId, key);
     // Each checked in the same write as its delete, not only under the lock
     // (a lease without Web Locks is advisory), so a replacement device and
     // its backup state stay. Checked apart: a retry after the device was
@@ -118,5 +130,6 @@ export async function removeAllE2eeLocalData(
   await Promise.all([
     deleteDatabase(factory, E2EE_DB_NAME),
     deleteDatabase(factory, E2EE_BACKUP_DB_NAME),
+    deleteDatabase(factory, E2EE_PQ_DB_NAME),
   ]);
 }

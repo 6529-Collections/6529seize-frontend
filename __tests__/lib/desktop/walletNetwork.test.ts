@@ -1,3 +1,4 @@
+import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import networkMessages from "@/i18n/messages/browserWalletNetwork.en-US.json";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -121,6 +122,11 @@ describe("6529 Network vectors", () => {
         expect(value.payloadHash).toBeNull();
         return;
       }
+      if (value.kind === "typedData") {
+        // The post-quantum enrolment of encrypted chats (D258(b)).
+        expect(value.schema).toBe(vector.expect.title);
+        return;
+      }
       if (value.kind !== "network") throw new Error(value.kind);
       expect(value.network.title).toBe(vector.expect.title);
     }
@@ -137,7 +143,11 @@ describe("6529 Network vectors", () => {
         return [JSON.parse(vector.params[1]).primaryType as string];
       })
     );
-    for (const operation of [...NETWORK_OPERATIONS, "ProfileDocument"]) {
+    for (const operation of [
+      ...NETWORK_OPERATIONS,
+      "ProfileDocument",
+      "PqEnrolment",
+    ]) {
       expect(accepted).toContain(operation);
     }
   });
@@ -722,6 +732,14 @@ describe("6529 Network signatures", () => {
     const messages: Readonly<Record<string, string>> = networkMessages;
     for (const item of vectors) {
       if (!item.expect.ok || item.method !== "eth_signTypedData_v4") {
+        continue;
+      }
+      const described = describeVector(item);
+      if (!described.ok) throw new Error(described.refusal);
+      if (described.value.kind === "typedData") {
+        expect(EN_US_ROOT_MESSAGES).toHaveProperty([
+          `browserConnector.wallet.schema.${item.expect.title}`,
+        ]);
         continue;
       }
       expect(messages).toHaveProperty([

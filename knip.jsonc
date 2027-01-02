@@ -52,6 +52,9 @@
       "playwright.config.ts",
       "tests/support/composerSandboxServer.cjs",
       "services/**/index.{ts,tsx}",
+      // The device-approval signing worker: scripts/build-pq-wasm.cjs bundles
+      // it into public/e2ee, so no module imports it.
+      "lib/e2ee/pq/pq.worker.ts",
       // Signed records: a library other features' call sites import; its public
       // exports carry `/** @api */`.
       "lib/signed-records/*.ts",
@@ -77,6 +80,8 @@
       "generated/**": ["exports", "types", "enumMembers"], // ignore only these issue kinds
       // wasm-bindgen glue of the MLS module (scripts/build-mls-wasm.cjs).
       "lib/e2ee/wasm/generated/**": ["exports", "types"],
+      // wasm-bindgen glue of the SLH-DSA module (scripts/build-pq-wasm.cjs).
+      "lib/e2ee/pq/wasm/generated/**": ["exports", "types"],
       // A copy of the @6529-collections/provenance-core package (lib/provenance-core/README.md):
       // its whole public API is kept, used here or not, until the npm package replaces the copy.
       "lib/provenance-core/**": ["files", "exports", "types"],

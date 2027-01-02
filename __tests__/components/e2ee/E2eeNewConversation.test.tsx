@@ -23,6 +23,7 @@ import {
   DM_G,
   E2eeTestProvider,
   GROUP_G,
+  pqState,
   SELF_ID,
 } from "./fakeE2eeEngine";
 
@@ -162,6 +163,33 @@ describe("E2eeNewConversation", () => {
       })
     );
     expect(mockPush).toHaveBeenCalledWith(`/messages/encrypted/${GROUP_G}`);
+  });
+
+  it("offers the accept of a picked person's new security key (v1.6)", async () => {
+    const keyId = `0x${"5e".repeat(32)}`;
+    const line =
+      "alice turned on chat protection with a wallet this device hasn’t seen for them.";
+    const engine = renderNew(
+      createFakeE2eeEngine({
+        pq: pqState({
+          enrolled: true,
+          needsAccept: [
+            { profileId: ALICE_ID, reason: "wallet", enrolmentId: keyId },
+          ],
+        }),
+      })
+    );
+    expect(screen.queryByText(line)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "pick alice" }));
+    expect(screen.getByText(line)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Accept the change to alice’s chat protection",
+      })
+    );
+    await waitFor(() =>
+      expect(engine.acceptPqKey).toHaveBeenCalledWith(ALICE_ID, keyId)
+    );
   });
 
   it("asks for a group name only once a second person is chosen", () => {

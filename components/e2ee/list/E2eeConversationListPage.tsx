@@ -35,6 +35,10 @@ import { E2eeNewDeviceNotice } from "../devices/E2eeNewDeviceNotice";
 import { E2eeRenewalBanner } from "../gate/E2eeRenewalBanner";
 import { BackupNudgeBanner } from "../backup/BackupNudgeBanner";
 import { E2eeRouteGate } from "../gate/E2eeRouteGate";
+import { E2eePqNudgeBanner } from "../pq/E2eePqNudgeBanner";
+import { E2eePqPendingDevicesBanner } from "../pq/E2eePqPendingDevicesBanner";
+import { E2eePqWaitingPanel } from "../pq/E2eePqWaitingPanel";
+import { isPqWaiting, useE2eePq } from "../pq/useE2eePq";
 import { E2EE_PHONE_HEADER_ACTION_CLASS } from "../ui/E2eePhoneHeader";
 import { E2eeCenteredMessage } from "../ui/E2eePageShell";
 import { E2eeConversationList } from "./E2eeConversationList";
@@ -323,6 +327,9 @@ export function E2eeConversationListPage({
   const { status } = useE2ee();
   const locale = useBrowserLocale();
   const list = useSelectedRow(activeGroup);
+  const pq = useE2eePq();
+  const waiting =
+    pq !== null && (pq.pq.ownKeyChange !== null || isPqWaiting(pq));
   const starting = status === "idle" || status === "loading";
   const inset = phone ? "tw-mx-4" : "tw-mx-2";
   return (
@@ -364,15 +371,20 @@ export function E2eeConversationListPage({
                     <E2eeNewDeviceNotice
                       className={phone ? "tw-px-4" : "tw-px-2"}
                     />
+                    <E2eePqPendingDevicesBanner className={inset} />
                     <E2eeRenewalBanner className={inset} />
                     <BackupNudgeBanner className={inset} />
+                    <E2eePqNudgeBanner className={inset} />
                   </>
                 )}
-                <EncryptedChats
-                  e2ee={e2ee}
-                  activeGroup={activeGroup}
-                  compact={compact}
-                />
+                {waiting && !compact ? <E2eePqWaitingPanel view={pq} /> : null}
+                {waiting && e2ee.conversations.length === 0 ? null : (
+                  <EncryptedChats
+                    e2ee={e2ee}
+                    activeGroup={activeGroup}
+                    compact={compact}
+                  />
+                )}
               </div>
             )}
           </E2eeRouteGate>

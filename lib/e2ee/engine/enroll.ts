@@ -1,3 +1,4 @@
+import { readFirstState } from "./pq-first";
 import { asE2eeApiError } from "../api-errors";
 import type { ApiE2eeDevice, ApiE2eeMe } from "../api-types";
 import { digestBytes, revokeDigest } from "../digests";
@@ -35,6 +36,7 @@ import {
   ONE_TIME_POOL,
   uploadKeyPackages,
 } from "./key-packages";
+import { notePqServer, pqMayRevoke, rememberPqServer } from "./pq-pins";
 import {
   isTrustedOwnRevoker,
   ownDeviceNeedsApproval,
@@ -517,6 +519,7 @@ function toDeviceInfo(
   { verified, usable }: { verified: boolean; usable: boolean }
 ): E2eeDeviceInfo {
   const own = record.device_key.toLowerCase() === ctx.device?.deviceKey;
+  const mayRevoke = pqMayRevoke(ctx, record.device_key);
   const platform =
     record.platform === "desktop" || record.platform === "phone"
       ? record.platform
@@ -541,6 +544,8 @@ function toDeviceInfo(
       usable &&
       ctx.device?.registered === true &&
       ownDeviceNeedsApproval(ctx, record, verified),
+    // An unapproved device never revokes an approved one (D258(b) v1.2).
+    ...(mayRevoke ? {} : { canRevoke: false }),
   };
 }
 
@@ -647,11 +652,34 @@ export async function confirmOwnRejection(
  */
 type OwnRevocation = "none" | "verified" | "unverified";
 
+// The opt-in switch is independent of existing pins, grants and the cutoff.
+// A slow earlier response must never reopen it after an error or a refusal.
+async function readMeForRefresh(ctx: EngineContext): Promise<ApiE2eeMe> {
+  const read = ++ctx.pq.enrolmentRead;
+  try {
+    const me = await getOwnMe(ctx);
+    if (ctx.pq.enrolmentRead === read) {
+      await notePqServer(ctx, me);
+      await readFirstState(ctx, me, read);
+    } else if (typeof me.pq_cutoff_at === "number") {
+      // An older reply can tighten a deadline, never reopen enrolment.
+      await rememberPqServer(ctx, me.pq_cutoff_at);
+    }
+    return me;
+  } catch (error) {
+    if (ctx.pq.enrolmentRead === read) {
+      ctx.pq.closeEnrolment();
+      ctx.store.touch();
+    }
+    throw error;
+  }
+}
+
 /** Refreshes the device list and KeyPackage pool from GET /e2ee/me. */
 export async function refreshMe(
   ctx: EngineContext
 ): Promise<{ ownRevocation: OwnRevocation }> {
-  const me = await getOwnMe(ctx);
+  const me = await readMeForRefresh(ctx);
   ctx.lastMeAt = ctx.now();
   ctx.directory.seed(me.devices);
   const infos: E2eeDeviceInfo[] = [];

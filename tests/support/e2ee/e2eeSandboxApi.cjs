@@ -276,6 +276,16 @@ function createE2eeSandboxApi({ corsHeaders }) {
         device_key: device.device_key,
         profile_id: device.profile_id,
         revoked_at: device.revoked_at,
+        approval_public_key: device.approval_public_key ?? null,
+      })),
+      // D258(b): each profile's current enrolment and its grants.
+      pq_enrolments: [...ds.state.pqEnrolments.values()].map((enrolment) => ({
+        id: enrolment.id,
+        profile_id: enrolment.profile_id,
+        grants: (ds.state.pqGrants.get(enrolment.id) || []).map((grant) => ({
+          device_key: grant.device_key,
+          approval_key_hash: grant.approval_key_hash,
+        })),
       })),
       reports: ds.state.reports.map((report) => ({
         id: report.id,
@@ -402,6 +412,15 @@ function createE2eeSandboxApi({ corsHeaders }) {
     "suite-window": (body) => {
       ds.setV1GrantsAccepted(body.open !== false);
       return { ok: true };
+    },
+    // D258(b): stores a wallet-signed PqEnrolment for `user` as
+    // POST e2ee/pq/enrolments would (the sandbox has no encrypted backup to
+    // run the enrolment dialog with). The enrolling device then pins it and
+    // signs its own binding grant itself.
+    "pq-enrol": async (body) => {
+      const profileId = requireUser(body.user).profileId;
+      const record = await ds.importLegacyPqRecord(profileId, body.request);
+      return { ok: true, id: record.id };
     },
   };
 
