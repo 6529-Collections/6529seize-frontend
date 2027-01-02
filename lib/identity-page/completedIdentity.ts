@@ -1,6 +1,7 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { Hex } from "viem";
 import type { ApiCompletedIdentity } from "@/generated/models/ApiCompletedIdentity";
+import { isKnownHandle } from "@/helpers/chainHandle";
 import { toProfileIdentitySegment } from "@/helpers/profile-identity-segment";
 import { publicEnv } from "@/config/env";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -17,9 +18,8 @@ export async function readCompletedIdentity(
   const segment = toProfileIdentitySegment(user);
   if (
     !segment ||
-    !/^(?:[a-z0-9_]{3,15}|0x(?!0{40}$)[a-f0-9]{40}|0x(?!0{64}$)[a-f0-9]{64})$/.test(
-      segment
-    )
+    (!isKnownHandle(segment) &&
+      !/^0x(?!0+$)(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(segment))
   )
     throw new Error("Invalid identity");
   const [response, { projection }] = await Promise.all([

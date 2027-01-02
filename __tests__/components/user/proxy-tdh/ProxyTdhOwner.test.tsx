@@ -128,14 +128,14 @@ const facts = {
   spent: { nic: 0n },
 };
 const rating = { current: 0n, maxMagnitude: 40n, priorVersion: 0n };
-function mockOwner(held: PtdhGrant) {
+function mockOwner(held: PtdhGrant, handle = "alice") {
   (readIdentityFacts as jest.Mock).mockResolvedValue(facts);
   (readGrantFacts as jest.Mock).mockResolvedValue(facts);
   (readRecipient as jest.Mock).mockResolvedValue({
     kind: "identity",
     identity: {
       principalId: target,
-      handle: "alice",
+      handle,
       kind: "person",
       status: "active",
     },
@@ -300,8 +300,8 @@ test("an invalid recipient or missing signer hides the whole entry", () => {
   expect(chainGateway.getIdentityByWallet).not.toHaveBeenCalled();
 });
 
-async function openRecipient() {
-  mockOwner(grant);
+async function openRecipient(handle = "alice", display = handle) {
+  mockOwner(grant, handle);
   (chainGateway.getIdentityByWallet as jest.Mock).mockResolvedValue({
     principalId: principal,
     primary: mockWallet,
@@ -309,16 +309,16 @@ async function openRecipient() {
   });
   (chainGateway.getIdentityByHandle as jest.Mock).mockResolvedValue({
     principalId: target,
-    handle: "alice",
+    handle,
     kind: "person",
     status: "active",
   });
-  const page = renderRecipient();
+  const page = renderRecipient(handle);
   fireEvent.click(
     await screen.findByRole("button", { name: "Grant proxy TDH" })
   );
   const input = await screen.findByLabelText("To");
-  expect(input).toHaveValue("alice");
+  expect(input).toHaveValue(display);
   expect(input).toHaveAttribute("readonly");
   return page;
 }
@@ -370,6 +370,34 @@ test("review names the visited recipient and refuses a moved handle before signi
     (chainGateway.getIdentityByHandle as jest.Mock).mockResolvedValue({
       principalId: other,
       handle: "alice",
+    });
+  });
+});
+
+test("profile grants keep T- through review and reject a changed handle before signing", async () => {
+  await openRecipient("t-northlight", "T-northlight");
+  fireEvent.click(screen.getByLabelText("NIC"));
+  fill("Amount", "10");
+  await waitFor(() => expect(button("Grant proxy TDH")).toBeEnabled());
+  fireEvent.click(button("Grant proxy TDH"));
+  await confirmChanged(() => {
+    expect(
+      screen.getByText(new RegExp("T-northlight.*" + target))
+    ).toBeVisible();
+    expect(readRecipient).toHaveBeenCalledWith({
+      kind: "handle",
+      handle: "t-northlight",
+    });
+    expect(chainGateway.getIdentityByHandle).toHaveBeenCalledWith(
+      "t-northlight",
+      undefined,
+      "head"
+    );
+    (chainGateway.getIdentityByHandle as jest.Mock).mockResolvedValue({
+      principalId: target,
+      handle: "northlight",
+      kind: "person",
+      status: "active",
     });
   });
 });

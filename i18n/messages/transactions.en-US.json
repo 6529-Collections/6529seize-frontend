@@ -528,7 +528,7 @@
   "transactions.send.from.leftMany": "{count} more wallets of your identity hold no $fake6529, so they aren't listed.",
   "transactions.send.to.label": "To",
   "transactions.send.to.hint": "A wallet address, 0x and 40 characters, or a handle.",
-  "transactions.send.to.shape": "An address is 0x and 40 characters, digits and a to f. A handle is 3 to 15 letters, digits or underscores.",
+  "transactions.send.to.shape": "Enter a wallet address or a handle. An address starts with 0x followed by 40 digits or letters from a to f. Use 3 to 15 letters, digits or underscores for a regular handle, or T- followed by 8 to 13 of those characters.",
   "transactions.send.to.checking": "Checking…",
   "transactions.send.to.noHandle": "No identity has the handle {handle}.",
   "transactions.send.to.handleUnanswered": "The 6529 Network didn't say where that handle goes. Try again in a moment.",

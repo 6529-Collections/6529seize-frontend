@@ -7,6 +7,7 @@ import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
+import { isTestnetHandle } from "@/helpers/chainHandle";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -129,7 +130,7 @@ function answerCopy(
 
 function normalizeClaim(input: string, nextRules: boolean): string | null {
   const name = input.trim().toLowerCase();
-  if (nextRules && /^t-[a-z0-9_]{8,13}$/.test(name)) return name;
+  if (nextRules && isTestnetHandle(name)) return name;
   return normalizeHandle(input);
 }
 
@@ -190,7 +191,8 @@ function HandleEditor({
   const normalized = normalizeClaim(input, nextRules);
   const typed = input.trim() !== "";
   const invalid = typed && normalized === null;
-  const earlyTestnet = !nextRules && /^t-[a-z0-9_]{8,13}$/i.test(input.trim());
+  const earlyTestnet =
+    !nextRules && isTestnetHandle(input.trim().toLowerCase());
   const same = typed && normalized !== null && normalized === currentHandle;
   const checking = handle !== null && handle === normalized && !same;
   const exact = checking && availability.data?.handle === handle;
@@ -318,7 +320,8 @@ function HandleEditor({
               value={input}
               autoComplete="off"
               spellCheck={false}
-              maxLength={15}
+              autoCapitalize="none"
+              autoCorrect="off"
               disabled={action.busy || action.state.kind === "confirm"}
               aria-invalid={invalid}
               aria-describedby={

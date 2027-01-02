@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 
+import { displayHandle, isOrdinaryHandle } from "@/helpers/chainHandle";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import type { CeType } from "@/lib/chain/codec/schema";
@@ -231,7 +232,9 @@ export function identityOf(text: string, ctx: ValueContext): Parsed {
     return say("transactions.send.to.handleUnanswered");
   }
   return found === null
-    ? say("transactions.send.to.noHandle", { handle: `@${handle}` })
+    ? say("transactions.send.to.noHandle", {
+        handle: `@${displayHandle(handle)}`,
+      })
     : { value: found.principalId.toLowerCase() };
 }
 
@@ -364,8 +367,8 @@ export function textValue(
   type: CeType
 ): Parsed {
   if (kind === "handle") {
-    const handle = handleOf(text);
-    return handle === null ? say(`${P}.handle`) : { value: handle };
+    const handle = text.trim().replace(/^@/, "").toLowerCase();
+    return isOrdinaryHandle(handle) ? { value: handle } : say(`${P}.handle`);
   }
   const max = type.kind === "string" ? type.max : Infinity;
   return utf8Length(text) > max

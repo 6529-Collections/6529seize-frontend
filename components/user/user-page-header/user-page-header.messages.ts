@@ -1,4 +1,5 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { displayHandle } from "@/helpers/chainHandle";
 import {
   formatDate,
   formatInteger,
@@ -104,5 +105,6 @@ export function getUserProfileHeaderDisplayName(
   profile: ApiIdentity,
   fallback: string
 ): string {
-  return profile.handle || profile.display || fallback;
+  if (profile.handle) return displayHandle(profile.handle);
+  return profile.display || fallback;
 }

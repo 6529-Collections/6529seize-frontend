@@ -11,6 +11,7 @@ import {
 } from "@/lib/chain-identity/operation";
 import type { ChainDraft } from "@/lib/chain-identity/gateway";
 import {
+  findChainIdentity,
   readRatingAllowance,
   withinAllowance,
 } from "@/lib/chain-identity/ratings";
@@ -459,6 +460,19 @@ it("refuses a rating of the rater's own identity", async () => {
   gateway["getIdentityByHandle"]!.mockResolvedValue({ principalId: RATER });
   await expect(rate()).rejects.toMatchObject({ resultName: "SELF_RATING" });
   expect(submitAndAwait).not.toHaveBeenCalled();
+});
+
+it("keeps a T- profile distinct when the lookup returns its ordinary namesake", async () => {
+  const lookup = gateway["getIdentityByHandle"]!;
+  lookup
+    .mockResolvedValueOnce({ principalId: TARGET, handle: "riverboat" })
+    .mockResolvedValueOnce({ principalId: RATER, handle: "t-riverboat" });
+  const target = { handle: "T-riverboat" };
+  await expect(findChainIdentity(target)).resolves.toBeNull();
+  await expect(findChainIdentity(target)).resolves.toMatchObject({
+    principalId: RATER,
+  });
+  expect(lookup).toHaveBeenCalledWith("t-riverboat", undefined, undefined);
 });
 
 it("finds the target by its wallets when it has no handle on the chain", async () => {

@@ -3,10 +3,11 @@
  */
 import type { Hex } from "viem";
 
-import { chainGatewayGet } from "@/lib/chain-identity/gateway";
+import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
   readCovers,
   readHeld,
+  readIdentityByHandle,
   readOps,
   readWalletRules,
 } from "@/lib/chain-transactions/reads";
@@ -23,6 +24,7 @@ import { CHAIN_OPS } from "@/tests/support/chainOps";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGateway: { getIdentityByHandle: jest.fn() },
   chainGatewayGet: jest.fn(),
 }));
 
@@ -36,6 +38,22 @@ const SENDER: Hex = "0x8f3e1d7c5b9a2e4f6d0c8b1a3e5f7d9c2b4a6e18";
 const word = (a: string) => `0x${"00".repeat(12)}${a.slice(2)}`;
 
 beforeEach(() => get.mockReset());
+
+it("looks up the full handle without falling back to the ordinary owner", async () => {
+  const byHandle = chainGateway.getIdentityByHandle as jest.Mock;
+  const identity = { handle: "t-northlight", primary: WALLET };
+  byHandle
+    .mockResolvedValueOnce(identity)
+    .mockResolvedValueOnce({ handle: "northlight", primary: HELPER })
+    .mockResolvedValueOnce(null);
+  await expect(readIdentityByHandle(identity.handle)).resolves.toEqual(
+    identity
+  );
+  await expect(readIdentityByHandle(identity.handle)).resolves.toBe("unknown");
+  await expect(readIdentityByHandle(identity.handle)).resolves.toBeNull();
+  expect(byHandle).toHaveBeenCalledTimes(3);
+  expect(byHandle).toHaveBeenLastCalledWith("t-northlight", undefined);
+});
 
 describe("GET /v1/ops", () => {
   // routes.rs ops_json: the rule set's figures and each listed op.

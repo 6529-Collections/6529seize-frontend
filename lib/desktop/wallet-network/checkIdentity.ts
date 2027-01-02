@@ -6,6 +6,7 @@
  */
 
 import type { Address, Hex } from "viem";
+import { displayHandle } from "@/helpers/chainHandle";
 import {
   isNetworkCategoryName as isRepCategoryName,
   isNetworkCid as isPhase1Cid,
@@ -57,9 +58,13 @@ export function handleClaim(body: Json, ruleVersion: bigint): BodyResult {
   ) {
     return fail();
   }
+  const name = displayHandle(handle);
   return current === ""
-    ? { title: "HandleClaim.first", summary: { handle } }
-    : { title: "HandleClaim", summary: { handle, current } };
+    ? { title: "HandleClaim.first", summary: { handle: name } }
+    : {
+        title: "HandleClaim",
+        summary: { handle: name, current: displayHandle(current) },
+      };
 }
 
 export function profileReplace(body: Json): BodyResult {

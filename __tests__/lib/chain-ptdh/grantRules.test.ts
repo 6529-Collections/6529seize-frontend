@@ -3,11 +3,31 @@ import {
   dateOfDay,
   endRangeOf,
   parseTdhAmount,
+  recipientOf,
   grantRoom,
   scopeOfKind,
   tooManyOf,
 } from "@/lib/chain-ptdh/grantRules";
 import type { PtdhHolder } from "@/lib/chain-ptdh/gateway";
+
+test("recipient handles retain their namespace and wallets stay wallets", () => {
+  expect(recipientOf(" @T-North_L1 ")).toEqual({
+    kind: "handle",
+    handle: "t-north_l1",
+  });
+  expect(recipientOf("North_L1")).toEqual({
+    kind: "handle",
+    handle: "north_l1",
+  });
+  expect(recipientOf("t-1234567")).toEqual({ kind: "invalid" });
+  expect(recipientOf("T-12345678901234")).toEqual({ kind: "invalid" });
+  expect(recipientOf("T-North-Light")).toEqual({ kind: "invalid" });
+  const wallet = `0x${"Ab".repeat(20)}`;
+  expect(recipientOf(wallet)).toEqual({
+    kind: "wallet",
+    wallet: wallet.toLowerCase(),
+  });
+});
 
 const holder: PtdhHolder = {
   holder: { kind: "identity", principalId: "0xa1", wallet: null },

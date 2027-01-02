@@ -452,7 +452,8 @@ export async function readIdentityByHandle(
 ): Promise<ChainIdentity | "unknown" | null> {
   try {
     const identity = await chainGateway.getIdentityByHandle(handle, signal);
-    return identity ?? null;
+    if (identity === null) return null;
+    return identity.handle?.toLowerCase() === handle ? identity : "unknown";
   } catch {
     return "unknown";
   }

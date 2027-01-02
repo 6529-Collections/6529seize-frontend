@@ -6,11 +6,11 @@ import type { ReactNode } from "react";
 import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { CARD, LINE } from "@/components/user/proxy/proxyStyles";
+import { isKnownHandle } from "@/helpers/chainHandle";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
-import { isHandle } from "@/lib/chain/codec/rules";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { profileGrantText } from "@/lib/chain-ptdh/words";
 import type { ProfileRecipient } from "./grantFormChecks";
@@ -61,7 +61,7 @@ export default function ProxyTdhGrantEntry({
   readonly recipient?: ProfileRecipient;
 }) {
   const { wallet, identity } = useProxyTdhSigner();
-  if (!wallet || (recipient && !isHandle(recipient.handle.toLowerCase())))
+  if (!wallet || (recipient && !isKnownHandle(recipient.handle.toLowerCase())))
     return null;
   return (
     <SignedInEntry
