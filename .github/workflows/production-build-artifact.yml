@@ -96,6 +96,8 @@ env:
   NEXT_PUBLIC_CHAIN_NETWORK_ID: "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf"
   NEXT_PUBLIC_FEATURE_SIGNED_MESSAGES: "true"
   NEXT_PUBLIC_FEATURE_APP_DEVICE_GRANTS: "true"
+  # Waves chat gap sync (WAVES-PLAN 0.7/0.8, owner decision 2027-01-01).
+  # To restore per-message requests, remove this flag and redeploy.
   NEXT_PUBLIC_FEATURE_CHAT_GAP_SYNC: "true"
   # Encrypted DMs and groups (D109): on in production (owner decision, 2026-10-31).
   NEXT_PUBLIC_E2EE_DM_ENABLED: "true"
