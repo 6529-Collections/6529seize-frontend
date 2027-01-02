@@ -117,7 +117,11 @@ function ContractRow({
 }) {
   const [kind, address] = origin.split(":");
   if (origin === "erc721")
-    return <div className="tw-py-2 tw-text-xs tw-text-iron-300">ERC-721</div>;
+    return (
+      <div className="tw-py-2 tw-text-xs tw-text-iron-300">
+        {t(locale, "rememes.tokenType.erc721")}
+      </div>
+    );
   if (!address) return null;
   return (
     <AddressRow
