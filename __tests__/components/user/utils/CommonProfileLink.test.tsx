@@ -79,6 +79,24 @@ describe("CommonProfileLink", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", "/target");
   });
 
+  it.each([
+    ["t-riverbot", "T-riverbot", "t-riverbot"],
+    ["T-Riverbot", "T-Riverbot", "t-riverbot"],
+    ["Riverbot", "Riverbot", "Riverbot"],
+  ])("keeps the correct identity for %s", (input, label, target) => {
+    render(
+      <CommonProfileLink
+        handleOrWallet={input}
+        isCurrentUser={false}
+        tabTarget={USER_PAGE_TAB_IDS.COLLECTED}
+      />
+    );
+    expect(getProfileTargetRoute).toHaveBeenLastCalledWith(
+      expect.objectContaining({ handleOrWallet: target })
+    );
+    expect(screen.getByRole("link", { name: label })).toHaveTextContent(label);
+  });
+
   it("abbreviates a wallet visually while preserving its full accessible name", () => {
     const wallet = "0x1234567890abcdef1234567890abcdef12345678";
 

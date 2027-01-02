@@ -30,6 +30,10 @@ jest.mock("@/i18n/localeDictionaries", () => ({
     "validatorGuide.reading.heading.afterSetup": "Après la configuration",
     "validatorGuide.reading.prose.check.votes":
       "{label1}. Vérifiez les votes inclus.",
+    "validatorGuide.reading.prose.identity.identityCanClaimChangeHandleOnce":
+      "Une identité peut changer de pseudo tous les 30 jours.",
+    "chainIdentity.onboarding.active":
+      "Les pseudos T- sont disponibles à tous les niveaux.",
     "validatorGuide.reading.diagram": "Fonctionnement du validateur",
     "validatorGuide.reading.prose.keysAndPrivacy.openTerminal":
       "Ouvrez un terminal ({link1}).",
@@ -102,6 +106,22 @@ describe("validator guide reading language", () => {
     expect(check).toContain("Après la configuration");
     expect(check).toContain("Chain</strong>");
     expect(check).toContain("Vérifiez les votes inclus.");
+  });
+
+  it("keeps the 30-day translation under Rule 20 and reuses the localized Rule 21 terms", () => {
+    const html = renderPage("identity");
+    expect(html).toContain('id="handles"');
+    const start = html.indexOf("Rule 20");
+    const next = html.indexOf("Rule 21");
+    expect(start).toBeGreaterThan(0);
+    expect(next).toBeGreaterThan(start);
+    expect(html.slice(start, next)).toContain("tous les 30 jours");
+    expect(html.slice(next)).not.toContain("tous les 30 jours");
+    expect(html.slice(next)).toContain('lang="fr-FR">Les pseudos T-');
+    expect(html.slice(next)).toContain(
+      "Les libellés sont ceux du code de la version 0.31.0."
+    );
+    expect(html).not.toContain("The rules, labels and limits here");
   });
 
   it("uses each translated inline link in just one host sentence", () => {

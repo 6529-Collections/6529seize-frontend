@@ -7,15 +7,14 @@ import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
+import { isTestnetHandle } from "@/helpers/chainHandle";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
-import {
-  chainGateway,
-  type ChainHandleClaim,
-} from "@/lib/chain-identity/gateway";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import type { ChainHandleClaim } from "@/lib/chain-identity/gatewayHandle";
 import { handleClaim, normalizeHandle } from "@/lib/chain-identity/identityOps";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
@@ -48,6 +47,19 @@ interface HandleAnswer {
 /** Handles of 3 and 4 characters, held back while short names are closed. */
 const isShortHandle = (handle: string): boolean =>
   handle.length === 3 || handle.length === 4;
+
+// A reader can still return a TDH approval after status switches to Rule 21.
+// The Level-based response includes a uint16 minimum, even when it is zero.
+function confirmsLevelClaim(claim: ChainHandleClaim | undefined): boolean {
+  if (claim?.eligible !== true || claim.reason !== null) return false;
+  const { minLevel } = claim;
+  return (
+    typeof minLevel === "number" &&
+    Number.isInteger(minLevel) &&
+    minLevel >= 0 &&
+    minLevel <= 65535
+  );
+}
 
 function claimBlockedCopy(
   locale: SupportedLocale,
@@ -116,7 +128,7 @@ function answerCopy(
 
 function normalizeClaim(input: string, nextRules: boolean): string | null {
   const name = input.trim().toLowerCase();
-  if (nextRules && /^t-[a-z0-9_]{8,13}$/.test(name)) return name;
+  if (nextRules && isTestnetHandle(name)) return name;
   return normalizeHandle(input);
 }
 
@@ -177,7 +189,8 @@ function HandleEditor({
   const normalized = normalizeClaim(input, nextRules);
   const typed = input.trim() !== "";
   const invalid = typed && normalized === null;
-  const earlyTestnet = !nextRules && /^t-[a-z0-9_]{8,13}$/i.test(input.trim());
+  const earlyTestnet =
+    !nextRules && isTestnetHandle(input.trim().toLowerCase());
   const same = typed && normalized !== null && normalized === currentHandle;
   const checking = handle !== null && handle === normalized && !same;
   const exact = checking && availability.data?.handle === handle;
@@ -188,12 +201,18 @@ function HandleEditor({
   const shortNamesClosed = (eligibility ?? claim)?.shortNamesOpen === false;
   const shortHeld =
     shortNamesClosed && handle !== null && isShortHandle(handle);
+  // Rule 21 checks regular and T- names separately. Only the answer for
+  // the typed name can confirm a claim, even if the identity looks eligible.
+  const unconfirmedClaim =
+    nextRules && answer?.claimable === true && !confirmsLevelClaim(specific);
   const uncertain =
     strict &&
     answer?.available === true &&
     !shortHeld &&
     (typeof answer.claimable !== "boolean" ||
-      eligibility?.reason === "tdh_unchecked");
+      eligibility?.reason === "tdh_unchecked" ||
+      eligibility?.reason === "level_unchecked" ||
+      unconfirmedClaim);
   const failed =
     checking &&
     (availability.isError || (availability.isSuccess && !exact) || uncertain);
@@ -205,6 +224,18 @@ function HandleEditor({
     eligibility?.eligible !== false &&
     !shortHeld;
   const blocked = claimBlockedCopy(locale, eligibility, nextRules);
+  const explainTdh =
+    eligibility?.reason === "tdh" &&
+    version !== null &&
+    version >= 19 &&
+    !nextRules;
+  const description = [
+    blocked !== null && "chain-identity-handle-reason",
+    explainTdh && "chain-identity-handle-tdh",
+    "chain-identity-handle-hint",
+  ]
+    .filter(Boolean)
+    .join(" ");
   let hint: string;
   if (earlyTestnet) {
     hint = t(locale, "chainIdentity.onboarding.early");
@@ -274,7 +305,7 @@ function HandleEditor({
                 : "chainIdentity.onboarding.change"
             )}
           </p>
-          <HandleGuidance />
+          <HandleGuidance tdhId="chain-identity-handle-tdh" />
         </div>
         <div className="tw-min-w-0">
           <div aria-live="polite" aria-atomic="true">
@@ -299,14 +330,11 @@ function HandleEditor({
               value={input}
               autoComplete="off"
               spellCheck={false}
-              maxLength={15}
+              autoCapitalize="none"
+              autoCorrect="off"
               disabled={action.busy || action.state.kind === "confirm"}
               aria-invalid={invalid}
-              aria-describedby={
-                blocked === null
-                  ? "chain-identity-handle-hint"
-                  : "chain-identity-handle-reason chain-identity-handle-hint"
-              }
+              aria-describedby={description}
               onChange={(event) => setInput(event.target.value)}
             />
             <Button

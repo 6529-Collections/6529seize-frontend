@@ -170,6 +170,69 @@ it("does not reassign a handle on a replacement block", async () => {
   expect(screen.queryByText(first.chain_id)).toBeNull();
   expect(history).not.toHaveBeenCalled();
 });
+it("keeps test and regular aliases separate on public completed reads", async () => {
+  const regular = { ...first, chain_id: word("de") };
+  fetchPublic.mockResolvedValueOnce(first).mockResolvedValueOnce(regular);
+  await expect(readCompletedIdentity("T%2DRiverbot")).resolves.toEqual(first);
+  await expect(readCompletedIdentity("Riverbot")).resolves.toEqual(regular);
+  expect(fetchPublic.mock.calls.map(([args]) => args.endpoint)).toEqual([
+    "identities/t-riverbot/completed",
+    "identities/riverbot/completed",
+  ]);
+});
+it.each([wallet, "t-1234567890123"])(
+  "accepts the completed route for %s",
+  async (user) => {
+    fetchPublic.mockResolvedValue(first);
+    await expect(readCompletedIdentity(user)).resolves.toEqual(first);
+    expect(fetchPublic).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: `identities/${user}/completed`,
+        includeWalletAuth: false,
+        cache: "no-store",
+      })
+    );
+  }
+);
+it.each([
+  "t-1234567",
+  "t-12345678901234",
+  "t-river-bot",
+  "t-riverbot%2Fhistory",
+  "0x" + "00".repeat(20),
+  word("00"),
+])("rejects invalid completed routes before fetching %s", async (user) => {
+  await expect(readCompletedIdentity(user)).rejects.toThrow("Invalid identity");
+  expect(fetchPublic).not.toHaveBeenCalled();
+});
+it("shows the test alias only while its confirmed identity matches", async () => {
+  const client = new QueryClient();
+  const confirmed = { ...first, finalized_height: first.created_height };
+  fetchPublic.mockResolvedValue(first);
+  render(
+    <QueryClientProvider client={client}>
+      <CompletedIdentityView
+        user="t-riverbot"
+        snapshot={first}
+        history={false}
+      />
+    </QueryClientProvider>
+  );
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(screen.queryByText("T-riverbot")).toBeNull();
+  fetchPublic.mockResolvedValue(confirmed);
+  await act(async () => client.refetchQueries());
+  expect(await screen.findByText("T-riverbot")).toBeVisible();
+  expect(screen.getByRole("link")).toHaveAttribute(
+    "href",
+    `/${first.chain_id}/history`
+  );
+  fetchPublic.mockResolvedValue({ ...confirmed, chain_id: word("de") });
+  await act(async () => client.refetchQueries());
+  expect(await screen.findByText(/couldn't verify/)).toBeVisible();
+  expect(screen.queryByText("T-riverbot")).toBeNull();
+  expect(screen.queryByRole("link")).toBeNull();
+});
 it.each([
   { chain_id: word("fa") },
   { network: word("ab") },

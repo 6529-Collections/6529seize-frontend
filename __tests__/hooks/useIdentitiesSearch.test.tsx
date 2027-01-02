@@ -54,6 +54,61 @@ describe("useIdentitiesSearch", () => {
     await screen.findByText("alice");
   });
 
+  it("drops ordinary suggestions when the query switches to a test handle", async () => {
+    jest
+      .mocked(commonApiFetch)
+      .mockResolvedValueOnce([{ handle: "alice" }])
+      .mockResolvedValueOnce([{ handle: "alice" }, { handle: "t-alice123" }]);
+    const search = (handle: string) => (
+      <QueryClientProvider client={queryClient}>
+        <TestComponent handle={handle} waveId="1" />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(search("ali"));
+    await screen.findByText("alice");
+
+    rerender(search("T-a"));
+    expect(screen.queryByText("alice")).not.toBeInTheDocument();
+    await screen.findByText("t-alice123");
+    expect(commonApiFetch).toHaveBeenLastCalledWith({
+      endpoint: "v2/waves/1/mention-search",
+      params: { handle: "T-a", limit: "5" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("searches for a full length test handle in a draft", async () => {
+    const handle = "t-_river__boat1";
+    jest.mocked(commonApiFetch).mockResolvedValueOnce([{ handle }]);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TestComponent
+          draftScope={{ kind: "public" }}
+          handle={handle}
+          waveId={null}
+        />
+      </QueryClientProvider>
+    );
+    await screen.findByText(handle);
+    expect(commonApiFetch).toHaveBeenCalledWith({
+      endpoint: "v2/waves/mention-search",
+      params: { handle, limit: "5" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it.each(["T-", "T-12345678901234", "t-a-b", "a-b"])(
+    "skips invalid mention prefix %s",
+    (handle) => {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <TestComponent handle={handle} waveId="1" />
+        </QueryClientProvider>
+      );
+      expect(commonApiFetch).not.toHaveBeenCalled();
+    }
+  );
+
   it("debounces requests while the handle changes", async () => {
     const { rerender } = render(
       <QueryClientProvider client={queryClient}>

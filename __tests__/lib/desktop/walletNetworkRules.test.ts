@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import { afterKey } from "@/components/desktop/networkAfterKey";
 import {
   derivedId,
   ObjectKind,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/chain/codec/ids";
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
 import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
+import { handleClaim } from "@/lib/desktop/wallet-network/checkIdentity";
 import {
   LEADING_MARK_NAMES,
   MARKED_CATEGORY_SHAPES,
@@ -48,6 +50,36 @@ describe("6529 Network value rules for the browser wallet page", () => {
     ]) {
       expect(isNetworkClaimName(name, 21n)).toBe(false);
     }
+  });
+
+  it("uses the signed rule for the first claim wait and keeps the old-name reservation separate", () => {
+    expect(
+      afterKey({ title: "HandleClaim.first", handleRuleVersion: 20n })
+    ).toBe("browserConnector.network.after.HandleClaimFirst");
+    expect(
+      afterKey({ title: "HandleClaim.first", handleRuleVersion: 21n })
+    ).toBe("chainIdentity.onboarding.active");
+    expect(afterKey({ title: "HandleClaim", handleRuleVersion: 21n })).toBe(
+      "browserConnector.network.after.HandleClaim"
+    );
+  });
+
+  it("formats test handles only after checking the signed claim", () => {
+    const first = { handle: "t-riverbot", expectedCurrent: "" };
+    expect(handleClaim(first, 21n)).toEqual({
+      title: "HandleClaim.first",
+      summary: { handle: "T-riverbot" },
+    });
+    expect(first.handle).toBe("t-riverbot");
+    const change = { handle: "alice", expectedCurrent: first.handle };
+    expect(handleClaim(change, 21n)).toEqual({
+      title: "HandleClaim",
+      summary: { handle: "alice", current: "T-riverbot" },
+    });
+    const mixedCase = { ...first, handle: "T-riverbot" };
+    expect(() => handleClaim(first, 20n)).toThrow();
+    expect(() => handleClaim(change, 20n)).toThrow();
+    expect(() => handleClaim(mixedCase, 21n)).toThrow();
   });
 
   it("read handles as the chain codec does", () => {

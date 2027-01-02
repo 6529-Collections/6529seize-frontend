@@ -39,9 +39,14 @@ it("explains handle eligibility before profile setup", () => {
       timelineProgress={buildJoinJourneyProgress("inProgress", facts)}
     />
   );
-  expect(container.querySelector("#join-step-profile")).toHaveTextContent(
+  const profile = container.querySelector("#join-step-profile");
+  expect(profile).toHaveTextContent(
     "chat in open Waves without a custom handle or TDH."
   );
+  expect(profile).toHaveTextContent(
+    "Check the Handle section on your identity page to see which names you can claim."
+  );
+  expect(profile).not.toHaveTextContent("30 days");
 });
 
 it("removes the restricted Collect step and counts only visible progress", () => {

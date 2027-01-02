@@ -1,3 +1,4 @@
+import { displayHandle } from "@/helpers/chainHandle";
 import { formatInteger } from "@/i18n/format";
 import type { Hex } from "viem";
 import type { GrantScope } from "@/lib/chain/codec/ops";
@@ -59,11 +60,17 @@ function holderOf(
 } {
   const own = (wallet: string): boolean =>
     facts.wallets.some((mine) => lower(mine) === lower(wallet));
+  if (recipient.kind === "mismatch") {
+    return {
+      holder: { ok: false },
+      text: t(locale, "proxyTdh.grant.toUnread"),
+    };
+  }
   if (recipient.kind === "noHandle") {
     return {
       holder: { ok: false },
       text: t(locale, "proxyTdh.grant.toNoHandle", {
-        handle: recipient.handle,
+        handle: displayHandle(recipient.handle),
       }),
     };
   }
@@ -90,13 +97,14 @@ function holderOf(
         text: t(locale, "proxyTdh.grant.toWalletFree"),
       };
     }
-    const ofName =
-      of.handle ?? partyWords(locale, identityParty(of.principalId));
+    const ofName = of.handle
+      ? displayHandle(of.handle)
+      : partyWords(locale, identityParty(of.principalId));
     return {
       holder: { ok: true, party, name },
       text: t(locale, "proxyTdh.grant.toWalletOf", { name: ofName }),
       ...(of.handle !== null && of.kind === "person"
-        ? { instead: of.handle }
+        ? { instead: ofName }
         : {}),
     };
   }
@@ -117,7 +125,9 @@ function holderOf(
     };
   }
   const party = identityParty(identity.principalId);
-  const name = identity.handle ?? partyWords(locale, party);
+  const name = identity.handle
+    ? displayHandle(identity.handle)
+    : partyWords(locale, party);
   const level = identity.level?.level;
   return {
     holder: { ok: true, party, name },
@@ -356,7 +366,7 @@ async function checkedRecipient(
   const resolved = await readRecipient(named);
   if (!profileRecipient) return resolved;
   const current = await chainGateway.getIdentityByHandle(
-    profileRecipient.handle,
+    lower(profileRecipient.handle),
     undefined,
     "head"
   );
@@ -460,7 +470,7 @@ export async function prepareGrant(
     note: grantSentences(locale, {
       name: chosen.profileRecipient
         ? t(locale, "proxyTdh.grant.recipientReview", {
-            handle: chosen.profileRecipient.handle,
+            handle: displayHandle(chosen.profileRecipient.handle),
             principal: chosen.profileRecipient.principalId,
           })
         : (chosen.holder.party.wallet ?? chosen.holder.name),

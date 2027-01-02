@@ -4,6 +4,8 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import { displayHandle, isTestnetHandle } from "@/helpers/chainHandle";
+import { toProfileIdentitySegment } from "@/helpers/profile-identity-segment";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { formatInteger } from "@/i18n/format";
@@ -109,6 +111,7 @@ export default function CompletedIdentityView({
   // silently attaching a new principal to the page being viewed.
   const read = query.data;
   const confirmed = read.finalized_height >= read.created_height;
+  const alias = toProfileIdentitySegment(user);
   const block = formatInteger(locale, read.height);
   return (
     <div
@@ -137,6 +140,11 @@ export default function CompletedIdentityView({
       ) : (
         <>
           <div className={`${IDENTITY_CARD_CLASS} tw-space-y-4`}>
+            {confirmed && alias && isTestnetHandle(alias) && (
+              <bdi dir="ltr" className="tw-block tw-text-lg tw-font-semibold">
+                {displayHandle(alias)}
+              </bdi>
+            )}
             <p className="tw-m-0 tw-font-mono tw-text-sm tw-text-iron-100 [overflow-wrap:anywhere]">
               {read.chain_id}
             </p>

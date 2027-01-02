@@ -17,6 +17,7 @@
  * those is used and noted.
  */
 import type { Hex } from "viem";
+import { isOrdinaryHandle } from "@/helpers/chainHandle";
 
 import { hexBytes, isZeroValue } from "./ce";
 import { ChainCodecError, ChainResultCode } from "./errors";
@@ -116,7 +117,7 @@ const absBig = (value: bigint): bigint => (value < 0n ? -value : value);
 
 /** P40 §5.3: 3-15 bytes of `[a-z0-9_]`, already lowercased. */
 export function isHandle(value: string): boolean {
-  return /^[a-z0-9_]{3,15}$/.test(value);
+  return isOrdinaryHandle(value);
 }
 
 function isCategoryChar(char: string): boolean {

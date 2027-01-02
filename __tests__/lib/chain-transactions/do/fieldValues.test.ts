@@ -307,6 +307,26 @@ describe("bodyOf: leaf kinds", () => {
     });
   });
 
+  it("looks up T- for an identity without changing ordinary handle fields", () => {
+    const fields = [
+      leaf("who", bytes32, { kind: "identity" }),
+      leaf("handle", string(15), { kind: "handle" }),
+    ];
+    const who = "@t-northlight";
+    const reading = read(
+      fields,
+      { who, handle: who },
+      ctxWith({}, { [who]: { handle: null } })
+    );
+    expect(reading.problems.get("who")).toEqual({
+      words: "transactions.send.to.noHandle",
+      values: { handle: "@T-northlight" },
+    });
+    expect(reading.problems.get("handle")?.words).toBe(
+      "transactions.doScreen.problem.handle"
+    );
+  });
+
   it("writes a tick as 1 or 0, or a boolean for a bool", () => {
     const fields = [
       leaf("flag", u8, { kind: "yesNo" }),

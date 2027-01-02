@@ -25,7 +25,7 @@ If either fact is unavailable, that optional step remains pending.
 The journey shows five visible steps:
 
 1. Connect a wallet.
-2. Set up your profile. To claim a handle, you need 1,000 TDH from wallets that have been part of your identity for at least 30 days. Wallets imported from 6529.io already meet the 30-day requirement.
+2. Set up your profile. You can chat in open Waves with your wallet-based ID. For a custom name, check the current rules in [Handle](../profiles/feature-identity-on-6529-network.md).
 3. Join a Wave.
 4. Participate.
 5. Collect.

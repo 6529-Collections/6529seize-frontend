@@ -1,8 +1,10 @@
 import { getAddress, type Hex } from "viem";
 
+import { displayHandle, isKnownHandle } from "@/helpers/chainHandle";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import { addressWord } from "@/lib/chain-identity/state";
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import "@/i18n/namespaces/transactions";
 
 import type { DraftAsk } from "./draftAsk";
@@ -97,10 +99,10 @@ export function parseAmount(text: string): ParsedAmount {
     : { units };
 }
 
-/** A handle as typed: an @ in front is fine; 3 to 15 of a-z, 0-9 and _. */
+/** A recipient may omit @, but the T- prefix names a distinct identity. */
 export function handleOf(text: string): string | null {
   const value = lower(text.trim().replace(/^@/, ""));
-  return /^[a-z0-9_]{3,15}$/.test(value) ? value : null;
+  return isKnownHandle(value) ? value : null;
 }
 
 /** Whether a mixed-case address has its EIP-55 checksum right. */
@@ -190,7 +192,7 @@ function checkHandle(
 ): Recipient {
   const handle = handleOf(text);
   if (handle === null) {
-    return badRecipient(text, "transactions.send.to.shape");
+    return badRecipient(text, "chainIdentity.onboarding.invalidNext");
   }
   if (reads.handle === undefined) {
     return {
@@ -199,10 +201,13 @@ function checkHandle(
     };
   }
   if (reads.handle === null) {
-    return badRecipient(text, "transactions.send.to.noHandle", { handle });
+    return badRecipient(text, "transactions.send.to.noHandle", {
+      handle: displayHandle(handle),
+    });
   }
   if (
     reads.handle === "unknown" ||
+    reads.handle.handle?.toLowerCase() !== handle ||
     !/^0x[0-9a-fA-F]{40}$/.test(reads.handle.primary)
   ) {
     return {
@@ -217,7 +222,7 @@ function checkHandle(
   return {
     to,
     ok: true,
-    note: handleWords(handle, reads.handle),
+    note: handleWords(displayHandle(handle), reads.handle),
     lowerForm: null,
     via: { handle, identity: reads.handle },
   };
@@ -249,7 +254,7 @@ export function checkRecipient(
     );
   }
   if (!/^0x[0-9a-fA-F]{40}$/.test(text)) {
-    return bad("transactions.send.to.shape");
+    return bad("transactions.send.to.hint");
   }
   if (!checksumOk(text)) {
     return bad("transactions.send.to.checksum");

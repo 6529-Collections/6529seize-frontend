@@ -15,7 +15,7 @@ export const IDENTITY_SEARCH_MIN_HANDLE_LENGTH = 3;
 const IDENTITY_SEARCH_MAX_HANDLE_LENGTH = 15;
 
 const isSearchableHandle = (handle: string) =>
-  /^\w+$/.test(handle) &&
+  /^(?:[Tt]-)?\w+$/.test(handle) &&
   handle.length >= IDENTITY_SEARCH_MIN_HANDLE_LENGTH &&
   handle.length <= IDENTITY_SEARCH_MAX_HANDLE_LENGTH;
 

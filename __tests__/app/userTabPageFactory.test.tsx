@@ -649,6 +649,7 @@ describe("completed identity before site mapping", () => {
   it.each([
     [principal, "history"],
     ["northlight", ""],
+    ["t-northlight", ""],
     ["0x" + "39".repeat(20), "history"],
   ] as const)(
     "renders only the detached public view for %s",

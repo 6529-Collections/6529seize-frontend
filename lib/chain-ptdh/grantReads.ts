@@ -130,6 +130,7 @@ export async function readGrantFacts(
 /** Who the form names, as the 6529 Network finds them. */
 export type PtdhRecipient =
   | { readonly kind: "identity"; readonly identity: ChainIdentity }
+  | { readonly kind: "mismatch" }
   | {
       readonly kind: "wallet";
       readonly wallet: Hex;
@@ -148,9 +149,10 @@ export async function readRecipient(
     return { kind: "wallet", wallet: named.wallet, of };
   }
   const identity = await chainGateway.getIdentityByHandle(named.handle, signal);
-  return identity === null
-    ? { kind: "noHandle", handle: named.handle }
-    : { kind: "identity", identity };
+  if (identity === null) return { kind: "noHandle", handle: named.handle };
+  return identity.handle?.toLowerCase() === named.handle
+    ? { kind: "identity", identity }
+    : { kind: "mismatch" };
 }
 
 /** A wave or a decision a grant names, as the 6529 Network finds it. */

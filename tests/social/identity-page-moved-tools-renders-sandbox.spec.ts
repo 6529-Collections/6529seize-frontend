@@ -2753,6 +2753,12 @@ for (const width of WIDTHS) {
       await handleButton.click();
       await expect(details).toBeHidden();
       const input = handle.getByLabel("New handle", { exact: true });
+      await input.fill("abcdefghijklmnop");
+      await expect(input).toHaveValue("abcdefghijklmnop");
+      await expect(input).toHaveAttribute("aria-invalid", "true");
+      await expect(
+        handle.getByRole("button", { name: "Change handle", exact: true })
+      ).toBeDisabled();
       await input.fill("a!");
       await expect(input).toHaveAttribute("aria-invalid", "true");
       await close.click();

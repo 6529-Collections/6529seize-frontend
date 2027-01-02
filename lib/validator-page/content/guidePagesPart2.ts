@@ -2,6 +2,7 @@
 // puts the parts together. Links to the Ministry of Validation wave are
 // written as (WAVE).
 
+import identityMessages from "@/i18n/messages/chainIdentity.en-US.json";
 import { VALIDATOR_CLOUD_INIT_USER_DATA } from "@/lib/validator-page/cloudInit";
 
 import type { ValidatorGuidePageSource } from "./guidePageTypes";
@@ -232,17 +233,27 @@ export const GUIDE_PAGES_PART_2: readonly ValidatorGuidePageSource[] = [
       "",
       "## Handles",
       "",
-      "A new identity starts without a handle, and claims one later. Since 2 December 2026:",
+      identityMessages["chainIdentity.onboarding.ready"],
+      "",
+      "**Rule 20**",
+      "",
       "- A handle needs 1,000 TDH from wallets held in the identity for 30 days or more. Wallets that came from 6529.io count as held already. An identity created on 30 November or 1 December 2026 counts its wallets as held from 30 November.",
       "- An identity can claim or change its handle once every 30 days.",
       "- A handle has 5 to 15 lowercase letters, digits or underscores. Handles of 3 or 4 characters can't be claimed yet.",
+      "",
+      "**Rule 21**",
+      "",
+      identityMessages["chainIdentity.onboarding.active"],
+      "",
       "- Handles already held stay.",
       "",
       "When your identity can claim one, the Identity page shows **Claim a handle** under its name, or **Change your handle**. Until then, an identity without a handle shows **You can claim a handle later.**",
       "",
       "## Tested",
       "",
-      "Not tested. The rules, labels and limits here are as release 0.31.0's code has them. Who can change your wallets without signing rules, what makes a wallet long-standing, and what the validator app offers without signing rules are as release 0.31.6's code has them.",
+      "Not tested. The labels are as release 0.31.0's code has them.",
+      "",
+      "Who can change your wallets without signing rules, what makes a wallet long-standing, and what the validator app offers without signing rules are as release 0.31.6's code has them.",
     ],
   },
   {

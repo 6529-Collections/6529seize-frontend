@@ -148,6 +148,8 @@ describe("MentionsPlugin", () => {
     ["@alice", 0, "alice", "@alice"],
     ["hello @alice", 6, "alice", "@alice"],
     ["hello (@alice", 7, "alice", "@alice"],
+    ["@T-", 0, "T-", "@T-"],
+    ["hello (@t-_river__boat", 7, "t-_river__boat", "@t-_river__boat"],
     ["@alice.smith", 0, "alice.smith", "@alice.smith"],
     ["@alice smith", 0, "alice smith", "@alice smith"],
   ])(
@@ -173,6 +175,34 @@ describe("MentionsPlugin", () => {
     );
 
     expect(capturedProps.triggerFn("email@example")).toBeNull();
+    expect(capturedProps.triggerFn("email@T-_example")).toBeNull();
+  });
+
+  it("keeps the test handle and profile ID when selecting a suggestion", () => {
+    const handle = "T-_river__boat";
+    jest.mocked(useIdentitiesSearch).mockReturnValue({
+      identities: [{ id: "test-id", handle, display: null, pfp: null }],
+    });
+    const onSelect = jest.fn();
+    render(<NewMentionsPlugin waveId="w1" onSelect={onSelect} />);
+
+    act(() => {
+      capturedProps.onQueryChange("t-_riv");
+    });
+    expect(useIdentitiesSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ handle: "t-_riv", waveId: "w1" })
+    );
+    act(() => {
+      capturedProps.onSelectOption(capturedProps.options[0], null, jest.fn());
+    });
+    expect($createMentionNode).toHaveBeenCalledWith(
+      "@T-_river__boat",
+      "test-id"
+    );
+    expect(onSelect).toHaveBeenCalledWith({
+      mentioned_profile_id: "test-id",
+      handle_in_content: handle,
+    });
   });
 
   it("calls onSelect with mention info", () => {

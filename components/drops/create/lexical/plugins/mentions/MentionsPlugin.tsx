@@ -52,6 +52,8 @@ import { GROUP_MENTION_TEXT } from "@/helpers/waves/drop-group-mentions";
 import { isInsideCodeOrLink } from "@/components/drops/create/lexical/utils/mentionContext";
 import { useDraftMentionSearchScope } from "./MentionSearchScopeContext";
 
+const TestHandleMentionRegex = /(^|[\s(])(@([Tt]-\w{0,13}))$/;
+
 const AtSignMentionsRegex =
   /(^|\s|\()(@((?:[^@.,+*?$|#{}()^\-[\]\\/!%'"~=<>_:;\s](?:\.[ |$]| |[.,+*?$@|#{}()^\-[\]\\/!%'"~=<>_:;]|)){0,75}))$/;
 
@@ -72,7 +74,8 @@ function checkForAtSignMentions(
   text: string,
   minMatchLength: number
 ): MenuTextMatch | null {
-  let match = AtSignMentionsRegex.exec(text);
+  let match = TestHandleMentionRegex.exec(text);
+  match ??= AtSignMentionsRegex.exec(text);
 
   match ??= AtSignMentionsRegexAliasRegex.exec(text);
   if (match !== null) {

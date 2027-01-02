@@ -32910,7 +32910,7 @@ paths:
             type: string
             minLength: 3
             maxLength: 15
-            pattern: ^\w{3,15}$
+            pattern: ^(?:\w{3,15}|[Tt]-\w{1,13})$
         - name: visibility_group_id
           in: query
           required: false
@@ -33015,7 +33015,7 @@ paths:
             type: string
             minLength: 3
             maxLength: 15
-            pattern: ^\w{3,15}$
+            pattern: ^(?:\w{3,15}|[Tt]-\w{1,13})$
         - name: limit
           in: query
           required: false

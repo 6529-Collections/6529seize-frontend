@@ -12,6 +12,7 @@
 
 import { sha256, type Hex } from "viem";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { displayHandle, isKnownHandle } from "@/helpers/chainHandle";
 import { SLOW_MODE_MIN_MS } from "@/helpers/waves/slow-mode.helpers";
 import { canonicalJson } from "@/lib/device-signing/canonical-json";
 import { apiUrl } from "@/services/api/api-endpoints";
@@ -23,7 +24,6 @@ import {
   TIMEOUT_MS,
   type Json,
 } from "./gatewayJson";
-import { isNetworkHandle } from "./rules";
 import { readAdminChat, type ChatChange, type ChatSigner } from "./adminChat";
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -36,7 +36,7 @@ const text = (value: unknown): string | null =>
 /** A handle, only when it has the handle format. */
 const handle = (value: unknown): string | null => {
   const found = text(value);
-  return found !== null && isNetworkHandle(found) ? found : null;
+  return found !== null && isKnownHandle(found) ? displayHandle(found) : null;
 };
 
 /**

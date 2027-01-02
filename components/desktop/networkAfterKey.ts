@@ -1,4 +1,5 @@
 import "@/i18n/namespaces/browser-wallet-network";
+import "@/i18n/namespaces/chain-identity";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 
 const RATING_AFTER = "browserConnector.network.after.RatingSet";
@@ -42,7 +43,16 @@ const AFTER_KEYS = {
   "PtdhRevoke.one": "browserConnector.network.after.PtdhRevoke",
 } as const;
 
-export const afterKey = (network: NetworkSignature) =>
-  Object.hasOwn(AFTER_KEYS, network.title)
+export const afterKey = (
+  network: Pick<NetworkSignature, "title" | "handleRuleVersion">
+) => {
+  if (
+    network.title === "HandleClaim.first" &&
+    (network.handleRuleVersion ?? 0n) >= 21n
+  ) {
+    return "chainIdentity.onboarding.active";
+  }
+  return Object.hasOwn(AFTER_KEYS, network.title)
     ? AFTER_KEYS[network.title as keyof typeof AFTER_KEYS]
     : null;
+};

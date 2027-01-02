@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { displayHandle } from "@/helpers/chainHandle";
 
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import {
@@ -143,7 +144,7 @@ function RequestFacts({
     staleTime: 60_000,
   });
   const who = named.data?.handle
-    ? `@${named.data.handle}`
+    ? `@${displayHandle(named.data.handle)}`
     : shortHex(ask.wallet.toLowerCase());
   return (
     <>

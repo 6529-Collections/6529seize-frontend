@@ -219,8 +219,50 @@ describe("1 and 6: the amount", () => {
 describe("2: to a handle", () => {
   it("reads a handle with or without its @", () => {
     expect(handleOf("@NorthLight")).toBe("northlight");
+    expect(handleOf("  @T-North_L1  ")).toBe("t-north_l1");
+    expect(handleOf("t-1234567890123")).toBe("t-1234567890123");
+    expect(handleOf("T-1234567")).toBeNull();
+    expect(handleOf("T-12345678901234")).toBeNull();
+    expect(handleOf("T-North-Light")).toBeNull();
     expect(handleOf("ab")).toBeNull();
     expect(handleOf("way_too_long_handle")).toBeNull();
+  });
+
+  it("keeps the T- owner separate from the ordinary handle", () => {
+    const ordinary = identity([OTHER]);
+    const testOwner: ChainIdentity = {
+      ...identity([CHECKSUMMED]),
+      principalId: `0x${"53".repeat(32)}`,
+      handle: "t-northlight",
+    };
+    const standard = checkRecipient("@NorthLight", FROM, { handle: ordinary });
+    const prefixed = checkRecipient("@T-NorthLight", FROM, {
+      handle: testOwner,
+    });
+    expect(standard).toMatchObject({
+      ok: true,
+      to: OTHER,
+      via: { handle: "northlight", identity: ordinary },
+    });
+    expect(prefixed).toMatchObject({
+      ok: true,
+      to: CHECKSUMMED.toLowerCase(),
+      via: { handle: "t-northlight", identity: testOwner },
+      note: { values: { handle: "T-northlight" } },
+    });
+    for (const result of [
+      checkRecipient("T-northlight", FROM, { handle: ordinary }),
+      checkRecipient("northlight", FROM, { handle: testOwner }),
+      checkRecipient("T-northlight", FROM, {
+        handle: { ...testOwner, handle: null },
+      }),
+    ]) {
+      expect(result).toMatchObject({
+        ok: false,
+        via: null,
+        note: { key: "transactions.send.to.handleUnanswered" },
+      });
+    }
   });
 
   it("is checking while the node hasn't answered", () => {
@@ -275,9 +317,9 @@ describe("2: to a handle", () => {
 
 describe("3: to an address", () => {
   it.each([
-    ["0x123", "transactions.send.to.shape"],
-    ["0x" + "g".repeat(40), "transactions.send.to.shape"],
-    ["a b", "transactions.send.to.shape"],
+    ["0x123", "transactions.send.to.hint"],
+    ["0x" + "g".repeat(40), "transactions.send.to.hint"],
+    ["a b", "chainIdentity.onboarding.invalidNext"],
     [
       "0x52908400098527886E0F7030069857D2E4169Ee7",
       "transactions.send.to.checksum",

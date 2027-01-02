@@ -57,6 +57,19 @@ describe("6529 Network names for the browser wallet page", () => {
     await expect(readIdentityName(ID, signal)).resolves.toBeNull();
   });
 
+  it.each([
+    ["t-riverbot", "T-riverbot"],
+    ["t-_river__boat1", "T-_river__boat1"],
+    ["t-1234567", null],
+    ["t-12345678901234", null],
+    ["t-river-bot", null],
+    ["T-riverbot", null],
+  ])("formats only canonical gateway handles for %s", async (handle, name) => {
+    answer({ [`/v1/identities/${ID}`]: { data: { handle } } });
+    const signal = new AbortController().signal;
+    await expect(readIdentityName(ID, signal)).resolves.toBe(name);
+  });
+
   it("reads wave names from the 6529 API's /api path and cuts long ones", async () => {
     const long = "W".repeat(120);
     answer({

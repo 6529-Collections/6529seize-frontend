@@ -11,7 +11,10 @@
  */
 jest.unmock("lexical");
 
-import { $convertFromMarkdownString } from "@lexical/markdown";
+import {
+  $convertFromMarkdownString,
+  $convertToMarkdownString,
+} from "@lexical/markdown";
 import {
   createEditor,
   $getRoot,
@@ -27,7 +30,10 @@ import {
   EMOJI_MATCH_REGEX,
   EMOJI_SINGLE_MATCH_REGEX,
 } from "@/components/drops/create/lexical/plugins/emoji/EmojiPlugin";
-import { MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/MentionTransformer";
+import {
+  createMentionTransformer,
+  MENTION_TRANSFORMER,
+} from "@/components/drops/create/lexical/transformers/MentionTransformer";
 import { WAVE_MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/WaveMentionTransformer";
 import { HASHTAG_TRANSFORMER } from "@/components/drops/create/lexical/transformers/HastagTransformer";
 import { EMOJI_TRANSFORMER } from "@/components/drops/create/lexical/transformers/EmojiTransformer";
@@ -73,6 +79,46 @@ describe("markdown import splits tokens at the right offset", () => {
   describe("user mentions", () => {
     const importMentions = (markdown: string) =>
       importMarkdown(markdown, [MENTION_TRANSFORMER], [MentionNode]);
+
+    it.each([
+      "T-name_123",
+      "t-abcdefghijklm",
+      `id-0x${"ab".repeat(20)}`,
+      "id-01234567-89ab-cdef-0123-456789abcdef",
+    ])("round-trips %s with its original profile id during edits", (handle) => {
+      const markdown = `hello @[${handle}]!`;
+      const ids = new Map([
+        ["name_123", "ordinary"],
+        [handle.toLowerCase(), "original"],
+      ]);
+      const { editor, text } = importMarkdown(
+        markdown,
+        [createMentionTransformer(ids)],
+        [MentionNode]
+      );
+
+      expect(text).toBe(`hello @${handle}!`);
+      editor.getEditorState().read(() => {
+        const [mention] = $nodesOfType(MentionNode);
+        expect(mention?.getMentionedProfileId()).toBe("original");
+        expect($convertToMarkdownString([MENTION_TRANSFORMER])).toBe(markdown);
+      });
+    });
+
+    it.each([
+      "t-1234567",
+      "T-12345678901234",
+      "t-not-valid",
+      "ordinary-user",
+      `id-0x${"a".repeat(39)}`,
+      `id-0x${"z".repeat(40)}`,
+    ])("keeps malformed or unrelated hyphenated text %s literal", (handle) => {
+      const markdown = `hello @[${handle}]!`;
+      const { editor, text } = importMentions(markdown);
+
+      expect(text).toBe(markdown);
+      expect(countNodes(editor, (n) => n instanceof MentionNode)).toBe(0);
+    });
 
     it("converts a mention that is not at the start of the text", () => {
       const { text, editor } = importMentions("hey @[bob] take a look");

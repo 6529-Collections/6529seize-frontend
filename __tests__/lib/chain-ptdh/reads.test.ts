@@ -3,13 +3,14 @@ import type { Hex } from "viem";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { findChainIdentity } from "@/lib/chain-identity/ratings";
 import { ptdhGateway, type PtdhGrant } from "@/lib/chain-ptdh/gateway";
+import { readRecipient } from "@/lib/chain-ptdh/grantReads";
 import { readProxyTdh } from "@/lib/chain-ptdh/reads";
 
 jest.mock("@/lib/chain-identity/ratings", () => ({
   findChainIdentity: jest.fn(),
 }));
 jest.mock("@/lib/chain-identity/gateway", () => ({
-  chainGateway: { getIdentity: jest.fn() },
+  chainGateway: { getIdentity: jest.fn(), getIdentityByHandle: jest.fn() },
 }));
 jest.mock("@/lib/chain-ptdh/gateway", () => ({
   ptdhGateway: { grantsByGiver: jest.fn(), grantsByHolder: jest.fn() },
@@ -48,6 +49,32 @@ function grant(overrides: Partial<PtdhGrant>): PtdhGrant {
 
 beforeEach(() => {
   jest.resetAllMocks();
+});
+
+describe("readRecipient", () => {
+  it("requires the exact handle on grants and ratings", async () => {
+    const lookup = chainGateway.getIdentityByHandle as jest.Mock;
+    const regular = { handle: "northlight", principalId: ALICE };
+    const testOwner = { handle: "t-northlight", principalId: BOB };
+    const named = { kind: "handle", handle: testOwner.handle } as const;
+    lookup.mockResolvedValueOnce(testOwner).mockResolvedValueOnce(regular);
+    await expect(readRecipient(named)).resolves.toEqual({
+      kind: "identity",
+      identity: testOwner,
+    });
+    expect(lookup).toHaveBeenCalledWith("t-northlight", undefined);
+    await expect(readRecipient(named)).resolves.toEqual({ kind: "mismatch" });
+    lookup.mockResolvedValueOnce(testOwner);
+    await expect(
+      readRecipient({ kind: "handle", handle: regular.handle })
+    ).resolves.toEqual({ kind: "mismatch" });
+    lookup.mockResolvedValueOnce(null);
+    await expect(readRecipient(named)).resolves.toEqual({
+      kind: "noHandle",
+      handle: testOwner.handle,
+    });
+    expect(lookup).toHaveBeenCalledTimes(4);
+  });
 });
 
 describe("readProxyTdh", () => {

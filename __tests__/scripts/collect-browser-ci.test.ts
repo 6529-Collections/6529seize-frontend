@@ -105,6 +105,9 @@ it.each([
 );
 
 it.each([
+  { file: "lib/chain-identity/gateway.ts", required: true, shards: 4 },
+  { file: "lib/chain-identity/gateway.ts", required: false, shards: 1 },
+  { file: "lib/chain-identity/ratings.ts", required: true, shards: 1 },
   { file: "i18n/locales.ts", required: true, shards: 4 },
   { file: "i18n/localeDictionaries.ts", required: true, shards: 4 },
   { file: "i18n/localeDictionaries.ts", required: false, shards: 1 },
