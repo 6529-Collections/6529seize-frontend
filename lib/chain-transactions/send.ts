@@ -4,6 +4,7 @@ import { displayHandle, isKnownHandle } from "@/helpers/chainHandle";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import { addressWord } from "@/lib/chain-identity/state";
 import type { MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import "@/i18n/namespaces/transactions";
 
 import type { DraftAsk } from "./draftAsk";
