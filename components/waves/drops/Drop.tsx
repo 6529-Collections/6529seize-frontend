@@ -14,7 +14,7 @@ import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { ImageScale } from "@/helpers/image.helpers";
 import type { QuickCurationAction } from "@/hooks/drops/useCanShowDropCurationsAction";
 import { useWaveMayHaveCompetitionEntries } from "@/hooks/competitions/useWaveMayHaveCompetitionEntries";
-import { memo, useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import DropContext from "./DropContext";
 import WaveDropReplyThread, {
   type RenderThreadReply,
@@ -29,7 +29,10 @@ import type {
 import ParticipationDrop from "./participation/ParticipationDrop";
 import WaveDrop from "./WaveDrop";
 import WinnerDrop from "./winner/WinnerDrop";
-import { useCompetitionDrop } from "@/hooks/competitions/useCompetitionDrop";
+import {
+  useCompetitionDropContext,
+  applyCompetitionDropSummary,
+} from "@/hooks/competitions/useCompetitionDrop";
 export type { DropInteractionParams } from "./drop.types";
 export { DropLocation } from "./drop.types";
 
@@ -82,7 +85,7 @@ interface DropProps {
   readonly signatureGroup?: readonly ExtendedDrop[] | undefined;
 }
 
-type ResolvedEntry = { source: ExtendedDrop; resolved: ExtendedDrop };
+type EntryContext = ExtendedDrop["competition_context"];
 
 // Keep the observer beside the row. Learning whether a wave has competitions
 // must not remount an open thread or an editor in an ordinary chat message.
@@ -91,35 +94,41 @@ function CompetitionObserver({
   onChange,
 }: {
   readonly drop: ExtendedDrop;
-  readonly onChange: (entry: ResolvedEntry | null) => void;
+  readonly onChange: (entry: EntryContext) => void;
 }) {
-  const resolved = useCompetitionDrop(drop);
-  useLayoutEffect(() => {
-    if (resolved === drop) return;
-    onChange({ source: drop, resolved });
-    return () => onChange(null);
-  }, [drop, resolved, onChange]);
+  const context = useCompetitionDropContext(drop);
+  useLayoutEffect(() => onChange(context), [context, onChange]);
+  useLayoutEffect(() => () => onChange(undefined), [onChange]);
   return null;
 }
-
-const MemoizedCompetitionObserver = memo(CompetitionObserver);
 
 function CompetitionDrop(props: DropProps) {
   const { drop } = props;
   const mayHaveEntries = useWaveMayHaveCompetitionEntries(drop.wave.id);
+  const reference = drop.competition_entry;
   const observe =
-    drop.competition_entry !== null &&
-    (drop.competition_entry !== undefined || mayHaveEntries);
-  const [entry, setEntry] = useState<ResolvedEntry | null>(null);
+    reference !== null && (reference !== undefined || mayHaveEntries);
+  const [context, setContext] = useState<EntryContext>();
+  // Reapply the same entry to the latest content, including edits and reactions.
+  const resolved = useMemo(() => {
+    if (
+      !observe ||
+      context?.dropId !== drop.id ||
+      context.waveId !== drop.wave.id ||
+      (reference &&
+        (reference.entry_id !== context.data.entry?.id ||
+          reference.competition_id !== context.data.competition?.id))
+    )
+      return drop;
+    return {
+      ...applyCompetitionDropSummary(drop, context.data),
+      competition_context: context,
+    };
+  }, [context, drop, observe, reference]);
   return (
     <>
-      {observe && (
-        <MemoizedCompetitionObserver drop={drop} onChange={setEntry} />
-      )}
-      <DropContent
-        {...props}
-        drop={observe && entry?.source === drop ? entry.resolved : drop}
-      />
+      {observe && <CompetitionObserver drop={drop} onChange={setContext} />}
+      <DropContent {...props} drop={resolved} />
     </>
   );
 }
