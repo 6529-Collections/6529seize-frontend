@@ -6,6 +6,7 @@ import { useTransfer } from "./TransferState";
 
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import "@/i18n/namespaces/art-browse";
+import "@/i18n/namespaces/collect";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
@@ -300,14 +301,19 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
       }));
 
       byContract = await groupByContractAndOriginator(publicClient, selItems);
-    } catch {
+    } catch (error) {
+      // Avoid recording addresses, request details or wallet-provider messages.
+      console.error(
+        "NFT transfer preparation failed",
+        error instanceof Error ? error.name : typeof error
+      );
       setTxs([
         {
           id: "init",
           originKey: "init",
-          label: translate(locale, "transfer.modal.reviewTitle"),
+          label: translate(locale, "transfer.modal.warning.checkRecipient"),
           state: "error",
-          error: translate(locale, "common.pleaseTryAgain"),
+          error: translate(locale, "collect.trade.preflightFailed"),
         },
       ]);
       setFlow("submission");

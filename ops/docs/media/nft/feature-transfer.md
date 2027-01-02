@@ -33,7 +33,7 @@ When a profile has one wallet, the site can select it automatically. An exact ad
 
 1. Click `Transfer`. Check the destination and quantities in your wallet before signing. Transfers are irreversible.
 2. Follow the wallet prompts and keep the tab open. Each ERC-721 token needs its own transaction. The site groups ERC-1155 tokens by contract and origin when possible. You cannot close the dialog while a transaction is pending.
-3. The receipt shows the recipient, the full destination address and the artwork quantities. You can copy the address. For ERC-1155 groups, `Originator` identifies the extension (`ext`) or token contract (`core`) separately. Each group shows its own status. Use `View transaction` to open the explorer when a transaction hash and explorer are available.
+3. The receipt shows the recipient, the full destination address and the artwork quantities. You can copy the address. For ERC-1155 groups, `Originator` lists a separate address. `Contract` refers to the minting extension. `NFT contract` refers to the collection contract. Each group shows its own status. Use `View transaction` to open the explorer when a transaction hash and explorer are available.
 4. Once all transactions finish, click `Done`. If any succeeded, the Collected tab clears the selection and exits transfer mode. If every transaction failed, you can retry with the same selection.
 
 ## If a transfer fails
@@ -41,5 +41,5 @@ When a profile has one wallet, the site can select it automatically. An exact ad
 - For `Client not ready. Please reconnect.` or `Wallet not ready. Please reconnect.`, reconnect the wallet.
 - For `Wallet does not support writeContract.`, use a wallet that supports contract writes.
 - For `Invalid destination wallet. Please choose another wallet.`, check the recipient and select the intended wallet again.
-- If preparation fails, check the selected cards and quantities. A failed simulation, a rejected request or an on-chain failure shows `Error` with details for that transaction.
+- If you see `Checks could not finish. Try again.`, check the wallet address, selected cards and quantities. A failed simulation, a rejected request or an on-chain failure shows `Error` with details for that transaction.
 - If only some transactions succeeded, check the receipts and start a new transfer for the remaining items only.

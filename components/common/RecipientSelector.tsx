@@ -367,9 +367,7 @@ export default function RecipientSelector({
 }: RecipientSelectorProps) {
   const [query, setQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
-  const [storedResults, setStoredResults] = useState<CommunityMemberMinimal[]>(
-    []
-  );
+  const [results, setResults] = useState<CommunityMemberMinimal[]>([]);
   const [pendingWalletMatch, setPendingWalletMatch] = useState<string | null>(
     null
   );
@@ -406,7 +404,7 @@ export default function RecipientSelector({
       pendingMatchAttempted.current = false;
       setQuery("");
       setIsSearching(false);
-      setStoredResults([]);
+      setResults([]);
       setResultsHasOverflow(false);
       setWalletsHasOverflow(false);
       setResultsAtEnd(false);
@@ -520,19 +518,19 @@ export default function RecipientSelector({
   useEffect(() => {
     if (transferLayout) return;
     if (!enabled) {
-      setStoredResults([]);
+      setResults([]);
       return;
     }
-    setStoredResults(data ?? []);
-  }, [enabled, data, setStoredResults, transferLayout]);
+    setResults(data ?? []);
+  }, [enabled, data, setResults, transferLayout]);
 
   // Only show the current query's results. A late response must never
   // re-enable a transfer result after the input has changed.
   const currentResults =
     enabled && debouncedQuery === trimmedQuery ? data : undefined;
-  const results = transferLayout
+  const visibleResults = transferLayout
     ? (currentResults ?? EMPTY_RESULTS)
-    : storedResults;
+    : results;
 
   const { isVerifiedEnsMatch, ensNote } = useRecipientEnsMatch({
     ensLookupName,
@@ -540,7 +538,7 @@ export default function RecipientSelector({
     isEnsLookupPending,
     hasLookupError,
     data,
-    results,
+    results: visibleResults,
   });
 
   useEffect(() => {
@@ -633,14 +631,14 @@ export default function RecipientSelector({
       resultsEl?.removeEventListener("scroll", onScrollResults);
       walletsEl?.removeEventListener("scroll", onScrollWallets);
     };
-  }, [open, results, profile?.wallets, isIdentityLoading]);
+  }, [open, visibleResults, profile?.wallets, isIdentityLoading]);
 
   const searchStatusText = getSearchStatusText(
     locale,
     isSearching,
     needsMoreSearchCharacters,
     remainingSearchCharacters,
-    results.length,
+    visibleResults.length,
     trimmedQuery
   );
 
@@ -649,7 +647,7 @@ export default function RecipientSelector({
     setPendingWalletMatch(null);
     onProfileSelect(null);
     onWalletSelect(null);
-    setStoredResults([]);
+    setResults([]);
     setQuery("");
     setTimeout(() => searchInputRef.current?.focus(), 0);
   };
@@ -707,7 +705,7 @@ export default function RecipientSelector({
           searchStatusText={searchStatusText}
           searchPending={isSearching}
           ensNote={ensNote}
-          results={results}
+          results={visibleResults}
           onPick={(r) => {
             onProfileSelect(r);
             onWalletSelect(null);

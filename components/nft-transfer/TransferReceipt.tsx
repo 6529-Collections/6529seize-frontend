@@ -119,12 +119,14 @@ function ContractRow({
       </div>
     );
   if (!address) return null;
+  const contract = t(
+    locale,
+    kind === "ext" ? "artBrowse.contract" : "collect.review.nftContract"
+  );
   return (
     <AddressRow
-      label={t(locale, "transfer.modal.originator", { originator: kind ?? "" })}
-      copyLabel={t(locale, "collect.review.copyAddress", {
-        label: t(locale, "artBrowse.contract"),
-      })}
+      label={t(locale, "transfer.modal.originator", { originator: contract })}
+      copyLabel={t(locale, "collect.review.copyAddress", { label: contract })}
       address={address}
     />
   );

@@ -513,7 +513,9 @@ describe("TransferModal", () => {
     mockUseTransfer.mockReturnValue({ selected, totalQty: 3 });
     await selectRecipientFlow();
     await user.click(screen.getByRole("button", { name: "Transfer" }));
-    expect(await screen.findByText(/error: please try again/i)).toBeVisible();
+    expect(
+      await screen.findByText(/error: checks could not finish/i)
+    ).toBeVisible();
     expect(mockUsePublicClient().simulateContract).not.toHaveBeenCalled();
     expect(mockUseWalletClient().data.writeContract).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
@@ -744,7 +746,7 @@ describe("TransferModal", () => {
     await user.click(screen.getByRole("button", { name: /^transfer$/i }));
 
     // Two cards rendered — one per origin group
-    const cards = await screen.findAllByText(/^Originator: ext$/i);
+    const cards = await screen.findAllByText(/^Originator: Contract$/i);
     expect(cards.length).toBe(2);
   });
 
