@@ -8,6 +8,8 @@ import {
   heightsOf,
 } from "./gatewayReadStamp";
 
+export type { ChainHandleClaim } from "./gatewayHandle";
+
 /**
  * The public chain gateway: the node's read-and-submit API (drafts, submits,
  * reads) and the gateway's own document store and drip. Requests carry no
