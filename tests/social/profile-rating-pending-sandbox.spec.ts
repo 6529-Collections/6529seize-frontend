@@ -15,7 +15,7 @@ const identity = (byte) => ({ principalId: "0x"+byte.repeat(32), level:{tdh:"100
 const status = () => localStorage.landed ? {status:"final",height:123070} : {status:"pending"};
 Object.assign(chainGateway,{
   getIdentityByWallet:async()=>identity("ab"),
-  getIdentityByHandle:async()=>identity("cd"),
+  getIdentityByHandle:async()=>({...identity("cd"),handle:"recipient"}),
   getState:async()=>({}),
   draft:async ask=>echoDraft(ask,"RatingSet",0n,{expiresAt:Date.now()+3600000}),
   submit:async()=>{},
