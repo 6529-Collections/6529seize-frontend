@@ -20,7 +20,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, type ReactNode } from "react";
 import { useAuth } from "../auth/Auth";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
-import { shouldShowUserSetUpProfileCta } from "../user/utils/set-up-profile/UserSetUpProfileCta";
+import {
+  getProfileSetupHref,
+  shouldShowUserSetUpProfileCta,
+} from "../user/utils/set-up-profile/UserSetUpProfileCta";
+import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import DropPlaceholder from "./DropPlaceholder";
 import CreateDrop from "./CreateDrop";
 import {
@@ -174,10 +178,10 @@ export default function PrivilegedDropCreator({
       fetchingProfile,
       hasValidWalletAuth,
     }) && !activeProfileProxy;
-  const profileSetupHref =
-    shouldOfferProfileSetup && address
-      ? `/${address.toLowerCase()}`
-      : undefined;
+  const chainIdentityActive = useChainIdentityActive();
+  const profileSetupHref = shouldOfferProfileSetup
+    ? getProfileSetupHref({ address, chainIdentityActive })
+    : undefined;
 
   const { canChat, canReplyWithoutChat } = getChatComposerAccess(
     wave.chat,

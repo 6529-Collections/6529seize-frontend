@@ -92,6 +92,18 @@ jest.mock("@/components/auth/SeizeConnectContext", () => ({
 }));
 jest.mock("@/components/user/utils/set-up-profile/UserSetUpProfileCta", () => ({
   __esModule: true,
+  getProfileSetupHref: ({
+    address,
+    chainIdentityActive,
+  }: {
+    readonly address: string | undefined;
+    readonly chainIdentityActive: boolean;
+  }) => {
+    if (chainIdentityActive) {
+      return "/network/identity";
+    }
+    return address ? `/${address.toLowerCase()}` : undefined;
+  },
   shouldShowUserSetUpProfileCta: ({
     address,
     connectedProfileHandle,
