@@ -438,7 +438,7 @@ test.describe("Profile NIC activity @local-only", () => {
           )
           .toBeGreaterThan(0);
         expect(widths.length).toBeGreaterThan(0);
-        const displaySize = width < 640 ? 80 : 112;
+        const displaySize = width < 640 ? 89 : 112;
         const density = await page.evaluate(() => globalThis.devicePixelRatio);
         const smallestSuitableWidth = imageCandidates
           .filter((candidate) => candidate >= displaySize * density)
@@ -452,8 +452,8 @@ test.describe("Profile NIC activity @local-only", () => {
         if (optimizerFails) await expect(image).toHaveAttribute("src", source);
         else await expect(image).toHaveAttribute("src", /\/_next\/image\?/);
         const box = await image.boundingBox();
-        expect(box?.width).toBe(width < 640 ? 80 : 112);
-        expect(box?.height).toBe(width < 640 ? 80 : 112);
+        expect(box?.width).toBe(displaySize);
+        expect(box?.height).toBe(displaySize);
         await expectNoHorizontalOverflow(page);
         if (!optimizerFails)
           await page.screenshot({
@@ -508,9 +508,13 @@ test.describe("Profile NIC activity @local-only", () => {
             pictureBox!.width,
             (pictureBox!.height * pictureWidth) / 112
           );
-          const gap = headingBox!.y - (pictureBox!.y + pictureBox!.height);
-          expect(gap).toBeGreaterThanOrEqual(16);
-          expect(gap).toBeLessThanOrEqual(24);
+          // The desktop name starts 21px below the avatar row, including its frame.
+          const avatar = await page
+            .locator("[data-profile-avatar]")
+            .boundingBox();
+          expect(avatar).not.toBeNull();
+          expect(headingBox!.y - (avatar!.y + avatar!.height)).toBe(21);
+          expect(headingBox!.y - (pictureBox!.y + pictureBox!.height)).toBe(25);
           expect(Math.abs(headingBox!.x - pictureBox!.x)).toBeLessThanOrEqual(
             4
           );
