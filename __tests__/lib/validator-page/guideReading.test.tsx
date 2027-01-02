@@ -118,6 +118,10 @@ describe("validator guide reading language", () => {
     expect(html.slice(start, next)).toContain("tous les 30 jours");
     expect(html.slice(next)).not.toContain("tous les 30 jours");
     expect(html.slice(next)).toContain('lang="fr-FR">Les pseudos T-');
+    expect(html.slice(next)).toContain(
+      "Les libellés sont ceux du code de la version 0.31.0."
+    );
+    expect(html).not.toContain("The rules, labels and limits here");
   });
 
   it("uses each translated inline link in just one host sentence", () => {
