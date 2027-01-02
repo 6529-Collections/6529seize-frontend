@@ -4,6 +4,11 @@ export const TRANSFER_MESSAGES = {
   "transfer.modal.review": "Review transfer",
   "transfer.modal.copies.one": "{count} copy",
   "transfer.modal.copies.other": "{count} copies",
+  "transfer.modal.copyDestination": "Copy destination wallet address",
+  "transfer.modal.copyExtension": "Copy extension contract address",
+  "transfer.modal.copyContract": "Copy token contract address",
+  "transfer.modal.prepareFailed":
+    "Could not prepare the transfer. Check your selection and try again.",
   "transfer.modal.destination": "Destination wallet",
   "transfer.modal.extension": "Extension contract",
   "transfer.modal.contract": "Token contract",
@@ -108,6 +113,12 @@ export const FR_FR_TRANSFER_MESSAGES = {
   "transfer.modal.review": "Vérifier le transfert",
   "transfer.modal.copies.one": "{count} exemplaire",
   "transfer.modal.copies.other": "{count} exemplaires",
+  "transfer.modal.copyDestination":
+    "Copier l’adresse du portefeuille de destination",
+  "transfer.modal.copyExtension": "Copier l’adresse du contrat d’extension",
+  "transfer.modal.copyContract": "Copier l’adresse du contrat du jeton",
+  "transfer.modal.prepareFailed":
+    "Impossible de préparer le transfert. Vérifiez votre sélection et réessayez.",
   "transfer.modal.destination": "Portefeuille de destination",
   "transfer.modal.extension": "Contrat d’extension",
   "transfer.modal.contract": "Contrat du jeton",
@@ -207,6 +218,13 @@ export const ES_ES_TRANSFER_MESSAGES = {
   "transfer.modal.review": "Revisar transferencia",
   "transfer.modal.copies.one": "{count} copia",
   "transfer.modal.copies.other": "{count} copias",
+  "transfer.modal.copyDestination":
+    "Copiar la dirección de la billetera de destino",
+  "transfer.modal.copyExtension":
+    "Copiar la dirección del contrato de extensión",
+  "transfer.modal.copyContract": "Copiar la dirección del contrato del token",
+  "transfer.modal.prepareFailed":
+    "No se pudo preparar la transferencia. Revisa la selección e inténtalo de nuevo.",
   "transfer.modal.destination": "Billetera de destino",
   "transfer.modal.extension": "Contrato de extensión",
   "transfer.modal.contract": "Contrato del token",
@@ -306,6 +324,11 @@ export const DE_DE_TRANSFER_MESSAGES = {
   "transfer.modal.review": "Transfer prüfen",
   "transfer.modal.copies.one": "{count} Exemplar",
   "transfer.modal.copies.other": "{count} Exemplare",
+  "transfer.modal.copyDestination": "Adresse des Ziel-Wallets kopieren",
+  "transfer.modal.copyExtension": "Adresse des Erweiterungsvertrags kopieren",
+  "transfer.modal.copyContract": "Adresse des Token-Vertrags kopieren",
+  "transfer.modal.prepareFailed":
+    "Die Übertragung konnte nicht vorbereitet werden. Prüfe deine Auswahl und versuche es erneut.",
   "transfer.modal.destination": "Ziel-Wallet",
   "transfer.modal.extension": "Erweiterungsvertrag",
   "transfer.modal.contract": "Token-Vertrag",

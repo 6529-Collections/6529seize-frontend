@@ -15,6 +15,17 @@ import "@/i18n/namespaces/transfer";
 import { t } from "@/i18n/messages";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 
+export function formatCopies(locale: SupportedLocale, quantity: number) {
+  return t(
+    locale,
+    selectCountKey(locale, quantity, {
+      one: "transfer.modal.copies.one",
+      other: "transfer.modal.copies.other",
+    }),
+    { count: formatInteger(locale, quantity) }
+  );
+}
+
 export function ArtworkRow({
   item,
   locale,
@@ -49,14 +60,7 @@ export function ArtworkRow({
         )}
       </div>
       <span className="tw-max-w-[38%] tw-text-end tw-text-sm tw-tabular-nums tw-text-iron-200 [overflow-wrap:anywhere]">
-        {t(
-          locale,
-          selectCountKey(locale, item.qty, {
-            one: "transfer.modal.copies.one",
-            other: "transfer.modal.copies.other",
-          }),
-          { count: formatInteger(locale, item.qty) }
-        )}
+        {formatCopies(locale, item.qty)}
       </span>
     </div>
   );
@@ -64,10 +68,12 @@ export function ArtworkRow({
 
 function AddressRow({
   label,
+  copyLabel,
   address,
   locale,
 }: {
   readonly label: string;
+  readonly copyLabel: string;
   readonly address: string;
   readonly locale: SupportedLocale;
 }) {
@@ -87,7 +93,7 @@ function AddressRow({
         <button
           type="button"
           className="tw-inline-flex tw-size-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-text-iron-200 hover:tw-bg-iron-700 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300"
-          aria-label={`${t(locale, "common.copy")} ${label}`}
+          aria-label={copyLabel}
           onClick={() => void copyToClipboard(() => address)}
         >
           <Icon aria-hidden="true" className="tw-size-4" />
@@ -120,6 +126,12 @@ function ContractRow({
       label={t(
         locale,
         kind === "ext" ? "transfer.modal.extension" : "transfer.modal.contract"
+      )}
+      copyLabel={t(
+        locale,
+        kind === "ext"
+          ? "transfer.modal.copyExtension"
+          : "transfer.modal.copyContract"
       )}
       address={address}
       locale={locale}
@@ -218,6 +230,7 @@ export function TransferReceipt({
       {wallet && (
         <AddressRow
           label={t(locale, "transfer.modal.destination")}
+          copyLabel={t(locale, "transfer.modal.copyDestination")}
           address={wallet}
           locale={locale}
         />

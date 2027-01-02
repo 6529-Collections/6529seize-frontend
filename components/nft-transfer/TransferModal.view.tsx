@@ -196,6 +196,7 @@ function SelectedSummaryList({
   return (
     <div>
       <div
+        id="transfer-artwork-summary"
         className={
           items.length > 1
             ? "tw-mb-2 tw-text-sm tw-font-semibold tw-text-iron-200"
@@ -209,7 +210,9 @@ function SelectedSummaryList({
       </div>
       <ul
         ref={leftListRef}
-        className="tw-m-0 tw-max-h-[max(8rem,28dvh)] tw-list-none tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-iron-700 tw-overflow-y-auto tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-3 sm:tw-px-4"
+        aria-labelledby="transfer-artwork-summary"
+        tabIndex={leftHasOverflow ? 0 : undefined}
+        className="tw-m-0 tw-max-h-[max(8rem,28dvh)] tw-list-none tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-iron-700 tw-overflow-y-auto tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-3 focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-300 sm:tw-px-4"
       >
         {items.map((item) => (
           <li key={item.key}>

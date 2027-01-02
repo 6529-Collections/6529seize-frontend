@@ -9,6 +9,8 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import { ContractType } from "@/types/enums";
+import { formatList } from "@/i18n/format";
+import { formatCopies } from "./TransferReceipt";
 import { textDirection } from "@/i18n/direction";
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
 import { createPortal } from "react-dom";
@@ -74,13 +76,16 @@ function hasWriteContract(
   return !!client && typeof client.writeContract === "function";
 }
 
-export default function TransferModal({
-  open,
-  onClose,
-}: {
+interface TransferModalProps {
   readonly open: boolean;
   readonly onClose: (opts?: { completed?: boolean | undefined }) => void;
-}) {
+}
+
+export default function TransferModal({ open, onClose }: TransferModalProps) {
+  return open ? <TransferDialog onClose={onClose} /> : null;
+}
+
+function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
   const t = useTransfer();
   const locale = useBrowserLocale();
   const [selectedProfile, setSelectedProfile] =
@@ -184,35 +189,18 @@ export default function TransferModal({
     []
   );
 
+  // Capture the trigger before the portal mounts and focuses the search field.
   useEffect(() => {
-    if (!open) {
-      setSelectedProfile(null);
-      setSelectedWallet(null);
-      setFlow("review");
-      setLeftHasOverflow(false);
-      setLeftAtEnd(false);
-      setIsClosing(false);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (open) setIsClosing(false);
-  }, [open]);
-
-  // lock body scroll while open
-  useEffect(() => {
-    if (!open) return;
     const trigger = document.activeElement;
     setIsMounted(true);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      setIsMounted(false);
       document.body.style.overflow = prev;
       if (trigger instanceof HTMLElement && trigger.isConnected)
         trigger.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, []);
 
   const items = useMemo(
     () =>
@@ -259,11 +247,10 @@ export default function TransferModal({
       globalThis.removeEventListener("resize", check);
       leftEl?.removeEventListener("scroll", onScrollLeft);
     };
-  }, [open, isMounted, items]);
+  }, [isMounted, items]);
 
   const totalUnits = t.totalQty;
-  const canConfirm =
-    open && !isClosing && Boolean(selectedWallet) && totalUnits > 0;
+  const canConfirm = !isClosing && Boolean(selectedWallet) && totalUnits > 0;
 
   const handleClose = useCallback(() => {
     if (trxPending) return;
@@ -294,26 +281,40 @@ export default function TransferModal({
       return;
     }
 
-    const selItems: TxItem[] = items.map((it) => ({
-      artwork: {
-        key: it.key,
-        qty: it.qty,
-        title: it.title,
-        thumbUrl: it.thumbUrl,
-      },
-      contract: it.contract as Address,
-      tokenId: BigInt(it.tokenId),
-      qty: BigInt(it.qty),
-      key: it.key,
-      contractType: it.contractType,
-    }));
-
     // Keep the reviewed destination fixed while the extension reads are in flight.
     setPreparing(true);
-    const byContract = await groupByContractAndOriginator(
-      publicClient,
-      selItems
-    ).finally(() => setPreparing(false));
+    let byContract: Awaited<ReturnType<typeof groupByContractAndOriginator>>;
+    try {
+      const selItems: TxItem[] = items.map((it) => ({
+        artwork: {
+          key: it.key,
+          qty: it.qty,
+          title: it.title,
+          thumbUrl: it.thumbUrl,
+        },
+        contract: it.contract as Address,
+        tokenId: BigInt(it.tokenId),
+        qty: BigInt(it.qty),
+        key: it.key,
+        contractType: it.contractType,
+      }));
+
+      byContract = await groupByContractAndOriginator(publicClient, selItems);
+    } catch {
+      setTxs([
+        {
+          id: "init",
+          originKey: "init",
+          label: translate(locale, "transfer.modal.review"),
+          state: "error",
+          error: translate(locale, "transfer.modal.prepareFailed"),
+        },
+      ]);
+      setFlow("submission");
+      return;
+    } finally {
+      setPreparing(false);
+    }
     for (const value of Array.from(byContract.values())) {
       value.items.sort((a, b) =>
         a.tokenId.toString().localeCompare(b.tokenId.toString())
@@ -326,13 +327,13 @@ export default function TransferModal({
       { collection, originKey, contract, is1155, items: citems },
     ] of Array.from(byContract.entries())) {
       if (is1155) {
-        const itemsLabel = citems
-          .map((x: TxItem) => {
-            const tokenId = x.tokenId.toString();
-            const count = x.qty;
-            return `#${tokenId}(x${count})`;
-          })
-          .join(" - ");
+        const itemsLabel = formatList(
+          locale,
+          citems.map(
+            (item) =>
+              `#${item.tokenId.toString()} (${formatCopies(locale, item.artwork.qty)})`
+          )
+        );
         initial.push({
           id: `${key}-batch`,
           artworks: citems.map((item) => item.artwork),
@@ -559,7 +560,6 @@ export default function TransferModal({
   ]);
 
   useEffect(() => {
-    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const dialog = dialogRef.current;
       if (dialog && e.target instanceof Node && dialog.contains(e.target)) {
@@ -572,15 +572,13 @@ export default function TransferModal({
     };
     globalThis.addEventListener("keydown", onKeyDown);
     return () => globalThis.removeEventListener("keydown", onKeyDown);
-  }, [open, trxPending, handleClose]);
+  }, [trxPending, handleClose]);
 
   useEffect(() => {
     if (document.activeElement === document.body) {
       dialogRef.current?.focus({ preventScroll: true });
     }
-  }, [open, isMounted, flow, selectedProfile, preparing]);
-
-  if (!open) return null;
+  }, [isMounted, flow, selectedProfile, preparing]);
 
   const portalTarget = typeof document === "undefined" ? null : document.body;
   const modalContent = (
@@ -647,7 +645,7 @@ export default function TransferModal({
         >
           <BodyByFlow
             flow={flow}
-            open={open}
+            open
             items={items}
             leftListRef={leftListRef}
             leftHasOverflow={leftHasOverflow}

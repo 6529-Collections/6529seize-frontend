@@ -74,7 +74,7 @@ export default function RecipientSearchDisplay({
           }
           className={
             transferLayout
-              ? "tw-h-12 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-950 tw-py-2 tw-pe-3 tw-ps-10 tw-text-sm tw-text-white tw-placeholder-iron-400 focus:tw-border-primary-400 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+              ? "tw-h-12 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-950 tw-py-2 tw-pe-3 tw-ps-10 tw-text-sm tw-text-white tw-placeholder-iron-400 focus:tw-border-primary-400 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
               : "tw-h-12 tw-w-full tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-text-white tw-placeholder-iron-500 tw-transition-all focus:tw-border-primary-500 focus:tw-bg-iron-950 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-500"
           }
           ref={searchInputRef}

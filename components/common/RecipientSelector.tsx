@@ -283,6 +283,7 @@ function RecipientSelectedDisplay({
             <button
               type="button"
               className="tw-inline-flex tw-h-8 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-white/5 tw-px-3 tw-text-xs tw-font-medium tw-text-iron-200 tw-transition-colors hover:tw-border-white/20 hover:tw-bg-white/10 hover:tw-text-white focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              autoFocus={transferLayout}
               onClick={onClear}
             >
               {translate(locale, "recipientSelector.change")}
@@ -512,16 +513,13 @@ export default function RecipientSelector({
     setIsSearching(preDebounce || (enabled && isFetching));
   }, [open, trimmedQuery, debouncedQuery, enabled, isFetching]);
 
-  // Change can clear the field and repeat the same query within one debounce.
-  const showResults =
-    enabled && (!transferLayout || debouncedQuery === trimmedQuery);
   useEffect(() => {
-    if (!showResults) {
+    if (!enabled) {
       setResults([]);
       return;
     }
     setResults(data ?? []);
-  }, [showResults, data, setResults]);
+  }, [enabled, data, setResults]);
 
   const { isVerifiedEnsMatch, ensNote } = useRecipientEnsMatch({
     ensLookupName,
@@ -690,6 +688,14 @@ export default function RecipientSelector({
           label={label ?? translate(locale, "recipientSelector.label")}
           query={query}
           setQuery={(nextQuery) => {
+            // Change can clear and repeat the same query within a debounce window.
+            if (transferLayout) {
+              setResults(
+                enabled && nextQuery.trim() === debouncedQuery
+                  ? (data ?? [])
+                  : []
+              );
+            }
             setQuery(nextQuery);
             onSearchChange?.(nextQuery);
           }}

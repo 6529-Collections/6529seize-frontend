@@ -199,9 +199,9 @@ describe("TransferModal", () => {
     );
   };
 
-  const selectRecipientFlow = async (walletIndex = 0) => {
+  const selectRecipientFlow = async (walletIndex = 0, onClose = jest.fn()) => {
     const user = userEvent.setup();
-    openModal();
+    openModal(onClose);
 
     const input = screen.getByPlaceholderText(/search profile by handle/i);
     await user.type(input, "rec");
@@ -434,11 +434,11 @@ describe("TransferModal", () => {
     const sender = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const client = mockUsePublicClient();
     const write = mockUseWalletClient().data.writeContract;
+    const extension = Promise.withResolvers<string>();
+    const onClose = jest.fn();
     const approval = Promise.withResolvers<string>();
     const receipt = Promise.withResolvers<{ status: string }>();
-    client.readContract.mockResolvedValue(
-      "0x0000000000000000000000000000000000000abc"
-    );
+    client.readContract.mockReturnValueOnce(extension.promise);
     client.simulateContract.mockImplementation(async (request: unknown) => ({
       request,
     }));
@@ -448,12 +448,24 @@ describe("TransferModal", () => {
     client.waitForTransactionReceipt
       .mockReturnValueOnce(receipt.promise)
       .mockResolvedValueOnce({ status: "success" });
-    await selectRecipientFlow(1);
+    await selectRecipientFlow(1, onClose);
     expect(screen.getByRole("button", { name: /Alt/ })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
     await user.click(screen.getByRole("button", { name: "Transfer" }));
+    expect(await screen.findByText("Processing…")).toBeVisible();
+    expect(screen.getByText("Change").closest("[inert]")).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Transfer" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Close transfer dialog" })
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    extension.resolve("0x0000000000000000000000000000000000000abc");
     await screen.findByText("Approve in your wallet");
     expect(screen.getByText(destination)).toBeVisible();
     expect(screen.getByText("Level 10 · 100 TDH")).toBeVisible();
@@ -489,6 +501,22 @@ describe("TransferModal", () => {
       screen.getByRole("button", { name: /copy destination wallet/i })
     );
     expect(await navigator.clipboard.readText()).toBe(destination);
+  });
+
+  it("reports a preparation failure without simulation or a write", async () => {
+    const user = userEvent.setup();
+    const selected = new Map(selectedItems);
+    const item = selected.get("MEMES:10")!;
+    selected.set(item.key, { ...item, tokenId: Number.NaN });
+    mockUseTransfer.mockReturnValue({ selected, totalQty: 3 });
+    await selectRecipientFlow();
+    await user.click(screen.getByRole("button", { name: "Transfer" }));
+    expect(
+      await screen.findByText(/could not prepare the transfer/i)
+    ).toBeVisible();
+    expect(mockUsePublicClient().simulateContract).not.toHaveBeenCalled();
+    expect(mockUseWalletClient().data.writeContract).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
   });
 
   it("shows mixed results summary when one succeeds and one fails", async () => {
@@ -625,8 +653,10 @@ describe("TransferModal", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /^transfer$/i }));
 
-    // Batch label should be sorted ascending by tokenId and clamped quantities: #3(x2) then #5(x1)
-    await screen.findByRole("region", { name: /MEMES #3\(x2\) - #5\(x1\)/i });
+    // The accessible batch label follows the sorted, clamped contract arguments.
+    await screen.findByRole("region", {
+      name: /MEMES #3 \(2 copies\).*#5 \(1 copy\)/i,
+    });
     expect(screen.getByText("2 copies")).toBeVisible();
     expect(screen.getByText("1 copy")).toBeVisible();
     expect(simulateContract).toHaveBeenCalledWith(

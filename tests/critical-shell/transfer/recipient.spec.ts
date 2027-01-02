@@ -66,6 +66,7 @@ test("keeps the selected transfer wallet visible through signing and confirmatio
     rect!.y + rect!.height
   );
   await result.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Change" })).toBeFocused();
   await expect(transfer).toBeDisabled();
   const wallet = dialog.getByRole("button", { name: /vault\.collector\.eth/ });
   const address = "0x2222222222222222222222222222222222222222";
