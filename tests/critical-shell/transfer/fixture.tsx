@@ -25,8 +25,8 @@ const profile = {
 export const continueInBrowser = () => false;
 export const getWebsiteHost = () => "example.org";
 export const useIdentity = () => ({ profile, isLoading: false });
-export const searchIdentities = async () => [profile];
-export const getUserProfile = async () => profile;
+export const searchIdentities = () => Promise.resolve([profile]);
+export const getUserProfile = () => Promise.resolve(profile);
 export const useBrowserLocale = () => "en-US";
 export const useEnsAddress = () => ({});
 export const useChainId = () => 1;
@@ -35,19 +35,20 @@ export const useAccount = () => ({
 });
 export const useIsDesktopBrowserWallet = () => false;
 export const desktopWalletSendsTransactions = () => false;
-export const areEqualAddresses = (a: string, b: string) =>
-  Boolean(a && b && a.toLowerCase() === b.toLowerCase());
+export const areEqualAddresses = (a: string | null, b: string | null) =>
+  Boolean(a && a.toLowerCase() === b?.toLowerCase());
 export const useResolvedIpfsUrl = () => ({ data: null });
 export const getScaledResolvedImageUri = () => null;
 export const ImageScale = {};
 export const getLocaleDictionary = () => undefined;
-export const loadLocaleDictionary = async () => undefined;
+export const loadLocaleDictionary = () => Promise.resolve();
 
 // No provider or network. The test releases each wallet step separately.
 export const usePublicClient = () => ({
   chain: { blockExplorers: { default: { url: "https://example.org" } } },
-  readContract: async () => "0x3333333333333333333333333333333333333333",
-  simulateContract: async (request: unknown) => ({ request }),
+  readContract: () =>
+    Promise.resolve("0x3333333333333333333333333333333333333333"),
+  simulateContract: (request: unknown) => Promise.resolve({ request }),
   waitForTransactionReceipt: () =>
     new Promise((resolve) =>
       globalThis.addEventListener(

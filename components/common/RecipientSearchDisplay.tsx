@@ -93,12 +93,9 @@ export default function RecipientSearchDisplay({
         {searchStatusText}
       </div>
       {ensNote !== null && (
-        <p
-          role="status"
-          className="tw-m-0 tw-text-xs tw-leading-5 tw-text-amber-300"
-        >
+        <output className="tw-m-0 tw-text-xs tw-leading-5 tw-text-amber-300">
           {getEnsVerificationNoteText(locale, ensNote)}
-        </p>
+        </output>
       )}
       <div
         ref={resultsListRef}

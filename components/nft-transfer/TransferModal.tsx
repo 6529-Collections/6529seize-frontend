@@ -677,9 +677,9 @@ function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
         </div>
         <div className="tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-gap-3 tw-p-4 sm:tw-px-6 sm:tw-py-5">
           {preparing ? (
-            <div role="status" className="tw-text-sm tw-text-iron-200">
+            <output className="tw-text-sm tw-text-iron-200">
               {translate(locale, "transfer.modal.processing")}
-            </div>
+            </output>
           ) : (
             <FooterActions
               explorer={publicClient?.chain.blockExplorers?.default.url}

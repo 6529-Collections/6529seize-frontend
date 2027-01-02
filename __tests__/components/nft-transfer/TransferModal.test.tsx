@@ -477,6 +477,8 @@ describe("TransferModal", () => {
       })
     );
     await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("button", { name: "Done" })
     ).not.toBeInTheDocument();
