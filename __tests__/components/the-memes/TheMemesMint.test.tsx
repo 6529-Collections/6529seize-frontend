@@ -107,6 +107,17 @@ describe("TheMemesMint purchasing visibility", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  it("labels the standalone page's tab title as the backup mint", () => {
+    mockPlatform = "web";
+    mockCountry = "CY";
+
+    render(<TheMemesMint nft={nft} standalone />);
+
+    expect(mockSetTitle).toHaveBeenCalledWith(
+      "Backup Mint #123 | First film | The Memes by 6529"
+    );
+  });
+
   it("omits the mint flow from server HTML before the platform is known", () => {
     mockPlatform = "ios";
     mockCountry = "CY";
@@ -133,7 +144,11 @@ describe("TheMemesMint artwork", () => {
         <TheMemesMint nft={{ ...nft, name: null }} standalone />
       </RouteLanguageContext.Provider>
     );
-    expect(mockSetTitle).toHaveBeenLastCalledWith("ミント｜The Memes by 6529");
+    // The backup mint title has only en-US copy, so other languages fall back
+    // to it and the tab still says this is the backup page.
+    expect(mockSetTitle).toHaveBeenLastCalledWith(
+      "Backup Mint | The Memes by 6529"
+    );
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

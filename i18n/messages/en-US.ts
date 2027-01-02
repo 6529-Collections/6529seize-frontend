@@ -43,6 +43,7 @@ import { EN_US_PAGINATION_MESSAGES } from "@/i18n/messages/pagination";
 import { EN_US_DATE_COUNTDOWN_MESSAGES } from "@/i18n/messages/date-countdown";
 import { EN_US_THE_MEMES_COLLECTORS_MESSAGES } from "@/i18n/messages/the-memes-collectors";
 import { THE_MEMES_MINT_SUCCESS_MESSAGES } from "@/i18n/messages/the-memes-mint-success";
+import { STANDALONE_MINT_MESSAGES } from "@/i18n/messages/standalone-mint";
 import { THE_MEMES_MINT_PROGRESS_MESSAGES } from "@/i18n/messages/the-memes-mint-progress";
 import { EN_US_RECEIPT_SHARED_MESSAGES } from "@/i18n/messages/collect-receipts-shared";
 import { CONTENT_MODERATION_MESSAGES } from "@/i18n/messages/content-moderation";
@@ -3148,6 +3149,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.artistPreview.activeSubmissions": "Active Submissions",
   "waves.artistPreview.mintedMemes": "Minted to Memes",
   ...THE_MEMES_MINT_SUCCESS_MESSAGES,
+  ...STANDALONE_MINT_MESSAGES,
   ...THE_MEMES_MINT_PROGRESS_MESSAGES,
   ...CONTENT_MODERATION_MESSAGES,
   ...SIGNED_MESSAGES_MESSAGES,

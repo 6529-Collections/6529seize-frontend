@@ -218,8 +218,12 @@ function handleFetchResponse({
         return;
       }
 
+      // Parse before settling: a parse error thrown inside finish() would
+      // leave the promise unsettled (finish ignores the second call), and the
+      // export would exit 0 without output.
+      let parsed;
       try {
-        finish(() => resolve(JSON.parse(body)));
+        parsed = JSON.parse(body);
       } catch (error) {
         finish(() =>
           reject(
@@ -230,7 +234,9 @@ function handleFetchResponse({
             )
           )
         );
+        return;
       }
+      finish(() => resolve(parsed));
     })
     .catch((error) => {
       finish(() => reject(error));
