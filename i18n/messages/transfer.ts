@@ -1,6 +1,16 @@
 const TRANSACTION_POSITION_MESSAGE = "{position} / {label}";
 
 export const TRANSFER_MESSAGES = {
+  "transfer.modal.review": "Review transfer",
+  "transfer.modal.copies.one": "{count} copy",
+  "transfer.modal.copies.other": "{count} copies",
+  "transfer.modal.destination": "Destination wallet",
+  "transfer.modal.extension": "Extension contract",
+  "transfer.modal.contract": "Token contract",
+  "transfer.modal.done": "Done",
+  "transfer.modal.checkDestination":
+    "Check the address and quantity. Transfers are irreversible.",
+  "transfer.modal.profile": "Level {level} · {tdh} TDH",
   "transfer.modal.reviewTitle": "Review transfer and select recipient",
   "transfer.modal.executing.one": "Executing {count} transaction",
   "transfer.modal.executing.many": "Executing {count} transactions",
@@ -95,6 +105,16 @@ export const TRANSFER_MESSAGES = {
 } as const;
 
 export const FR_FR_TRANSFER_MESSAGES = {
+  "transfer.modal.review": "Vérifier le transfert",
+  "transfer.modal.copies.one": "{count} exemplaire",
+  "transfer.modal.copies.other": "{count} exemplaires",
+  "transfer.modal.destination": "Portefeuille de destination",
+  "transfer.modal.extension": "Contrat d’extension",
+  "transfer.modal.contract": "Contrat du jeton",
+  "transfer.modal.done": "Terminé",
+  "transfer.modal.checkDestination":
+    "Vérifiez l’adresse et la quantité. Les transferts sont irréversibles.",
+  "transfer.modal.profile": "Niveau {level} · {tdh} TDH",
   "transfer.modal.reviewTitle":
     "Vérifier le transfert et sélectionner le destinataire",
   "transfer.modal.executing.one": "Exécution de {count} transaction",
@@ -184,6 +204,16 @@ export const FR_FR_TRANSFER_MESSAGES = {
 } satisfies Partial<Record<keyof typeof TRANSFER_MESSAGES, string>>;
 
 export const ES_ES_TRANSFER_MESSAGES = {
+  "transfer.modal.review": "Revisar transferencia",
+  "transfer.modal.copies.one": "{count} copia",
+  "transfer.modal.copies.other": "{count} copias",
+  "transfer.modal.destination": "Billetera de destino",
+  "transfer.modal.extension": "Contrato de extensión",
+  "transfer.modal.contract": "Contrato del token",
+  "transfer.modal.done": "Listo",
+  "transfer.modal.checkDestination":
+    "Comprueba la dirección y la cantidad. Las transferencias son irreversibles.",
+  "transfer.modal.profile": "Nivel {level} · {tdh} TDH",
   "transfer.modal.reviewTitle":
     "Revisar transferencia y seleccionar destinatario",
   "transfer.modal.executing.one": "Ejecutando {count} transacción",
@@ -273,6 +303,16 @@ export const ES_ES_TRANSFER_MESSAGES = {
 } satisfies Partial<Record<keyof typeof TRANSFER_MESSAGES, string>>;
 
 export const DE_DE_TRANSFER_MESSAGES = {
+  "transfer.modal.review": "Transfer prüfen",
+  "transfer.modal.copies.one": "{count} Exemplar",
+  "transfer.modal.copies.other": "{count} Exemplare",
+  "transfer.modal.destination": "Ziel-Wallet",
+  "transfer.modal.extension": "Erweiterungsvertrag",
+  "transfer.modal.contract": "Token-Vertrag",
+  "transfer.modal.done": "Fertig",
+  "transfer.modal.checkDestination":
+    "Prüfe die Adresse und die Menge. Transfers sind unwiderruflich.",
+  "transfer.modal.profile": "Level {level} · {tdh} TDH",
   "transfer.modal.reviewTitle": "Transfer prüfen und Empfänger auswählen",
   "transfer.modal.executing.one": "{count} Transaktion wird ausgeführt",
   "transfer.modal.executing.many": "{count} Transaktionen werden ausgeführt",

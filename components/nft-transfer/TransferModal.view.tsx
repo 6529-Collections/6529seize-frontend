@@ -1,12 +1,21 @@
 import { selectCountKey } from "@/i18n/count-key";
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
-import Image from "next/image";
+import {
+  PaperAirplaneIcon,
+  WalletIcon,
+  CheckIcon,
+  XMarkIcon,
+  ExclamationTriangleIcon,
+  ArrowPathIcon,
+} from "@heroicons/react/24/outline";
+import {
+  ArtworkRow,
+  TransactionLink,
+  TransferReceipt,
+} from "./TransferReceipt";
 import RecipientSelector from "@/components/common/RecipientSelector";
-import CircleLoader, {
-  CircleLoaderSize,
-} from "@/components/distribution-plan-tool/common/CircleLoader";
 import Button from "@/components/utils/button/Button";
-import ButtonLink from "@/components/utils/button/ButtonLink";
+
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -19,33 +28,40 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { PublicClient } from "viem";
-import type { FlowState, TxEntry, TxState } from "./TransferModal.types";
+import type {
+  FlowState,
+  TxEntry,
+  TransferArtwork,
+} from "./TransferModal.types";
 
 function computeFlowTitle(
   locale: SupportedLocale,
   total: number,
   successCount: number,
   errorCount: number
-): { label: string; icon: string } {
+) {
   const allSuccess = total > 0 && successCount === total;
   const allFail = total > 0 && errorCount === total;
 
   if (total === 1 && allSuccess) {
     return {
       label: translate(locale, "transfer.modal.result.singleSuccess"),
-      icon: "/emojis/sgt_saluting_face.webp",
+      Icon: CheckIcon,
+      color: "tw-bg-success/10 tw-text-success",
     };
   }
   if (total === 1 && allFail) {
     return {
       label: translate(locale, "transfer.modal.result.singleFailure"),
-      icon: "/emojis/sgt_sob.webp",
+      Icon: XMarkIcon,
+      color: "tw-bg-error/10 tw-text-error",
     };
   }
   if (total === 1) {
     return {
       label: translate(locale, "transfer.modal.result.singleComplete"),
-      icon: "/emojis/sgt_grimacing.webp",
+      Icon: ExclamationTriangleIcon,
+      color: "tw-bg-amber-400/10 tw-text-amber-300",
     };
   }
   if (allSuccess) {
@@ -53,7 +69,8 @@ function computeFlowTitle(
       label: translate(locale, "transfer.modal.result.allSuccess", {
         count: formatInteger(locale, total),
       }),
-      icon: "/emojis/sgt_saluting_face.webp",
+      Icon: CheckIcon,
+      color: "tw-bg-success/10 tw-text-success",
     };
   }
   if (allFail) {
@@ -61,7 +78,8 @@ function computeFlowTitle(
       label: translate(locale, "transfer.modal.result.allFailure", {
         count: formatInteger(locale, total),
       }),
-      icon: "/emojis/sgt_sob.webp",
+      Icon: XMarkIcon,
+      color: "tw-bg-error/10 tw-text-error",
     };
   }
   return {
@@ -69,8 +87,52 @@ function computeFlowTitle(
       successCount: formatInteger(locale, successCount),
       errorCount: formatInteger(locale, errorCount),
     }),
-    icon: "/emojis/sgt_grimacing.webp",
+    Icon: ExclamationTriangleIcon,
+    color: "tw-bg-amber-400/10 tw-text-amber-300",
   };
+}
+
+function getHeading(flow: FlowState, txs: TxEntry[], locale: SupportedLocale) {
+  const color = "tw-bg-primary-400/10 tw-text-primary-300";
+  if (flow === "review")
+    return {
+      Icon: PaperAirplaneIcon,
+      color,
+      label: translate(locale, "transfer.modal.review"),
+    };
+  if (anyTxsPending(txs)) {
+    const single = txs.length === 1 ? txs[0] : undefined;
+    if (single?.state === "awaiting_approval")
+      return {
+        Icon: WalletIcon,
+        color,
+        label: translate(locale, "transfer.modal.status.awaitingApproval"),
+      };
+    if (single?.state === "submitted")
+      return {
+        Icon: ArrowPathIcon,
+        color,
+        label: translate(locale, "interface.statusWaitingForConfirmation"),
+      };
+    return {
+      Icon: ArrowPathIcon,
+      color,
+      label: translate(
+        locale,
+        selectCountKey(locale, txs.length, {
+          one: "transfer.modal.executing.one",
+          other: "transfer.modal.executing.many",
+        }),
+        { count: formatInteger(locale, txs.length) }
+      ),
+    };
+  }
+  return computeFlowTitle(
+    locale,
+    txs.length,
+    txs.filter((tx) => tx.state === "success").length,
+    txs.filter((tx) => tx.state === "error").length
+  );
 }
 
 export function FlowTitle({
@@ -82,50 +144,22 @@ export function FlowTitle({
   readonly txs: TxEntry[];
   readonly locale: SupportedLocale;
 }) {
-  if (flow === "review") {
-    return <span>{translate(locale, "transfer.modal.reviewTitle")}</span>;
-  }
-
-  const anyPending = anyTxsPending(txs);
-  if (anyPending) {
-    return (
-      <span className="tw-flex tw-items-center tw-gap-1.5">
-        <span>
-          {translate(
-            locale,
-            selectCountKey(locale, txs.length, {
-              one: "transfer.modal.executing.one",
-              other: "transfer.modal.executing.many",
-            }),
-            { count: formatInteger(locale, txs.length) }
-          )}
-        </span>
-        <CircleLoader size={CircleLoaderSize.MEDIUM} />
-      </span>
-    );
-  }
-
-  const total = txs.length;
-  const successCount = txs.filter((t) => t.state === "success").length;
-  const errorCount = txs.filter((t) => t.state === "error").length;
-
-  const { label, icon } = computeFlowTitle(
-    locale,
-    total,
-    successCount,
-    errorCount
-  );
-
+  const { Icon, color, label } = getHeading(flow, txs, locale);
   return (
-    <span className="tw-flex tw-items-center tw-gap-1.5">
+    <span className="tw-flex tw-items-center tw-gap-3">
+      <span
+        className={`tw-flex tw-size-10 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full ${color}`}
+      >
+        <Icon
+          aria-hidden="true"
+          className={
+            Icon === ArrowPathIcon
+              ? "tw-size-5 motion-safe:tw-animate-spin"
+              : "tw-size-5"
+          }
+        />
+      </span>
       <span>{label}</span>
-      <Image
-        src={icon}
-        alt={translate(locale, "transfer.modal.statusIconAlt")}
-        width={24}
-        height={24}
-        className="tw-h-6 tw-w-6"
-      />
     </span>
   );
 }
@@ -150,12 +184,7 @@ function SelectedSummaryList({
   leftAtEnd,
   locale,
 }: {
-  readonly items: {
-    key: string;
-    qty: number;
-    title?: string | undefined;
-    thumbUrl?: string | undefined;
-  }[];
+  readonly items: TransferArtwork[];
   readonly leftListRef: React.RefObject<HTMLUListElement | null>;
   readonly leftHasOverflow: boolean;
   readonly leftAtEnd: boolean;
@@ -165,8 +194,14 @@ function SelectedSummaryList({
   const summaryKey = getSummaryMessageKey(items.length, totalUnits);
 
   return (
-    <div className="tw-flex tw-max-h-full tw-min-h-0 tw-flex-col tw-gap-3 tw-overflow-hidden">
-      <div className="tw-flex-shrink-0 tw-pb-1 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-100">
+    <div>
+      <div
+        className={
+          items.length > 1
+            ? "tw-mb-2 tw-text-sm tw-font-semibold tw-text-iron-200"
+            : "tw-sr-only"
+        }
+      >
         {translate(locale, summaryKey, {
           nftCount: formatInteger(locale, items.length),
           itemCount: formatInteger(locale, totalUnits),
@@ -174,43 +209,13 @@ function SelectedSummaryList({
       </div>
       <ul
         ref={leftListRef}
-        className="tw-[scrollbar-gutter:stable] tw-min-h-0 tw-flex-1 tw-space-y-2 tw-overflow-auto tw-pl-0 tw-pr-3 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/30 hover:tw-scrollbar-thumb-white/50"
+        className="tw-m-0 tw-max-h-[max(8rem,28dvh)] tw-list-none tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-iron-700 tw-overflow-y-auto tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-3 sm:tw-px-4"
       >
-        {items.map((it) => {
-          const [collection, tokenId] = it.key.split(":");
-          return (
-            <li
-              key={it.key}
-              className="tw-flex tw-items-center tw-gap-3 tw-rounded-lg tw-bg-iron-900 tw-p-2.5 tw-ring-1 tw-ring-inset tw-ring-white/5"
-            >
-              {it.thumbUrl ? (
-                <div className="tw-relative tw-h-10 tw-w-10 tw-overflow-hidden tw-rounded-md tw-bg-white/10">
-                  <Image
-                    alt={it.title ?? it.key}
-                    src={it.thumbUrl}
-                    fill
-                    sizes="40px"
-                    className="tw-object-contain"
-                    quality={90}
-                  />
-                </div>
-              ) : (
-                <div className="tw-h-10 tw-w-10 tw-rounded-md tw-bg-white/10" />
-              )}
-              <div className="tw-min-w-0 tw-flex-1">
-                <div className="tw-truncate tw-text-sm">
-                  {it.title ?? `${collection} #${tokenId}`}
-                </div>
-                <div className="tw-truncate tw-text-xs tw-opacity-70">
-                  {collection} #{tokenId}
-                </div>
-              </div>
-              <div className="tw-text-xs tw-font-medium">
-                x{formatInteger(locale, it.qty)}
-              </div>
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <li key={item.key}>
+            <ArtworkRow item={item} locale={locale} />
+          </li>
+        ))}
       </ul>
       {leftHasOverflow && (
         <div className="tw-flex-shrink-0 tw-text-center tw-text-xs tw-opacity-75">
@@ -219,108 +224,6 @@ function SelectedSummaryList({
         </div>
       )}
     </div>
-  );
-}
-
-function TxStatusList({
-  txs,
-  publicClient,
-  locale,
-}: {
-  readonly txs: TxEntry[];
-  readonly publicClient: PublicClient | undefined;
-  readonly locale: SupportedLocale;
-}) {
-  const explorer = publicClient?.chain?.blockExplorers?.default.url;
-
-  const getStatusClasses = (state: TxState) => {
-    switch (state) {
-      case "awaiting_approval":
-        return "tw-bg-primary-500 tw-text-white";
-      case "submitted":
-        return "tw-bg-primary-300 tw-text-black";
-      case "error":
-        return "tw-bg-error tw-text-black";
-      case "success":
-        return "tw-bg-success tw-text-black";
-      default:
-        return "tw-bg-iron-100 tw-text-black";
-    }
-  };
-
-  const txLink = (hash: string) => {
-    if (!explorer) return null;
-    return (
-      <ButtonLink
-        href={`${explorer}/tx/${hash}`}
-        target="_blank"
-        rel="noreferrer"
-        variant="primary"
-        size="xs"
-        className="tw-ml-2"
-      >
-        {translate(locale, "transfer.modal.viewTransaction")}
-      </ButtonLink>
-    );
-  };
-
-  return (
-    <>
-      {txs.map((t, index) => (
-        <div
-          key={t.id}
-          className={`tw-rounded-lg tw-p-4 ${getStatusClasses(t.state)}`}
-        >
-          <div className="tw-font-medium">
-            {translate(locale, "transfer.modal.transactionPosition", {
-              position: formatInteger(locale, index + 1),
-              label: t.label,
-            })}
-          </div>
-          <div className="tw-text-xs tw-opacity-60">
-            {translate(locale, "transfer.modal.originator", {
-              originator: t.originKey,
-            })}
-          </div>
-          <div className="tw-mt-2 tw-text-sm">
-            {t.state === "pending" && (
-              <span>{translate(locale, "transfer.modal.status.pending")}</span>
-            )}
-            {t.state === "awaiting_approval" && (
-              <span>
-                {translate(locale, "transfer.modal.status.awaitingApproval")}
-              </span>
-            )}
-            {t.state === "error" && (
-              <span>
-                {translate(locale, "transfer.modal.status.error", {
-                  message:
-                    typeof t.error === "string" && t.error.length > 0
-                      ? t.error
-                      : translate(
-                          locale,
-                          "transfer.modal.status.failedFallback"
-                        ),
-                })}
-                {t.hash && txLink(t.hash)}
-              </span>
-            )}
-            {t.state === "submitted" && (
-              <span>
-                {translate(locale, "transfer.modal.status.submitted")}
-                {t.hash && txLink(t.hash)}
-              </span>
-            )}
-            {t.state === "success" && (
-              <span>
-                {translate(locale, "transfer.modal.status.success")}
-                {t.hash && txLink(t.hash)}
-              </span>
-            )}
-          </div>
-        </div>
-      ))}
-    </>
   );
 }
 
@@ -354,6 +257,7 @@ export function HeaderRight({
 export function FooterActions({
   flow,
   canConfirm,
+  explorer,
   forwardable = false,
   onCancel,
   onConfirm,
@@ -363,6 +267,7 @@ export function FooterActions({
 }: {
   readonly flow: FlowState;
   readonly canConfirm: boolean;
+  readonly explorer: string | undefined;
   /** Whether 6529 Desktop's browser-wallet forwarding sends this transfer. */
   readonly forwardable?: boolean;
   readonly onCancel: () => void;
@@ -373,13 +278,20 @@ export function FooterActions({
 }) {
   if (flow === "review") {
     return (
-      <div className="tw-flex tw-items-center tw-gap-2">
-        <Button type="button" onClick={onCancel} variant="secondary" size="md">
+      <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-3">
+        <Button
+          className="tw-min-h-11 tw-flex-1"
+          type="button"
+          onClick={onCancel}
+          variant="secondary"
+          size="md"
+        >
           {translate(locale, "transfer.modal.cancel")}
         </Button>
         <DesktopWalletTransactionGate forwardable={forwardable}>
           <Button
             type="button"
+            className="tw-min-h-11 tw-flex-1"
             disabled={!canConfirm}
             onClick={onConfirm}
             variant="primary"
@@ -392,19 +304,24 @@ export function FooterActions({
     );
   }
 
-  const anyPending = anyTxsPending(txs);
-  if (anyPending) {
-    return (
-      <Button type="button" disabled variant="secondary" size="md">
-        {translate(locale, "transfer.modal.processing")}
-      </Button>
-    );
-  }
-
+  const pending = anyTxsPending(txs);
   return (
-    <Button type="button" onClick={onClose} variant="primary" size="md">
-      {translate(locale, "common.close")}
-    </Button>
+    <>
+      {txs.length === 1 && txs[0] && (
+        <TransactionLink tx={txs[0]} explorer={explorer} locale={locale} />
+      )}
+      {!pending && (
+        <Button
+          type="button"
+          className="tw-min-h-11 tw-flex-1"
+          onClick={onClose}
+          variant="primary"
+          size="md"
+        >
+          {translate(locale, "transfer.modal.done")}
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -425,12 +342,7 @@ export function BodyByFlow({
 }: {
   readonly flow: FlowState;
   readonly open: boolean;
-  readonly items: {
-    key: string;
-    qty: number;
-    title?: string | undefined;
-    thumbUrl?: string | undefined;
-  }[];
+  readonly items: TransferArtwork[];
   readonly leftListRef: React.RefObject<HTMLUListElement | null>;
   readonly leftHasOverflow: boolean;
   readonly leftAtEnd: boolean;
@@ -446,35 +358,33 @@ export function BodyByFlow({
     const anyPending = anyTxsPending(txs);
 
     return (
-      <div className="tw-flex-1 tw-space-y-4 tw-overflow-auto tw-p-4 sm:tw-p-6">
-        <div className="tw-flex tw-items-center tw-gap-2 tw-text-xs tw-opacity-80 sm:tw-text-sm">
-          <span>
-            {translate(
-              locale,
-              anyPending
-                ? "transfer.modal.submission.pending"
-                : "transfer.modal.submission.complete"
-            )}
-          </span>
-        </div>
-
-        <TxStatusList txs={txs} publicClient={publicClient} locale={locale} />
-      </div>
-    );
-  }
-
-  return (
-    <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-6 tw-overflow-hidden tw-p-4 sm:tw-p-6 lg:tw-grid lg:tw-grid-cols-2">
-      <div className="tw-max-h-[50%] tw-min-h-0 lg:tw-max-h-none">
-        <SelectedSummaryList
-          items={items}
-          leftListRef={leftListRef}
-          leftHasOverflow={leftHasOverflow}
-          leftAtEnd={leftAtEnd}
+      <div className="tw-space-y-4">
+        {anyPending && (
+          <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+            {translate(locale, "transfer.modal.submission.pending")}
+          </p>
+        )}
+        <TransferReceipt
+          txs={txs}
+          profile={selectedProfile}
+          wallet={selectedWallet}
+          explorer={publicClient?.chain?.blockExplorers?.default.url}
           locale={locale}
         />
       </div>
+    );
+  }
+  return (
+    <div className="tw-space-y-4">
+      <SelectedSummaryList
+        items={items}
+        leftListRef={leftListRef}
+        leftHasOverflow={leftHasOverflow}
+        leftAtEnd={leftAtEnd}
+        locale={locale}
+      />
       <RecipientSelector
+        transferLayout
         open={open}
         selectedProfile={selectedProfile}
         selectedWallet={selectedWallet}

@@ -50,27 +50,19 @@
   - expand item list for per-item quantity edits and removal,
   - click `Continue` to open modal review,
   - click `Cancel` to clear selections and exit transfer mode.
-5. In modal review:
-  - left column lists selected NFTs and quantities,
-  - recipient search supports handle, ENS, or wallet input,
-  - search runs at 3+ characters,
-  - exact wallet input with one matching result can auto-select profile and wallet,
-  - a `.eth` name auto-selects only when it resolves on Ethereum to a wallet
-    of the one result's profile, and that resolved wallet is selected;
-    otherwise nothing is auto-selected, the results show each wallet address
-    in full, and a note says whether the name could not be checked right now,
-    does not resolve, or resolves to another address (shown in full),
-  - profiles with one wallet can auto-select that wallet,
-  - `Transfer` stays disabled until a destination wallet is selected.
-6. Click `Transfer` to submit.
-  - Rows progress through `Pending`, `Approve in your wallet`,
-    `Submitted — waiting for confirmation`, and `Successful` or `Error`.
-  - `View Tx` links show when explorer URLs are available.
-7. Keep modal open during signing and confirmations.
-  - While any transaction is pending/submitted, close actions are disabled.
-8. After all rows settle, click `Close`.
-  - At least one success: selected items are cleared and collected transfer mode exits.
-  - All errors: selections stay so you can retry quickly.
+5. In `Review transfer`, check each artwork, token ID and quantity.
+   - Search by handle, ENS or wallet address. Search starts at three characters.
+   - Check the profile picture, handle, level and TDH. Select a profile and check the full destination address. Use `Change` to search again.
+   - An exact wallet address with one matching result can select the profile and wallet automatically.
+   - A `.eth` name can select a wallet automatically only if it resolves on Ethereum to a wallet of the single matching profile. Otherwise, check the full addresses in the results. A note explains if the lookup failed, the name did not resolve or it resolved to another address.
+   - A profile with one wallet can select that wallet automatically. If the profile has several wallets, select the destination. `Transfer` stays disabled until a wallet is selected.
+6. Click `Transfer`. Check the destination and quantities in your wallet before signing. Transfers are irreversible.
+7. Keep the dialog open during signing and confirmation. You cannot close it while a transaction is pending.
+   - The receipt shows the recipient, destination wallet and artwork quantities. You can copy the full destination address. The extension or token contract identifies the origin of an ERC-1155 group.
+   - For multiple transactions, each group shows its own status and any error details. `View transaction` opens the explorer when a transaction hash and explorer are available.
+8. After all transactions finish, click `Done`.
+   - At least one success: selected items are cleared and collected transfer mode exits.
+   - If every transaction fails, you can retry with the same selection.
 
 ### Single-Token Transfer (Detail Pages)
 
@@ -83,8 +75,7 @@
 - Move mixed NFTs from one collected profile view to one destination wallet.
 - Send partial ERC-1155 quantities from The Memes or Meme Lab detail pages.
 - Start transfer while disconnected, connect wallet, then continue without re-opening flow.
-- Enter an exact wallet, or a `.eth` name that resolves to the one match, and
-  auto-fill the recipient.
+- Enter an exact wallet, or a `.eth` name that resolves to the one match, and auto-fill the recipient.
 - Retry a fully failed batch without rebuilding selections.
 
 ## Edge Cases
