@@ -4,6 +4,7 @@ import { isE2eeFlagEnabled } from "./e2eeFlag";
 import { meebits445Headers } from "./meebits445Headers";
 import { openGraphProxyImageHeaders } from "./openGraphProxyImageHeaders";
 import { profileCmsAssetProxyHeaders } from "./profileCmsAssetProxyHeaders";
+import { streamArtHeaders } from "./streamArtHeaders";
 import { staticAssetCacheHeaders } from "./staticAssetCacheHeaders";
 import { validatorCloudInitHeaders } from "./validatorCloudInitHeaders";
 import {
@@ -340,6 +341,7 @@ export function sharedConfig(
         meebits445Headers,
         profileCmsAssetProxyHeaders,
         openGraphProxyImageHeaders,
+        streamArtHeaders,
         versionReloadImageHeaders,
         versionUpdateRocketImageHeaders,
         e2eeAssetCacheHeaders,
