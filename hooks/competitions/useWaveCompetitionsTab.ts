@@ -1,6 +1,8 @@
 "use client";
 
 import type { ApiWave } from "@/generated/models/ApiWave";
+import { isActiveCompetition } from "@/services/api/competitions-api";
+import { useWaveMayHaveCompetitionEntries } from "./useWaveMayHaveCompetitionEntries";
 import { useEffect } from "react";
 import { isCompetitionAccessError } from "@/helpers/competition.helpers";
 import {
@@ -26,18 +28,37 @@ export function useWaveCompetitionsTab(wave: ApiWave | null | undefined) {
     canReadCompetitions && !canCreate,
     30_000
   );
-  const active = useCompetitionList(
-    waveId,
-    "active",
-    canReadCompetitions,
-    30_000
-  );
+  const mayHaveEntries = useWaveMayHaveCompetitionEntries(waveId);
+  const page = competitions.data?.pages[0];
+  // Reuse only one complete response. Pages fetched at different times can
+  // disagree about phases or contain the same competition more than once.
+  const canCount =
+    canReadCompetitions &&
+    (canCreate || !isCompetitionAccessError(competitions.error));
+  const countFromList =
+    canCount &&
+    !canCreate &&
+    competitions.data?.pages.length === 1 &&
+    page?.has_more === false
+      ? page.data.filter(isActiveCompetition).length
+      : undefined;
+  const fetchActive =
+    canCount &&
+    (countFromList === undefined || !competitions.isSuccess) &&
+    (canCreate || mayHaveEntries || !competitions.isPending);
+  const active = useCompetitionList(waveId, "active", fetchActive, 30_000);
   const { hasNextPage, isFetching, isError, fetchNextPage } = active;
+  // During a transient refetch failure keep the last complete count until
+  // the filtered read succeeds. Never carry it past an access rejection.
+  const activeCount =
+    fetchActive && active.isSuccess && !hasNextPage
+      ? active.data.pages.reduce((count, page) => count + page.data.length, 0)
+      : countFromList;
   useEffect(() => {
-    if (canReadCompetitions && hasNextPage && !isFetching && !isError) {
+    if (fetchActive && hasNextPage && !isFetching && !isError) {
       void fetchNextPage();
     }
-  }, [canReadCompetitions, hasNextPage, isFetching, isError, fetchNextPage]);
+  }, [fetchActive, hasNextPage, isFetching, isError, fetchNextPage]);
 
   const {
     hasNextPage: hasMoreCompetitions,
@@ -99,8 +120,8 @@ export function useWaveCompetitionsTab(wave: ApiWave | null | undefined) {
         Boolean(defaultCompetition.data?.competition_id) ||
         competitions.data?.pages.some((page) => page.data.length > 0) === true),
     activeCount:
-      canReadCompetitions && active.isSuccess && !hasNextPage
-        ? active.data.pages.reduce((count, page) => count + page.data.length, 0)
-        : undefined,
+      fetchActive && isCompetitionAccessError(active.error)
+        ? undefined
+        : activeCount,
   };
 }

@@ -50,19 +50,6 @@ jest.mock(
       return <div data-testid="user-page-tabs" />;
     }
 );
-jest.mock(
-  "@/components/xtdh/record/XtdhRecordNotice",
-  () =>
-    function MockXtdhRecordNotice({
-      profile,
-    }: {
-      readonly profile: { readonly handle?: string | null };
-    }) {
-      return (
-        <div data-testid="xtdh-record-notice" data-handle={profile.handle} />
-      );
-    }
-);
 
 const mockProfile: ApiIdentity = {
   handle: "testuser",
@@ -114,10 +101,6 @@ describe("UserPageLayout", () => {
     expect(screen.getByTestId("user-page-header")).toBeInTheDocument();
     expect(screen.getByTestId("user-page-tabs")).toBeInTheDocument();
     expect(screen.getByText("Content")).toBeInTheDocument();
-    expect(screen.getByTestId("xtdh-record-notice")).toHaveAttribute(
-      "data-handle",
-      "testuser"
-    );
     expect(mockReactQueryContext.setProfile).not.toHaveBeenCalled();
   });
 

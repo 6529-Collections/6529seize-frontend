@@ -150,6 +150,13 @@ beforeEach(() => {
 });
 
 describe("/network/identity", () => {
+  it("does not route using the cached finalized TDH observation", () => {
+    const wallets = [IDENTITY_WALLET];
+    expect(chainIdentityOfQuery(wallets).queryKey).not.toEqual(
+      chainIdentityOfQuery(wallets, "finalized").queryKey
+    );
+  });
+
   it("opens your identity page when your wallet's identity is on the chain", async () => {
     render(<NetworkIdentityRoute />);
     await waitFor(() =>

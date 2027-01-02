@@ -17,9 +17,11 @@ jest.mock("@/hooks/useHasHydrated", () => ({
   useHasHydrated: () => true,
 }));
 let chainRead = true;
+const refreshDay = jest.fn();
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   useChainIdentityOf: () => ({
-    data: chainLevel ? { level: chainLevel } : null,
+    refetch: refreshDay,
+    data: chainLevel ? { level: chainLevel, principalId: "0x01" } : null,
   }),
   readsChain: () => chainRead,
   walletsOf: (profile: { wallets?: { wallet: string }[] }) =>
@@ -43,6 +45,18 @@ function renderStats(ui: ReactElement) {
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>
   );
 }
+
+let observedLevel: unknown;
+jest.mock("@/components/user/user-page-header/ProfileLevelScale", () => ({
+  __esModule: true,
+  default: (props: { observed: unknown }) => {
+    const Scale = jest.requireActual(
+      "@/components/user/user-page-header/ProfileLevelScale"
+    ).default;
+    observedLevel = props.observed;
+    return <Scale {...props} />;
+  },
+}));
 
 let statsRowProps: any = null;
 let followersModalProps: any = null;
@@ -110,24 +124,146 @@ describe("UserPageHeaderStats", () => {
 
   it.each([
     ["the chain's TDH is 6529.io's", "91204330", "Thu 10 Dec"],
-    ["the chain's TDH differs from 6529.io's", "91000000", null],
-  ])("names the chain's TDH day only when %s", (_, chainTdh, expected) => {
-    chainLevel = { level: 134, tdh: chainTdh, tdhDay: 20_797 };
+    ["the chain's TDH differs from 6529.io's", "91000000", "Thu 10 Dec"],
+    ["the chain returns zero", "0", "Thu 10 Dec"],
+  ])(
+    "uses the chain amount and day together when %s",
+    (_, chainTdh, expected) => {
+      chainLevel = { level: 134, tdh: chainTdh, tdhDay: 20_797 };
+      renderStats(
+        <UserPageHeaderStats
+          profile={
+            {
+              id: "p1",
+              handle: "northlight",
+              tdh: 91_204_330,
+              tdh_rate: 61_420,
+            } as any
+          }
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      expect(statsRowProps.tdhDay).toBe(expected);
+      expect(statsRowProps.tdh).toBe(Number(chainTdh));
+      expect(statsRowProps.tdh_rate).toBe(chainTdh === "91204330" ? 61420 : 0);
+    }
+  );
+
+  it("ignores the new owner's TDH after a wallet changes profiles", () => {
+    chainLevel = { level: 7, tdh: "999", tdhDay: 20797 };
     renderStats(
       <UserPageHeaderStats
         profile={
           {
             id: "p1",
-            handle: "northlight",
-            tdh: 91_204_330,
-            tdh_rate: 61_420,
+            chain_id: "0x02",
+            wallets: [{ wallet: "0xa1" }],
+            tdh: 17,
           } as any
         }
         handleOrWallet="northlight"
         followersCount={null}
       />
     );
-    expect(statsRowProps.tdhDay).toBe(expected);
+    expect(observedLevel).toBeNull();
+    expect(statsRowProps.tdh).toBe(17);
+    expect(statsRowProps.tdhDay).toBeNull();
+  });
+
+  it("pauses when hidden and backs off while the day is late", () => {
+    jest.useFakeTimers({ now: 20798 * 86400000 });
+    refreshDay.mockClear();
+    const hidden = jest.spyOn(document, "hidden", "get").mockReturnValue(true);
+    try {
+      chainLevel = { level: 7, tdh: "0", tdhDay: 20797 };
+      const { unmount } = renderStats(
+        <UserPageHeaderStats
+          profile={{ id: "p1", chain_id: "0x01", tdh: 0 } as any}
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      act(() => {
+        jest.advanceTimersByTime(300_000);
+      });
+      expect(refreshDay).not.toHaveBeenCalled();
+      hidden.mockReturnValue(false);
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+        jest.advanceTimersByTime(120_000);
+      });
+      expect(refreshDay).toHaveBeenCalledTimes(2);
+      unmount();
+    } finally {
+      hidden.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it("immediately refreshes a delayed day without cancelling an active fetch", () => {
+    jest.useFakeTimers({ now: 20798 * 86400000 });
+    refreshDay.mockClear();
+    try {
+      chainLevel = { level: 7, tdh: "0", tdhDay: 20797 };
+      const { unmount } = renderStats(
+        <UserPageHeaderStats
+          profile={{ id: "p1", tdh: 0, tdh_rate: 0 } as any}
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      expect(refreshDay).toHaveBeenCalledTimes(1);
+      expect(refreshDay).toHaveBeenCalledWith({ cancelRefetch: false });
+      act(() => {
+        jest.advanceTimersByTime(59999);
+      });
+      expect(refreshDay).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("marks the old chain day after UTC midnight until a new observation arrives", () => {
+    jest.useFakeTimers({ now: 20798 * 86400000 - 1000 });
+    refreshDay.mockClear();
+    try {
+      chainLevel = { level: 7, tdh: "0", tdhDay: 20797 };
+      const profile = {
+        id: "p1",
+        handle: "northlight",
+        tdh: 0,
+        tdh_rate: 0,
+      } as any;
+      const view = () => (
+        <UserPageHeaderStats
+          profile={profile}
+          handleOrWallet="northlight"
+          followersCount={null}
+        />
+      );
+      const client = new QueryClient();
+      const wrap = () => (
+        <QueryClientProvider client={client}>{view()}</QueryClientProvider>
+      );
+      const { queryByRole, rerender, unmount } = render(wrap());
+      expect(queryByRole("status")).toBeEmptyDOMElement();
+      act(() => {
+        jest.advanceTimersByTime(60000);
+      });
+      expect(queryByRole("status")?.textContent).toContain(
+        "Last updated Thu 10 Dec 2026"
+      );
+      expect(refreshDay).toHaveBeenCalledTimes(1);
+      chainLevel = { level: 7, tdh: "0", tdhDay: 20798 };
+      rerender(wrap());
+      expect(queryByRole("status")).toBeEmptyDOMElement();
+      unmount();
+      client.clear();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("passes the selected language to counts and dates together", async () => {

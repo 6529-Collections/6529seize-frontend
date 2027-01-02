@@ -13,7 +13,8 @@ import { DropSize } from "@/helpers/waves/drop.helpers";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { ImageScale } from "@/helpers/image.helpers";
 import type { QuickCurationAction } from "@/hooks/drops/useCanShowDropCurationsAction";
-import { useCallback, useMemo } from "react";
+import { useWaveMayHaveCompetitionEntries } from "@/hooks/competitions/useWaveMayHaveCompetitionEntries";
+import { memo, useCallback, useLayoutEffect, useMemo, useState } from "react";
 import DropContext from "./DropContext";
 import WaveDropReplyThread, {
   type RenderThreadReply,
@@ -81,11 +82,46 @@ interface DropProps {
   readonly signatureGroup?: readonly ExtendedDrop[] | undefined;
 }
 
+type ResolvedEntry = { source: ExtendedDrop; resolved: ExtendedDrop };
+
+// Keep the observer beside the row. Learning whether a wave has competitions
+// must not remount an open thread or an editor in an ordinary chat message.
+function CompetitionObserver({
+  drop,
+  onChange,
+}: {
+  readonly drop: ExtendedDrop;
+  readonly onChange: (entry: ResolvedEntry | null) => void;
+}) {
+  const resolved = useCompetitionDrop(drop);
+  useLayoutEffect(() => {
+    if (resolved === drop) return;
+    onChange({ source: drop, resolved });
+    return () => onChange(null);
+  }, [drop, resolved, onChange]);
+  return null;
+}
+
+const MemoizedCompetitionObserver = memo(CompetitionObserver);
+
 function CompetitionDrop(props: DropProps) {
-  const drop = useCompetitionDrop(props.drop, {
-    skipInWavesWithoutCompetition: true,
-  });
-  return <DropContent {...props} drop={drop} />;
+  const { drop } = props;
+  const mayHaveEntries = useWaveMayHaveCompetitionEntries(drop.wave.id);
+  const observe =
+    drop.competition_entry !== null &&
+    (drop.competition_entry !== undefined || mayHaveEntries);
+  const [entry, setEntry] = useState<ResolvedEntry | null>(null);
+  return (
+    <>
+      {observe && (
+        <MemoizedCompetitionObserver drop={drop} onChange={setEntry} />
+      )}
+      <DropContent
+        {...props}
+        drop={observe && entry?.source === drop ? entry.resolved : drop}
+      />
+    </>
+  );
 }
 
 export default function Drop(props: DropProps) {

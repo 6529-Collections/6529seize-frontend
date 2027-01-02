@@ -15,21 +15,12 @@ Coverage includes:
 ## Features
 
 - [Navigation](navigation/README.md): route resolution, tab visibility, canonical-handle redirects, legacy alias redirects, and header behavior.
-- [Tabs](tabs/README.md): Identity (`Rep` + `NIC`), Curation, Brain, Collected
-  (including integrated stats/details), Subscriptions, and Proxy tab behavior.
+- [Tabs](tabs/README.md): Identity (`Rep` + `NIC`), Curation, Brain, Collected (including integrated stats/details), Subscriptions, and Proxy tab behavior.
 - [About](about/README.md): public `/about/primary-address` route behavior, table states, and row-link expectations.
-- [Profile Website Studio](feature-profile-cms-builder.md): 39 complete templates,
-  visual page editing, image uploads, wallet galleries, publishing, and recovery.
-- [Use Your Own Agent with the Website Studio](feature-profile-cms-builder-ai-agent-affordances.md):
-  optional file exports, patch review, and owner-controlled publication.
-- [Identities Move to the 6529 Network](feature-identity-move-to-6529-network.md):
-  the notice before the freeze and the profile, rating and proxy edits that
-  pause from it.
-- [Your Identity on the 6529 Network](feature-identity-on-6529-network.md):
-  create or join an identity at `/network/identity`. Manage your handle,
-  details, wallets and browser key on your own identity page.
-- [Your xTDH Record](feature-xtdh-record-download.md): the notice on your own
-  identity page that xTDH is being retired, and the CSV of your xTDH it saves.
+- [Profile Website Studio](feature-profile-cms-builder.md): 39 complete templates, visual page editing, image uploads, wallet galleries, publishing, and recovery.
+- [Use Your Own Agent with the Website Studio](feature-profile-cms-builder-ai-agent-affordances.md): optional file exports, patch review, and owner-controlled publication.
+- [Identities Move to the 6529 Network](feature-identity-move-to-6529-network.md): the notice before the freeze and the profile, rating and proxy edits that pause from it.
+- [Your Identity on the 6529 Network](feature-identity-on-6529-network.md): create or join an identity at `/network/identity`. Manage your handle, details, wallets and browser key on your own identity page.
 
 ## Flows
 

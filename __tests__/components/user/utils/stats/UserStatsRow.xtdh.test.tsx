@@ -4,7 +4,7 @@ import UserStatsRow, {
 } from "@/components/user/utils/stats/UserStatsRow";
 
 describe("UserStatsRow and xTDH", () => {
-  it("shows the xTDH figure as plain text when given one, even 0", () => {
+  it("hides retired figures even when a legacy response includes them", () => {
     render(
       <UserStatsRow
         handle="bob"
@@ -18,8 +18,7 @@ describe("UserStatsRow and xTDH", () => {
         size={UserStatsRowSize.SMALL}
       />
     );
-    expect(screen.getByText("xTDH")).toBeInTheDocument();
-    expect(screen.getByText("xTDH").closest("a")).toBeNull();
+    expect(screen.queryByText("xTDH")).toBeNull();
   });
 
   it("leaves the xTDH figure and link out when given no xTDH", () => {

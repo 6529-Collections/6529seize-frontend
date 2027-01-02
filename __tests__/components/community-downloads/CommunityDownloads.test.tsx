@@ -1,5 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import CommunityDownloads from "@/components/community-downloads/CommunityDownloads";
 import { TitleProvider, useTitleText } from "@/contexts/TitleContext";
 
@@ -81,34 +81,18 @@ describe("CommunityDownloads", () => {
     });
   });
 
-  it("formats both grant file dates in the browser locale", () => {
-    (useCapacitor as jest.Mock).mockReturnValue({ isIos: false });
-    jest.mocked(useBrowserLocale).mockReturnValue("ja-JP");
-
-    renderComponent();
-    const note = screen.getByText(/2026年12月11日.*2026年12月14日/);
-    expect(note).toBeInTheDocument();
-  });
-
-  it("shows the xTDH grants card first, with the fixed link before the days", () => {
-    (useCapacitor as jest.Mock).mockReturnValue({ isIos: false });
-
-    renderComponent();
-    const card = screen.getByRole("region", { name: "xTDH grants" });
-    const links = within(card).getAllByRole("link");
-    expect(
-      links.map((link) => [link.textContent, link.getAttribute("href")])
-    ).toEqual([
-      ["xTDH grants", "/open-data/xtdh-grants.csv"],
-      ["11 December", "/open-data/xtdh-grants/2026-12-11.csv"],
-      ["12 December", "/open-data/xtdh-grants/2026-12-12.csv"],
-      ["13 December", "/open-data/xtdh-grants/2026-12-13.csv"],
-      ["14 December", "/open-data/xtdh-grants/2026-12-14.csv"],
-    ]);
-    for (const link of links) {
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  it.each(["en-US", "ja-JP"] as const)(
+    "keeps retired grants out of downloads for %s",
+    (locale) => {
+      (useCapacitor as jest.Mock).mockReturnValue({ isIos: false });
+      jest.mocked(useBrowserLocale).mockReturnValue(locale);
+      renderComponent();
+      expect(
+        screen.getAllByRole("link").map((link) => link.getAttribute("href"))
+      ).not.toEqual(
+        expect.arrayContaining([expect.stringContaining("xtdh-grants")])
+      );
+      expect(screen.queryByText(/xTDH/i)).toBeNull();
     }
-    expect(screen.getAllByRole("link")[0]).toBe(links[0]);
-  });
+  );
 });
