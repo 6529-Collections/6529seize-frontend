@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Reikalaujami NFT",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "REP",
-  "network.groupFilter.ruleRemoved": "Jus pašalino",
+  "network.groupFilter.ruleRemoved": "Taisyklė pašalinta",
   "network.groupFilter.suggestedName": "Tinklo filtras",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Nustatykite, kiek mažiausiai TDH turi turėti grupės nariai.",

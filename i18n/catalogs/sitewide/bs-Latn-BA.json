@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Potrebni NFT-ovi",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "REP",
-  "network.groupFilter.ruleRemoved": "Uklonjeno",
+  "network.groupFilter.ruleRemoved": "Pravilo je uklonjeno",
   "network.groupFilter.suggestedName": "Filter mreže",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Postavite minimalni TDH za članove grupe.",

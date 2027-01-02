@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "NFT ที่ต้องการ",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "คุณถูกนำออกแล้ว",
+  "network.groupFilter.ruleRemoved": "นำกฎออกแล้ว",
   "network.groupFilter.suggestedName": "ตัวกรอง Network",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "กำหนด TDH ขั้นต่ำสำหรับสมาชิกกลุ่ม",

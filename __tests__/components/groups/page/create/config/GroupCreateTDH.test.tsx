@@ -76,6 +76,7 @@ describe("GroupCreateTDH for a group on the 6529 Network", () => {
       </NetworkGroupContext.Provider>
     );
     expect(getByText("Count TDH alone")).toBeInTheDocument();
+    expect(getByText(/TDH ≥ 1,000/)).toBeInTheDocument();
     expect(setTDH).not.toHaveBeenCalled();
     fireEvent.click(getByRole("button", { name: "Count TDH alone" }));
     expect(setTDH).toHaveBeenCalledWith({

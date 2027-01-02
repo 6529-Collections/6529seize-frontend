@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Απαιτούμενα NFT",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Έχετε αφαιρεθεί",
+  "network.groupFilter.ruleRemoved": "Ο κανόνας αφαιρέθηκε",
   "network.groupFilter.suggestedName": "Φίλτρο Δικτύου",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Ορίστε το ελάχιστο TDH για τα μέλη της ομάδας.",

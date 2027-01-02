@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "NFT yang Diperlukan",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Anda dikeluarkan",
+  "network.groupFilter.ruleRemoved": "Aturan dihapus",
   "network.groupFilter.suggestedName": "Filter Jaringan",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Tetapkan TDH minimum untuk anggota grup.",

@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Nauðsynleg NFT",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Þér var vikið úr spjallinu",
+  "network.groupFilter.ruleRemoved": "Regla fjarlægð",
   "network.groupFilter.suggestedName": "Netkerfissía",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Stilltu lágmarks-TDH fyrir meðlimi hópsins.",

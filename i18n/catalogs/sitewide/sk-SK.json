@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Požadované NFT",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Odstránili vás",
+  "network.groupFilter.ruleRemoved": "Pravidlo bolo odstránené",
   "network.groupFilter.suggestedName": "Filter siete",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Nastavte minimálne TDH pre členov skupiny.",

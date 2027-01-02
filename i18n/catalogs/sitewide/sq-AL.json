@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "NFT-të e kërkuara",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Të hoqën",
+  "network.groupFilter.ruleRemoved": "Rregulli u hoq",
   "network.groupFilter.suggestedName": "Filtri i Network",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Vendosni TDH minimale për anëtarët e grupit.",

@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Kötelező NFT-k",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Eltávolítottak",
+  "network.groupFilter.ruleRemoved": "Szabály eltávolítva",
   "network.groupFilter.suggestedName": "Hálózati szűrő",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Állítsa be a csoporttagok minimális TDH-ját.",

@@ -56,7 +56,7 @@ export default function GroupCardConfigs({
     if (!value) {
       return null;
     }
-    const label = "TDH";
+    const label = t(locale, "network.groupFilter.tdh");
     return {
       key: GroupDescriptionType.TDH,
       value,

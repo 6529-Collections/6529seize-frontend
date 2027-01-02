@@ -1,4 +1,5 @@
 import { focusWithinGroupEditor } from "@/components/groups/assignment/scrollCriteriaWithinParent";
+import { formatInteger } from "@/i18n/format";
 import { useEffect, useRef } from "react";
 import {
   GROUP_CREATE_PANEL_STYLES,
@@ -48,6 +49,12 @@ export default function GroupCreateTDH({
       </div>
       {legacy ? (
         <div className="tw-flex tw-flex-col tw-items-start tw-gap-2">
+          <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
+            {t(locale, "common.confirm")} ·{" "}
+            {t(locale, "network.groupFilter.tdh")}
+            {tdh.min !== null && <> ≥ {formatInteger(locale, tdh.min)}</>}
+            {tdh.max !== null && <> ≤ {formatInteger(locale, tdh.max)}</>}
+          </p>
           <button
             type="button"
             className="tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-iron-700"

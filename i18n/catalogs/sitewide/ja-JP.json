@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "必要なNFT",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "チャットから外されました",
+  "network.groupFilter.ruleRemoved": "ルールを削除しました",
   "network.groupFilter.suggestedName": "Networkフィルター",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "グループメンバーの最小TDHを設定します。",

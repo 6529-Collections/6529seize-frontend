@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "NFT obligatoris",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "T'han tret del xat",
+  "network.groupFilter.ruleRemoved": "S'ha eliminat la regla",
   "network.groupFilter.suggestedName": "Filtre de la xarxa",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Estableix el TDH mínim per als membres del grup.",

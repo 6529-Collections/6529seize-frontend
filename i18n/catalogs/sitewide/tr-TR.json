@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Gerekli NFT'ler",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Çıkarıldın",
+  "network.groupFilter.ruleRemoved": "Kural kaldırıldı",
   "network.groupFilter.suggestedName": "Ağ filtresi",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Grup üyeleri için minimum TDH'yi ayarlayın.",

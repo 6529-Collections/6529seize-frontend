@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Påkrævede NFT'er",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Du blev fjernet",
+  "network.groupFilter.ruleRemoved": "Reglen er fjernet",
   "network.groupFilter.suggestedName": "Netværksfilter",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Indstil den mindste TDH for gruppemedlemmer.",

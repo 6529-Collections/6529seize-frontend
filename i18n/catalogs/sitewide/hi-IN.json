@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "आवश्यक NFTs",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "हटाया गया",
+  "network.groupFilter.ruleRemoved": "नियम हटा दिया गया",
   "network.groupFilter.suggestedName": "नेटवर्क फ़िल्टर",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "समूह सदस्यों के लिए न्यूनतम TDH सेट करें।",

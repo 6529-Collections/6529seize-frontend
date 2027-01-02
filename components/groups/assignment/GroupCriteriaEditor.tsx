@@ -16,6 +16,7 @@ import {
   useNetworkGroup,
 } from "./networkGroupContext";
 import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import Button from "@/components/utils/button/Button";
 import MobileWrapperDialogBackButton from "@/components/mobile-wrapper-dialog/MobileWrapperDialogBackButton";
@@ -256,6 +257,19 @@ export default function GroupCriteriaEditor({
         view === null &&
         Boolean(mobileActions) && (
           <div className="tw-mb-3 tw-flex tw-justify-end">{mobileActions}</div>
+        )}
+      {(draft.group.tdh.min !== null || draft.group.tdh.max !== null) &&
+        draft.group.tdh.inclusion_strategy !==
+          ApiGroupTdhInclusionStrategy.Tdh && (
+          <p
+            role="status"
+            className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300"
+          >
+            {t(locale, "network.groupFilter.tdh")} ·{" "}
+            {t(locale, "common.confirm")} “
+            {t(locale, "network.groupFilter.countTdh")}” →{" "}
+            {t(locale, "common.save")}
+          </p>
         )}
       {draft.group.is_beneficiary_of_grant_id && (
         <p

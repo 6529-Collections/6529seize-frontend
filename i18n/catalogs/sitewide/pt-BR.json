@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "NFTs obrigatórios",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Removeram você",
+  "network.groupFilter.ruleRemoved": "Regra removida",
   "network.groupFilter.suggestedName": "Filtro Network",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Defina o TDH mínimo dos membros do grupo.",

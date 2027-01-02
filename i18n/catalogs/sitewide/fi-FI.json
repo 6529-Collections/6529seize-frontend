@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Vaaditut NFT:t",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Sinut poistettiin",
+  "network.groupFilter.ruleRemoved": "Sääntö poistettu",
   "network.groupFilter.suggestedName": "Verkko-suodatin",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Aseta ryhmän jäsenten vähimmäis-TDH.",

@@ -15,11 +15,9 @@ import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import { useSetTitle } from "@/contexts/TitleContext";
 import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
-import type { ConsolidatedTDH } from "@/entities/ITDH";
 import { formatNumber } from "@/i18n/format";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { fetchUrl } from "@/services/6529api";
-import { commonApiFetch } from "@/services/api/common-api";
 import {
   getRememeTokenError,
   type RememeSubmissionResponse,
@@ -124,7 +122,7 @@ export default function RememeAddPage() {
   const [missingWallet, setMissingWallet] = useState(false);
   const submissionInFlightRef = useRef(false);
   const [memes, setMemes] = useState<ApiMemesLite[]>([]);
-  const [userTDH, setUserTDH] = useState<ConsolidatedTDH>();
+  const userTDH = connectedProfile?.tdh;
 
   const [addRememe, setAddRememe] = useState<ValidatedRememe>();
   const [references, setReferences] = useState<number[]>();
@@ -166,16 +164,14 @@ export default function RememeAddPage() {
             status: true,
             note: "collectionControls.rememes.eligible",
           });
-        } else if (!userTDH) {
+        } else if (userTDH == null) {
           mychecklist.push({
             status: false,
             note: "collectionControls.rememes.needsTdh",
           });
         } else {
           mychecklist.push({
-            status:
-              userTDH.boosted_tdh >=
-              seizeSettings.rememes_submission_tdh_threshold,
+            status: userTDH >= seizeSettings.rememes_submission_tdh_threshold,
             note:
               addRememe.nfts.length > 1
                 ? "collectionControls.rememes.requiredMany"
@@ -186,7 +182,7 @@ export default function RememeAddPage() {
                 seizeSettings.rememes_submission_tdh_threshold,
                 { maximumFractionDigits: 20 }
               ),
-              balance: formatNumber(locale, userTDH.boosted_tdh, {
+              balance: formatNumber(locale, userTDH, {
                 maximumFractionDigits: 20,
               }),
             },
@@ -210,25 +206,6 @@ export default function RememeAddPage() {
       }
     );
   }, []);
-
-  useEffect(() => {
-    async function fetchTdh() {
-      commonApiFetch<ConsolidatedTDH>({
-        endpoint: `tdh/consolidation/${connectedProfile?.consolidation_key}`,
-      })
-        .then((response) => {
-          setUserTDH(response);
-        })
-        .catch(() => {
-          setUserTDH(undefined);
-        });
-    }
-    if (connectedProfile?.consolidation_key) {
-      fetchTdh();
-    } else {
-      setCheckList([]);
-    }
-  }, [connectedProfile]);
 
   useEffect(() => {
     if (signMessage.isSuccess && signMessage.data && addRememe) {
@@ -346,7 +323,7 @@ export default function RememeAddPage() {
           disabled={
             !addRememe ||
             !addRememe.valid ||
-            (!userTDH &&
+            (userTDH == null &&
               !areEqualAddresses(
                 address,
                 addRememe.contract.contractDeployer

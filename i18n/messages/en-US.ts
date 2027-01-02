@@ -628,7 +628,7 @@ const NETWORK_GROUP_FILTER_MESSAGES = objectMessages("network.groupFilter", {
   collections: "Collection Access",
   inactiveRule: "Inactive rule",
   inactiveHint: "This rule no longer grants access.",
-  ruleRemoved: "Removed",
+  ruleRemoved: "Rule removed",
   tdhDescription: "Set the minimum TDH for group members.",
   countTdh: "Count TDH alone",
   minimumTdh: "TDH at least",

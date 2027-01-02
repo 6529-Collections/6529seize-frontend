@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "所需 NFT",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "你已被移除",
+  "network.groupFilter.ruleRemoved": "已移除规则",
   "network.groupFilter.suggestedName": "Network 筛选条件",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "设置群组的最低 TDH。",

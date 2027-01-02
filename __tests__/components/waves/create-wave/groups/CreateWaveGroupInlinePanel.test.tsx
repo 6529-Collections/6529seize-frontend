@@ -790,8 +790,10 @@ describe("CreateWaveGroupInlinePanel", () => {
     await user.click(
       screen.getByRole("button", { name: "Inactive rule Configured" })
     );
-    await user.click(screen.getByRole("button", { name: "Remove" }));
-    expect(screen.getByText("Removed")).toHaveFocus();
+    await user.click(
+      screen.getByRole("button", { name: "Remove · Inactive rule" })
+    );
+    expect(screen.getByText("Rule removed")).toHaveFocus();
     expect(
       screen.queryByRole("button", { name: /Inactive rule/ })
     ).not.toBeInTheDocument();

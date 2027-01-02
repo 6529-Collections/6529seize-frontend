@@ -12084,7 +12084,7 @@
   "network.groupFilter.nfts": "NFT requis",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "REP",
-  "network.groupFilter.ruleRemoved": "Vous avez été retiré(e)",
+  "network.groupFilter.ruleRemoved": "Règle supprimée",
   "network.groupFilter.suggestedName": "Filtre du réseau",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Définissez le TDH minimum des membres du groupe.",

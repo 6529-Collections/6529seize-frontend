@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "NFT-uri necesare",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "Ai fost eliminat din chat",
+  "network.groupFilter.ruleRemoved": "Regula a fost eliminată",
   "network.groupFilter.suggestedName": "Filtru de rețea",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Stabilește TDH minim pentru membrii grupului.",

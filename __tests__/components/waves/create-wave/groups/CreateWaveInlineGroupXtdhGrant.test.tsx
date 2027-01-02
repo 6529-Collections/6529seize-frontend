@@ -19,7 +19,9 @@ describe("saved xTDH grants", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(onRemove).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(
+      screen.getByRole("button", { name: "Remove · Inactive rule" })
+    );
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 
@@ -30,7 +32,7 @@ describe("saved xTDH grants", () => {
         onRemove={jest.fn()}
       />
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Removed");
+    expect(screen.getByRole("status")).toHaveTextContent("Rule removed");
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
   });

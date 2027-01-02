@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "Պահանջվող NFT-ներ",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "REP",
-  "network.groupFilter.ruleRemoved": "Դուք հեռացված եք",
+  "network.groupFilter.ruleRemoved": "Կանոնը հեռացվել է",
   "network.groupFilter.suggestedName": "Network զտիչ",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "Սահմանեք խմբի անդամների նվազագույն TDH-ն։",

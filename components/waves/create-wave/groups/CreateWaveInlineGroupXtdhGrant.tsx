@@ -22,7 +22,15 @@ export default function CreateWaveInlineGroupXtdhGrant({
   return (
     <div className="tw-space-y-3 tw-text-sm tw-text-iron-200">
       <p>{t(locale, "network.groupFilter.inactiveHint")}</p>
-      <Button variant="destructiveOutline" size="sm" onClick={onRemove}>
+      <Button
+        variant="destructiveOutline"
+        size="sm"
+        onClick={onRemove}
+        aria-label={[
+          t(locale, "common.remove"),
+          t(locale, "network.groupFilter.inactiveRule"),
+        ].join(" · ")}
+      >
         {t(locale, "common.remove")}
       </Button>
     </div>

@@ -12462,7 +12462,7 @@
   "network.groupFilter.nfts": "필수 NFT",
   "network.groupFilter.nic": "NIC",
   "network.groupFilter.rep": "Rep",
-  "network.groupFilter.ruleRemoved": "채팅에서 제거됨",
+  "network.groupFilter.ruleRemoved": "규칙을 삭제했습니다",
   "network.groupFilter.suggestedName": "Network 필터",
   "network.groupFilter.tdh": "TDH",
   "network.groupFilter.tdhDescription": "그룹 회원의 최소 TDH를 설정하세요.",
