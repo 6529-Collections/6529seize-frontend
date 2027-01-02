@@ -1,123 +1,45 @@
-# NFT Transfer
+# NFT transfer
 
-## Overview
+You can send one or more NFTs to one destination wallet. The connected wallet signs each transaction. If you need to connect, follow the wallet prompt to continue.
 
-- Transfer lets an owner send NFTs to one destination wallet.
-- Two entry paths:
-  - batch transfer from `/{user}/collected` (desktop),
-  - single-token transfer blocks on supported detail routes.
-- Both paths use the same recipient picker and on-chain status modal.
+## Select cards from your profile
 
-## Location in the Site
+1. Open the [Collected tab](../../profiles/tabs/feature-collected-tab.md) at `/{user}/collected`. The filter row shows `Transfer` when the window is wider than 750 pixels, the connected wallet belongs to that profile and the current results include at least one native card.
+2. Click `Transfer`. Cards now let you select them with the plus button. Network cards are unavailable for transfer.
+3. Check the [balances](feature-balance-indicators.md). A card can show `Loading` while the site checks your balance. If it says `Not owned by your connected wallet`, check which of your wallets holds that card. You can transfer only the copies that the connected wallet owns.
+4. Select at least one card to enable `Continue`. Expand the bottom panel to review the count, adjust ERC-1155 quantities or remove cards.
+5. Click `Continue` to review the transfer. Clicking `Cancel` in the bottom panel or disconnecting the wallet clears your selection and exits transfer mode.
 
-- `/{user}/collected` (batch transfer mode)
-- `/the-memes/{id}` when `focus=your-cards`
-- `/meme-lab/{id}` when `focus=your-cards`
-- `/6529-gradient/{id}`
-- `/nextgen/token/{token}` and `/nextgen/token/{token}/{view}` (`About` view only)
+## Select one NFT from its page
 
-## Entry Points
+On desktop, use the `Transfer` control on the NFT page. The control appears when the connected wallet owns the NFT. On The Memes and Meme Lab, choose how many copies to send.
 
-- On `/{user}/collected`, click `Transfer` in the filter row.
-- On supported detail pages, use the local `Transfer` block.
-- If disconnected, transfer opens wallet connect first, then continues into transfer mode/modal after connection.
+| Collection | Where to find the control |
+| --- | --- |
+| The Memes | `Your Cards` on `/the-memes/{id}?focus=your-cards` |
+| Meme Lab | `Your Cards` on `/meme-lab/{id}?focus=your-cards` |
+| 6529 Gradient | `/6529-gradient/{id}` |
+| [NextGen](../../nextgen/feature-token-media-rendering.md) | `About` on `/nextgen/token/{token}` or `/nextgen/token/{token}/{view}` |
 
-## Availability Rules
+## Choose the recipient
 
-- Batch transfer on `/{user}/collected` shows only when all are true:
-  - viewport is not mobile (`window.innerWidth > 750`),
-  - connected wallet matches at least one wallet on the viewed profile,
-  - current collected native-card result has at least one card.
-- Batch transfer selection is for native collected cards. Network cards are not selectable.
-- Single-token transfer blocks show only for owner context:
-  - The Memes and Meme Lab: `Your Cards` tab with owned balance.
-  - 6529 Gradient: connected wallet equals token owner.
-  - NextGen token: connected wallet equals token owner, and current token view is `About`.
-- Single-token transfer blocks are hidden on mobile devices.
+1. In `Review transfer and select recipient`, check the artwork, token ID and quantity for each NFT.
+2. Search by handle, ENS name or wallet address. Results appear after three characters. Check the profile picture, handle, level and TDH. Use `Change` to search again.
+3. Check the full destination address. If the profile has several wallets, choose the wallet to receive the NFTs. The `Transfer` button stays disabled until you or the site select a wallet.
 
-## User Journey
+When a profile has one wallet, the site can select it automatically. An exact address with a single matching result can also select the wallet. A `.eth` name can select a wallet only if the name resolves on Ethereum to a wallet of the single matching profile. Otherwise, the results show full addresses. A note explains whether the lookup failed, the name did not resolve or it resolved to another address.
 
-### Batch Transfer (`/{user}/collected`)
+## Sign and check the receipt
 
-1. Click `Transfer` to enter transfer mode.
-2. Card tiles switch from link navigation to selection behavior.
-  - Selectable cards show a plus control.
-  - Non-transferable cards show `Not owned by your connected wallet`.
-  - While transferable balances are loading, card overlays can show `Loading`.
-3. For ERC-1155 cards, set quantity up to connected-wallet transferable balance.
-4. Use the sticky bottom panel to:
-  - review selected count,
-  - expand item list for per-item quantity edits and removal,
-  - click `Continue` to open modal review,
-  - click `Cancel` to clear selections and exit transfer mode.
-5. In modal review:
-  - left column lists selected NFTs and quantities,
-  - recipient search supports handle, ENS, or wallet input,
-  - search runs at 3+ characters,
-  - exact wallet input with one matching result can auto-select profile and wallet,
-  - a `.eth` name auto-selects only when it resolves on Ethereum to a wallet
-    of the one result's profile, and that resolved wallet is selected;
-    otherwise nothing is auto-selected, the results show each wallet address
-    in full, and a note says whether the name could not be checked right now,
-    does not resolve, or resolves to another address (shown in full),
-  - profiles with one wallet can auto-select that wallet,
-  - `Transfer` stays disabled until a destination wallet is selected.
-6. Click `Transfer` to submit.
-  - Rows progress through `Pending`, `Approve in your wallet`,
-    `Submitted — waiting for confirmation`, and `Successful` or `Error`.
-  - `View Tx` links show when explorer URLs are available.
-7. Keep modal open during signing and confirmations.
-  - While any transaction is pending/submitted, close actions are disabled.
-8. After all rows settle, click `Close`.
-  - At least one success: selected items are cleared and collected transfer mode exits.
-  - All errors: selections stay so you can retry quickly.
+1. Click `Transfer`. Check the destination and quantities in your wallet before signing. Transfers are irreversible.
+2. Follow the wallet prompts and keep the tab open. Each ERC-721 token needs its own transaction. The site groups ERC-1155 tokens by contract and origin when possible. You cannot close the dialog while a transaction is pending.
+3. The receipt shows the recipient, the full destination address and the artwork quantities. You can copy the address. For ERC-1155 groups, `Originator` lists a separate address. `Contract` refers to the minting extension. `NFT contract` refers to the collection contract. Each group shows its own status. Use `View transaction` to open the explorer when a transaction hash and explorer are available.
+4. Once all transactions finish, click `Done`. If any succeeded, the Collected tab clears the selection and exits transfer mode. If every transaction failed, you can retry with the same selection.
 
-### Single-Token Transfer (Detail Pages)
+## If a transfer fails
 
-1. Open a supported token detail page and use the local `Transfer` block.
-2. For ERC-1155 tokens (The Memes, Meme Lab), adjust quantity before submission.
-3. Submit through the same recipient and transaction-status modal flow.
-
-## Common Scenarios
-
-- Move mixed NFTs from one collected profile view to one destination wallet.
-- Send partial ERC-1155 quantities from The Memes or Meme Lab detail pages.
-- Start transfer while disconnected, connect wallet, then continue without re-opening flow.
-- Enter an exact wallet, or a `.eth` name that resolves to the one match, and
-  auto-fill the recipient.
-- Retry a fully failed batch without rebuilding selections.
-
-## Edge Cases
-
-- In transfer mode, profile-owned quantity and connected-wallet transferable quantity can differ.
-- Some cards can be selectable while others stay blocked in the same view.
-- If connected wallet disconnects during collected transfer mode, transfer mode and selections are cleared.
-- `Continue` is unavailable until at least one item is selected.
-- Recipient search with fewer than 3 characters shows a typing prompt instead of results.
-
-## Failure and Recovery
-
-- Missing client or wallet readiness returns:
-  - `Client not ready. Please reconnect.`
-  - `Wallet not ready. Please reconnect.`
-  - `Wallet does not support writeContract.`
-- Missing or invalid destination wallet returns `Invalid destination wallet. Please choose another wallet.`
-- Simulation failures, user rejection, or on-chain failures mark rows as `Error` with row-level details.
-- For partial success, close the modal and start a new transfer for remaining items.
-
-## Limitations / Notes
-
-- Transfers are signed by the connected wallet only.
-- One submission targets one destination wallet.
-- ERC-721 transfers submit one transaction per token.
-- ERC-1155 transfers batch by contract and origin group where possible.
-- Transfers are irreversible once submitted on-chain.
-
-## Related Pages
-
-- [Media NFT Index](README.md)
-- [Collected Tab and Transfer Controls](../../profiles/tabs/feature-collected-tab.md)
-- [Profiles Index](../../profiles/README.md)
-- [Media Index](../README.md)
-- [NFT Balance Indicators](feature-balance-indicators.md)
-- [NextGen Token View](../../nextgen/feature-token-media-rendering.md)
+- For `Client not ready. Please reconnect.` or `Wallet not ready. Please reconnect.`, reconnect the wallet.
+- For `Wallet does not support writeContract.`, use a wallet that supports contract writes.
+- For `Invalid destination wallet. Please choose another wallet.`, check the recipient and select the intended wallet again.
+- If you see `Checks could not finish. Try again.`, check the wallet address, selected cards and quantities. A failed simulation, a rejected request or an on-chain failure shows `Error` with details for that transaction.
+- If only some transactions succeeded, check the receipts and start a new transfer for the remaining items only.

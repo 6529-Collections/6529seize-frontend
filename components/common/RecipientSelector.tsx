@@ -18,11 +18,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { isAddress } from "viem";
+import RecipientSearchDisplay from "./RecipientSearchDisplay";
+import TransferIdentity from "../nft-transfer/TransferIdentity";
 import TransferModalPfp from "../nft-transfer/TransferModalPfp";
 import {
-  displayWalletAddress,
-  type EnsVerificationNote,
-  getEnsVerificationNoteText,
   useRecipientEnsLookup,
   useRecipientEnsMatch,
 } from "./recipientSelectorEns";
@@ -68,6 +67,7 @@ function getSearchStatusText(
 }
 
 function RecipientSelectedDisplay({
+  transferLayout,
   selectedProfile,
   profile,
   isIdentityLoading,
@@ -83,6 +83,7 @@ function RecipientSelectedDisplay({
   showWalletTdh,
   locale,
 }: {
+  readonly transferLayout: boolean;
   readonly selectedProfile: CommunityMemberMinimal;
   readonly profile: ApiIdentity | null;
   readonly isIdentityLoading: boolean;
@@ -169,6 +170,40 @@ function RecipientSelectedDisplay({
             : "tw-border-transparent",
         ].join(" ");
 
+        if (transferLayout && !isWalletSelectionDisabled) {
+          return (
+            <button
+              key={w.wallet}
+              type="button"
+              aria-pressed={isSel}
+              onClick={() => onWalletSelect(w.wallet)}
+              className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-p-3 tw-text-start tw-text-iron-100 aria-pressed:tw-border-primary-400 aria-pressed:tw-bg-primary-500/15 hover:tw-border-primary-300 focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-300"
+            >
+              <span
+                aria-hidden="true"
+                className={
+                  isSel
+                    ? "tw-size-4 tw-shrink-0 tw-rounded-full tw-border-[5px] tw-border-solid tw-border-primary-300"
+                    : "tw-size-4 tw-shrink-0 tw-rounded-full tw-border tw-border-solid tw-border-iron-400"
+                }
+              />
+              <span className="tw-min-w-0">
+                {Boolean(hasDisplay) && (
+                  <bdi className="tw-mb-1 tw-block tw-text-sm tw-font-semibold [overflow-wrap:anywhere]">
+                    {w.display}
+                  </bdi>
+                )}
+                <bdi
+                  dir="ltr"
+                  className="tw-block tw-break-all tw-font-mono tw-text-[13px] tw-leading-5"
+                >
+                  {w.wallet}
+                </bdi>
+              </span>
+            </button>
+          );
+        }
+
         if (isWalletSelectionDisabled) {
           return (
             <div key={w.wallet} className={classes}>
@@ -220,32 +255,35 @@ function RecipientSelectedDisplay({
     <>
       {showSelectedProfileCard && (
         <div className="tw-flex tw-items-center tw-justify-between tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/50 tw-px-4 tw-py-3">
-          <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-3">
-            <TransferModalPfp
-              src={selectedProfile.pfp}
-              alt={
-                selectedProfile.display ||
-                selectedProfile.handle ||
-                selectedProfile.wallet
-              }
-              level={selectedProfile.level}
-            />
-            <div className="tw-min-w-0">
-              <div className="tw-truncate tw-text-sm tw-font-bold tw-text-white">
-                {selectedProfile.handle || selectedProfile.display}
-              </div>
-              <div className="tw-truncate tw-text-[11px] tw-font-medium tw-text-iron-500">
-                {translate(locale, "recipientSelector.profileStats", {
-                  tdh: formatNumber(locale, selectedProfile.tdh),
-                  level: formatInteger(locale, selectedProfile.level),
-                })}
+          {transferLayout ? (
+            <TransferIdentity profile={selectedProfile} locale={locale} />
+          ) : (
+            <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-3">
+              <TransferModalPfp
+                src={selectedProfile.pfp}
+                alt={selectedProfileLabel}
+                level={selectedProfile.level}
+              />
+              <div className="tw-min-w-0">
+                <div className="tw-truncate tw-text-sm tw-font-bold tw-text-white">
+                  {[selectedProfile.handle, selectedProfile.display].find(
+                    Boolean
+                  )}
+                </div>
+                <div className="tw-truncate tw-text-[11px] tw-font-medium tw-text-iron-500">
+                  {translate(locale, "recipientSelector.profileStats", {
+                    tdh: formatNumber(locale, selectedProfile.tdh),
+                    level: formatInteger(locale, selectedProfile.level),
+                  })}
+                </div>
               </div>
             </div>
-          </div>
+          )}
           {allowProfileChange && (
             <button
               type="button"
               className="tw-inline-flex tw-h-8 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-white/5 tw-px-3 tw-text-xs tw-font-medium tw-text-iron-200 tw-transition-colors hover:tw-border-white/20 hover:tw-bg-white/10 hover:tw-text-white focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              autoFocus={transferLayout}
               onClick={onClear}
             >
               {translate(locale, "recipientSelector.change")}
@@ -255,7 +293,7 @@ function RecipientSelectedDisplay({
       )}
 
       <div
-        className={`tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-space-y-3 ${showSelectedProfileCard ? "tw-pt-6" : "tw-pt-0"}`}
+        className={`tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-space-y-3 ${showSelectedProfileCard && !transferLayout ? "tw-pt-6" : "tw-pt-0"}`}
       >
         {(showSelectedProfileCard
           ? wallets.length > 1
@@ -266,7 +304,11 @@ function RecipientSelectedDisplay({
         )}
         <div
           ref={walletsListRef}
-          className="tw-[scrollbar-gutter:stable] tw-min-h-0 tw-flex-1 tw-space-y-2 tw-overflow-auto tw-pr-3 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/10 hover:tw-scrollbar-thumb-white/20"
+          className={
+            transferLayout
+              ? "tw-max-h-[40dvh] tw-space-y-2 tw-overflow-y-auto"
+              : "tw-[scrollbar-gutter:stable] tw-min-h-0 tw-flex-1 tw-space-y-2 tw-overflow-auto tw-pr-3 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/10 hover:tw-scrollbar-thumb-white/20"
+          }
         >
           {walletsContent}
         </div>
@@ -281,119 +323,10 @@ function RecipientSelectedDisplay({
   );
 }
 
-function RecipientSearchDisplay({
-  query,
-  setQuery,
-  searchStatusText,
-  searchPending,
-  results,
-  onPick,
-  resultsListRef,
-  resultsHasOverflow,
-  resultsAtEnd,
-  searchInputRef,
-  placeholder,
-  autoFocus,
-  label,
-  locale,
-  ensNote,
-}: {
-  readonly query: string;
-  readonly setQuery: (v: string) => void;
-  readonly searchStatusText: string;
-  readonly searchPending: boolean;
-  /** Why an ENS query could not be matched to a result, if it could not. */
-  readonly ensNote: EnsVerificationNote | null;
-  readonly results: CommunityMemberMinimal[];
-  readonly onPick: (r: CommunityMemberMinimal) => void;
-  readonly resultsListRef: React.RefObject<HTMLDivElement | null>;
-  readonly resultsHasOverflow: boolean;
-  readonly resultsAtEnd: boolean;
-  readonly searchInputRef: React.RefObject<HTMLInputElement | null>;
-  readonly placeholder?: string;
-  readonly autoFocus: boolean;
-  readonly label: string;
-  readonly locale: SupportedLocale;
-}) {
-  return (
-    <>
-      <div className="tw-relative">
-        <input
-          autoFocus={autoFocus}
-          type="text"
-          aria-label={label}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={
-            placeholder ??
-            translate(locale, "recipientSelector.search.placeholder")
-          }
-          className="tw-h-12 tw-w-full tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-text-white tw-placeholder-iron-500 tw-transition-all focus:tw-border-primary-500 focus:tw-bg-iron-950 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-500"
-          ref={searchInputRef}
-        />
-      </div>
-      <div
-        aria-live="polite"
-        aria-atomic="true"
-        aria-busy={searchPending}
-        className="tw-text-[10px] tw-font-bold tw-uppercase tw-tracking-wider tw-text-iron-500"
-      >
-        {searchStatusText}
-      </div>
-      {ensNote !== null && (
-        <p
-          role="status"
-          className="tw-m-0 tw-text-xs tw-leading-5 tw-text-amber-300"
-        >
-          {getEnsVerificationNoteText(locale, ensNote)}
-        </p>
-      )}
-      <div
-        ref={resultsListRef}
-        className="tw-[scrollbar-gutter:stable] tw-min-h-0 tw-flex-1 tw-space-y-2 tw-overflow-auto tw-pr-3 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/10 hover:tw-scrollbar-thumb-white/20"
-      >
-        {results.map((r) => (
-          <button
-            key={r.profile_id ?? r.wallet}
-            type="button"
-            onClick={() => onPick(r)}
-            className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-transparent tw-bg-iron-900/50 tw-p-3 tw-text-left tw-transition-all hover:tw-border-iron-700 hover:tw-bg-iron-800"
-          >
-            <TransferModalPfp
-              src={r.pfp}
-              alt={r.display || r.handle || r.wallet}
-              level={r.level}
-            />
-            <div className="tw-min-w-0 tw-flex-1">
-              <div className="tw-truncate tw-text-sm tw-font-bold tw-text-white">
-                {r.handle || r.display}
-              </div>
-              <div className="tw-truncate tw-text-[11px] tw-font-medium tw-text-iron-400">
-                {translate(locale, "recipientSelector.profileStats", {
-                  tdh: formatNumber(locale, r.tdh),
-                  level: formatInteger(locale, r.level),
-                })}
-              </div>
-              {ensNote !== null && r.wallet && (
-                <div className="tw-break-all tw-font-mono tw-text-[11px] tw-text-iron-300">
-                  {displayWalletAddress(r.wallet)}
-                </div>
-              )}
-            </div>
-          </button>
-        ))}
-      </div>
-      {resultsHasOverflow && (
-        <div className="tw-text-center tw-text-xs tw-text-iron-500">
-          <FontAwesomeIcon icon={resultsAtEnd ? faAnglesUp : faAnglesDown} />{" "}
-          {translate(locale, "recipientSelector.scrollForMore")}
-        </div>
-      )}
-    </>
-  );
-}
+const EMPTY_RESULTS: CommunityMemberMinimal[] = [];
 
 interface RecipientSelectorProps {
+  readonly transferLayout?: boolean;
   readonly onSearchChange?: (query: string) => void;
   readonly open: boolean;
   readonly selectedProfile: CommunityMemberMinimal | null;
@@ -414,6 +347,7 @@ interface RecipientSelectorProps {
 }
 
 export default function RecipientSelector({
+  transferLayout = false,
   open,
   selectedProfile,
   resolvedIdentity,
@@ -582,12 +516,21 @@ export default function RecipientSelector({
   }, [open, trimmedQuery, debouncedQuery, enabled, isFetching]);
 
   useEffect(() => {
+    if (transferLayout) return;
     if (!enabled) {
       setResults([]);
       return;
     }
     setResults(data ?? []);
-  }, [enabled, data, setResults]);
+  }, [enabled, data, setResults, transferLayout]);
+
+  // Only show the current query's results. A late response must never
+  // re-enable a transfer result after the input has changed.
+  const currentResults =
+    enabled && debouncedQuery === trimmedQuery ? data : undefined;
+  const visibleResults = transferLayout
+    ? (currentResults ?? EMPTY_RESULTS)
+    : results;
 
   const { isVerifiedEnsMatch, ensNote } = useRecipientEnsMatch({
     ensLookupName,
@@ -595,7 +538,7 @@ export default function RecipientSelector({
     isEnsLookupPending,
     hasLookupError,
     data,
-    results,
+    results: visibleResults,
   });
 
   useEffect(() => {
@@ -688,14 +631,14 @@ export default function RecipientSelector({
       resultsEl?.removeEventListener("scroll", onScrollResults);
       walletsEl?.removeEventListener("scroll", onScrollWallets);
     };
-  }, [open, results, profile?.wallets, isIdentityLoading]);
+  }, [open, visibleResults, profile?.wallets, isIdentityLoading]);
 
   const searchStatusText = getSearchStatusText(
     locale,
     isSearching,
     needsMoreSearchCharacters,
     remainingSearchCharacters,
-    results.length,
+    visibleResults.length,
     trimmedQuery
   );
 
@@ -708,20 +651,32 @@ export default function RecipientSelector({
     setQuery("");
     setTimeout(() => searchInputRef.current?.focus(), 0);
   };
+  const labelSpacing = selectedProfile ? "tw-mb-2" : "tw-mb-0";
   const searchPlaceholderProps =
     placeholder === undefined ? {} : { placeholder };
 
   return (
-    <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-space-y-3">
+    <div
+      className={
+        transferLayout
+          ? "tw-flex tw-flex-col tw-gap-3"
+          : "tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-space-y-3"
+      }
+    >
       {showLabel && (
         <div
-          className={`tw-text-xs tw-font-bold tw-uppercase tw-tracking-wider tw-text-iron-400 ${selectedProfile ? "tw-mb-2" : "tw-mb-0"}`}
+          className={
+            transferLayout
+              ? "tw-text-sm tw-font-semibold tw-text-iron-100"
+              : `tw-text-xs tw-font-bold tw-uppercase tw-tracking-wider tw-text-iron-400 ${labelSpacing}`
+          }
         >
           {label ?? translate(locale, "recipientSelector.label")}
         </div>
       )}
       {selectedProfile ? (
         <RecipientSelectedDisplay
+          transferLayout={transferLayout}
           selectedProfile={selectedProfile}
           profile={profile}
           isIdentityLoading={isIdentityLoading}
@@ -739,6 +694,7 @@ export default function RecipientSelector({
         />
       ) : (
         <RecipientSearchDisplay
+          transferLayout={transferLayout}
           autoFocus={autoFocusSearch}
           label={label ?? translate(locale, "recipientSelector.label")}
           query={query}
@@ -749,7 +705,7 @@ export default function RecipientSelector({
           searchStatusText={searchStatusText}
           searchPending={isSearching}
           ensNote={ensNote}
-          results={results}
+          results={visibleResults}
           onPick={(r) => {
             onProfileSelect(r);
             onWalletSelect(null);

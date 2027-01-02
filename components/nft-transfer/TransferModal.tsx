@@ -1,16 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useTransfer } from "./TransferState";
 
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import "@/i18n/namespaces/art-browse";
+import "@/i18n/namespaces/collect";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import { ContractType } from "@/types/enums";
-import { faExclamationTriangle } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { formatList } from "@/i18n/format";
+import { formatCopies } from "./TransferReceipt";
+import { textDirection } from "@/i18n/direction";
+import { trapTabFocus } from "@/components/utils/modal/focusTrap";
 import { createPortal } from "react-dom";
 import {
   isAddress,
@@ -33,7 +37,11 @@ import {
   FooterActions,
   HeaderRight,
 } from "./TransferModal.view";
-import type { FlowState, TxEntry } from "./TransferModal.types";
+import type {
+  FlowState,
+  TxEntry,
+  TransferArtwork,
+} from "./TransferModal.types";
 import { ERC1155_TRANSFER_ABI, ERC721_TRANSFER_ABI } from "./transfer-abis";
 
 const MANIFOLD_CORE_ABI = [
@@ -47,6 +55,7 @@ const MANIFOLD_CORE_ABI = [
 ] as const;
 
 type TxItem = {
+  artwork: TransferArtwork;
   key: string;
   tokenId: bigint;
   qty: bigint;
@@ -69,13 +78,17 @@ function hasWriteContract(
   return !!client && typeof client.writeContract === "function";
 }
 
-export default function TransferModal({
-  open,
-  onClose,
-}: {
+interface TransferModalProps {
   readonly open: boolean;
   readonly onClose: (opts?: { completed?: boolean | undefined }) => void;
-}) {
+}
+
+export default function TransferModal({ open, onClose }: TransferModalProps) {
+  const hydrated = useHasHydrated();
+  return open && hydrated ? <TransferDialog onClose={onClose} /> : null;
+}
+
+function TransferDialog({ onClose }: Pick<TransferModalProps, "onClose">) {
   const t = useTransfer();
   const locale = useBrowserLocale();
   const [selectedProfile, setSelectedProfile] =
@@ -85,8 +98,6 @@ export default function TransferModal({
   const leftListRef = useRef<HTMLUListElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
-  const [isMounted, setIsMounted] = useState(false);
-
   const [leftHasOverflow, setLeftHasOverflow] = useState(false);
   const [leftAtEnd, setLeftAtEnd] = useState(false);
 
@@ -95,7 +106,8 @@ export default function TransferModal({
   const [flow, setFlow] = useState<FlowState>("review");
   const [txs, setTxs] = useState<TxEntry[]>([]);
 
-  const trxPending = useMemo(() => anyTxsPending(txs), [txs]);
+  const [preparing, setPreparing] = useState(false);
+  const trxPending = preparing || (flow === "submission" && anyTxsPending(txs));
 
   const publicClient = usePublicClient();
   const { data: walletClient } = useWalletClient();
@@ -178,43 +190,24 @@ export default function TransferModal({
     []
   );
 
+  // Capture the trigger before moving focus into the transfer dialog.
   useEffect(() => {
-    if (!open) {
-      setSelectedProfile(null);
-      setSelectedWallet(null);
-      setFlow("review");
-      setLeftHasOverflow(false);
-      setLeftAtEnd(false);
-      setIsClosing(false);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (open) setIsClosing(false);
-  }, [open]);
-
-  // lock body scroll while open
-  useEffect(() => {
-    if (!open) return;
+    const trigger = document.activeElement;
+    dialogRef.current?.querySelector("input")?.focus({ preventScroll: true });
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true });
     };
-  }, [open]);
-
-  useEffect(() => {
-    setIsMounted(true);
-    return () => setIsMounted(false);
   }, []);
 
   const items = useMemo(
     () =>
       Array.from(t.selected.values()).map((it) => ({
-        key: it.key,
+        ...it,
         qty: Math.min(Math.max(1, it.qty ?? 1), Math.max(1, it.max ?? 1)),
-        title: it.title,
-        thumbUrl: it.thumbUrl,
       })),
     [t.selected]
   );
@@ -249,16 +242,16 @@ export default function TransferModal({
       );
     };
 
-    leftEl?.addEventListener("scroll", onScrollLeft);
+    leftEl?.addEventListener("scroll", onScrollLeft, { passive: true });
 
     return () => {
       globalThis.removeEventListener("resize", check);
       leftEl?.removeEventListener("scroll", onScrollLeft);
     };
-  }, [open, items]);
+  }, [items]);
 
   const totalUnits = t.totalQty;
-  const canConfirm = open && selectedWallet && totalUnits > 0;
+  const canConfirm = !isClosing && Boolean(selectedWallet) && totalUnits > 0;
 
   const handleClose = useCallback(() => {
     if (trxPending) return;
@@ -289,18 +282,46 @@ export default function TransferModal({
       return;
     }
 
-    const selItems: TxItem[] = Array.from(t.selected.values()).map((it) => ({
-      contract: it.contract as Address,
-      tokenId: BigInt(it.tokenId),
-      qty: BigInt(Math.min(Math.max(1, it.qty ?? 1), Math.max(1, it.max ?? 1))),
-      key: it.key,
-      contractType: it.contractType,
-    }));
+    // Keep the reviewed destination fixed while the extension reads are in flight.
+    setPreparing(true);
+    let byContract: Awaited<ReturnType<typeof groupByContractAndOriginator>>;
+    try {
+      const selItems: TxItem[] = items.map((it) => ({
+        artwork: {
+          key: it.key,
+          qty: it.qty,
+          title: it.title,
+          thumbUrl: it.thumbUrl,
+        },
+        contract: it.contract as Address,
+        tokenId: BigInt(it.tokenId),
+        qty: BigInt(it.qty),
+        key: it.key,
+        contractType: it.contractType,
+      }));
 
-    const byContract = await groupByContractAndOriginator(
-      publicClient,
-      selItems
-    );
+      byContract = await groupByContractAndOriginator(publicClient, selItems);
+    } catch (error) {
+      // Avoid recording addresses, request details or wallet-provider messages.
+      console.error(
+        "NFT transfer preparation failed",
+        error instanceof Error ? error.name : typeof error
+      );
+      setTxs([
+        {
+          id: "init",
+          originKey: "init",
+          label: translate(locale, "transfer.modal.reviewTitle"),
+          artworks: items,
+          state: "error",
+          error: translate(locale, "collect.trade.preflightFailed"),
+        },
+      ]);
+      setFlow("submission");
+      return;
+    } finally {
+      setPreparing(false);
+    }
     for (const value of Array.from(byContract.values())) {
       value.items.sort((a, b) =>
         a.tokenId.toString().localeCompare(b.tokenId.toString())
@@ -313,15 +334,16 @@ export default function TransferModal({
       { collection, originKey, contract, is1155, items: citems },
     ] of Array.from(byContract.entries())) {
       if (is1155) {
-        const itemsLabel = citems
-          .map((x: TxItem) => {
-            const tokenId = x.tokenId.toString();
-            const count = x.qty;
-            return `#${tokenId}(x${count})`;
-          })
-          .join(" - ");
+        const itemsLabel = formatList(
+          locale,
+          citems.map(
+            (item) =>
+              `#${item.tokenId.toString()} (${formatCopies(locale, item.artwork.qty)})`
+          )
+        );
         initial.push({
           id: `${key}-batch`,
+          artworks: citems.map((item) => item.artwork),
           originKey,
           label: `${collection} ${itemsLabel}`,
           state: "pending",
@@ -330,6 +352,7 @@ export default function TransferModal({
         for (const x of citems) {
           initial.push({
             id: `${contract}-${x.tokenId.toString()}`,
+            artworks: [x.artwork],
             originKey,
             label: `${collection} #${x.tokenId.toString()}`,
             state: "pending",
@@ -537,15 +560,18 @@ export default function TransferModal({
     locale,
     publicClient,
     address,
-    t.selected,
+    items,
     selectedWallet,
     walletClient,
     groupByContractAndOriginator,
   ]);
 
   useEffect(() => {
-    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const dialog = dialogRef.current;
+      if (dialog && e.target instanceof Node && dialog.contains(e.target)) {
+        trapTabFocus(e, dialog);
+      }
       if ((e.key === "Escape" || e.key === "Esc") && !trxPending) {
         e.preventDefault();
         handleClose();
@@ -553,15 +579,21 @@ export default function TransferModal({
     };
     globalThis.addEventListener("keydown", onKeyDown);
     return () => globalThis.removeEventListener("keydown", onKeyDown);
-  }, [open, trxPending, handleClose]);
+  }, [trxPending, handleClose]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (document.activeElement === document.body) {
+      dialogRef.current?.focus({ preventScroll: true });
+    }
+  }, [flow, selectedProfile, preparing]);
 
-  const portalTarget = typeof document === "undefined" ? null : document.body;
   const modalContent = (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       open
+      lang={locale}
+      dir={textDirection(locale)}
       aria-modal="true"
       aria-labelledby="transfer-title"
       aria-describedby="transfer-desc"
@@ -570,7 +602,7 @@ export default function TransferModal({
         if (!trxPending) handleClose();
       }}
       className={[
-        "tw-fixed tw-inset-0 tw-z-[1000] tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-bg-white/10 tw-p-0 tw-backdrop-blur-sm",
+        "tw-fixed tw-inset-0 tw-z-[1000] tw-m-0 tw-flex tw-h-full tw-max-h-none tw-w-full tw-max-w-none tw-items-center tw-justify-center tw-border-0 tw-bg-black/60 tw-p-3 tw-backdrop-blur-sm",
         isClosing
           ? "tw-opacity-0 tw-transition-opacity tw-duration-150"
           : "tw-opacity-100 tw-transition-opacity tw-duration-150",
@@ -578,26 +610,29 @@ export default function TransferModal({
     >
       <div
         className={[
-          "tw-flex tw-h-[85dvh] tw-max-h-[720px] tw-w-[95vw] tw-max-w-[1000px] tw-flex-col tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-text-white tw-shadow-2xl tw-ring-1 tw-ring-white/10 sm:tw-w-[90vw] md:tw-h-[min(720px,80dvh)] md:tw-w-[78vw]",
+          "tw-flex tw-max-h-[calc(100dvh-1.5rem)] tw-w-full tw-max-w-lg tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-text-white tw-shadow-2xl",
           isClosing
             ? "tw-scale-95 tw-opacity-0 tw-transition-all tw-duration-150"
             : "tw-scale-100 tw-opacity-100 tw-transition-all tw-duration-150",
-          flow === "submission" || isClosing
-            ? "tw-h-fit sm:tw-max-h-[90dvh] md:tw-max-h-[90vh]"
-            : "",
         ].join(" ")}
       >
         {/* header */}
-        <div className="tw-flex tw-items-center tw-justify-between tw-border-0 tw-border-b tw-border-solid tw-border-white/10 tw-p-4 sm:tw-px-6 sm:tw-py-5">
-          <div className="tw-min-w-0 tw-flex-1 tw-pr-2 tw-text-base tw-font-semibold sm:tw-text-lg">
+        <div className="tw-flex tw-shrink-0 tw-items-center tw-justify-between tw-p-4 sm:tw-px-6 sm:tw-py-5">
+          <div
+            id="transfer-title"
+            aria-live="polite"
+            className="tw-min-w-0 tw-flex-1 tw-pe-2 tw-text-base tw-font-semibold sm:tw-text-xl"
+          >
             <FlowTitle flow={flow} txs={txs} locale={locale} />
           </div>
-          <HeaderRight
-            flow={flow}
-            trxPending={trxPending}
-            onClose={handleClose}
-            locale={locale}
-          />
+          {!preparing && (
+            <HeaderRight
+              flow={flow}
+              trxPending={trxPending}
+              onClose={handleClose}
+              locale={locale}
+            />
+          )}
         </div>
         <p id="transfer-desc" className="tw-sr-only">
           {translate(
@@ -609,54 +644,60 @@ export default function TransferModal({
         </p>
 
         {/* body */}
-        <BodyByFlow
-          flow={flow}
-          open={open}
-          items={items}
-          leftListRef={leftListRef}
-          leftHasOverflow={leftHasOverflow}
-          leftAtEnd={leftAtEnd}
-          selectedProfile={selectedProfile}
-          setSelectedProfile={setSelectedProfile}
-          setSelectedWallet={setSelectedWallet}
-          selectedWallet={selectedWallet}
-          publicClient={publicClient}
-          txs={txs}
-          locale={locale}
-        />
-
-        {/* footer */}
-        <div className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-p-4 sm:tw-gap-3 sm:tw-px-6 sm:tw-py-5">
-          <div className="tw-flex tw-items-center tw-gap-2">
-            {flow === "submission" && anyTxsPending(txs) && (
-              <>
-                <FontAwesomeIcon
-                  icon={faExclamationTriangle}
-                  className="tw-size-8 tw-text-amber-300"
-                />
-                <span className="tw-text-sm tw-font-medium tw-text-amber-300">
-                  {translate(locale, "transfer.modal.warning.checkRecipient")}
-                  <br />
-                  {translate(locale, "transfer.modal.warning.irreversible")}
-                </span>
-              </>
-            )}
-          </div>
-          <FooterActions
+        <div
+          key={flow}
+          className="tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain tw-px-4 tw-pb-1 sm:tw-px-6"
+          inert={preparing}
+        >
+          <BodyByFlow
             flow={flow}
-            canConfirm={!!canConfirm}
-            forwardable={forwardable}
-            onCancel={handleClose}
-            onConfirm={handleConfirm}
-            onClose={handleClose}
+            open
+            items={items}
+            leftListRef={leftListRef}
+            leftHasOverflow={leftHasOverflow}
+            leftAtEnd={leftAtEnd}
+            selectedProfile={selectedProfile}
+            setSelectedProfile={setSelectedProfile}
+            setSelectedWallet={setSelectedWallet}
+            selectedWallet={selectedWallet}
+            publicClient={publicClient}
             txs={txs}
             locale={locale}
           />
+
+          {(flow === "review" ? Boolean(selectedWallet) : trxPending) && (
+            <div className="tw-mt-3 tw-text-sm tw-font-medium tw-text-amber-300">
+              <span>
+                {translate(locale, "transfer.modal.warning.checkRecipient")}
+              </span>{" "}
+              <span>
+                {translate(locale, "transfer.modal.warning.irreversible")}
+              </span>
+            </div>
+          )}
+        </div>
+        <div className="tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-gap-3 tw-p-4 sm:tw-px-6 sm:tw-py-5">
+          {preparing ? (
+            <output className="tw-text-sm tw-text-iron-200">
+              {translate(locale, "transfer.modal.processing")}
+            </output>
+          ) : (
+            <FooterActions
+              explorer={publicClient?.chain.blockExplorers?.default.url}
+              flow={flow}
+              canConfirm={canConfirm}
+              forwardable={forwardable}
+              onCancel={handleClose}
+              onConfirm={handleConfirm}
+              onClose={handleClose}
+              txs={txs}
+              locale={locale}
+            />
+          )}
         </div>
       </div>
     </dialog>
   );
 
-  if (!isMounted || !portalTarget) return null;
-  return createPortal(modalContent, portalTarget);
+  return createPortal(modalContent, document.body);
 }
