@@ -27,7 +27,7 @@ const retiredDropGets = new Set([
   "/drops/{dropId}/boosts",
 ]);
 
-// Legacy routes document only the 423 refusal. No route serves the archive.
+// Cached clients still request the empty tokens page. Other reads refuse access.
 const disabledXTdhGets = new Set([
   "/xtdh/stats",
   "/xtdh/grants/{id}/tokens",
@@ -66,6 +66,19 @@ function disabledXTdhGetFailures(
   }
   const responses = candidate["responses"] ?? {};
   const statuses = Object.keys(responses);
+  if (route === "/xtdh/tokens") {
+    const page = responses["200"]?.content?.["application/json"]?.schema;
+    if (
+      statuses.join() !== "200" ||
+      page?.$ref !== "#/components/schemas/ApiXTdhTokensPage" ||
+      !candidate["description"]?.includes("empty final page")
+    ) {
+      failures.push(
+        "GET /xtdh/tokens must document the empty compatibility page"
+      );
+    }
+    return failures;
+  }
   const schemaRef =
     responses["423"]?.content?.["application/json"]?.schema?.$ref;
   if (
