@@ -191,7 +191,7 @@ function checkHandle(
 ): Recipient {
   const handle = handleOf(text);
   if (handle === null) {
-    return badRecipient(text, "transactions.send.to.recipientFormat");
+    return badRecipient(text, "chainIdentity.onboarding.invalidNext");
   }
   if (reads.handle === undefined) {
     return {
@@ -253,7 +253,7 @@ export function checkRecipient(
     );
   }
   if (!/^0x[0-9a-fA-F]{40}$/.test(text)) {
-    return bad("transactions.send.to.recipientFormat");
+    return bad("transactions.send.to.hint");
   }
   if (!checksumOk(text)) {
     return bad("transactions.send.to.checksum");

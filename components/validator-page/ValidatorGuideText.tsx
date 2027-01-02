@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/validator-guide";
+import "@/i18n/namespaces/chain-identity";
+import identityMessages from "@/i18n/messages/chainIdentity.en-US.json";
 import type { ReactNode } from "react";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -23,7 +25,12 @@ type ReadingKey = Extract<
   keyof typeof source,
   `validatorGuide.reading.${string}`
 >;
-const byText = new Map<string, ReadingKey>();
+const handleKeys = [
+  "chainIdentity.onboarding.ready",
+  "chainIdentity.onboarding.active",
+] as const;
+const byText = new Map<string, ReadingKey | (typeof handleKeys)[number]>();
+for (const key of handleKeys) byText.set(identityMessages[key], key);
 for (const id of Object.keys(source)) {
   if (id.startsWith("validatorGuide.reading.")) {
     const key = id as ReadingKey;

@@ -86,7 +86,7 @@ function claimBlockedCopy(
         min: formatDecimalString(locale, claim.minTdh),
       });
     }
-    return t(locale, "chainIdentity.onboarding.eligibleTdh", {
+    return t(locale, "chainIdentity.onboarding.known", {
       min: formatDecimalString(locale, claim.minTdh),
       have: formatDecimalString(locale, claim.seasonedTdh),
     });
@@ -224,6 +224,18 @@ function HandleEditor({
     eligibility?.eligible !== false &&
     !shortHeld;
   const blocked = claimBlockedCopy(locale, eligibility, nextRules);
+  const explainTdh =
+    eligibility?.reason === "tdh" &&
+    version !== null &&
+    version >= 19 &&
+    !nextRules;
+  const description = [
+    blocked !== null && "chain-identity-handle-reason",
+    explainTdh && "chain-identity-handle-tdh",
+    "chain-identity-handle-hint",
+  ]
+    .filter(Boolean)
+    .join(" ");
   let hint: string;
   if (earlyTestnet) {
     hint = t(locale, "chainIdentity.onboarding.early");
@@ -293,7 +305,7 @@ function HandleEditor({
                 : "chainIdentity.onboarding.change"
             )}
           </p>
-          <HandleGuidance />
+          <HandleGuidance tdhId="chain-identity-handle-tdh" />
         </div>
         <div className="tw-min-w-0">
           <div aria-live="polite" aria-atomic="true">
@@ -322,11 +334,7 @@ function HandleEditor({
               autoCorrect="off"
               disabled={action.busy || action.state.kind === "confirm"}
               aria-invalid={invalid}
-              aria-describedby={
-                blocked === null
-                  ? "chain-identity-handle-hint"
-                  : "chain-identity-handle-reason chain-identity-handle-hint"
-              }
+              aria-describedby={description}
               onChange={(event) => setInput(event.target.value)}
             />
             <Button

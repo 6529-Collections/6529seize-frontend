@@ -2,6 +2,7 @@ import "@/i18n/namespaces/validator-guide";
 import { Children, isValidElement, type ReactNode } from "react";
 
 import source from "@/i18n/messages/validatorGuide.en-US.json";
+import identityMessages from "@/i18n/messages/chainIdentity.en-US.json";
 import { GuideText } from "./ValidatorGuideText";
 
 const prose = new Set(
@@ -17,6 +18,8 @@ const prose = new Set(
 prose.add(source["validatorGuide.reading.intro"]);
 prose.add(source["validatorGuide.reading.paths.setupLabel"]);
 prose.add(source["validatorGuide.reading.paths.existing.purchase"]);
+prose.add(identityMessages["chainIdentity.onboarding.ready"]);
+prose.add(identityMessages["chainIdentity.onboarding.active"]);
 
 type MarkdownChild = { readonly node?: { readonly tagName?: string } };
 

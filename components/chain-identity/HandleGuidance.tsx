@@ -24,7 +24,9 @@ export function handleText(locale: string, text: string) {
   );
 }
 
-export default function HandleGuidance() {
+export default function HandleGuidance({
+  tdhId,
+}: { readonly tdhId?: string } = {}) {
   const version = useChainRuleVersion();
   const now = useChainClock();
   const locale = useBrowserLocale();
@@ -37,7 +39,9 @@ export default function HandleGuidance() {
         </p>
       ) : (
         <>
-          <p className="tw-m-0">{t(locale, "chainIdentity.onboarding.now")}</p>
+          <p id={tdhId} className="tw-m-0">
+            {t(locale, "chainIdentity.onboarding.now")}
+          </p>
           <p className="tw-mb-0 tw-font-semibold tw-text-iron-50">
             {t(
               locale,

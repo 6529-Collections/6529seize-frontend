@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import { afterKey } from "@/components/desktop/networkAfterKey";
 import {
   derivedId,
   ObjectKind,
@@ -49,6 +50,18 @@ describe("6529 Network value rules for the browser wallet page", () => {
     ]) {
       expect(isNetworkClaimName(name, 21n)).toBe(false);
     }
+  });
+
+  it("uses the signed rule for the first claim wait and keeps the old-name reservation separate", () => {
+    expect(
+      afterKey({ title: "HandleClaim.first", handleRuleVersion: 20n })
+    ).toBe("browserConnector.network.after.HandleClaimFirst");
+    expect(
+      afterKey({ title: "HandleClaim.first", handleRuleVersion: 21n })
+    ).toBe("chainIdentity.onboarding.active");
+    expect(afterKey({ title: "HandleClaim", handleRuleVersion: 21n })).toBe(
+      "browserConnector.network.after.HandleClaim"
+    );
   });
 
   it("formats test handles only after checking the signed claim", () => {
